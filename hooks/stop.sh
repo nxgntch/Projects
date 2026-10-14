@@ -8,7 +8,12 @@
 # no-plan-file behaviour, so the Cursor protocol shape never changes.
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
 
-PLAN_FILE="task_plan.md"
+# Cursor user-level hooks may not start in the project; Cursor names it here.
+[ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
+
+# Named plans live in .planning/<slug>/; the skill's resolver finds them (empty = root task_plan.md).
+PLAN_DIR="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" 2>/dev/null)"
+PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan file = no planning session, allow stop
@@ -47,6 +52,12 @@ if [ "$COMPLETE" -eq "$TOTAL" ] && [ "$TOTAL" -gt 0 ]; then
     # the next user message, so a finished plan must not produce one.
     exit 0
 else
+    MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done). Update progress.md, then read task_plan.md and continue working on the remaining phases."
+    if [ "${1:-}" = "claude" ]; then
+        # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
+        grep -q '"stop_hook_active": *true' || echo "{\"decision\": \"block\", \"reason\": \"$MSG\"}"
+        exit 0
+    fi
     # Phases incomplete — auto-continue via followup_message
     echo "{\"followup_message\": \"[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done). Update progress.md, then read task_plan.md and continue working on the remaining phases.\"}"
     exit 0

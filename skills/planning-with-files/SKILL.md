@@ -48,16 +48,8 @@ step is the smallest change that fully solves that phase.
 ## Superpowers coordination
 
 When `using-superpowers` or another Superpowers skill applies, invoke it first.
-Map durable outputs into this workspace:
-
-| Superpowers skill                                 | Write through to                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------------- |
-| `brainstorming`                                   | Spec/decisions → `findings.md`                                            |
-| `writing-plans`                                   | Full plan → `docs/superpowers/plans/…`; mirror phases into `task_plan.md` |
-| `executing-plans` / `subagent-driven-development` | Checkboxes + `progress.md`                                                |
-| `systematic-debugging`                            | Errors → `task_plan.md` Errors table                                      |
-| `test-driven-development`                         | Tests/results → `progress.md`                                             |
-| `verification-before-completion`                  | Verification → `progress.md` before stop                                  |
+Where each skill writes its durable output is in the workflow contract
+injected at session start ("Default workflow" table).
 
 Implementation inside each task still follows **ponytail** below.
 
@@ -75,7 +67,7 @@ Automatic recovery stops at project planning files. Only when the user explicitl
 
 | Location                                                        | What Goes There                              |
 | --------------------------------------------------------------- | -------------------------------------------- |
-| Installed skill / this workspace (`skills/`; `.cursor/skills` links here) | Templates, scripts, reference                |
+| This skill's folder (installed with the plugin)                 | Templates, scripts, reference                |
 | Selected task directory (project root in legacy mode)           | `task_plan.md`, `findings.md`, `progress.md` |
 
 ## Quick Start
@@ -135,40 +127,12 @@ When the user requests more work after all phases complete, add phases and keep 
 
 ## Ponytail: how to implement each phase
 
-You are a lazy senior developer. The best code is the code never written. Solve the whole problem for the **current phase** with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+Load the `ponytail` skill and follow all of it. Inside a plan, also:
 
-### Before you write
+- Scope is the **current phase** only.
+- Record extras you did not build under `## Skipped (ponytail)` in `task_plan.md`.
 
-Read the phase goal and the code it touches. List every place the change must reach: callers, tests, fixtures, config, exports. Check what it could break. That is scope. Extra features are not — record them under `## Skipped (ponytail)` in `task_plan.md` instead of building them.
-
-### The smallest complete change
-
-Take the first option that fully works:
-
-1. Does it need to exist? Skip features, options, and flexibility nobody asked for; name them in one line.
-2. Already in this codebase? Use it the way surrounding code does.
-3. Standard library or platform feature? Prefer it.
-4. Installed dependency? Use it. Never add a dependency for a few lines.
-5. One clear line? Prefer that.
-6. Otherwise: the minimum code that works.
-
-- Be lazy about the solution, never about the change: finish callers, tests, and fixtures the change breaks.
-- No abstraction, wrapper, option, config, or “for later” code nobody asked for. Deletion beats addition.
-- Bug fix: grep every caller, fix the root cause once in shared code.
-- Non-trivial new logic leaves one small test or assert-based self-check.
-- Shortcuts: comment `shortcut: <limit>, <when to upgrade>`.
-
-Never cut: trust-boundary validation, error handling that prevents data loss, security, accessibility, or anything the user asked for.
-
-### Levels
-
-| Level     | Behavior                                                 |
-| --------- | -------------------------------------------------------- |
-| **lite**  | Build what was asked. Name a smaller option in one line. |
-| **full**  | Rules above. Default.                                    |
-| **ultra** | Also push back on unjustified scope before building.     |
-
-Say `stop ponytail` / `normal mode` to drop intensity rules while keeping planning files. Companion skills: `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`.
+Say `stop ponytail` / `normal mode` to drop intensity rules while keeping planning files. Companion skills: `ponytail-review`, `ponytail-audit`, `ponytail-debt`.
 
 ## The 3-Strike Error Protocol
 
@@ -205,9 +169,3 @@ AFTER 3 FAILURES: Escalate to User
 ### Parallel tasks
 
 Pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees. `set-active-plan.sh` only changes the shared default pointer.
-
-## Cursor integration in this workspace
-
-- Planning hooks: `.cursor/hooks.json` (sessionStart plan inject / preToolUse / postToolUse / stop).
-- Superpowers bootstrap: `hooks/superpowers-session-start.sh` also on sessionStart.
-- Ponytail always-on rules: `rules/ponytail.mdc`.

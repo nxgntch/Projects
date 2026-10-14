@@ -1,11 +1,7 @@
-# Local planning state generated at the workspace root while using this skill
-/.planning/
-/task_plan.md
-/findings.md
-/progress.md
 # Generated Superpowers implementation plans (keep the directory README)
 /docs/superpowers/plans/*
 !/docs/superpowers/plans/README.md
-.claude/
+# executing-plans / subagent-driven-development scratch workspace
+/.superpowers/
 *.pyc
 __pycache__/

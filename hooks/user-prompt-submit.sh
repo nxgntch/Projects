@@ -24,6 +24,10 @@ if [ -n "${PWF_PLAN_ROOT:-}" ]; then
     fi
 fi
 
+# Named plans live in .planning/<slug>/; the skill's resolver finds them (empty = root task_plan.md).
+PLAN_DIR="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" 2>/dev/null)"
+[ -n "$PLAN_DIR" ] && PLAN_PREFIX="${PLAN_DIR}/"
+
 if [ -f "${PLAN_PREFIX}task_plan.md" ]; then
     # --- Nested-root conflict detection (issue #212): fail CLOSED on ambiguity.
     # This hook resolves only the legacy root task_plan.md, so any resolution
