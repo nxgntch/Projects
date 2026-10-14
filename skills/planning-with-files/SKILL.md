@@ -75,7 +75,7 @@ Automatic recovery stops at project planning files. Only when the user explicitl
 
 | Location                                                        | What Goes There                              |
 | --------------------------------------------------------------- | -------------------------------------------- |
-| Installed skill / this workspace (`skills/`; `.cursor/skills` links here) | Templates, scripts, reference                |
+| This skill's folder (installed with the plugin)                 | Templates, scripts, reference                |
 | Selected task directory (project root in legacy mode)           | `task_plan.md`, `findings.md`, `progress.md` |
 
 ## Quick Start
@@ -135,12 +135,12 @@ When the user requests more work after all phases complete, add phases and keep 
 
 ## Ponytail: how to implement each phase
 
-Load the `ponytail` skill (`skills/ponytail/SKILL.md`) and follow all of it. Inside a plan, also:
+Load the `ponytail` skill and follow all of it. Inside a plan, also:
 
 - Scope is the **current phase** only.
 - Record extras you did not build under `## Skipped (ponytail)` in `task_plan.md`.
 
-Say `stop ponytail` / `normal mode` to drop intensity rules while keeping planning files. Companion skills: `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`.
+Say `stop ponytail` / `normal mode` to drop intensity rules while keeping planning files. Companion skills: `ponytail-review`, `ponytail-audit`, `ponytail-debt`.
 
 ## The 3-Strike Error Protocol
 
@@ -177,9 +177,3 @@ AFTER 3 FAILURES: Escalate to User
 ### Parallel tasks
 
 Pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees. `set-active-plan.sh` only changes the shared default pointer.
-
-## Cursor integration in this workspace
-
-- Planning hooks: `.cursor/hooks.json` (sessionStart plan inject / preToolUse / postToolUse / stop).
-- Superpowers bootstrap: `hooks/superpowers-session-start.sh` also on sessionStart.
-- Ponytail rules: `skills/ponytail/SKILL.md`.

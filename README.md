@@ -1,42 +1,67 @@
-# Projects — Planning with Files + Ponytail + Superpowers
+# Projects — one workflow plugin for coding agents
 
-One integrated agent workspace:
+One plugin that brings the same workflow to Claude Code (including Claude Code
+pointed at Ollama), Codex and Cursor:
 
-| Source                                                                            | Role here                                                                |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [obra/superpowers](https://github.com/obra/superpowers)                           | Process skills + session bootstrap                                       |
+| Source | Role |
+| --- | --- |
+| [obra/superpowers](https://github.com/obra/superpowers) | Process skills: brainstorming, writing-plans, TDD, debugging, review |
 | [OthmanAdi/planning-with-files](https://github.com/OthmanAdi/planning-with-files) | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
-| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)             | Smallest-complete-change implementation rules                            |
+| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Smallest-complete-change implementation rules |
 
-## How it works
+**Contract:** Superpowers picks the _process_; planning files own _what/when_;
+ponytail owns _how little code_. The full contract is
+[`hooks/contract.md`](hooks/contract.md), injected at every session start.
 
-| Layer                                   | What it does                                            |
-| --------------------------------------- | ------------------------------------------------------- |
-| `skills/`                               | Superpowers + planning-with-files + ponytail skills     |
-| `.cursor/skills/`, `.claude/skills/`    | Symlinks to `skills/` for Cursor / Claude Code discovery |
-| `hooks/` (wired by `.cursor/hooks.json` and `.claude/settings.json`) | Plan inject, Superpowers bootstrap, pre/post/stop gates |
-| `scripts/`                              | Planning-with-files helpers                             |
-| `templates/`                            | Plan templates including `## Skipped (ponytail)`        |
-| `docs/superpowers/plans/`               | Default home for `writing-plans` documents              |
-| `AGENTS.md`                             | Compact always-on contract                              |
+## Before you install
 
-**Contract:** Superpowers picks the _process_; planning files own _what/when_; ponytail owns _how little code_.
+Turn off the separately installed `ponytail` and `planning-with-files` plugins
+(in claude.ai, they sync from your organization's plugin settings). This plugin
+replaces both; leaving them on shows every skill twice.
+
+## Install
+
+**Claude Code** (also covers Ollama, since that is Claude Code underneath):
 
 ```
-brainstorming → writing-plans → task_plan.md phases
-       → executing-plans / subagent-driven-development
-       → ponytail + test-driven-development per task
-       → verification-before-completion
+/plugin marketplace add illestninja/Projects
+/plugin install projects@projects
 ```
 
-## Use in Cursor
+Skills appear as `projects:<name>`, e.g. `projects:brainstorming`.
 
-Open this `Projects/` folder (or the repo root). Start a new Agent session so
-both sessionStart hooks fire. For a complex task:
+**Codex:**
 
 ```bash
-./scripts/init-session.sh "My Task"
+codex plugin marketplace add illestninja/Projects
+codex plugin add projects@projects
 ```
 
-Ask for something that should trigger Superpowers (e.g. “help me plan this
-feature”). Keep phase memory in the planning files; implement with ponytail.
+Then run `codex`, open `/hooks`, and trust the plugin's hooks. Hooks are on by
+default from Codex 0.162; older versions need `hooks = true` under `[features]`
+in `~/.codex/config.toml`.
+
+**Cursor** (clone + one-time script):
+
+```bash
+git clone https://github.com/illestninja/Projects
+bash Projects/scripts/install-cursor.sh            # all projects (~/.cursor)
+bash Projects/scripts/install-cursor.sh --project  # only the current project
+```
+
+Hooks and skills point into the clone, so keep it where it is. Update with
+`git pull` and re-run the script; remove with `--uninstall`.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `skills/` | Every skill, one copy |
+| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `.claude-plugin/` | Claude Code manifest + marketplace |
+| `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
+| `scripts/install-cursor.sh` | Cursor installer |
+| `tests/` | `bash tests/test-session-start.sh`, `bash tests/test-install-cursor.sh` |
+| `docs/superpowers/` | Design specs and plans |
+
+Set `PLANNING_DISABLED=1` to silence the planning hooks for a session.
