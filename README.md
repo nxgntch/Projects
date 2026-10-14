@@ -17,7 +17,10 @@ ponytail owns _how little code_. The full contract is
 
 Turn off the separately installed `ponytail` and `planning-with-files` plugins
 (in claude.ai, they sync from your organization's plugin settings). This plugin
-replaces both; leaving them on shows every skill twice.
+replaces both; leaving them on shows every skill twice. If you installed them
+into Codex or Cursor before, remove those too: in Codex, uninstall them from
+`/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
+entries from `~/.cursor/hooks.json`.
 
 ## Install
 
@@ -50,7 +53,9 @@ bash Projects/scripts/install-cursor.sh --project  # only the current project
 ```
 
 Hooks and skills point into the clone, so keep it where it is. Update with
-`git pull` and re-run the script; remove with `--uninstall`.
+`git pull` and re-run the script; remove with `--uninstall`. If you move the
+clone, just re-run the script from the new place: it replaces the old hook
+entries and drops broken skill links.
 
 ## Layout
 
@@ -61,7 +66,10 @@ Hooks and skills point into the clone, so keep it where it is. Update with
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `scripts/install-cursor.sh` | Cursor installer |
-| `tests/` | `bash tests/test-session-start.sh`, `bash tests/test-install-cursor.sh` |
+| `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `docs/superpowers/` | Design specs and plans |
+
+When you ship a change, bump `version` in both `.claude-plugin/plugin.json` and
+`.codex-plugin/plugin.json`; Claude Code only delivers updates when it changes.
 
 Set `PLANNING_DISABLED=1` to silence the planning hooks for a session.
