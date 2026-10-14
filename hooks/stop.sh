@@ -1,7 +1,7 @@
 #!/bin/bash
-# planning-with-files: Stop hook for Cursor
+# planning-with-files: Stop hook for Cursor, or Claude Code/Codex with `claude`.
 # Checks if all phases in task_plan.md are complete.
-# Returns followup_message to auto-continue if phases are incomplete.
+# If not: Cursor gets a followup_message; Claude Code/Codex get one stop block.
 # Always exits 0 — uses JSON stdout for control.
 
 # Issue #195 opt-out. The disabled branch reproduces this hook's own

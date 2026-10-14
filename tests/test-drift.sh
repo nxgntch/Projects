@@ -24,6 +24,10 @@ for d in skills/*/; do
   for p in $(grep -oE '(\.\./[a-z-]+/)?(references|scripts|templates)/[A-Za-z0-9_.-]+' "$d/SKILL.md" | sort -u); do
     [ -e "$d$p" ] || fail "skills/$n/SKILL.md points at missing $p"
   done
+  for f in "$d"references/*; do
+    [ -e "$f" ] || continue
+    grep -q "references/$(basename "$f")" "$d/SKILL.md" || fail "$f is not linked from its SKILL.md"
+  done
 done
 
 for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`'); do

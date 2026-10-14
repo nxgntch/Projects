@@ -1,6 +1,6 @@
 #!/bin/bash
-# planning-with-files: User prompt submit hook for Cursor
-# Injects plan context on every user message.
+# planning-with-files: plan injection at session start. Claude Code and Codex run
+# it from hooks/hooks.json; Cursor's session-start.sh wraps its output.
 # Critical for session recovery after /clear — dumps actual content, not just advice.
 
 # Issue #195 opt-out. The disabled branch reproduces this hook's own

@@ -1,6 +1,6 @@
 #!/bin/bash
-# planning-with-files: Post-tool-use hook for Cursor
-# Injects a reminder after file modifications using postToolUse's context field.
+# planning-with-files: Post-tool-use hook for Cursor, or Claude Code/Codex with `claude`.
+# Injects a reminder after file modifications using each tool's context field.
 
 # Issue #195 opt-out. The disabled branch reproduces this hook's own
 # no-plan-file behaviour, so the Cursor protocol shape never changes.
