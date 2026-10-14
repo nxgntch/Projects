@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Inject using-superpowers bootstrap at Cursor sessionStart.
+# Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`).
 # Lives beside planning-with-files hooks; does not replace plan injection.
 
 set -euo pipefail
@@ -9,14 +9,12 @@ case "$0" in
   *) SCRIPT_DIR="$(pwd)" ;;
 esac
 
-# Projects root is one level up from hooks/
-PROJECTS_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-skill_md="${PROJECTS_ROOT}/skills/using-superpowers/SKILL.md"
+contract_md="${SCRIPT_DIR}/contract.md"
 
-if [ -r "$skill_md" ]; then
-  using_superpowers_content="$(<"$skill_md")"
+if [ -r "$contract_md" ]; then
+  contract_content="$(<"$contract_md")"
 else
-  using_superpowers_content="Error reading using-superpowers skill at ${skill_md}"
+  contract_content="Error reading workflow contract at ${contract_md}"
 fi
 
 escape_for_json() {
@@ -29,8 +27,8 @@ escape_for_json() {
   printf '%s' "$s"
 }
 
-using_superpowers_escaped=$(escape_for_json "$using_superpowers_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have superpowers.\n\n**Below is the full content of your 'superpowers:using-superpowers' skill - your introduction to using skills. For all other skills, use the Skill tool or read skills/<name>/SKILL.md:**\n\n${using_superpowers_escaped}\n\n**This workspace also runs planning-with-files + ponytail.** After brainstorming/writing-plans, keep durable phase memory in task_plan.md / findings.md / progress.md. Implement each phase with the smallest complete change (ponytail).\n</EXTREMELY_IMPORTANT>"
+contract_escaped=$(escape_for_json "$contract_content")
+session_context="<EXTREMELY_IMPORTANT>\nYou have superpowers. Before anything else, load the \`using-superpowers\` skill and follow it.\n\n${contract_escaped}\n</EXTREMELY_IMPORTANT>"
 
 if [ "${1:-}" = "claude" ]; then
   printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$session_context"
