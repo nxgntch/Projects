@@ -210,4 +210,4 @@ Pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separa
 
 - Planning hooks: `.cursor/hooks.json` (sessionStart plan inject / preToolUse / postToolUse / stop).
 - Superpowers bootstrap: `hooks/superpowers-session-start.sh` also on sessionStart.
-- Ponytail always-on rules: `rules/ponytail.mdc`.
+- Ponytail always-on rules: `AGENTS.md` (Implementation section).
