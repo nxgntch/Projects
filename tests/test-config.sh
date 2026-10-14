@@ -15,7 +15,7 @@ echo "$out" | grep -q 'edit config/config.json'
 
 copy
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' config/config.json && rm config/config.json.bak
-! python3 -I scripts/sync-config.py --check >/dev/null
+if python3 -I scripts/sync-config.py --check >/dev/null; then echo "FAIL: config edit not caught"; exit 1; fi
 python3 -I scripts/sync-config.py >/dev/null
 python3 -I scripts/sync-config.py --check
 [ "$(python3 -I scripts/sync-config.py --get plugin.version)" = "9.9.9" ]

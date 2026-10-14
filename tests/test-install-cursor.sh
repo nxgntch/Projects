@@ -10,12 +10,12 @@ echo '{"version":1,"hooks":{"stop":[{"command":"echo foreign"},{"command":"bash 
 mkdir -p "$HOME/.cursor/skills"; ln -s /old/clone/skills/gone "$HOME/.cursor/skills/gone"
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
-python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" <<'PY'
+python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" $(python3 -I "$ROOT/scripts/sync-config.py" --get hooks.cursorRun) <<'PY'
 import json,sys
 h=json.load(open(sys.argv[1]))["hooks"]; root=sys.argv[2]
 cmds=[e["command"] for v in h.values() for e in v]
 assert "echo foreign" in cmds, cmds
-for s in ("session-start.sh","superpowers-session-start.sh","post-tool-use.sh","stop.sh"):
+for s in sys.argv[3:]:
     assert sum(f"{root}/hooks/{s}" in c for c in cmds)==1, (s,cmds)
 assert not any("pre-tool-use" in c or "/old/clone/" in c for c in cmds), cmds
 PY
@@ -27,4 +27,10 @@ STOP_CMD=$(python3 -I -c 'import json,sys; print([e["command"] for e in json.loa
 bash "$ROOT/scripts/install-cursor.sh" --uninstall >/dev/null
 python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]; assert [e["command"] for v in h.values() for e in v]==["echo foreign"], h' "$HOME/.cursor/hooks.json"
 [ ! -e "$HOME/.cursor/skills/ponytail" ]
+# A hook dropped from the config but listed in retiredHookScripts is still cleaned up.
+C="$(mktemp -d)"; cp -r "$ROOT/." "$C"
+python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredHookScripts"]=["old-hook.sh"]; json.dump(c,open(p,"w"))' "$C/config/config.json"
+echo '{"version":1,"hooks":{"stop":[{"command":"bash \"/old/clone/hooks/old-hook.sh\""}]}}' > "$HOME/.cursor/hooks.json"
+bash "$C/scripts/install-cursor.sh" >/dev/null
+if grep -q old-hook "$HOME/.cursor/hooks.json"; then echo "FAIL: retired hook kept"; exit 1; fi
 echo PASS

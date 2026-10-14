@@ -18,24 +18,28 @@ done
 mkdir -p "$BASE/skills"
 
 # A malformed hooks.json makes json.load fail before anything is written.
-python3 -I - "$BASE/hooks.json" "$ROOT" "$MODE" <<'PY'
+python3 -I - "$BASE/hooks.json" "$ROOT" "$MODE" "$ROOT/config/config.json" <<'PY'
 import json, os, re, sys
-path, root, mode = sys.argv[1:]
+path, root, mode, config = sys.argv[1:]
+cfg = json.load(open(config))
 data = json.load(open(path)) if os.path.exists(path) else {"version": 1}
 hooks = data.setdefault("hooks", {})
-# Match the command shape we write, from any clone path, so a moved clone's old entries go too.
-ours = re.compile(r'^bash ".*/hooks/(session-start|superpowers-session-start|post-tool-use|stop)\.sh"$')
+# Match the command shape we write, from any clone path, so a moved clone's old entries go too;
+# retiredHookScripts keeps cleaning up hooks the config no longer lists.
+names = [r["cursorRun"].split()[0] for r in cfg["hooks"]] + cfg["retiredHookScripts"]
+ours = re.compile(r'^bash ".*/hooks/(%s)\.sh"( .*)?$' % "|".join(re.escape(n[:-3]) for n in names))
 for event in list(hooks):
     hooks[event] = [e for e in hooks[event] if not ours.match(e.get("command", ""))]
 if mode == "install":
-    cmd = lambda script: f'bash "{root}/hooks/{script}"'
-    for event, entry in [
-        ("sessionStart", {"command": cmd("session-start.sh"), "timeout": 5}),
-        ("sessionStart", {"command": cmd("superpowers-session-start.sh"), "timeout": 10}),
-        ("postToolUse", {"command": cmd("post-tool-use.sh"), "matcher": "Write|Edit", "timeout": 5}),
-        ("stop", {"command": cmd("stop.sh"), "timeout": 10, "loop_limit": 3}),
-    ]:
-        hooks.setdefault(event, []).append(entry)
+    for row in cfg["hooks"]:
+        script, _, args = row["cursorRun"].partition(" ")
+        entry = {"command": f'bash "{root}/hooks/{script}"' + (" " + args if args else "")}
+        if "matcher" in row:
+            entry["matcher"] = row["matcher"]
+        entry["timeout"] = row["timeout"]
+        if "cursorLoopLimit" in row:
+            entry["loop_limit"] = row["cursorLoopLimit"]
+        hooks.setdefault(row["event"][0].lower() + row["event"][1:], []).append(entry)
 data["hooks"] = {event: entries for event, entries in hooks.items() if entries}
 with open(path, "w") as f:
     json.dump(data, f, indent=2)
