@@ -1,33 +1,29 @@
 #!/usr/bin/env bash
-# What the docs and configs point at still exists, the manifests agree, and shipped changes bump the version.
+# What the docs and configs point at still exists, the docs agree with config/config.json, and shipped changes bump the version.
 set -e
 cd "$(dirname "$0")/.."
 fail() { echo "FAIL: $*"; exit 1; }
 version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'; }
 v=$(version < .claude-plugin/plugin.json)
+# Read every config value first: a missing key stops the test here under set -e, never as an empty loop.
+get() { python3 -I scripts/sync-config.py --get "$1"; }
+NAME=$(get plugin.name)
+RUNS=$(get hooks.run)
+CURSOR_RUNS=$(get hooks.cursorRun)
+SPECS=$(get paths.specs)
+PLANS=$(get paths.plans)
+SHIPPED=$(get checks.shipped)
+HOST_COMMANDS=$(get checks.hostCommands)
 
-# Both plugin manifests agree on every shared field; both marketplaces list this plugin; the README installs it by those names.
-python3 -I - <<'PY' || fail "manifests disagree (see above)"
-import json, sys
-a, b = (json.load(open(f)) for f in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"))
-bad = [f"plugin.json {k} differs" for k in a.keys() & b.keys() if a[k] != b[k]]
-readme = open("README.md").read()
-for f in (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"):
-    m = json.load(open(f))
-    if [p["name"] for p in m["plugins"]] != [a["name"]]: bad.append(f"{f} does not list {a['name']}")
-    if f"{a['name']}@{m['name']}" not in readme: bad.append(f"README has no {a['name']}@{m['name']} install")
-bad and print("\n".join(bad)); sys.exit(bool(bad))
-PY
+grep -qF "$NAME@$NAME" README.md || fail "README has no $NAME@$NAME install line"
 
 for p in $(grep -rohE '\$\{?CLAUDE_PLUGIN_ROOT\}?/[A-Za-z0-9_./-]+' skills hooks scripts | sed 's/^[^/]*\///'); do
   [ -e "$p" ] || fail "\${CLAUDE_PLUGIN_ROOT}/$p is missing"
 done
 
-# Every hook the Cursor installer writes exists, and its cleanup pattern removes it on re-install.
-ours=$(grep -oE 'hooks/\([a-z|-]+\)' scripts/install-cursor.sh)
-for s in $(grep -ohE 'cmd\("[a-z-]+\.sh"\)' scripts/install-cursor.sh | sed -E 's/cmd\("(.*)\.sh"\)/\1/'); do
-  [ -f "hooks/$s.sh" ] || fail "hooks/$s.sh is wired as a hook but missing"
-  case "$ours" in *"($s|"*|*"|$s|"*|*"|$s)"*|*"($s)"*) ;; *) fail "install-cursor.sh cleanup misses $s.sh";; esac
+# Every hook script the config wires up, for any tool, exists.
+for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
+  [ -f "hooks/$s" ] || fail "hooks/$s is wired as a hook but missing"
 done
 
 for s in $(grep -ohE '`(projects:)?[a-z]+(-[a-z]+)*`' hooks/contract.md | tr -d '`' | sed 's/^projects://') \
@@ -35,10 +31,13 @@ for s in $(grep -ohE '`(projects:)?[a-z]+(-[a-z]+)*`' hooks/contract.md | tr -d 
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
 done
 
-# This plugin ships no commands: a backticked /command must be a skill or a host built-in.
-for c in $(grep -rohE '`/[a-z][a-z-]*' --include=*.md skills hooks README.md docs/README.md AGENTS.md | tr -d '`/' | sort -u); do
-  [ -d "skills/$c" ] || case " plugin plugins hooks loop worktree clear compact " in
-    *" $c "*) ;; *) fail "/$c is neither a skill nor a host command";; esac
+# This plugin ships no commands: a backticked /command is /<plugin>:<skill>, a bare skill, or a host built-in.
+for c in $(grep -rohE '`/([a-z]+:)?[a-z][a-z-]*' --include=*.md skills hooks README.md docs/README.md AGENTS.md | tr -d '`/' | sort -u); do
+  case "$c" in
+    "$NAME":*) [ -d "skills/${c#*:}" ] || fail "/$c is not a skill of this plugin" ;;
+    *:*) fail "/$c is not a /$NAME: command" ;;
+    *) [ -d "skills/$c" ] || echo "$HOST_COMMANDS" | grep -qx "$c" || fail "/$c is neither a skill nor a host command" ;;
+  esac
 done
 
 for d in skills/*/; do
@@ -68,7 +67,7 @@ for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
 done
 
 # Specs and plans go where the skills say; the contract, docs/README.md and .gitignore agree.
-for pair in brainstorming:docs/specs writing-plans:docs/plans; do
+for pair in brainstorming:$SPECS writing-plans:$PLANS; do
   p=$(grep -oE "${pair#*:}/[^\`]+" "skills/${pair%%:*}/SKILL.md" | head -1)
   state=committed; git check-ignore -q --no-index "$p" 2>/dev/null && state=git-ignored
   [ -n "$p" ] && grep -qF "$p" hooks/contract.md && grep -qF "${p##*/}\`, $state" docs/README.md ||
@@ -77,8 +76,8 @@ done
 
 # Claude Code only delivers an update when the version changes.
 if base=$(git merge-base HEAD origin/main 2>/dev/null) &&
-   ! git diff --quiet "$base" -- skills hooks scripts .claude-plugin .codex-plugin .agents; then
+   ! git diff --quiet "$base" -- $SHIPPED; then
   [ "$(git show "$base:.claude-plugin/plugin.json" | version)" != "$v" ] ||
-    fail "shipped files changed since origin/main; bump version in both plugin.json files"
+    fail "shipped files changed since origin/main; bump plugin.version in config/config.json and run scripts/sync-config.py"
 fi
 echo PASS

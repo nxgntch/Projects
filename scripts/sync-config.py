@@ -102,7 +102,7 @@ def main(argv):
     if argv[:1] == ["--get"] and len(argv) == 2:
         value = get(cfg, argv[1])
         if value is None:
-            print("no such key: " + argv[1])
+            print("no such key: " + argv[1], file=sys.stderr)
             return 2
         for item in value if isinstance(value, (list, dict)) else [value]:
             print(item)
