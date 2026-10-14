@@ -7,6 +7,9 @@ if [ "${PLANNING_DISABLED:-}" = "1" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Cursor user-level hooks may not start in the project; Cursor names it here.
+[ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
 CONTEXT="$(sh "${SCRIPT_DIR}/user-prompt-submit.sh")"
 if [ -z "${CONTEXT}" ]; then
     echo '{}'

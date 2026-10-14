@@ -8,6 +8,9 @@
 # no-plan-file behaviour, so the Cursor protocol shape never changes.
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
 
+# Cursor user-level hooks may not start in the project; Cursor names it here.
+[ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
+
 PLAN_FILE="task_plan.md"
 
 if [ ! -f "$PLAN_FILE" ]; then
