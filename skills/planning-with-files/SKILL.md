@@ -48,16 +48,8 @@ step is the smallest change that fully solves that phase.
 ## Superpowers coordination
 
 When `using-superpowers` or another Superpowers skill applies, invoke it first.
-Map durable outputs into this workspace:
-
-| Superpowers skill                                 | Write through to                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------------- |
-| `brainstorming`                                   | Spec/decisions → `findings.md`                                            |
-| `writing-plans`                                   | Full plan → `docs/superpowers/plans/…`; mirror phases into `task_plan.md` |
-| `executing-plans` / `subagent-driven-development` | Checkboxes + `progress.md`                                                |
-| `systematic-debugging`                            | Errors → `task_plan.md` Errors table                                      |
-| `test-driven-development`                         | Tests/results → `progress.md`                                             |
-| `verification-before-completion`                  | Verification → `progress.md` before stop                                  |
+Where each skill writes its durable output is in the workflow contract
+injected at session start ("Default workflow" table).
 
 Implementation inside each task still follows **ponytail** below.
 

@@ -11,7 +11,9 @@
 # Cursor user-level hooks may not start in the project; Cursor names it here.
 [ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
 
-PLAN_FILE="task_plan.md"
+# Named plans live in .planning/<slug>/; the skill's resolver finds them (empty = root task_plan.md).
+PLAN_DIR="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" 2>/dev/null)"
+PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan file = no planning session, allow stop
