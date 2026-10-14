@@ -31,7 +31,7 @@ for s in $(grep -ohE 'cmd\("[a-z-]+\.sh"\)' scripts/install-cursor.sh | sed -E '
 done
 
 for s in $(grep -ohE '`(projects:)?[a-z]+(-[a-z]+)*`' hooks/contract.md | tr -d '`' | sed 's/^projects://') \
-         $(grep -rohE 'projects:[a-z]+(-[a-z]+)*' --include=*.md skills hooks README.md docs | sed 's/^projects://'); do
+         $(git grep -ohE 'projects:[a-z]+(-[a-z]+)*' -- '*.md' | sed 's/^projects://'); do
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
 done
 
