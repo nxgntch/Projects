@@ -1,6 +1,5 @@
-# Generated Superpowers implementation plans (keep the directory README)
-/docs/superpowers/plans/*
-!/docs/superpowers/plans/README.md
+# Generated implementation plans (docs/README.md explains the folder)
+/docs/plans/
 # executing-plans / subagent-driven-development scratch workspace
 /.superpowers/
 *.pyc

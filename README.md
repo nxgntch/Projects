@@ -67,7 +67,7 @@ entries and drops broken skill links.
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `scripts/install-cursor.sh` | Cursor installer |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
-| `docs/superpowers/` | Design specs and plans |
+| `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
 When you ship a change, bump `version` in both `.claude-plugin/plugin.json` and
 `.codex-plugin/plugin.json`; Claude Code only delivers updates when it changes.
