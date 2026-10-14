@@ -13,6 +13,7 @@ git config core.hooksPath .githooks
 | Plugin name, version, descriptions, category, hooks, settings, paths, check lists | Only `config/config.json`, then run `python3 scripts/sync-config.py`; never hand-edit the files it writes (manifests, marketplaces, `hooks/hooks.json`, `docs/settings.md`) | `test-config.sh` |
 | Anything in `skills/`, `hooks/` or `scripts/` | `plugin.version` in `config/config.json`, then sync; Claude Code only delivers updates when it changes | `test-drift.sh` |
 | A hook script's name or path | Its `config/config.json` hooks row; add a removed or renamed script to `retiredHookScripts` so the Cursor installer still cleans it up | `test-drift.sh`, `test-install-cursor.sh` |
+| Anything that runs another install's copy, links an upstream repo from shipped files, or fetches over the network | Don't, unless the owner explicitly authorizes it; then add the line's exact text to `checks.authorizedUpstream` in `config/config.json` | `test-drift.sh` |
 | An environment setting a script reads | `config/config.json` settings, then sync | `test-drift.sh` |
 | A skill's name (add, rename, remove) | Its folder, its `name:`, `hooks/contract.md`, every `projects:<name>` mention | `test-drift.sh` |
 | A file in a skill's `references/`, `scripts/` or `templates/` | Every doc in that skill that names it; a new reference needs a link from `SKILL.md`, a new script a doc that says when to run it | `test-drift.sh` |

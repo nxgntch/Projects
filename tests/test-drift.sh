@@ -14,6 +14,7 @@ SPECS=$(get paths.specs)
 PLANS=$(get paths.plans)
 SHIPPED=$(get checks.shipped)
 HOST_COMMANDS=$(get checks.hostCommands)
+AUTHORIZED=$(get checks.authorizedUpstream)
 SETTINGS=$(get settings.hooks && get settings.scripts && get settings.internal)
 
 grep -qF "$NAME@$NAME" README.md || fail "README has no $NAME@$NAME install line"
@@ -80,6 +81,20 @@ READ=$( { grep -rhoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' sk
           grep -rhoE --include=*.py "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" skills/*/scripts hooks scripts | tr -d "\"'"; } | sort -u)
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
+
+# No upstream reach unless the owner authorizes it: shipped files may not run another install's copy,
+# point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
+# exact text of the line to checks.authorizedUpstream in config/config.json.
+HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/(obra|OthmanAdi|DietrichGebert)/' \
+            -- skills hooks scripts config .claude-plugin .codex-plugin .agents
+          git grep -nIE '\b(curl|wget|git (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib\.request|requests\.(get|post)|Invoke-WebRequest)\b' \
+            -- 'skills/*/scripts/*' 'hooks/*.sh' 'scripts/*' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+while IFS= read -r hit; do
+  [ -n "$hit" ] || continue
+  ok=0
+  while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) ok=1 ;; esac; done <<< "$AUTHORIZED"
+  [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
+done <<< "$HITS"
 
 # Claude Code only delivers an update when the version changes.
 if base=$(git merge-base HEAD origin/main 2>/dev/null) &&

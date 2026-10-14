@@ -18,15 +18,8 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
 
+# Only this plugin's own copy runs; never one from another install.
 TARGET="${SCRIPT_DIR}/check-complete.sh"
-if [ ! -f "$TARGET" ] && [ -n "${HOME:-}" ]; then
-    # ${HOME:-} keeps set -u from aborting the substitution in CI/Docker images
-    # where HOME is unset; without the guard the shell exits before the gate runs.
-    TARGET=$(ls "${HOME}/.claude/skills/planning-with-files/scripts/check-complete.sh" \
-                "${HOME}/.claude/plugins/marketplaces/planning-with-files/scripts/check-complete.sh" \
-                2>/dev/null | head -1)
-fi
-
-[ -n "${TARGET:-}" ] && [ -f "$TARGET" ] || exit 0
+[ -f "$TARGET" ] || exit 0
 
 sh "$TARGET" --gate
