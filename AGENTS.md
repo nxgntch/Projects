@@ -16,7 +16,7 @@ git config core.hooksPath .githooks
 | A file a skill points at (`references/`, `scripts/`, `templates/`) | That skill's `SKILL.md` | `test-drift.sh` |
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
-| Where specs or plans are saved | `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | — |
+| Where specs or plans are saved | `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` (not `.gitignore`) |
 | Install steps for a tool | That tool's section in `README.md` | — |
 
 Found drift that no check catches? Fix it and add the check to `tests/test-drift.sh` in the same change.

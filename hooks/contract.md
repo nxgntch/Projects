@@ -11,8 +11,8 @@ first, then implementation.
 
 | Stage | Skill | Durable output |
 |-------|-------|----------------|
-| Clarify intent / design | `brainstorming` | Spec notes → `findings.md` or a design doc |
-| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature>.md`, phases mirrored into `task_plan.md` |
+| Clarify intent / design | `brainstorming` | `docs/specs/YYYY-MM-DD-<topic>-design.md`, notes in `findings.md` |
+| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature-name>.md`, phases mirrored into `task_plan.md` |
 | Execute tasks | `executing-plans` or `subagent-driven-development` | Plan checkboxes; session log in `progress.md` |
 | Implement each task | `ponytail` + `test-driven-development` when writing code | Code + tests; skipped extras under `## Skipped (ponytail)` |
 | Bugs | `systematic-debugging` before speculative fixes | Errors logged in `task_plan.md` |

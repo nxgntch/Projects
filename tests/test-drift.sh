@@ -34,6 +34,13 @@ for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -
   [ -e "$p" ] || fail "README layout lists missing $p"
 done
 
+# Specs and plans go where the skills say; the contract and docs/README.md agree.
+for pair in brainstorming:docs/specs writing-plans:docs/plans; do
+  p=$(grep -oE "${pair#*:}/[^\`]+" "skills/${pair%%:*}/SKILL.md" | head -1)
+  [ -n "$p" ] && grep -qF "$p" hooks/contract.md && grep -qF "${p##*/}" docs/README.md ||
+    fail "${pair%%:*} saves to ${p:-?}; hooks/contract.md or docs/README.md disagrees"
+done
+
 # Claude Code only delivers an update when the version changes.
 if base=$(git merge-base HEAD origin/main 2>/dev/null) &&
    ! git diff --quiet "$base" -- skills hooks scripts .claude-plugin .codex-plugin .agents; then
