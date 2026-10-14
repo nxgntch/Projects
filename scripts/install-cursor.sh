@@ -19,13 +19,14 @@ mkdir -p "$BASE/skills"
 
 # A malformed hooks.json makes json.load fail before anything is written.
 python3 -I - "$BASE/hooks.json" "$ROOT" "$MODE" <<'PY'
-import json, os, sys
+import json, os, re, sys
 path, root, mode = sys.argv[1:]
 data = json.load(open(path)) if os.path.exists(path) else {"version": 1}
 hooks = data.setdefault("hooks", {})
-ours = f"{root}/hooks/"
+# Match the command shape we write, from any clone path, so a moved clone's old entries go too.
+ours = re.compile(r'^bash ".*/hooks/(session-start|superpowers-session-start|post-tool-use|stop)\.sh"$')
 for event in list(hooks):
-    hooks[event] = [e for e in hooks[event] if ours not in e.get("command", "")]
+    hooks[event] = [e for e in hooks[event] if not ours.match(e.get("command", ""))]
 if mode == "install":
     cmd = lambda script: f'bash "{root}/hooks/{script}"'
     for event, entry in [
@@ -51,5 +52,9 @@ for skill in "$ROOT"/skills/*/; do
   else
     ln -sfn "$skill" "$link"
   fi
+done
+# Drop broken links: skills deleted from the repo, or links into a moved clone.
+for link in "$BASE"/skills/*; do
+  [ -L "$link" ] && [ ! -e "$link" ] && rm "$link"
 done
 echo "Cursor ${MODE} done: $BASE"
