@@ -5,9 +5,9 @@ pointed at Ollama), Codex and Cursor:
 
 | Source | Role |
 | --- | --- |
-| [obra/superpowers](https://github.com/obra/superpowers) | Process skills: brainstorming, writing-plans, TDD, debugging, review |
-| [OthmanAdi/planning-with-files](https://github.com/OthmanAdi/planning-with-files) | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
-| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Smallest-complete-change implementation rules |
+| obra/superpowers | Process skills: brainstorming, writing-plans, TDD, debugging, review |
+| OthmanAdi/planning-with-files | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
+| DietrichGebert/ponytail | Smallest-complete-change implementation rules |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
