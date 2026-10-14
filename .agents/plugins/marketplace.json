@@ -1,11 +1,20 @@
 {
   "name": "projects",
-  "interface": { "displayName": "Projects" },
+  "interface": {
+    "displayName": "Projects"
+  },
   "plugins": [
     {
       "name": "projects",
-      "source": { "source": "url", "url": "https://github.com/illestninja/Projects.git", "ref": "main" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "source": {
+        "source": "url",
+        "url": "https://github.com/illestninja/Projects.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Productivity"
     }
   ]

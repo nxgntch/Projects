@@ -59,6 +59,6 @@ else
         exit 0
     fi
     # Phases incomplete — auto-continue via followup_message
-    echo "{\"followup_message\": \"[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done). Update progress.md, then read task_plan.md and continue working on the remaining phases.\"}"
+    echo "{\"followup_message\": \"$MSG\"}"
     exit 0
 fi

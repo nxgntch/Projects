@@ -10,15 +10,18 @@ git config core.hooksPath .githooks
 
 | You change | Also update | Checked by |
 | --- | --- | --- |
-| Anything in `skills/`, `hooks/`, `scripts/` or a manifest | `version` in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`; Claude Code only delivers updates when it changes | `test-drift.sh` |
-| A manifest's name, description or other shared field | The same field in the other `plugin.json`, both marketplace files, the README install lines | `test-drift.sh` |
-| A hook script's name or path | `hooks/hooks.json`, and in `scripts/install-cursor.sh` both the entry and the cleanup pattern | `test-drift.sh` |
+| Plugin name, version, descriptions, category, hooks, settings, paths, check lists | Only `config/config.json`, then run `python3 scripts/sync-config.py`; never hand-edit the files it writes (manifests, marketplaces, `hooks/hooks.json`, `docs/settings.md`) | `test-config.sh` |
+| Anything in `skills/`, `hooks/` or `scripts/` | `plugin.version` in `config/config.json`, then sync; Claude Code only delivers updates when it changes | `test-drift.sh` |
+| A hook script's name or path | Its `config/config.json` hooks row; add a removed or renamed script to `retiredHookScripts` so the Cursor installer still cleans it up | `test-drift.sh`, `test-install-cursor.sh` |
+| An environment setting a script reads | `config/config.json` settings, then sync | `test-drift.sh` |
 | A skill's name (add, rename, remove) | Its folder, its `name:`, `hooks/contract.md`, every `projects:<name>` mention | `test-drift.sh` |
 | A file in a skill's `references/`, `scripts/` or `templates/` | Every doc in that skill that names it; a new reference needs a link from `SKILL.md`, a new script a doc that says when to run it | `test-drift.sh` |
-| A slash command named in any doc | It must be a skill or a host built-in; this plugin ships no commands | `test-drift.sh` |
+| A slash command named in any doc | Prefix skills with the plugin name (e.g. `/projects:ponytail`); a bare name must be a skill or a host built-in (`checks.hostCommands`); this plugin ships no commands | `test-drift.sh` |
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
-| Where specs or plans are saved | `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` |
+| Where specs or plans are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` |
 | Install steps for a tool | That tool's section in `README.md` | — |
+
+New config goes into `config/config.json`; if a tool reads it from a file, render that file in `scripts/sync-config.py`.
 
 Found drift that no check catches? Fix it and add the check to `tests/test-drift.sh` in the same change.

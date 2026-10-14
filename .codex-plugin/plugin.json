@@ -1,8 +1,11 @@
 {
   "name": "projects",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
-  "author": { "name": "illestninja", "url": "https://github.com/illestninja" },
+  "author": {
+    "name": "illestninja",
+    "url": "https://github.com/illestninja"
+  },
   "repository": "https://github.com/illestninja/Projects",
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",
@@ -10,6 +13,9 @@
     "displayName": "Projects",
     "shortDescription": "Superpowers + planning-with-files + ponytail",
     "category": "Productivity",
-    "capabilities": ["Instructions", "Lifecycle hooks"]
+    "capabilities": [
+      "Instructions",
+      "Lifecycle hooks"
+    ]
   }
 }

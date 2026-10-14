@@ -1,0 +1,47 @@
+{
+  "plugin": {
+    "name": "projects",
+    "version": "1.2.0",
+    "displayName": "Projects",
+    "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
+    "shortDescription": "Superpowers + planning-with-files + ponytail",
+    "category": "Productivity",
+    "capabilities": ["Instructions", "Lifecycle hooks"],
+    "owner": "illestninja",
+    "repo": "illestninja/Projects",
+    "branch": "main",
+    "skillsDir": "./skills/",
+    "hooksFile": "./hooks/hooks.json",
+    "claudeMarketplaceSchema": "https://anthropic.com/claude-code/marketplace.schema.json",
+    "codexPolicy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" }
+  },
+  "hooks": [
+    { "event": "SessionStart", "run": "user-prompt-submit.sh", "cursorRun": "session-start.sh", "timeout": 5 },
+    { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
+    { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
+    { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
+  ],
+  "retiredHookScripts": [],
+  "paths": { "specs": "docs/specs", "plans": "docs/plans" },
+  "settings": {
+    "hooks": {
+      "PLANNING_DISABLED": "Set to 1 to silence the planning hooks for a session.",
+      "PLAN_ID": "Use the named plan in .planning/<PLAN_ID>/ instead of the active or newest one.",
+      "PWF_PLAN_ROOT": "Absolute path of the project whose plan to use when the session starts in a parent folder. A path that isn't a folder injects nothing.",
+      "PWF_TRUSTED_PYTHON": "Python the planning scripts run.",
+      "PYTHON_BIN": "Older name for PWF_TRUSTED_PYTHON."
+    },
+    "scripts": {
+      "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." },
+      "PWF_INJECT": { "script": "inject-plan.sh", "does": "smart injects the plan's title, goal, next step, current phase and last 3 decisions instead of its first lines." },
+      "PWF_PLAN_GUARD": { "script": "inject-plan.sh", "does": "0 turns off the warning that an outside edit destroyed plan work." },
+      "PWF_FAST_PATH": { "script": "skill-hook.sh", "does": "0 uses the shell injector instead of its Python twin." },
+      "PWF_PRETOOL": { "script": "inject-plan.sh", "does": "always turns off the pre-tool injection cache." }
+    },
+    "internal": ["PWF_PYTHON", "PWF_ROOT_PIN", "PWF_SESSION_ID", "PWF_SHELL_PWD", "PWF_PRETOOL_AGENT", "PWF_PRETOOL_PROMPT"]
+  },
+  "checks": {
+    "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
+    "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree", "clear", "compact"]
+  }
+}

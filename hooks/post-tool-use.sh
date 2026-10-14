@@ -13,10 +13,11 @@
 PLAN_DIR="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" 2>/dev/null)"
 PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
 
+MSG="[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."
 if [ -f "$PLAN_FILE" ] && [ "${1:-}" = "claude" ]; then
-    echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."}}'
+    echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"$MSG\"}}"
 elif [ -f "$PLAN_FILE" ]; then
-    echo '{"additional_context":"[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."}'
+    echo "{\"additional_context\":\"$MSG\"}"
 else
     echo '{}'
 fi

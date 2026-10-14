@@ -1,12 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "projects",
-  "description": "Superpowers + planning-with-files + ponytail in one plugin.",
-  "owner": { "name": "illestninja", "url": "https://github.com/illestninja" },
+  "description": "Superpowers + planning-with-files + ponytail",
+  "owner": {
+    "name": "illestninja",
+    "url": "https://github.com/illestninja"
+  },
   "plugins": [
     {
       "name": "projects",
-      "description": "Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation.",
+      "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
       "source": "./",
       "category": "productivity"
     }
