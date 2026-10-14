@@ -20,6 +20,8 @@ the whole workflow into any repo they work in, in every tool they use.
 - **Install from the GitHub repo** (`illestninja/Projects`), not the claude.ai
   org catalog.
 - **Delete the old plugin files**, so there is one thing to maintain.
+- **Cursor installs by clone + one-time script** (no GitHub plugin install
+  needed there); updating Cursor means `git pull` in that clone.
 
 ## Goals
 
@@ -125,7 +127,6 @@ plugin settings, then install this one. The README says so.
 - Plugin name `projects` (skills appear as `projects:<skill>`).
 - Dropping `ponytail-gain`, `ponytail-help` and the root `scripts/`, `templates/`.
 - No pre-tool hook in any tool.
-- Cursor gets a clone + install script, since no GitHub plugin install exists for it.
 
 ## Left to the builder
 
