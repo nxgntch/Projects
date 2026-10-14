@@ -1,0 +1,30 @@
+{
+  "plugin": {
+    "name": "projects",
+    "version": "1.2.0",
+    "displayName": "Projects",
+    "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
+    "shortDescription": "Superpowers + planning-with-files + ponytail",
+    "category": "Productivity",
+    "capabilities": ["Instructions", "Lifecycle hooks"],
+    "owner": "illestninja",
+    "repo": "illestninja/Projects",
+    "branch": "main",
+    "skillsDir": "./skills/",
+    "hooksFile": "./hooks/hooks.json",
+    "claudeMarketplaceSchema": "https://anthropic.com/claude-code/marketplace.schema.json",
+    "codexPolicy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" }
+  },
+  "hooks": [
+    { "event": "SessionStart", "run": "user-prompt-submit.sh", "cursorRun": "session-start.sh", "timeout": 5 },
+    { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
+    { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
+    { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
+  ],
+  "retiredHookScripts": [],
+  "paths": { "specs": "docs/specs", "plans": "docs/plans" },
+  "checks": {
+    "shipped": ["skills", "hooks", "scripts", ".claude-plugin", ".codex-plugin", ".agents"],
+    "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree", "clear", "compact"]
+  }
+}
