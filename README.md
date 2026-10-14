@@ -27,7 +27,7 @@ entries from `~/.cursor/hooks.json`.
 **Claude Code** (also covers Ollama, since that is Claude Code underneath):
 
 ```
-/plugin marketplace add illestninja/Projects
+/plugin marketplace add nxgntch/Projects
 /plugin install projects@projects
 ```
 
@@ -36,7 +36,7 @@ Skills appear as `projects:<name>`, e.g. `projects:brainstorming`.
 **Codex:**
 
 ```bash
-codex plugin marketplace add illestninja/Projects
+codex plugin marketplace add nxgntch/Projects
 codex plugin add projects@projects
 ```
 
@@ -47,7 +47,7 @@ in `~/.codex/config.toml`.
 **Cursor** (clone + one-time script):
 
 ```bash
-git clone https://github.com/illestninja/Projects
+git clone https://github.com/nxgntch/Projects
 bash Projects/scripts/install-cursor.sh            # all projects (~/.cursor)
 bash Projects/scripts/install-cursor.sh --project  # only the current project
 ```

@@ -17,7 +17,7 @@ the whole workflow into any repo they work in, in every tool they use.
   (Claude Code pointed at Ollama), so it's covered by the Claude Code plugin.
 - **This repo is only the plugin's home.** No project work happens in it, so
   its workspace wiring goes.
-- **Install from the GitHub repo** (`illestninja/Projects`), not the claude.ai
+- **Install from the GitHub repo** (`nxgntch/Projects`), not the claude.ai
   org catalog.
 - **Delete the old plugin files**, so there is one thing to maintain.
 - **Cursor installs by clone + one-time script** (no GitHub plugin install
@@ -49,13 +49,13 @@ the whole workflow into any repo they work in, in every tool they use.
 ## Constraints (facts found)
 
 - **Claude Code:** plugin = `.claude-plugin/plugin.json` (+ `marketplace.json` for
-  GitHub install: `/plugin marketplace add illestninja/Projects`). Skills from
+  GitHub install: `/plugin marketplace add nxgntch/Projects`). Skills from
   `skills/`, hooks from a hooks JSON referencing `${CLAUDE_PLUGIN_ROOT}`. Plugins
   cannot load an `AGENTS.md`/`CLAUDE.md` into other repos, so the contract must
   be injected by a hook.
 - **Codex:** plugin = `.codex-plugin/plugin.json` with `skills` and `hooks`
   fields, marketplace = `.agents/plugins/marketplace.json`. Install:
-  `codex plugin marketplace add illestninja/Projects`, then `codex plugin add`.
+  `codex plugin marketplace add nxgntch/Projects`, then `codex plugin add`.
   The ponytail plugin points Codex and Claude Code at the **same** hooks file,
   which suggests Codex accepts Claude Code's hook format and sets
   `CLAUDE_PLUGIN_ROOT`. The builder must verify this before relying on it.
