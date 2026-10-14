@@ -15,7 +15,7 @@ One integrated agent workspace:
 | `skills/`                               | Superpowers + planning-with-files + ponytail skills     |
 | `.cursor/skills/`, `.claude/skills/`    | Symlinks to `skills/` for Cursor / Claude Code discovery |
 | `hooks/` (wired by `.cursor/hooks.json` and `.claude/settings.json`) | Plan inject, Superpowers bootstrap, pre/post/stop gates |
-| `rules/` (`.cursor/rules` and `.claude/rules/ponytail.md` symlink here) | Always-on lazy implementation rules (`ponytail.mdc`)    |
+| `rules/` (`.cursor/rules` and `.claude/rules` symlink here) | Always-on lazy implementation rules (`ponytail.mdc`)    |
 | `scripts/`                              | Planning-with-files helpers                             |
 | `templates/`                            | Plan templates including `## Skipped (ponytail)`        |
 | `docs/superpowers/plans/`               | Default home for `writing-plans` documents              |
