@@ -86,7 +86,7 @@ for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config set
 # point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
 # exact text of the line to checks.authorizedUpstream in config/config.json.
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/(obra|OthmanAdi|DietrichGebert)/' \
-            -- skills hooks scripts config .claude-plugin .codex-plugin .agents
+            -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE '\b(curl|wget|git (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib\.request|requests\.(get|post)|Invoke-WebRequest)\b' \
             -- 'skills/*/scripts/*' 'hooks/*.sh' 'scripts/*' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
 while IFS= read -r hit; do
