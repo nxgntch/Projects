@@ -6,7 +6,9 @@
 # no-plan-file behaviour, so the Cursor protocol shape never changes.
 [ "${PLANNING_DISABLED:-}" = "1" ] && { echo '{}'; exit 0; }
 
-if [ -f task_plan.md ]; then
+if [ -f task_plan.md ] && [ "${1:-}" = "claude" ]; then
+    echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."}}'
+elif [ -f task_plan.md ]; then
     echo '{"additional_context":"[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."}'
 else
     echo '{}'

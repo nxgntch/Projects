@@ -47,6 +47,12 @@ if [ "$COMPLETE" -eq "$TOTAL" ] && [ "$TOTAL" -gt 0 ]; then
     # the next user message, so a finished plan must not produce one.
     exit 0
 else
+    MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done). Update progress.md, then read task_plan.md and continue working on the remaining phases."
+    if [ "${1:-}" = "claude" ]; then
+        # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
+        grep -q '"stop_hook_active": *true' || echo "{\"decision\": \"block\", \"reason\": \"$MSG\"}"
+        exit 0
+    fi
     # Phases incomplete — auto-continue via followup_message
     echo "{\"followup_message\": \"[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done). Update progress.md, then read task_plan.md and continue working on the remaining phases.\"}"
     exit 0

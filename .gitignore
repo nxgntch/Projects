@@ -6,6 +6,6 @@
 # Generated Superpowers implementation plans (keep the directory README)
 /docs/superpowers/plans/*
 !/docs/superpowers/plans/README.md
-.claude/
+.claude/settings.local.json
 *.pyc
 __pycache__/

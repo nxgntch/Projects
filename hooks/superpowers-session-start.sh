@@ -32,6 +32,11 @@ escape_for_json() {
 using_superpowers_escaped=$(escape_for_json "$using_superpowers_content")
 session_context="<EXTREMELY_IMPORTANT>\nYou have superpowers.\n\n**Below is the full content of your 'superpowers:using-superpowers' skill - your introduction to using skills. For all other skills, use the Skill tool or read skills/<name>/SKILL.md:**\n\n${using_superpowers_escaped}\n\n**This workspace also runs planning-with-files + ponytail.** After brainstorming/writing-plans, keep durable phase memory in task_plan.md / findings.md / progress.md. Implement each phase with the smallest complete change (ponytail).\n</EXTREMELY_IMPORTANT>"
 
+if [ "${1:-}" = "claude" ]; then
+  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$session_context"
+  exit 0
+fi
+
 # Cursor workspace hooks expect additional_context
 if command -v cat >/dev/null 2>&1; then
   printf '{\n  "additional_context": "%s"\n}\n' "$session_context" | cat
