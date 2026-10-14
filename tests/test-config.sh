@@ -9,7 +9,7 @@ copy() { T="$(mktemp -d)"; cp -r "$ROOT/." "$T"; cd "$T"; }
 
 copy
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
-out=$(python3 -I scripts/sync-config.py --check 2>&1) && exit 1
+out=$(python3 -I scripts/sync-config.py --check 2>&1) && { echo "FAIL: hand edit not caught"; exit 1; }
 echo "$out" | grep -q 'stale: .codex-plugin/plugin.json'
 echo "$out" | grep -q 'edit config/config.json'
 

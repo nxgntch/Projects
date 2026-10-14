@@ -38,10 +38,10 @@
       "PWF_FAST_PATH": { "script": "skill-hook.sh", "does": "0 uses the shell injector instead of its Python twin." },
       "PWF_PRETOOL": { "script": "inject-plan.sh", "does": "always turns off the pre-tool injection cache." }
     },
-    "internal": ["PWF_PYTHON", "PWF_ROOT_PIN", "PWF_SESSION_ID", "PWF_SHELL_PWD"]
+    "internal": ["PWF_PYTHON", "PWF_ROOT_PIN", "PWF_SESSION_ID", "PWF_SHELL_PWD", "PWF_PRETOOL_AGENT", "PWF_PRETOOL_PROMPT"]
   },
   "checks": {
-    "shipped": ["skills", "hooks", "scripts", ".claude-plugin", ".codex-plugin", ".agents"],
+    "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
     "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree", "clear", "compact"]
   }
 }

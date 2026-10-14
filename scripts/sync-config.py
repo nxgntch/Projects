@@ -14,7 +14,7 @@ CONFIG = ROOT / "config" / "config.json"
 
 
 def load():
-    return json.loads(CONFIG.read_text())
+    return json.loads(CONFIG.read_text(encoding="utf-8"))
 
 
 def as_json(obj):
@@ -136,7 +136,7 @@ def main(argv):
     files = render(cfg)
     if argv == ["--check"]:
         stale = [path for path, text in files.items()
-                 if not (ROOT / path).exists() or (ROOT / path).read_text() != text]
+                 if not (ROOT / path).exists() or (ROOT / path).read_text(encoding="utf-8") != text]
         for path in stale:
             print("stale: " + path)
         if stale:
@@ -147,7 +147,7 @@ def main(argv):
         return 2
     for path, text in files.items():
         (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / path).write_text(text)
+        (ROOT / path).write_text(text, encoding="utf-8")
     print("wrote %d files" % len(files))
     return 0
 

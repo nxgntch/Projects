@@ -14,7 +14,7 @@ SPECS=$(get paths.specs)
 PLANS=$(get paths.plans)
 SHIPPED=$(get checks.shipped)
 HOST_COMMANDS=$(get checks.hostCommands)
-SETTINGS=$(get settings.hooks; get settings.scripts; get settings.internal)
+SETTINGS=$(get settings.hooks && get settings.scripts && get settings.internal)
 
 grep -qF "$NAME@$NAME" README.md || fail "README has no $NAME@$NAME install line"
 
@@ -77,7 +77,7 @@ done
 
 # Every environment setting a script reads is in config settings, and every configured one is still read.
 READ=$( { grep -rhoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' skills/*/scripts hooks scripts | tr -d '${'
-          grep -rhoE 'environ(\.get)?[[(]"(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)"' skills/*/scripts hooks scripts | grep -oE '[A-Z][A-Z_]+'; } | sort -u)
+          grep -rhoE --include=*.py "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" skills/*/scripts hooks scripts | tr -d "\"'"; } | sort -u)
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
 

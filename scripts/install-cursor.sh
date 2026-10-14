@@ -27,7 +27,7 @@ hooks = data.setdefault("hooks", {})
 # Match the command shape we write, from any clone path, so a moved clone's old entries go too;
 # retiredHookScripts keeps cleaning up hooks the config no longer lists.
 names = [r["cursorRun"].split()[0] for r in cfg["hooks"]] + cfg["retiredHookScripts"]
-ours = re.compile(r'^bash ".*/hooks/(%s)\.sh"( .*)?$' % "|".join(re.escape(n[:-3]) for n in names))
+ours = re.compile(r'^bash ".*/hooks/(%s)\.sh"( .*)?$' % "|".join(re.escape(re.sub(r"\.sh$", "", n)) for n in names))
 for event in list(hooks):
     hooks[event] = [e for e in hooks[event] if not ours.match(e.get("command", ""))]
 if mode == "install":
