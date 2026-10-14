@@ -67,9 +67,10 @@ entries and drops broken skill links.
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `scripts/install-cursor.sh` | Cursor installer |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
+| `.githooks/` | `pre-push` runs every test before a push |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
-When you ship a change, bump `version` in both `.claude-plugin/plugin.json` and
-`.codex-plugin/plugin.json`; Claude Code only delivers updates when it changes.
+Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
+together, and `git config core.hooksPath .githooks` turns on the pre-push checks.
 
 Set `PLANNING_DISABLED=1` to silence the planning hooks for a session.

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run every check before a push; a PR starts from a push, so this covers PRs too.
+cd "$(git rev-parse --show-toplevel)"
+for t in tests/*.sh; do
+  out=$(bash "$t" 2>&1) || { echo "$out"; echo "pre-push: $t failed; push stopped."; exit 1; }
+done
+echo "pre-push: all checks passed."
