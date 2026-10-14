@@ -164,7 +164,7 @@ AFTER 3 FAILURES: Escalate to User
 ## Templates and scripts
 
 - Templates: [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md)
-- Scripts: `init-session.sh`, `set-active-plan.sh`, `resolve-plan-dir.sh`, `check-complete.sh`, `session-catchup.py`, `attest-plan.sh`, `plan-doctor.sh`
+- Scripts: `init-session.sh`, `set-active-plan.sh`, `resolve-plan-dir.sh`, `check-complete.sh`, `session-catchup.py`, `attest-plan.sh`, `plan-doctor.sh`, `phase-status.sh` (status edits when several agents share a plan), `ledger-append.sh` (a worker's progress entries)
 
 ### Parallel tasks
 
