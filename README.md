@@ -73,4 +73,4 @@ entries and drops broken skill links.
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
 together, and `git config core.hooksPath .githooks` turns on the pre-push checks.
 
-Set `PLANNING_DISABLED=1` to silence the planning hooks for a session.
+Settings (environment variables): see [`docs/settings.md`](docs/settings.md).
