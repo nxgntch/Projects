@@ -156,15 +156,7 @@ def _build_manifest(base, *, ref_style="flat", template_dirs=None,
 
 
 IDE_MANIFESTS = {
-    ".cursor": _build_manifest(
-        ".cursor/skills/planning-with-files",
-        ref_style="flat",
-        include_scripts=True,
-        extra_scripts=HOOK_DISPATCH_SCRIPTS,
-        # Cursor hooks (.cursor/hooks/) are IDE-specific, not synced. The
-        # skill's own scripts/ ARE synced: the SKILL.md hook scalars dispatch
-        # to them (issue #212), so shipping none left the dispatch dead.
-    ),
+    # .cursor/skills is a symlink to skills/ in this workspace, so no sync.
 
     ".gemini": _build_manifest(
         ".gemini/skills/planning-with-files",

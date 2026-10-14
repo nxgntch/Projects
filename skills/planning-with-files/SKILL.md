@@ -75,7 +75,7 @@ Automatic recovery stops at project planning files. Only when the user explicitl
 
 | Location                                                        | What Goes There                              |
 | --------------------------------------------------------------- | -------------------------------------------- |
-| Installed skill / this workspace (`skills/`, `.cursor/skills/`) | Templates, scripts, reference                |
+| Installed skill / this workspace (`skills/`; `.cursor/skills` links here) | Templates, scripts, reference                |
 | Selected task directory (project root in legacy mode)           | `task_plan.md`, `findings.md`, `progress.md` |
 
 ## Quick Start
@@ -209,5 +209,5 @@ Pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separa
 ## Cursor integration in this workspace
 
 - Planning hooks: `.cursor/hooks.json` (sessionStart plan inject / preToolUse / postToolUse / stop).
-- Superpowers bootstrap: `.cursor/hooks/superpowers-session-start.sh` also on sessionStart.
+- Superpowers bootstrap: `hooks/superpowers-session-start.sh` also on sessionStart.
 - Ponytail always-on rules: `.cursor/rules/ponytail.mdc`.

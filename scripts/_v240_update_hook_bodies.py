@@ -39,7 +39,6 @@ PARITY_SKILLS = [
     "skills/i18n/planning-with-files-zht/SKILL.md",
     ".codebuddy/skills/planning-with-files/SKILL.md",
     ".codex/skills/planning-with-files/SKILL.md",
-    ".cursor/skills/planning-with-files/SKILL.md",
     ".factory/skills/planning-with-files/SKILL.md",
     ".hermes/skills/planning-with-files/SKILL.md",
     ".mastracode/skills/planning-with-files/SKILL.md",

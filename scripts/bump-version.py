@@ -51,7 +51,6 @@ PARITY_FILES = [
     ("skills/i18n/planning-with-files-zht/SKILL.md", "skill_md"),
     (".codebuddy/skills/planning-with-files/SKILL.md", "skill_md"),
     (".codex/skills/planning-with-files/SKILL.md", "skill_md"),
-    (".cursor/skills/planning-with-files/SKILL.md", "skill_md"),
     (".factory/skills/planning-with-files/SKILL.md", "skill_md"),
     (".hermes/skills/planning-with-files/SKILL.md", "skill_md"),
     (".mastracode/skills/planning-with-files/SKILL.md", "skill_md"),

@@ -13,8 +13,8 @@ One integrated agent workspace:
 | Layer                                   | What it does                                            |
 | --------------------------------------- | ------------------------------------------------------- |
 | `skills/`                               | Superpowers + planning-with-files + ponytail skills     |
-| `.cursor/skills/`                       | Cursor discovery mirror of the same skills              |
-| `.cursor/hooks.json` + `.cursor/hooks/` | Plan inject, Superpowers bootstrap, pre/post/stop gates |
+| `.cursor/skills/`                       | Symlink to `skills/` for Cursor discovery               |
+| `hooks/` (wired by `.cursor/hooks.json`) | Plan inject, Superpowers bootstrap, pre/post/stop gates |
 | `.cursor/rules/ponytail.mdc`            | Always-on lazy implementation rules                     |
 | `scripts/`                              | Planning-with-files helpers                             |
 | `templates/`                            | Plan templates including `## Skipped (ponytail)`        |

@@ -8,7 +8,7 @@ durable memory on disk; ponytail keeps each implementation step small.
 On Cursor session start this workspace injects:
 
 1. Active plan context (`task_plan.md` / `findings.md` / `progress.md`) via planning-with-files hooks.
-2. The `using-superpowers` skill via `.cursor/hooks/superpowers-session-start.sh`.
+2. The `using-superpowers` skill via `hooks/superpowers-session-start.sh`.
 
 If a Superpowers skill might apply (even ~1%), invoke it before acting. Process skills first, then implementation.
 

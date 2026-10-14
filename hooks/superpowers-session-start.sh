@@ -9,8 +9,8 @@ case "$0" in
   *) SCRIPT_DIR="$(pwd)" ;;
 esac
 
-# Projects root is two levels up from .cursor/hooks/
-PROJECTS_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+# Projects root is one level up from hooks/
+PROJECTS_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 skill_md="${PROJECTS_ROOT}/skills/using-superpowers/SKILL.md"
 
 if [ -r "$skill_md" ]; then

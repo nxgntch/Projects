@@ -3,31 +3,31 @@
   "hooks": {
     "sessionStart": [
       {
-        "command": ".cursor/hooks/session-start.sh",
+        "command": "hooks/session-start.sh",
         "timeout": 5
       },
       {
-        "command": ".cursor/hooks/superpowers-session-start.sh",
+        "command": "hooks/superpowers-session-start.sh",
         "timeout": 10
       }
     ],
     "preToolUse": [
       {
-        "command": ".cursor/hooks/pre-tool-use.sh",
+        "command": "hooks/pre-tool-use.sh",
         "matcher": "Write|Edit|Shell|Read",
         "timeout": 5
       }
     ],
     "postToolUse": [
       {
-        "command": ".cursor/hooks/post-tool-use.sh",
+        "command": "hooks/post-tool-use.sh",
         "matcher": "Write|Edit",
         "timeout": 5
       }
     ],
     "stop": [
       {
-        "command": ".cursor/hooks/stop.sh",
+        "command": "hooks/stop.sh",
         "timeout": 10,
         "loop_limit": 3
       }
