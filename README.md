@@ -65,6 +65,7 @@ entries and drops broken skill links.
 | `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
+| `config/` | `config.json`: the one file to edit for plugin config; `scripts/sync-config.py` writes the rest |
 | `scripts/install-cursor.sh` | Cursor installer |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test before a push |
