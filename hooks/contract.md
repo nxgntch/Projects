@@ -12,7 +12,7 @@ first, then implementation.
 | Stage | Skill | Durable output |
 |-------|-------|----------------|
 | Clarify intent / design | `brainstorming` | Spec notes → `findings.md` or a design doc |
-| Implementation plan | `writing-plans` | `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`, phases mirrored into `task_plan.md` |
+| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature>.md`, phases mirrored into `task_plan.md` |
 | Execute tasks | `executing-plans` or `subagent-driven-development` | Plan checkboxes; session log in `progress.md` |
 | Implement each task | `ponytail` + `test-driven-development` when writing code | Code + tests; skipped extras under `## Skipped (ponytail)` |
 | Bugs | `systematic-debugging` before speculative fixes | Errors logged in `task_plan.md` |
@@ -45,7 +45,7 @@ Turning ponytail off keeps planning + Superpowers.
 | Which process skill to run | Superpowers (`using-superpowers` + named skills) |
 | What's next, phase status, errors, discoveries | `task_plan.md` / `findings.md` / `progress.md` |
 | How little code each task needs | `ponytail` |
-| Detailed engineering plan | `docs/superpowers/plans/…` from `writing-plans` |
+| Detailed engineering plan | `docs/plans/…` from `writing-plans` |
 
 Do not invent optional architecture. A vague request gets brainstorming first,
 then the smallest plan and the smallest working change that meet the goal.

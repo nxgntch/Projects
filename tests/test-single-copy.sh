@@ -3,6 +3,6 @@
 set -e
 cd "$(dirname "$0")/.."
 SHIPPED=". --exclude-dir=.git --exclude-dir=.superpowers --exclude-dir=docs --exclude-dir=tests"
-[ "$(grep -rl '`writing-plans`.*docs/superpowers/plans' $SHIPPED)" = "./hooks/contract.md" ]
+[ "$(grep -rl '`writing-plans`.*docs/plans' $SHIPPED)" = "./hooks/contract.md" ]
 [ "$(grep -rl 'The best code is the code never written' $SHIPPED)" = "./skills/ponytail/SKILL.md" ]
 echo PASS
