@@ -1259,7 +1259,7 @@ class Injector(object):
             self.echo("expected=" + attest)
             self.echo("actual=  " + actual)
             self.echo(
-                "Run /plan-attest to re-approve current contents, or restore the file from git."
+                "Run scripts/attest-plan.sh to re-approve current contents, or restore the file from git."
             )
             raise Bail()
 

@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
     "shortDescription": "Superpowers + planning-with-files + ponytail",
@@ -42,6 +42,7 @@
   },
   "checks": {
     "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
-    "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree", "clear", "compact"]
+    "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree", "clear", "compact"],
+    "authorizedUpstream": []
   }
 }

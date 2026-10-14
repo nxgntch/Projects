@@ -11,7 +11,6 @@
 #     coreutils emit C:\-style output; pwf versions before v3.6.0 went
 #     silently dark on such machines)
 #   - is the plan attested, and is the attestation file where hooks look?
-#   - which install surfaces exist on this machine?
 #   - what does one hook fire cost in wall-clock?
 #
 # Diagnostic only. Writes nothing except inject-plan.sh's own SHA cache.
@@ -97,7 +96,7 @@ if [ -f "${INJ}" ]; then
                 ok "injection: emits plan context (${BYTES} bytes)"
                 ;;
             *'[PLAN TAMPERED'*)
-                warn "injection: plan is attested but the hash mismatches — run /plan-attest (or scripts/attest-plan.sh) to re-approve the current plan"
+                warn "injection: plan is attested but the hash mismatches — run scripts/attest-plan.sh to re-approve the current plan"
                 ;;
             *'requires attested plan'*)
                 warn "injection: v3 mode without attestation — run attest-plan once to arm injection"
@@ -134,21 +133,8 @@ fi
 if [ -n "${ATT}" ]; then
     info "attestation present: ${ATT}"
 else
-    info "attestation: none (opt-in in legacy mode; default-on in v3 modes; run /plan-attest after approving the plan)"
+    info "attestation: none (opt-in in legacy mode; default-on in v3 modes; run scripts/attest-plan.sh after approving the plan)"
 fi
-
-# --- [5] install surfaces ----------------------------------------------------
-FOUND_SURFACE=0
-for s in \
-    ".claude/skills/planning-with-files" \
-    "${HOME:-}/.claude/skills/planning-with-files" \
-    ".agents/skills/planning-with-files" \
-    "${HOME:-}/.agents/skills/planning-with-files"
-do
-    [ -n "${s}" ] && [ -d "${s}" ] && { info "install surface present: ${s}"; FOUND_SURFACE=1; }
-done
-[ "${FOUND_SURFACE}" = "0" ] && info "no skill-dir install surface in project or home (plugin-route installs live under the plugin cache instead)"
-info "route reminder: the plugin route ships commands/ + hooks; npx-skills ships the skill only. Hooks silent after a project-level skill install? Check project trust (hasTrustDialogAccepted) and the install matrix in docs/installation.md."
 
 # --- [6] hook latency --------------------------------------------------------
 if [ -f "${INJ}" ]; then
