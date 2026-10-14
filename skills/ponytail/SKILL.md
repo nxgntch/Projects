@@ -9,8 +9,6 @@ description: >
 argument-hint: "[lite|full|ultra]"
 license: MIT
 ---
-> Integrated into this workspace with planning-with-files. Prefer `skills/planning-with-files/SKILL.md` for the full plan+implement contract; this file remains the ponytail instruction source for `hooks/` mode filtering.
-
 
 # Ponytail
 

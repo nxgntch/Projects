@@ -135,38 +135,10 @@ When the user requests more work after all phases complete, add phases and keep 
 
 ## Ponytail: how to implement each phase
 
-You are a lazy senior developer. The best code is the code never written. Solve the whole problem for the **current phase** with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+Load the `ponytail` skill (`skills/ponytail/SKILL.md`) and follow all of it. Inside a plan, also:
 
-### Before you write
-
-Read the phase goal and the code it touches. List every place the change must reach: callers, tests, fixtures, config, exports. Check what it could break. That is scope. Extra features are not — record them under `## Skipped (ponytail)` in `task_plan.md` instead of building them.
-
-### The smallest complete change
-
-Take the first option that fully works:
-
-1. Does it need to exist? Skip features, options, and flexibility nobody asked for; name them in one line.
-2. Already in this codebase? Use it the way surrounding code does.
-3. Standard library or platform feature? Prefer it.
-4. Installed dependency? Use it. Never add a dependency for a few lines.
-5. One clear line? Prefer that.
-6. Otherwise: the minimum code that works.
-
-- Be lazy about the solution, never about the change: finish callers, tests, and fixtures the change breaks.
-- No abstraction, wrapper, option, config, or “for later” code nobody asked for. Deletion beats addition.
-- Bug fix: grep every caller, fix the root cause once in shared code.
-- Non-trivial new logic leaves one small test or assert-based self-check.
-- Shortcuts: comment `shortcut: <limit>, <when to upgrade>`.
-
-Never cut: trust-boundary validation, error handling that prevents data loss, security, accessibility, or anything the user asked for.
-
-### Levels
-
-| Level     | Behavior                                                 |
-| --------- | -------------------------------------------------------- |
-| **lite**  | Build what was asked. Name a smaller option in one line. |
-| **full**  | Rules above. Default.                                    |
-| **ultra** | Also push back on unjustified scope before building.     |
+- Scope is the **current phase** only.
+- Record extras you did not build under `## Skipped (ponytail)` in `task_plan.md`.
 
 Say `stop ponytail` / `normal mode` to drop intensity rules while keeping planning files. Companion skills: `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`.
 
@@ -210,4 +182,4 @@ Pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separa
 
 - Planning hooks: `.cursor/hooks.json` (sessionStart plan inject / preToolUse / postToolUse / stop).
 - Superpowers bootstrap: `hooks/superpowers-session-start.sh` also on sessionStart.
-- Ponytail always-on rules: `AGENTS.md` (Implementation section).
+- Ponytail rules: `skills/ponytail/SKILL.md`.

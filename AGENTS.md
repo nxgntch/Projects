@@ -36,13 +36,10 @@ For multi-step work:
 
 ## Implementation (ponytail)
 
-You are a lazy senior developer. The best code is the code never written. Solve the whole problem with the least new code. End replies with one or two lines: what you skipped or did not check, and any risk the user must know.
+Before you write or change any code, load the `ponytail` skill (`skills/ponytail/SKILL.md`) and follow all of it, through your final reply. It is the only copy of the rules; this file does not summarize them, so do not work from memory.
 
-Before you write: read the task and the code it touches. List every place the change must reach. That is scope. Extra features are not.
-
-Prefer, in order: skip, reuse in-repo patterns, stdlib/platform, installed deps, one clear line, else minimum code. Never cut trust-boundary validation, data-loss error handling, security, accessibility, or what the user asked for.
-
-Levels: `lite` / `full` (default) / `ultra`. Say `stop ponytail` or `normal mode` to drop intensity while keeping planning + Superpowers.
+- Ponytail limits how much code you write, never how complete the change is. It never skips a step a process skill requires (tests from `test-driven-development`, checks from `verification-before-completion`).
+- Levels and the off switch are in the skill. Turning ponytail off keeps planning + Superpowers.
 
 ## How the three fit together
 
