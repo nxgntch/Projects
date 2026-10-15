@@ -27,7 +27,7 @@ $PWF_OBSERVE_ROOT/
 
 "The observation log" means `observation-log/`. Never derive the root from the current directory (a worktree or temporary clone is torn down with everything in it), and never put it inside a skills folder. Paths routinely contain a space: keep every expansion quoted, and run the scripts with bash.
 
-**Report-back mode.** When the session-start note says this container is discarded at the end, put each observation in full (frontmatter and body) in your final reply as well. When a write to the log is denied (a sandbox that only allows the project folder, a permission refusal), tell the user in one line what was denied and why it mattered, then carry the observations in your final reply. A transient failure (an I/O error, a timeout) gets one retry; a denial at most one identical retry, told to the user, never a different tool.
+**Report-back mode.** When the session-start note says this container is discarded at the end, put each observation in full (frontmatter and body) in your final reply as well. When a write to the log is denied (a sandbox that only allows the project folder, a permission refusal), tell the user in one line what was denied and why it mattered, then carry the observations in your final reply. A transient failure (an I/O error, a timeout) gets one retry; a classifier denial (it names the classifier) gets at most one identical retry, told to the user; any other denial none; never a different tool.
 
 ## Load on demand
 
