@@ -39,6 +39,12 @@ for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill
   PWF_OBSERVE_ROOT=rel must_fail bash "$S/$s" "$@"
 done
 [ ! -e rel ] || fail "a relative root created a folder"
+# With a log present under the cwd, only the absolute-path guard stops new-observation.sh and skill-load.sh.
+mkdir -p rel/skill-observations/observation-log/archive
+PWF_OBSERVE_ROOT=rel must_fail bash "$S/new-observation.sh" x
+PWF_OBSERVE_ROOT=rel must_fail bash "$S/skill-load.sh" x
+[ -z "$(find rel -name '[0-9]*.md')" ] || fail "a relative root wrote an observation"
+[ ! -e rel/skill-observations/checkpoints.log ] || fail "a relative root wrote a checkpoint"
 cd "$R"
 
 # One default for the root across skills and hooks.
