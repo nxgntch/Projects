@@ -72,8 +72,12 @@ step, so you can stop and resume. Every command the model wants to run asks
 you first. The check commands run without asking because you approved them
 in the plan.
 
-Needs Node 22.18+ and `ANTHROPIC_API_KEY` in your environment (or
-`--model ollama:<name>`). Run it from the project you want to change:
+Needs Node 22.18+. The default model, `claude-code:<model>`, runs each step
+through the `claude` CLI signed in with your Claude plan, so no API key is
+needed; those steps can read and edit files but run no commands (the
+orchestrator runs every check itself). Or pass `--model anthropic:<name>`
+(needs `ANTHROPIC_API_KEY`) or `--model ollama:<name>`. Run it from the
+project you want to change:
 
 ```bash
 npm ci --prefix Projects/orchestrator                         # once per clone
