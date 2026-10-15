@@ -56,9 +56,12 @@ out=$(start); has "$out" "not attested"; lacks "$out" "ACTIVE PLAN"
 G=$(mktemp -d "$TMP/XXXXXX"); cd "$G"; git init -q
 bash "$P/init-session.sh" --gated "Gate" >/dev/null 2>&1
 stop() { echo "$1" | bash "$ROOT/hooks/stop.sh" ${2:+"$2"}; }
-out=$(stop '{}' claude); has "$out" '"decision":"block"'; has "$out" "Gated plan incomplete"
+out=$(stop '{}' claude); has "$out" '"decision":"block"'; has "$out" "Gated plan incomplete"; lacks "$out" "Task incomplete"
 [ -z "$(stop '{"stop_hook_active": true}' claude)" ] || { echo "FAIL: gate ignored stop_hook_active"; exit 1; }
 out=$(stop '{}' claude); lacks "$out" "Task incomplete"; [ -z "$out" ] || { echo "FAIL: gate re-blocked with no ledger change: $out"; exit 1; }
+# A changed plan would re-arm the plain stall guard, so the gate's stall guard alone decides: still silent.
+echo "edit" >> .planning/*/task_plan.md
+out=$(stop '{}' claude); [ -z "$out" ] || { echo "FAIL: plain stall guard blocked a gated plan: $out"; exit 1; }
 echo 0 > .planning/*/.stop_blocks
 out=$(stop '{}'); case "$out" in '{"followup_message":'*) ;; *) echo "FAIL: Cursor gate reply: $out"; exit 1 ;; esac; has "$out" "Gated plan incomplete"
 # plan-doctor runs the plugin's own SessionStart hook, found beside the skill even through a Cursor-style symlink.
