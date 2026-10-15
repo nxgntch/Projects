@@ -13,12 +13,12 @@
 #   - is the plan attested, and is the attestation file where hooks look?
 #   - what does one hook fire cost in wall-clock?
 #
-# Diagnostic only. Writes nothing except inject-plan.sh's own SHA cache.
+# Diagnostic only. Writes nothing.
 # Always exits 0.
 
 set -u
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P 2>/dev/null)" || SCRIPT_DIR="."
 
 ok()   { printf 'PASS  %s\n' "$1"; }
 warn() { printf 'WARN  %s\n' "$1"; }
@@ -63,64 +63,55 @@ else
 fi
 
 # --- [3] hook injection ------------------------------------------------------
-INJ="${SCRIPT_DIR}/inject-plan.sh"
-if [ -f "${INJ}" ]; then
-    OUT="$(sh "${INJ}" --context=userprompt 2>/dev/null)" || OUT=""
-    if [ -z "${OUT}" ]; then
-        if [ -n "${RES}" ] || [ -f task_plan.md ]; then
-            fail "injection: a plan resolves but inject-plan.sh emitted NOTHING — hooks are dark. Known silent causes: pre-v3.6.0 with a Windows-native realpath on PATH; PLANNING_DISABLED=1; a plan dir outside the project root; a stale .planning/sessions/ dir with no attached session (silences pretool/precompact fires entirely — the userprompt fire names it)."
-        else
-            ok "injection: silent because no plan exists here (correct behavior)"
-        fi
-    else
-        # Classify on the DATA FRAMING first, never on substrings of the whole
-        # blob (issue #236). ${OUT} carries the plan body VERBATIM inside
-        # ===BEGIN-PWF-DATA=== fences, so a bare substring test also matches
-        # plan prose: a phase line reading "fix the false PLAN TAMPERED
-        # warning" made the doctor report a hash mismatch on a correctly
-        # attested plan.
-        #
-        # Every refusal path in inject-plan.sh prints its banner and exits
-        # before frame_file runs, so a frame in the output proves injection
-        # happened and rules out every refusal. Output WITHOUT a frame is by
-        # construction a notice, which is why the banner arms sit under the
-        # else side and the default arm warns instead of passing. A banner
-        # whose wording drifts then degrades to a generic warning rather than
-        # to a silent PASS: that is exactly how the stale
-        # "PWF_PLAN_ROOT is not a directory" literal (which was never a
-        # substring of what inject-plan.sh emits) reported PASS on a fully
-        # dark-hooks state.
-        case "${OUT}" in
-            *'===BEGIN-PWF-DATA'*)
-                BYTES="$(printf '%s' "${OUT}" | wc -c | tr -d '[:space:]')"
-                ok "injection: emits plan context (${BYTES} bytes)"
-                ;;
-            *'[PLAN TAMPERED'*)
-                warn "injection: plan is attested but the hash mismatches — run sh scripts/attest-plan.sh to re-approve the current plan"
-                ;;
-            *'requires attested plan'*)
-                warn "injection: v3 mode without attestation — run sh scripts/attest-plan.sh once to arm injection"
-                ;;
-            *'Session isolation is armed'*)
-                warn "injection: session isolation refuses this session — attach it with PWF_SESSION_ID=<id> plus .planning/sessions/<id>.attached, or delete the .planning/sessions/ dir (stale ones survive earlier Codex use and copied project trees) to turn isolation off"
-                ;;
-            *'Ambiguous plan'*)
-                warn "injection: nested-plan ambiguity — a project directly below this cwd carries its own plan, so hooks refuse to guess. Pin the thread with PWF_PLAN_ROOT=<absolute project root> or PLAN_ID=<slug>"
-                ;;
-            *'PWF_PLAN_ROOT is not a supported absolute local directory'*)
-                warn "injection: PWF_PLAN_ROOT points at something that is not an absolute local directory — fix or unset the pin; a broken pin fails closed and injects nothing"
-                ;;
-            *'PLAN_ID does not name a plan directory'*)
-                warn "injection: PLAN_ID names no plan directory under .planning — fix or unset the pin; a set PLAN_ID is a binding and fails closed rather than selecting another plan"
-                ;;
-            *)
-                BYTES="$(printf '%s' "${OUT}" | wc -c | tr -d '[:space:]')"
-                warn "injection: inject-plan.sh emitted ${BYTES} bytes but no ===BEGIN-PWF-DATA frame, so no plan context reached the model. This is a refusal notice this doctor does not recognize; read it directly with: sh scripts/inject-plan.sh --context=userprompt"
-                ;;
-        esac
-    fi
+# The plugin's SessionStart hook is what injects the plan: <root>/hooks/ sits
+# three levels above this script (SCRIPT_DIR is physical, so a symlinked
+# Cursor install finds it too).
+HOOKS="${SCRIPT_DIR}/../../../hooks"
+if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
+    OUT="$(bash "${HOOKS}/user-prompt-submit.sh" 2>/dev/null)" || OUT=""
+    # Classify on the hook's FIRST line, never on substrings of the whole
+    # output (issue #236): the plan body follows the banner verbatim, so a
+    # phase line reading "fix the false PLAN TAMPERED warning" would otherwise
+    # report a hash mismatch on a correctly attested plan. Every refusal is one
+    # line and the injected plan always starts with the ACTIVE PLAN banner. An
+    # unrecognized line warns instead of passing.
+    FIRST="$(printf '%s\n' "${OUT}" | head -n 1)"
+    BYTES="$(printf '%s' "${OUT}" | wc -c | tr -d '[:space:]')"
+    case "${FIRST}" in
+        '')
+            if [ -n "${RES}" ] || [ -f task_plan.md ]; then
+                fail "injection: a plan resolves but user-prompt-submit.sh emitted NOTHING — hooks are dark. Known silent causes: pre-v3.6.0 with a Windows-native realpath on PATH; PLANNING_DISABLED=1; a plan dir outside the project root."
+            else
+                ok "injection: silent because no plan exists here (correct behavior)"
+            fi
+            ;;
+        *'ACTIVE PLAN'*)
+            ok "injection: emits plan context (${BYTES} bytes)"
+            ;;
+        *'PLAN TAMPERED'*)
+            warn "injection: plan is attested but the hash mismatches — run sh scripts/attest-plan.sh to re-approve the current plan"
+            ;;
+        *'not attested'*)
+            warn "injection: autonomous plan without attestation — run sh scripts/attest-plan.sh once to arm injection"
+            ;;
+        *'Multiple plans'*)
+            warn "injection: several plans are open and none is chosen — set PLAN_ID=<slug> for this session (sh scripts/set-active-plan.sh --list shows them); hooks refuse to guess"
+            ;;
+        *'Ambiguous plan'*)
+            warn "injection: nested-plan ambiguity — a project directly below this cwd carries its own plan, so hooks refuse to guess. Pin the thread with PWF_PLAN_ROOT=<absolute project root> or PLAN_ID=<slug>"
+            ;;
+        *'PWF_PLAN_ROOT is not a supported absolute local directory'*)
+            warn "injection: PWF_PLAN_ROOT points at something that is not an absolute local directory — fix or unset the pin; a broken pin fails closed and injects nothing"
+            ;;
+        *'PLAN_ID does not name a plan directory'*)
+            warn "injection: PLAN_ID names no plan directory — fix or unset the pin; a set PLAN_ID is a binding and fails closed rather than selecting another plan"
+            ;;
+        *)
+            warn "injection: user-prompt-submit.sh emitted ${BYTES} bytes but no ACTIVE PLAN banner, so no plan context reached the model. This is a notice this doctor does not recognize; read it directly with: bash ${HOOKS}/user-prompt-submit.sh"
+            ;;
+    esac
 else
-    warn "inject-plan.sh not found next to plan-doctor — this install route ships no hook payload"
+    warn "hooks/ not found beside this skill — this install route ships no hook payload"
 fi
 
 # --- [4] attestation ---------------------------------------------------------
@@ -137,9 +128,9 @@ else
 fi
 
 # --- [6] hook latency --------------------------------------------------------
-if [ -f "${INJ}" ]; then
+if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
     T0="$(date +%s%N 2>/dev/null)" || T0=""
-    sh "${INJ}" --context=userprompt >/dev/null 2>&1
+    bash "${HOOKS}/user-prompt-submit.sh" >/dev/null 2>&1
     T1="$(date +%s%N 2>/dev/null)" || T1=""
     case "${T0}${T1}" in
         ''|*[!0-9]*)
@@ -147,7 +138,7 @@ if [ -f "${INJ}" ]; then
             ;;
         *)
             MS=$(( (T1 - T0) / 1000000 ))
-            info "one inject-plan.sh fire: ${MS}ms wall-clock"
+            info "one user-prompt-submit.sh fire: ${MS}ms wall-clock"
             ;;
     esac
 fi

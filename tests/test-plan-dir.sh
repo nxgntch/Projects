@@ -67,4 +67,19 @@ out=$(stop '{}' claude); has "$out" '"decision":"block"'; has "$out" "Gated plan
 out=$(stop '{}' claude); lacks "$out" "Task incomplete"; [ -z "$out" ] || { echo "FAIL: gate re-blocked with no ledger change: $out"; exit 1; }
 echo 0 > .planning/*/.stop_blocks
 out=$(stop '{}'); case "$out" in '{"followup_message":'*) ;; *) echo "FAIL: Cursor gate reply: $out"; exit 1 ;; esac; has "$out" "Gated plan incomplete"
+# plan-doctor runs the plugin's own SessionStart hook, found beside the skill even through a Cursor-style symlink.
+D=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$D"; git init -q
+bash "$P/init-session.sh" "Doc" >/dev/null 2>&1
+ln -s "$ROOT/skills/planning-with-files" "$TMP/linked"
+for doctor in "$P" "$TMP/linked/scripts"; do
+  out=$(sh "$doctor/plan-doctor.sh"); has "$out" "emits plan context"; lacks "$out" "inject-plan.sh"
+done
+# A skill copied without its hooks/ says so.
+cp -r "$ROOT/skills/planning-with-files" "$TMP/lone"
+has "$(sh "$TMP/lone/scripts/plan-doctor.sh")" "hooks/ not found beside this skill"
+# A tampered autonomous plan is reported with the way out.
+E=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$E"; git init -q
+bash "$P/init-session.sh" --autonomous "Auto" >/dev/null 2>&1
+echo "edit" >> .planning/*/task_plan.md
+has "$(sh "$P/plan-doctor.sh")" "re-approve"
 echo PASS
