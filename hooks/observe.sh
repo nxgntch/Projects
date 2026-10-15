@@ -24,13 +24,13 @@ escape_for_json() {
 }
 
 status() {
-  local msg= n last days cutoff
+  local msg= n last days cutoff stopped
   if [ -n "$d" ] && [ -d "$d/observation-log" ]; then
-    # Frontmatter only, as the skill's scripts read it; a trailing "# open | actioned" comment is allowed.
+    # Frontmatter only, as skill-load.sh reads it: open is any status but actioned, declined, superseded or parked, a missing one included.
     n=$(find "$d/observation-log" -maxdepth 1 -name '*.md' -exec awk '
-      FNR == 1 { sub(/^\357\273\277/, ""); if ($0 !~ /^---[[:space:]]*$/) nextfile; next }
-      /^---[[:space:]]*$/ { nextfile }
-      /^status:[[:space:]]*["\047]?open["\047]?[[:space:]]*(#.*)?$/ { print "o"; nextfile }' {} + | wc -l | tr -d ' ')
+      FNR == 1 { rs = 0; sub(/^\357\273\277/, ""); if ($0 !~ /^---[[:space:]]*$/) nextfile; next }
+      /^---[[:space:]]*$/ { if (!rs) print "o"; nextfile }
+      /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }' {} + | wc -l | tr -d ' ')
     last=$(head -n 1 "$d/last-review-date.txt" 2>/dev/null | tr -d '[:space:]')
     case "$last" in ([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; (*) last=never ;; esac
     msg="[task-observer] $n open observations; last review: $last."
@@ -38,8 +38,11 @@ status() {
       days="${PWF_REVIEW_DAYS:-7}"
       case "$days" in (''|*[!0-9]*) days=7 ;; esac
       cutoff=$(date -d "$days days ago" +%F 2>/dev/null || date -v-"$days"d +%F 2>/dev/null)
+      # An existing review-started.txt not reading "completed" is a review that stopped: due.
+      stopped=
+      [ -f "$d/review-started.txt" ] && case "$(head -n 1 "$d/review-started.txt")" in (completed*) ;; (*) stopped=1 ;; esac
       # ISO dates sort as text; the review is due when the cutoff is the later (or the same) one.
-      if [ "$last" = never ] || [ "$(printf '%s\n%s\n' "$last" "$cutoff" | LC_ALL=C sort | tail -n 1)" = "$cutoff" ]; then
+      if [ -n "$stopped" ] || [ "$last" = never ] || [ "$(printf '%s\n%s\n' "$last" "$cutoff" | LC_ALL=C sort | tail -n 1)" = "$cutoff" ]; then
         msg="$msg Offer the review."
       fi
     fi

@@ -74,14 +74,14 @@ due() { bash "$O" status | grep -q 'Offer the review\.'; }
 grep -q PWF_REVIEW_DAYS "$k/SKILL.md" || fail "SKILL.md does not name PWF_REVIEW_DAYS"
 
 # No log: status is silent (a cloud container still gets its one sentence) and the lookup prints {} and creates nothing.
-export PWF_OBSERVE_ROOT="$T/h-none"
+export PWF_OBSERVE_ROOT="$T/h none"
 [ -z "$(bash "$O" status)" ] || fail "status printed without a log"
 [ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup without a log is not {}"
 [ ! -e "$PWF_OBSERVE_ROOT/skill-observations" ] || fail "the lookup created the log"
 CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q '^\[task-observer\].*final reply' || fail "no cloud sentence without a log"
 
 # One open entry, no review yet: the status line, the review offer, and the lookup in both hook formats.
-export PWF_OBSERVE_ROOT="$T/h-log"; mklog never
+export PWF_OBSERVE_ROOT="$T/h log"; mklog never
 st=$(bash "$O" status)
 [ "$st" = '[task-observer] 1 open observations; last review: never. Offer the review.' ] || fail "status line: $st"
 echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalContext"]' | grep -q '0001-' || fail "claude lookup lacks the entry"
@@ -104,6 +104,20 @@ echo "$old" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 due || fail "no review offered after 30 days"
 ! PWF_REVIEW_DAYS=60 due || fail "PWF_REVIEW_DAYS=60 did not hold the offer back"
 PWF_REVIEW_DAYS=abc due || fail "a non-numeric PWF_REVIEW_DAYS did not fall back to 7"
+
+# A review that started and never completed is due; a completed one is not.
+date +%F > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+echo "started $(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/review-started.txt"
+due || fail "a stopped review (review-started.txt not reading completed) was not offered"
+echo "completed $(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/review-started.txt"
+! due || fail "a completed review was offered again"
+
+# Open means any status but actioned, declined, superseded or parked, a missing status included (as skill-load.sh counts it).
+export PWF_OBSERVE_ROOT="$T/h statusless"; bash "$S/init-workspace.sh" >/dev/null
+printf -- '---\nid: 0001\ntitle: x\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
+due || fail "an all-statusless log was not offered the review"
+printf -- '---\nid: 0002\ntitle: y\nstatus: "open"\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-y.md"
+bash "$O" status | grep -q '^\[task-observer\] 2 open observations;' || fail "status did not count a statusless and a quoted open entry: $(bash "$O" status)"
 
 # A relative root is no log.
 export PWF_OBSERVE_ROOT=rel
