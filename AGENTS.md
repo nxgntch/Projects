@@ -14,7 +14,7 @@ git config core.hooksPath .githooks
 | Anything in `skills/`, `hooks/` or `scripts/` | `plugin.version` in `config/config.json`, then sync; Claude Code only delivers updates when it changes | `test-drift.sh` |
 | A hook script's name or path | Its `config/config.json` hooks row; add a removed or renamed script to `retiredHookScripts` so the Cursor installer still cleans it up | `test-drift.sh`, `test-install-cursor.sh` |
 | Anything that runs another install's copy, links an upstream repo (shipped files, README, AGENTS.md), or fetches over the network | Don't, unless the owner explicitly authorizes it; then add the line's exact text to `checks.authorizedUpstream` in `config/config.json` (upstream owners are listed in `checks.upstreamOwners`) | `test-drift.sh` |
-| An environment setting a script reads | `config/config.json` settings, then sync; name new settings `PWF_…` so the check sees them | `test-drift.sh` |
+| An environment setting a script reads | `config/config.json` settings, then sync; name new settings `PWF_…` so the check sees them; a default its description states must be the script's `${NAME:-default}` | `test-drift.sh` |
 | A skill's name (add, rename, remove) | Its folder, its `name:`, `hooks/contract.md`, every `projects:<name>` mention | `test-drift.sh` |
 | A file in a skill's folder (`references/`, `scripts/`, `templates/` or beside `SKILL.md`) | Every doc in that skill that names it; a new reference needs a link from `SKILL.md`, any other new file a doc or script that names it | `test-drift.sh` |
 | A script (shebang or `.py`) | Keep it executable (`chmod +x`) and Python 3.6-compatible (`checks.python.scripts`); any `hooks/` or `tests/` file it names must exist | `test-drift.sh` |
@@ -22,7 +22,7 @@ git config core.hooksPath .githooks
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
 | Where specs or plans are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` |
-| The planning folder name | `paths.planning`, `.gitignore`, the scripts and hooks that name it | `test-drift.sh` |
+| The planning folder or SDD workspace name | `paths.planning` / `paths.sdd`, `.gitignore`, every script, hook, test and doc that names it; a rename may leave no old name behind | `test-drift.sh` |
 | A skill, its description, or anything injected at session start | Stay within `checks.budgets` in `config/config.json`; raise a budget only on purpose | `test-drift.sh` |
 | The orchestrator's model, tools, limits, or which skill files each step uses | Only `orchestrator` in `config/config.json` (`prompts` name files under `skills/`), plus its schema in `orchestrator/src/config.ts` for a new key; needs no plugin version bump; dependencies via `npm install` in `orchestrator/`, committing `package-lock.json` | `test-drift.sh`, `test-orchestrator.sh` |
 | Install steps for a tool | `config/install.md`, then sync (it writes them into `README.md` with the repo and plugin name from config) | `test-config.sh`, `test-drift.sh` |
