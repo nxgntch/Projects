@@ -16,7 +16,7 @@ const { values: opts, positionals } = parseArgs({
   options: { thread: { type: "string" }, model: { type: "string" }, root: { type: "string" } },
 });
 if (!opts.thread && !positionals.length) {
-  console.error('usage: cli.ts "<request>" [--model provider:name] [--root dir] | cli.ts --thread <id>');
+  console.error('usage: cli.ts "<request>" [--model claude-code:name | provider:name] [--root dir] | cli.ts --thread <id>');
   process.exit(2);
 }
 

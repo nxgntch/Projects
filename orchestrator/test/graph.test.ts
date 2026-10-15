@@ -4,9 +4,11 @@ import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import * as z from "zod";
 import { paths, settings } from "../src/config.ts";
 import { buildGraph, type Deps } from "../src/graph.ts";
 import { changes, inside } from "../src/tools.ts";
+import { claudeCodeArgs } from "../src/workers.ts";
 
 function setup(overrides: Partial<Deps> = {}) {
   const calls: string[] = [];
@@ -120,4 +122,13 @@ test("the review's changes include new, untracked files", async () => {
   const { output } = await changes(root);
   expect(output).toContain("+export const added = 1;");
   expect(output).toContain("?? new.js");
+});
+
+test("claude-code steps get no shell, and edits only when the step changes files", () => {
+  const read = claudeCodeArgs("sonnet", "review", false, z.object({ approved: z.boolean() }));
+  expect(read).toEqual(expect.arrayContaining(["--model", "sonnet", "--tools", "Read,Glob,Grep", "--json-schema"]));
+  expect(read).not.toContain("acceptEdits");
+  const edit = claudeCodeArgs("sonnet", "implement", true);
+  expect(edit).toEqual(expect.arrayContaining(["--tools", "Read,Glob,Grep,Edit,Write", "--permission-mode", "acceptEdits"]));
+  expect(edit).not.toContain("--json-schema");
 });

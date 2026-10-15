@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createAgent } from "langchain";
 import * as z from "zod";
 import { skillPrompt, type Step } from "./config.ts";
@@ -15,47 +16,85 @@ const system = (step: Step) =>
   "and plans, and runs each task's verify command; skip instructions below about host tools, slash commands, " +
   `subagents, or files you are not asked to produce.\n\n${skillPrompt(step)}`;
 
-const user = (content: string) => ({ messages: [{ role: "user", content }] });
-const lastText = (r: { messages: { content: unknown }[] }) => String(r.messages.at(-1)?.content ?? "");
+/** Runs one step: `edits` allows file changes; with `schema` the answer is structured, else it is the final text. */
+type Ask = (step: Step, edits: boolean, prompt: string, schema?: z.ZodType) => Promise<any>;
 
-/** Model-backed steps: each is a LangChain agent whose system prompt is its skills from skills/. */
+/** Model names with this prefix run through the signed-in `claude` CLI (your Claude plan), not an API key. */
+export const CLAUDE_CODE = "claude-code:";
+
+/** A LangChain agent per step; run_command asks `approve` before every command. */
+function langchain(model: string, root: string, approve: (command: string) => Promise<boolean>): Ask {
+  const { readOnly, all } = makeTools(root, approve);
+  return async (step, edits, prompt, schema) => {
+    const tools = edits ? all : readOnly;
+    const messages = [{ role: "user", content: prompt }];
+    if (schema) return (await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema }).invoke({ messages })).structuredResponse;
+    const r = await createAgent({ model, tools, systemPrompt: system(step) }).invoke({ messages });
+    return String(r.messages.at(-1)?.content ?? "");
+  };
+}
+
+/** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. */
+export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema?: z.ZodType): string[] {
+  const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--model", model];
+  args.push("--append-system-prompt", system(step), "--tools", edits ? "Read,Glob,Grep,Edit,Write" : "Read,Glob,Grep");
+  if (edits) args.push("--permission-mode", "acceptEdits");
+  if (schema) args.push("--json-schema", JSON.stringify(z.toJSONSchema(schema, { target: "draft-7" })));
+  return args;
+}
+
+function claudeCode(model: string, root: string): Ask {
+  return (step, edits, prompt, schema) =>
+    new Promise((done, fail) => {
+      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root });
+      let out = "";
+      let err = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (err += d));
+      child.on("error", fail);
+      child.on("close", (code) => {
+        try {
+          const r = JSON.parse(out);
+          if (r.is_error) throw new Error(r.result);
+          done(schema ? r.structured_output : r.result);
+        } catch (e) {
+          fail(new Error(`claude exited ${code} on ${step}: ${err || out || e}`));
+        }
+      });
+      child.stdin.end(prompt);
+    });
+}
+
+/** Model-backed steps: each one's system prompt is its skills from skills/. */
 export function modelDeps(opts: { root: string; model: string; approve: (command: string) => Promise<boolean> }): Deps {
   const { model, root } = opts;
-  const { readOnly, all } = makeTools(root, opts.approve);
-  const brainstorm = createAgent({ model, tools: readOnly, systemPrompt: system("brainstorm"), responseFormat: Brainstorm });
-  const plan = createAgent({ model, tools: readOnly, systemPrompt: system("plan"), responseFormat: Plan });
-  const implement = createAgent({ model, tools: all, systemPrompt: system("implement") });
-  const debug = createAgent({ model, tools: all, systemPrompt: system("debug") });
-  const review = createAgent({ model, tools: readOnly, systemPrompt: system("review"), responseFormat: Review });
+  const ask = model.startsWith(CLAUDE_CODE) ? claudeCode(model.slice(CLAUDE_CODE.length), root) : langchain(model, root, opts.approve);
 
   return {
     root,
     shell: (command) => shell(root, command),
-    brainstorm: async ({ request, answers, feedback }) =>
-      (
-        await brainstorm.invoke(
-          user(
-            `Request: ${request}\n\n` +
-              answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n") +
-              (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : ""),
-          ),
-        )
-      ).structuredResponse,
-    plan: async ({ spec, feedback }) =>
-      (await plan.invoke(user(`Spec:\n${spec}` + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : ""))))
-        .structuredResponse,
-    implement: async ({ plan, task }) =>
-      lastText(
-        await implement.invoke(
-          user(`Plan:\n${plan.markdown}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}`),
-        ),
+    brainstorm: ({ request, answers, feedback }) =>
+      ask(
+        "brainstorm",
+        false,
+        `Request: ${request}\n\n` +
+          answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n") +
+          (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : ""),
+        Brainstorm,
       ),
-    debug: async ({ task, failure }) =>
-      lastText(await debug.invoke(user(`Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}`))),
+    plan: ({ spec, feedback }) =>
+      ask("plan", false, `Spec:\n${spec}` + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : ""), Plan),
+    implement: ({ plan, task }) =>
+      ask("implement", true, `Plan:\n${plan.markdown}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}`),
+    debug: ({ task, failure }) => ask("debug", true, `Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}`),
     review: async ({ plan }) => {
       const diff = await changes(root);
-      const prompt = `Plan:\n${plan.markdown}\n\nChanges (diff, then git status; if the diff is cut, read the files git status lists):\n${diff.output}`;
-      return (await review.invoke(user(prompt))).structuredResponse;
+      const prompt = `Plan:
+${plan.markdown}
+
+Changes (diff, then git status; if the diff is cut, read the files git status lists):
+${diff.output}`;
+      return ask("review", false, prompt, Review);
     },
   };
 }
