@@ -28,7 +28,7 @@ escape_for_json() {
 }
 
 contract_escaped=$(escape_for_json "$contract_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have superpowers. Before anything else, load the \`using-superpowers\` skill and follow it.\n\n${contract_escaped}\n</EXTREMELY_IMPORTANT>"
+session_context="<EXTREMELY_IMPORTANT>\n${contract_escaped}\n</EXTREMELY_IMPORTANT>"
 
 if [ "${1:-}" = "claude" ]; then
   printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$session_context"
