@@ -7,4 +7,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # test-drift.sh compares against origin/<plugin.branch>
+      - uses: actions/setup-node@v4 # test-orchestrator.sh
+        with:
+          node-version-file: orchestrator/package.json
+          cache: npm
+          cache-dependency-path: orchestrator/package-lock.json
       - run: for t in tests/*.sh; do bash "$t"; done

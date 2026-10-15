@@ -6,3 +6,5 @@
 /.planning/
 *.pyc
 __pycache__/
+# Orchestrator dependencies (orchestrator/package-lock.json pins them)
+node_modules/

@@ -1,0 +1,89 @@
+import { Command, MemorySaver } from "@langchain/langgraph";
+import { mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { paths, settings } from "../src/config.ts";
+import { buildGraph, type Deps } from "../src/graph.ts";
+import { inside } from "../src/tools.ts";
+
+function setup(overrides: Partial<Deps> = {}) {
+  const calls: string[] = [];
+  const deps: Deps = {
+    root: mkdtempSync(join(tmpdir(), "orchestrator-")),
+    brainstorm: async ({ answers, feedback }) => {
+      calls.push("brainstorm");
+      return answers.length
+        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}` }
+        : { question: "Which pages?", topic: null, spec: null };
+    },
+    plan: async () => {
+      calls.push("plan");
+      return { title: "Dark mode", markdown: "plan", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }, { title: "t2", brief: "b2", verify: "check-2" }] };
+    },
+    implement: async ({ task }) => (calls.push(`implement ${task.title}`), "ok"),
+    debug: async () => (calls.push("debug"), "fixed"),
+    review: async () => (calls.push("review"), { approved: true, findings: [] }),
+    shell: async (command) => (calls.push(`shell ${command}`), { ok: true, output: "" }),
+    ...overrides,
+  };
+  const graph = buildGraph(deps, new MemorySaver());
+  const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
+  type Paused = { __interrupt__?: { value: unknown }[] };
+  const step = async (input: unknown) => ((await graph.invoke(input as never, config)) as Paused).__interrupt__?.[0]?.value;
+  // Answers the one question and approves the spec and the plan.
+  const toApprovedPlan = async () => {
+    await step({ request: "add dark mode" });
+    await step(new Command({ resume: "all" }));
+    await step(new Command({ resume: true }));
+    return step(new Command({ resume: true }));
+  };
+  const outcome = async () => (await graph.getState(config)).values;
+  return { deps, calls, step, toApprovedPlan, outcome };
+}
+
+test("asks, waits for both approvals, runs and checks every task, and ends on an approved review", async () => {
+  const { deps, calls, step, outcome } = setup();
+  expect(await step({ request: "add dark mode" })).toEqual({ kind: "question", text: "Which pages?" });
+  expect(await step(new Command({ resume: "all" }))).toMatchObject({ kind: "approve" });
+  expect(await step(new Command({ resume: "cover settings too" }))).toMatchObject({ kind: "approve" });
+  expect(await step(new Command({ resume: true }))).toMatchObject({ kind: "approve", file: expect.stringContaining(paths.plans) });
+  expect(await step(new Command({ resume: true }))).toBeUndefined();
+
+  expect((await outcome()).outcome).toBe("done");
+  expect((await outcome()).spec).toBe("spec cover settings too");
+  expect(calls).toEqual(["brainstorm", "brainstorm", "brainstorm", "plan", "implement t1", "shell check-1", "implement t2", "shell check-2", "review"]);
+  expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(/^\d{4}-\d\d-\d\d-dark-mode-design\.md$/)]);
+  expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringMatching(/-dark-mode\.md$/)]);
+});
+
+test("stops, never reviewing, when a task's check keeps failing", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
+  expect(await toApprovedPlan()).toBeUndefined();
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "1 failed" });
+  expect(calls.filter((c) => c === "debug")).toHaveLength(settings.maxAttempts - 1);
+  expect(calls).not.toContain("review");
+});
+
+test("turns review findings into a fix task checked by every planned task's command", async () => {
+  let rounds = 0;
+  const { calls, toApprovedPlan, outcome } = setup({
+    review: async () => (rounds++ ? { approved: true, findings: [] } : { approved: false, findings: ["rename x"] }),
+  });
+  await toApprovedPlan();
+  expect((await outcome()).outcome).toBe("done");
+  expect(calls.slice(-2)).toEqual(["implement Address review findings", "shell check-1 && check-2"]);
+});
+
+test("stops when review keeps finding problems", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({ review: async () => ({ approved: false, findings: ["still wrong"] }) });
+  await toApprovedPlan();
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "still wrong" });
+  expect(calls.filter((c) => c === "implement Address review findings")).toHaveLength(settings.maxReviewRounds);
+});
+
+test("file tools refuse paths outside the workspace", () => {
+  expect(inside("/work", "src/a.ts")).toBe("/work/src/a.ts");
+  expect(() => inside("/work", "../etc/passwd")).toThrow(/outside the workspace/);
+  expect(() => inside("/work", "/etc/passwd")).toThrow(/outside the workspace/);
+});

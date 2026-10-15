@@ -18,6 +18,7 @@ AUTHORIZED=$(get checks.authorizedUpstream)
 UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
 BRANCH=$(get plugin.branch)
 RETIRED=$(get retiredHookScripts || true)
+STEPS=$(get orchestrator.prompts)
 base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
 # Every script: a file whose first line is a shebang, plus any Python file.
 SCRIPTS=$(find skills hooks scripts -type f \( -name '*.py' -o -exec sh -c 'head -c2 "$1" | grep -q "#!"' _ {} \; \) -print | sort)
@@ -103,6 +104,13 @@ done
 
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
+done
+
+# Every skill file an orchestrator step uses as its prompt exists.
+for s in $STEPS; do
+  for f in $(get "orchestrator.prompts.$s"); do
+    [ -f "skills/$f" ] || fail "orchestrator.prompts.$s names missing skills/$f"
+  done
 done
 
 # Docs name the SDD workspace sdd-workspace creates, and .gitignore keeps it out of commits.
