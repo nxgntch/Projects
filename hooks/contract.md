@@ -12,7 +12,7 @@ first, then implementation.
 | Stage | Skill | Durable output |
 |-------|-------|----------------|
 | Clarify intent / design | `brainstorming` | `docs/specs/YYYY-MM-DD-<topic>-design.md`; a small change stays in chat |
-| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature-name>.md` |
+| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature-name>.md`, linked from `task_plan.md`'s `Plan file:` line |
 | Execute tasks | `executing-plans` or `subagent-driven-development` | Commits per task; the SDD ledger (`.superpowers/sdd/<plan>/progress.md`) |
 | Implement each task | `ponytail` + `test-driven-development` when writing code | Code + tests; skipped extras under `## Skipped (ponytail)` in `task_plan.md` |
 | Bugs | `systematic-debugging` before speculative fixes | Root cause, a failing test that reproduces it, then the fix |

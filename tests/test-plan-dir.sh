@@ -4,6 +4,7 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+export XDG_CACHE_HOME="$TMP/cache"  # stop.sh stall-guard state
 T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Demo Task" >/dev/null 2>&1
 [ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null
@@ -23,7 +24,7 @@ for i in "" smart; do for c in userprompt pretool precompact; do
     { echo "FAIL: inject-plan.py differs from inject-plan.sh ($c ${i:-default})"; exit 1; }
 done; done
 
-R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** pending\n' > "$R/task_plan.md"; cd "$R"
+R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > "$R/task_plan.md"; cd "$R"
 selected() {
   echo '{}' | env "$@" bash "$ROOT/hooks/stop.sh" claude
   env "$@" bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null

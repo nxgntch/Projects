@@ -302,6 +302,8 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     if ! sh "${PLAN_SELECTOR}" --verify-root; then
         exit 1
     fi
+    # Plans are working notes; keep them out of git unless the owner opts in.
+    [ -e "${PLAN_ROOT}/.gitignore" ] || printf '*\n' > "${PLAN_ROOT}/.gitignore"
     counter=2
     while [ -d "${PLAN_ROOT}/${PLAN_ID}" ]; do
         PLAN_ID="${BASE_ID}-${counter}"
@@ -314,6 +316,11 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     echo "Initializing planning files for: ${PROJECT_NAME:-untitled} (template: $TEMPLATE)"
     echo "PLAN_ID=$PLAN_ID"
     create_files_in "$PLAN_DIR"
+    # The task name becomes the plan title.
+    if [ -n "$PROJECT_NAME" ]; then
+        { printf '# Task Plan: %s\n' "$PROJECT_NAME"; tail -n +2 "$PLAN_DIR/task_plan.md"; } > "$PLAN_DIR/task_plan.md.tmp" &&
+            mv "$PLAN_DIR/task_plan.md.tmp" "$PLAN_DIR/task_plan.md"
+    fi
     # Reuse the selector's contained, atomic pointer replacement. Direct shell
     # redirection would truncate a pre-existing hardlink and could overwrite a
     # different file that shares the same inode.

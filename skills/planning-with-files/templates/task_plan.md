@@ -8,6 +8,8 @@ State the intended end result in one clear sentence.
 
 [One sentence describing the end state]
 
+Plan file: [docs/plans/<file>.md from writing-plans, or none]
+
 ## Next Step
 
 Record the single action that should happen next. Update it whenever the active phase or immediate action changes.

@@ -92,7 +92,7 @@ if [ ! -f "$PLAN_FILE" ]; then
 fi
 
 # Count total phases
-TOTAL=$(grep -c "### Phase" "$PLAN_FILE" || true)
+TOTAL=$(grep -c "^### Phase" "$PLAN_FILE" || true)
 
 # Count both formats per field and keep the larger of the two. A plan may mix
 # '**Status:** pending' on one phase with '[in_progress]' on another; counting

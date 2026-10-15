@@ -1,7 +1,7 @@
 #!/bin/bash
 # planning-with-files: Stop hook for Cursor, or Claude Code/Codex with `claude`.
-# Checks if all phases in task_plan.md are complete.
-# If not: Cursor gets a followup_message; Claude Code/Codex get one stop block.
+# While a phase is in progress, Cursor gets a followup_message and Claude
+# Code/Codex get one stop block, again only once the plan has changed.
 # Always exits 0 — uses JSON stdout for control.
 
 DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
@@ -26,18 +26,28 @@ if [ "$TOTAL" -eq 0 ]; then
     exit 0
 fi
 
-if [ "$COMPLETE" -eq "$TOTAL" ] && [ "$TOTAL" -gt 0 ]; then
-    # All phases complete: stay silent. Cursor submits a followup_message as
-    # the next user message, so a finished plan must not produce one.
-    exit 0
-else
-    MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done). Update progress.md, then read task_plan.md and continue working on the remaining phases."
-    if [ "${1:-}" = "claude" ]; then
-        # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
-        grep -q '"stop_hook_active": *true' || echo "{\"decision\": \"block\", \"reason\": \"$MSG\"}"
-        exit 0
-    fi
-    # Phases incomplete — auto-continue via followup_message
-    echo "{\"followup_message\": \"$MSG\"}"
+if [ "${IN_PROGRESS:-0}" -eq 0 ]; then
+    # Nothing in progress (all complete, or only pending/abandoned phases):
+    # stay silent. Cursor submits a followup_message as the next user message,
+    # so an idle plan must not produce one.
     exit 0
 fi
+# Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
+[ "${1:-}" = "claude" ] && grep -q '"stop_hook_active": *true' && exit 0
+# Stall guard: block again only after the plan changed since the last block,
+# so an untouched in-progress plan doesn't cost an extra turn every turn.
+STALL_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-stop"
+STALL="$STALL_DIR/$(cd "$(dirname "$PLAN_FILE")" && pwd | cksum | cut -d' ' -f1)"
+SUM="$(cksum < "$PLAN_FILE")"
+[ "$SUM" = "$(cat "$STALL" 2>/dev/null)" ] && exit 0
+{ mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
+# The plan path relative to the project, JSON-escaped.
+SHOWN="${PLAN_FILE#"$PWD"/}"; SHOWN="${SHOWN//\\/\\\\}"; SHOWN="${SHOWN//\"/\\\"}"
+MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: $SHOWN). Update progress.md, then read task_plan.md and continue working on the in-progress phase."
+if [ "${1:-}" = "claude" ]; then
+    echo "{\"decision\": \"block\", \"reason\": \"$MSG\"}"
+else
+    # Cursor: auto-continue via followup_message
+    echo "{\"followup_message\": \"$MSG\"}"
+fi
+exit 0
