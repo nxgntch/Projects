@@ -137,7 +137,7 @@ while read -r k old; do
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
 # A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
 # Retired hook scripts stay named in config on purpose; a skill's own files (SKILL.md, README.md) share names with others, so are not checked.
-for f in $(git diff --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' 'scripts/*'); do
+for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' 'scripts/*'); do
   echo "$RETIRED" | grep -qx "${f##*/}" && continue
   ! git grep -nwF -e "${f##*/}" -- skills hooks scripts config tests README.md AGENTS.md docs/README.md ||
     fail "${f##*/} was deleted; the lines above still name it"
@@ -199,7 +199,7 @@ while IFS= read -r hit; do
 done <<< "$HITS"
 
 # Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
-HITS=$(git grep -nIE '#[0-9]{3}([^0-9]|$)|commands/[a-z-]+\.md' -- hooks skills scripts || true)
+HITS=$(git grep -nIE '#[0-9]{3,}([^0-9]|$)|commands/[a-z-]+\.md' -- hooks skills scripts || true)
 [ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
