@@ -34,7 +34,7 @@ export function shell(root: string, command: string): Promise<{ ok: boolean; out
 export const changes = (root: string, base: string) =>
   shell(
     root,
-    `git diff ${base}; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat ${base}; git status --short`,
+    `git diff ${base}; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base}; git status --short`,
   );
 
 /** Workspace tools; run_command asks `approve` before every command. */

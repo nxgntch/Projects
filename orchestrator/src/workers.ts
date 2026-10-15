@@ -9,7 +9,7 @@ const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
   topic: z.string().nullable().describe("A few words naming the spec, once it is ready"),
   spec: z.string().nullable().describe("The full design spec in markdown, once the answers settle the design"),
-  notes: z.string().nullable().describe("Project facts you looked up this round that a later round needs (files, conventions); the next round gets these instead of re-reading. Null if none"),
+  notes: z.string().nullable().describe("All project facts you know so far that a later round needs (files, conventions): your earlier notes plus anything new. The next round gets these instead of re-reading. Null if you have none"),
 });
 
 const system = (step: Step) =>
