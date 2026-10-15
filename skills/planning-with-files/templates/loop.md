@@ -11,7 +11,7 @@ A bare `/loop <interval>` reads this file and runs the prompt below. Override it
 
 Resolve this task's directory with the installed `sh scripts/resolve-plan-dir.sh`,
 honoring `PLAN_ID` and `PWF_PLAN_ROOT`. If a selector is rejected or
-session isolation reports ambiguous plans, stop this tick and report the missing
+several open plans make the choice ambiguous, stop this tick and report the missing
 pin. Do not substitute another task or the root plan. With no selected named
 plan or explicit selector, legacy root planning files may be used.
 
