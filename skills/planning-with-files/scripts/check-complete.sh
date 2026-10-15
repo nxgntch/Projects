@@ -3,7 +3,7 @@
 # Default invocation: advisory echo, always exits 0 (Stop hook status report).
 # With --gate: deliberate completion gate, opt-in per plan via <plan-dir>/.mode.
 # With --counts: print "TOTAL COMPLETE IN_PROGRESS PENDING" and exit; the one
-# phase count the Stop hook and ledger-summary.sh use.
+# phase count the Stop hook uses.
 # Used by Stop hook to report task completion status.
 #
 # Plan-file resolution (v2.40+):
