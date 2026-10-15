@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
     "shortDescription": "Superpowers + planning-with-files + ponytail",
@@ -21,10 +21,11 @@
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": [],
-  "paths": { "specs": "docs/specs", "plans": "docs/plans" },
+  "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning" },
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",
-    "checkpointDb": ".planning/orchestrator.sqlite",
+    "claudeCodeTools": { "read": ["Read", "Glob", "Grep"], "edit": ["Edit", "Write"] },
+    "checkpointFile": "orchestrator.sqlite",
     "maxAttempts": 3,
     "maxReviewRounds": 2,
     "recursionLimit": 200,
@@ -61,6 +62,7 @@
   "checks": {
     "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
     "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree"],
+    "python": { "scripts": "3.6", "tests": "3.8" },
     "budgets": { "sessionStartChars": 3300, "skillChars": 20000, "descriptionChars": 4100 },
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert"],
     "authorizedUpstream": []

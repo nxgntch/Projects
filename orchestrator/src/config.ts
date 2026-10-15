@@ -1,26 +1,34 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import * as z from "zod";
 
 /** The plugin clone this runs from: config/config.json and skills/ stay the single source. */
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const cfg = JSON.parse(readFileSync(`${repo}config/config.json`, "utf8"));
 
-export type Step = "brainstorm" | "plan" | "implement" | "debug" | "review";
+const steps = ["brainstorm", "plan", "implement", "debug", "review"] as const;
+export type Step = (typeof steps)[number];
 
-export const settings: {
-  model: string;
-  checkpointDb: string;
-  maxAttempts: number;
-  maxReviewRounds: number;
-  recursionLimit: number;
-  commandTimeoutSeconds: number;
-  outputChars: number;
+/** config/config.json's orchestrator section; strict, so a missing, misspelled or unused key fails at load. */
+const Settings = z.strictObject({
+  model: z.string(),
+  /** Tools a claude-code step gets: `read` always, plus `edit` when the step changes files. */
+  claudeCodeTools: z.strictObject({ read: z.array(z.string()).min(1), edit: z.array(z.string()) }),
+  /** Checkpoint file name inside paths.planning. */
+  checkpointFile: z.string(),
+  maxAttempts: z.number().int().positive(),
+  maxReviewRounds: z.number().int().nonnegative(),
+  recursionLimit: z.number().int().positive(),
+  commandTimeoutSeconds: z.number().positive(),
+  outputChars: z.number().int().positive(),
   /** --auto's reply to every brainstorm question. */
-  autoAnswer: string;
-  prompts: Record<Step, string[]>;
-} = cfg.orchestrator;
+  autoAnswer: z.string(),
+  prompts: z.strictObject(Object.fromEntries(steps.map((s) => [s, z.array(z.string()).min(1)])) as Record<Step, z.ZodArray<z.ZodString>>),
+});
+export const parseSettings = (raw: unknown) => Settings.parse(raw);
+export const settings = parseSettings(cfg.orchestrator);
 
-export const paths: { specs: string; plans: string } = cfg.paths;
+export const paths: { specs: string; plans: string; planning: string } = cfg.paths;
 
 /** A step's system prompt: its files from skills/, frontmatter removed. */
 export function skillPrompt(step: Step): string {
