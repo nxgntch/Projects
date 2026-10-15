@@ -20,6 +20,7 @@ BRANCH=$(get plugin.branch)
 RETIRED=$(get retiredHookScripts || true)
 STEPS=$(get orchestrator.prompts)
 PLANNING=$(get paths.planning)
+SDD=$(get paths.sdd)
 PY_SCRIPTS=$(get checks.python.scripts)
 PY_TESTS=$(get checks.python.tests)
 NODE=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
@@ -129,6 +130,11 @@ grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNIN
 for f in skills/planning-with-files/scripts/resolve-plan-dir.sh hooks/user-prompt-submit.sh; do
   grep -qF "$PLANNING/" "$f" || fail "$f does not use paths.planning ($PLANNING)"
 done
+# A path renamed in config/config.json leaves no file still using its old name.
+while read -r k old; do
+  [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
+    fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
+done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
 
 # Every skill file an orchestrator step uses as its prompt exists.
 for s in $STEPS; do
@@ -137,9 +143,8 @@ for s in $STEPS; do
   done
 done
 
-# Docs name the SDD workspace sdd-workspace creates, and .gitignore keeps it out of commits.
-SDD=$(sed -n 's|^base="\$root/\(.*\)"$|\1|p' skills/subagent-driven-development/scripts/sdd-workspace)
-[ -n "$SDD" ] || fail "sdd-workspace no longer sets base=\"\$root/...\""
+# The SDD workspace (paths.sdd) is the one sdd-workspace creates and the docs name, and .gitignore keeps it out of commits.
+grep -qxF "base=\"\$root/$SDD\"" skills/subagent-driven-development/scripts/sdd-workspace || fail "sdd-workspace does not use paths.sdd ($SDD)"
 for p in $(git grep -ohE '\.[a-z]+/sdd\b' -- skills hooks | sort -u); do
   [ "$p" = "$SDD" ] || fail "$p is not the SDD workspace $SDD"
 done
@@ -150,6 +155,13 @@ READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' $SC
           grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
+# A default a setting's description states is the fallback every script that reads it uses.
+for n in $SETTINGS; do
+  d=$( { get "settings.hooks.$n" || get "settings.scripts.$n.does"; } 2>/dev/null | grep -oE 'default [0-9]+' | cut -d' ' -f2)
+  [ -n "$d" ] || continue
+  used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
+  [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
+done
 # docs/settings.md names the script that reads each script-only setting.
 for n in $(get settings.scripts); do
   s=$(get "settings.scripts.$n.script")
