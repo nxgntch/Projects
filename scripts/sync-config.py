@@ -50,9 +50,9 @@ def settings_md(settings):
     lines += ["| `%s` | %s |" % item for item in settings["hooks"].items()]
     lines += [
         "",
-        "## Only when you run a planning script yourself",
+        "## Read by planning scripts",
         "",
-        "This plugin's hooks don't call these scripts, so these do nothing in a normal session.",
+        "The Stop hook runs `check-complete.sh --gate` on a gated plan, so it reads `PWF_GATE_CAP` in a normal session; running the script yourself reads it the same way.",
         "",
         "| Variable | Script | What it does |",
         "| --- | --- | --- |",

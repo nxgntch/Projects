@@ -11,17 +11,14 @@ Environment variables, set before you start your coding tool.
 | `PWF_PLAN_ROOT` | Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing. |
 | `PWF_TRUSTED_PYTHON` | Python the planning scripts run. |
 | `PYTHON_BIN` | Older name for PWF_TRUSTED_PYTHON. |
-| `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines. Running inject-plan.sh yourself, smart opts into the summary. |
+| `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines. |
 | `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md; default 16384. |
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 
-## Only when you run a planning script yourself
+## Read by planning scripts
 
-This plugin's hooks don't call these scripts, so these do nothing in a normal session.
+The Stop hook runs `check-complete.sh --gate` on a gated plan, so it reads `PWF_GATE_CAP` in a normal session; running the script yourself reads it the same way.
 
 | Variable | Script | What it does |
 | --- | --- | --- |
 | `PWF_GATE_CAP` | `check-complete.sh` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate. |
-| `PWF_PLAN_GUARD` | `inject-plan.sh` | 0 turns off the warning that an outside edit destroyed plan work. |
-| `PWF_FAST_PATH` | `skill-hook.sh` | 0 uses the shell injector instead of its Python twin. |
-| `PWF_PRETOOL` | `inject-plan.sh` | always turns off the pre-tool injection cache. |

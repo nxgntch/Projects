@@ -3,7 +3,7 @@
 # Default invocation: advisory echo, always exits 0 (Stop hook status report).
 # With --gate: deliberate completion gate, opt-in per plan via <plan-dir>/.mode.
 # With --counts: print "TOTAL COMPLETE IN_PROGRESS PENDING" and exit; the one
-# phase count the Stop hook and ledger-summary.sh use.
+# phase count the Stop hook uses.
 # Used by Stop hook to report task completion status.
 #
 # Plan-file resolution (v2.40+):
@@ -33,7 +33,7 @@
 # interactive terminal (TTY) is skipped entirely. No data on stdin is treated
 # as stop_hook_active=false.
 
-# issue #195: per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI
+# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI
 # sessions that share a cwd with a plan but never opted into it.
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
 
@@ -69,7 +69,7 @@ else
     if [ -n "${PLAN_FILE}" ]; then
         PLAN_DIR="$(dirname "${PLAN_FILE}")"
     elif [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then
-        # Explicit selectors are bindings, not hints (issue #237). The shared
+        # Explicit selectors are bindings, not hints. The shared
         # resolver rejected one, so the legacy cwd fallback below must not run:
         # answering a mistyped pin with the ROOT plan's completion state is the
         # same wrong-plan harm the binding removes, and here it would decide
@@ -126,7 +126,7 @@ if [ "$COUNTS" -eq 1 ]; then
     exit 0
 fi
 
-# issue #191: no "### Phase" headings -> not a phase-structured plan. Report
+# No "### Phase" headings -> not a phase-structured plan. Report
 # nothing rather than a false "0/0 phases complete" status. With TOTAL=0 the
 # gate can never legitimately block (IN_PROGRESS is also 0), so exit is safe.
 if [ "$TOTAL" -eq 0 ]; then
@@ -161,10 +161,10 @@ fi
 # Guard 1: gated mode. A .mode file must contain "gate". Absent or other
 # content means advisory mode (legacy behavior preserved).
 #
-# The project's root .mode is a FLOOR, not a default that slug scope replaces
-# (issue #238). Reading only <plan-dir>/.mode let a slug plan with no .mode
+# The project's root .mode is a FLOOR, not a default that slug scope replaces.
+# Reading only <plan-dir>/.mode let a slug plan with no .mode
 # drop a project-committed gate, the same way it dropped the attestation
-# requirement in inject-plan.sh. "gate" from EITHER file arms the gate; a slug
+# requirement in hooks/user-prompt-submit.sh. "gate" from EITHER file arms the gate; a slug
 # may raise strictness, never lower it. In root scope PLAN_DIR already IS the
 # project root, so the second source stays empty and behavior is unchanged.
 MODE_FILE="${PLAN_DIR}/.mode"
@@ -209,7 +209,7 @@ if [ "${STOP_HOOK_ACTIVE}" = "FOUND" ]; then
 fi
 
 # Guard 2: an in_progress phase must exist. Merely complete<total is a normal
-# state and must NOT block (issue #178 lesson).
+# state and must NOT block.
 if [ "$IN_PROGRESS" -le 0 ]; then
     advisory_report
     exit 0

@@ -21,13 +21,13 @@ PWF_ROOT_PIN=""
 # realpath("$PWD") and realpath(relative-candidate) resolve through different
 # code paths and land on differently-spelled-but-equal targets, so the prefix
 # match below fails and resolution silently goes dark. "." resolves through
-# the same physical-cwd path candidates already use (same fix inject-plan.sh
-# received earlier; the resolver kept the $PWD form until now). Both sides are
-# backslash-normalized before comparison for Windows-native canonicalizers.
+# the same physical-cwd path candidates already use (the resolver kept the $PWD
+# form until now). Both sides are backslash-normalized before comparison for
+# Windows-native canonicalizers.
 # The root is computed once per run: the newest-mtime scan calls this guard
 # per plan dir, and each canonicalize costs a process spawn on Windows.
 #
-# With a PWF_PLAN_ROOT pin (issue #212) containment is checked against THAT
+# With a PWF_PLAN_ROOT pin, containment is checked against THAT
 # root instead of the cwd: candidates arrive ${PWF_PLAN_ROOT}/-prefixed, so
 # both sides canonicalize through the same path spelling. Unpinned keeps the
 # relative "." root — byte-identical to the legacy check.
@@ -172,7 +172,7 @@ list_plans() {
     printf '%s\n' 'Available plans:'
     for _dir in "${PLAN_ROOT}"/*; do
         [ -d "${_dir}" ] || continue
-        # A linked plan directory is never a plan (#270): no resolver selects
+        # A linked plan directory is never a plan: no resolver selects
         # it, so listing it would advertise a PLAN_ID every route refuses.
         [ -L "${_dir}" ] && continue
         _id="${_dir##*/}"

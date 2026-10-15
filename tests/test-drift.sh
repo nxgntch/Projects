@@ -135,6 +135,13 @@ while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
     fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
+# A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
+# Retired hook scripts stay named in config on purpose; a skill's own files (SKILL.md, README.md) share names with others, so are not checked.
+for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' 'scripts/*'); do
+  echo "$RETIRED" | grep -qx "${f##*/}" && continue
+  ! git grep -nwF -e "${f##*/}" -- skills hooks scripts config tests README.md AGENTS.md docs/README.md ||
+    fail "${f##*/} was deleted; the lines above still name it"
+done
 
 # Every skill file an orchestrator step uses as its prompt exists.
 for s in $STEPS; do
@@ -190,6 +197,10 @@ while IFS= read -r hit; do
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+
+# Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
+HITS=$(git grep -nIE '#[0-9]{3,}([^0-9]|$)|commands/[a-z-]+\.md' -- hooks skills scripts || true)
+[ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.

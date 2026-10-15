@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createAgent } from "langchain";
+import { anthropicPromptCachingMiddleware, createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Plan, Review, type Deps } from "./graph.ts";
@@ -9,6 +9,7 @@ const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
   topic: z.string().nullable().describe("A few words naming the spec, once it is ready"),
   spec: z.string().nullable().describe("The full design spec in markdown, once the answers settle the design"),
+  notes: z.string().nullable().describe("All project facts you know so far that a later round needs (files, conventions): your earlier notes plus anything new. The next round gets these instead of re-reading. Null if you have none"),
 });
 
 const system = (step: Step) =>
@@ -37,8 +38,8 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
     const r = (schema
-      ? await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema }).invoke({ messages })
-      : await createAgent({ model, tools, systemPrompt: system(step) }).invoke({ messages })) as unknown as Run;
+      ? await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema, middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] }).invoke({ messages })
+      : await createAgent({ model, tools, systemPrompt: system(step), middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] }).invoke({ messages })) as unknown as Run;
     const used = r.messages.map((m) => m.usage_metadata);
     console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));
     return schema ? r.structuredResponse : String(r.messages.at(-1)?.content ?? "");
@@ -89,13 +90,14 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
   return {
     root,
     shell: (command) => shell(root, command),
-    brainstorm: ({ request, answers, feedback }) =>
+    brainstorm: ({ request, answers, feedback, notes }) =>
       ask(
         "brainstorm",
         false,
         `Request: ${request}\n\n` +
           answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n") +
-          (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : ""),
+          (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : "") +
+          (notes ? `\n\nYour notes from earlier rounds; don't re-read what they cover:\n${notes}` : ""),
         Brainstorm,
       ),
     plan: ({ spec, feedback }) =>
@@ -114,7 +116,7 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       const prompt = `Plan:
 ${plan.markdown}
 
-Changes (diff, then git status; if the diff is cut, read the files git status lists):
+Changes (the diff, then a per-file summary; if the diff is cut, read the files the summary lists):
 ${diff.output}`;
       return ask("review", false, prompt, Review);
     },

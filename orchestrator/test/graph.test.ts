@@ -1,8 +1,8 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { execSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { expect, test } from "vitest";
 import * as z from "zod";
 import { parseSettings, paths, settings } from "../src/config.ts";
@@ -29,8 +29,8 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     brainstorm: async ({ answers, feedback }) => {
       calls.push("brainstorm");
       return answers.length
-        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}` }
-        : { question: "Which pages?", topic: null, spec: null };
+        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}`, notes: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: null };
     },
     plan: async () => {
       calls.push("plan");
@@ -100,6 +100,37 @@ test("stops when review keeps finding problems", async () => {
   expect(calls.filter((c) => c === "implement Address review findings")).toHaveLength(settings.maxReviewRounds);
 });
 
+test("each brainstorm round gets the notes the previous round wrote", async () => {
+  const seen: (string | null)[] = [];
+  const { step } = setup({
+    brainstorm: async ({ answers, notes }) => {
+      seen.push(notes);
+      return answers.length
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses React" };
+    },
+  });
+  await step({ request: "add dark mode" });
+  await step(new Command({ resume: "all" }));
+  expect(seen).toEqual([null, "uses React"]);
+});
+
+test("a brainstorm round that returns no notes leaves the earlier ones for the next round", async () => {
+  const seen: (string | null)[] = [];
+  const { step } = setup({
+    brainstorm: async ({ answers, notes }) => {
+      seen.push(notes);
+      return answers.length
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses React" };
+    },
+  });
+  await step({ request: "add dark mode" });
+  await step(new Command({ resume: "all" }));
+  await step(new Command({ resume: "also the header" })); // spec feedback: a third round
+  expect(seen).toEqual([null, "uses React", "uses React"]);
+});
+
 test("file tools refuse paths outside the workspace", () => {
   expect(inside("/work", "src/a.ts")).toBe("/work/src/a.ts");
   expect(() => inside("/work", "../etc/passwd")).toThrow(/outside the workspace/);
@@ -136,6 +167,37 @@ test("the review's changes include new, untracked files", async () => {
   const { output } = await changes(root, "HEAD");
   expect(output).toContain("+export const added = 1;");
   expect(output).toContain("?? new.js");
+});
+
+test("the review's changes end with a summary of every changed file, even when the diff is cut", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  git("init -q");
+  git("commit -q --allow-empty -m base");
+  const base = git("rev-parse HEAD");
+  writeFileSync(join(root, "big.txt"), "x".repeat(settings.outputChars * 2) + "\n");
+  writeFileSync(join(root, "small.txt"), "small\n");
+  git("add -A");
+  git("commit -q -m work");
+  const { output } = await changes(root, base);
+  expect(output).toMatch(/^\[cut to the last/);
+  expect(output).toMatch(/big\.txt\s+\|/); // git pads names to align the bars
+  expect(output).toMatch(/small\.txt\s+\|/);
+});
+
+test("the summary names a long path in full, so the reviewer can open it", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  git("init -q");
+  git("commit -q --allow-empty -m base");
+  const base = git("rev-parse HEAD");
+  const path = `${"nested-directory/".repeat(6)}a-rather-long-file-name.ts`;
+  mkdirSync(join(root, dirname(path)), { recursive: true });
+  writeFileSync(join(root, path), "export const x = 1;\n");
+  git("add -A");
+  git("commit -q -m work");
+  const { output } = await changes(root, base);
+  expect(output).toMatch(new RegExp(`^ ${path.replace(/[.]/g, "\\.")}\\s+\\|`, "m")); // git shortens a name to `.../tail` when the stat is too narrow
 });
 
 test("claude-code steps get no shell, and edits only when the step changes files", () => {

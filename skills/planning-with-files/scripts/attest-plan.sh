@@ -152,8 +152,8 @@ esac
 
 plan_file="$(resolve_plan_file)" || {
     # Name the actual cause. "No task_plan.md found" is true but misleading
-    # when the plan exists and an explicit selector was rejected: before #237
-    # a mistyped PLAN_ID attested a DIFFERENT plan at rc=0, and an operator
+    # when the plan exists and an explicit selector was rejected: a mistyped
+    # PLAN_ID used to attest a DIFFERENT plan at rc=0, and an operator
     # who now sees a generic not-found is likely to go looking for the wrong
     # problem. The selectors are bindings, so say which one refused.
     if [ -n "${target:-}" ]; then
@@ -176,13 +176,6 @@ case "${mode}" in
             printf "Plan: %s\n" "${plan_file}"
             printf "Attestation: %s\n" "${attestation_file}"
             printf "SHA-256: %s\n" "$(cat "${attestation_file}")"
-            # Nonce (security A1.4): if init-session generated a per-plan nonce
-            # next to the attestation, surface it. Informational only here; the
-            # hooks consume it to build collision-proof BEGIN/END delimiters.
-            nonce_file="$(dirname "${attestation_file}")/.nonce"
-            if [ -f "${nonce_file}" ]; then
-                printf "Nonce: %s\n" "$(tr -d '\r\n[:space:]' < "${nonce_file}" 2>/dev/null)"
-            fi
         else
             printf "[plan-attest] No attestation set for %s.\n" "${plan_file}"
             exit 1

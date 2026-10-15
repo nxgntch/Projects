@@ -43,7 +43,7 @@ PLAN_ROOT="${1:-${PWD}/.planning}"
 [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 
-# --- PWF_PLAN_ROOT: absolute plan-root binding (issue #212). ---
+# --- PWF_PLAN_ROOT: absolute plan-root binding. ---
 # A thread whose cwd is a shared PARENT of the real project (e.g. /workspace
 # holding /workspace/project with its own .planning) resolves the parent's
 # plan on every call and never sees the nested one. PWF_PLAN_ROOT names the
@@ -94,13 +94,13 @@ fi
 # realpath("$PWD") and realpath(relative-candidate) resolve through different
 # code paths and land on differently-spelled-but-equal targets, so the prefix
 # match below fails and resolution silently goes dark. "." resolves through
-# the same physical-cwd path candidates already use (same fix inject-plan.sh
-# received earlier; the resolver kept the $PWD form until now). Both sides are
-# backslash-normalized before comparison for Windows-native canonicalizers.
+# the same physical-cwd path candidates already use (the resolver kept the $PWD
+# form until now). Both sides are backslash-normalized before comparison for
+# Windows-native canonicalizers.
 # The root is computed once per run: the newest-mtime scan calls this guard
 # per plan dir, and each canonicalize costs a process spawn on Windows.
 #
-# With a PWF_PLAN_ROOT pin (issue #212) containment is checked against THAT
+# With a PWF_PLAN_ROOT pin, containment is checked against THAT
 # root instead of the cwd: candidates arrive ${PWF_PLAN_ROOT}/-prefixed, so
 # both sides canonicalize through the same path spelling. Unpinned keeps the
 # relative "." root — byte-identical to the legacy check.
@@ -167,7 +167,7 @@ mtime_of() {
 
 # A linked plan directory (symlink or junction; `-L` sees both under Git
 # Bash) is never selectable: not by PLAN_ID, not by the pointer, not by the
-# newest-mtime scan, and it never counts below (#270). Containment alone let
+# newest-mtime scan, and it never counts below. Containment alone let
 # a link that stays inside the root be selected while the counter skipped
 # it, so one real plan plus a newer linked one became an mtime guess again.
 resolve_from_env() {
@@ -231,20 +231,20 @@ resolve_latest_dir() {
     return 1
 }
 
-# A set PLAN_ID is a BINDING, not a hint (issue #237).
+# A set PLAN_ID is a BINDING, not a hint.
 #
 # resolve_from_env returns 1 both when no selector was set and when the
 # selector was rejected, so continuing the chain after it turned a
 # one-character typo into a silent switch: .active_plan or newest-by-mtime
 # answered instead, attest-plan.sh locked THAT plan at rc=0, and injection
-# followed the attestation onto it. commands/plan-attest.md already promised
-# the opposite ("It never falls back to another plan").
+# followed the attestation onto it. attest-plan.sh must never fall back to
+# another plan.
 #
 # Any non-empty PLAN_ID therefore terminates resolution here, whether it was
 # rejected for slug shape (traversal), for naming no directory, or for failing
 # containment. The caller receives an empty result and takes its own
 # fail-closed path rather than a different plan. PWF_PLAN_ROOT, the sibling
-# selector, has failed closed on any bad value since #212; the two selectors
+# selector, has always failed closed on any bad value; the two selectors
 # now agree.
 #
 # An EMPTY PLAN_ID still means "unset": init-session.sh passes
@@ -255,7 +255,7 @@ resolve_latest_dir() {
 # the fail-closed signal on this channel, exactly as the PWF_PLAN_ROOT guard
 # above already does it; a non-zero status would kill callers running under
 # set -e for a condition that is not an internal error.
-# A shared pointer or mtime is not a per-session binding (issue #240).
+# A shared pointer or mtime is not a per-session binding.
 # Count conservatively, just like injection: slug-valid live plan files.
 # The legacy root joins the count only when session isolation is armed.
 # Finished plans (every phase complete) don't compete, so finishing task A and

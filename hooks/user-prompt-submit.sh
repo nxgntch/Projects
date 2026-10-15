@@ -5,14 +5,14 @@
 
 DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
-# --- PLAN_ID / PWF_PLAN_ROOT bindings (issues #212, #237). ---
+# --- PLAN_ID / PWF_PLAN_ROOT bindings. ---
 # The skill's resolver picks the plan file for every hook: a named plan in
 # .planning/<slug>/, else the legacy root task_plan.md (under PWF_PLAN_ROOT, an
 # absolute project root a thread in a shared PARENT cwd can be pinned to). A
 # set selector the resolver refuses fails CLOSED: one notice, nothing
 # injected, never a silent fall back to the ambiguous cwd plan the caller was
 # escaping. Unpinned, the prefix is EMPTY so every path string stays
-# byte-identical to the legacy shape. Wording matches scripts/inject-plan.sh.
+# byte-identical to the legacy shape.
 RESOLVER="$SKILL_SCRIPTS/resolve-plan-dir.sh"
 PLAN_FILE="$(sh "$RESOLVER" --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then
@@ -29,7 +29,7 @@ fi
 PLAN_PREFIX="${PLAN_FILE%task_plan.md}"
 
 if [ -f "$PLAN_FILE" ]; then
-    # --- Nested-root conflict detection (issue #212): fail CLOSED on ambiguity.
+    # --- Nested-root conflict detection: fail CLOSED on ambiguity.
     # A named plan or a PWF_PLAN_ROOT pin is deliberate; the unpinned legacy
     # root task_plan.md is a cwd GUESS. If a direct child carries its own
     # competing .planning (an .active_plan pointer, or at least one
@@ -37,7 +37,7 @@ if [ -f "$PLAN_FILE" ]; then
     # plan is the wrong answer for at least one thread — inject NOTHING and
     # say why. Depth 1 only: one shell glob per hook fire is the whole perf
     # budget; `*` does not match dotted names, so the root's own .planning is
-    # never a hit. Wording matches scripts/inject-plan.sh.
+    # never a hit.
     if [ -z "$PLAN_PREFIX" ]; then
         NESTED_LIST=""
         NESTED_N=0
@@ -59,6 +59,24 @@ if [ -f "$PLAN_FILE" ]; then
         done
         if [ "$NESTED_N" -gt 0 ]; then
             echo "[planning-with-files] Ambiguous plan: this cwd has an active plan and a nested project below it has its own (${NESTED_LIST}). Nothing injected. Pin the thread with PWF_PLAN_ROOT=<absolute path> or PLAN_ID=<slug>."
+            exit 0
+        fi
+    fi
+
+    # --- Autonomous plans inject only while attested and unchanged since. ---
+    if plan_mode_has "$PLAN_FILE" 'autonomous|gate'; then
+        ATTEST=""
+        for af in "${PLAN_FILE%task_plan.md}.attestation" "${PLAN_FILE%task_plan.md}.plan-attestation"; do
+            [ -f "$af" ] && { ATTEST="$af"; break; }
+        done
+        if [ -z "$ATTEST" ]; then
+            echo "[planning-with-files] Autonomous plan is not attested; nothing injected. Run sh scripts/attest-plan.sh after approving it."
+            exit 0
+        fi
+        SUM="$(sha256sum "$PLAN_FILE" 2>/dev/null || shasum -a 256 "$PLAN_FILE" 2>/dev/null)"
+        SUM="${SUM%% *}"; SUM="${SUM#\\}"
+        if [ -z "$SUM" ] || [ "$SUM" != "$(tr -d '[:space:]' < "$ATTEST")" ]; then
+            echo "[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh scripts/attest-plan.sh to approve the current contents, or restore it from git."
             exit 0
         fi
     fi
