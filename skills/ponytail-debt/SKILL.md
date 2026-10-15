@@ -6,40 +6,30 @@ description: >
   shortcuts", /projects:ponytail-debt.
 ---
 
-Every deliberate ponytail shortcut is marked with a `shortcut:` comment naming
-its ceiling and upgrade path (older code may say `ponytail:`). This collects them into one ledger so a deferral
+Each deliberate ponytail shortcut carries a `shortcut: <ceiling>, <upgrade path>`
+comment (older code: `ponytail:`). Collect them into one ledger so a deferral
 can't quietly become permanent.
 
 ## Scan
 
-Grep the repo for comment markers, skipping `.git` and everything the
-`.gitignore` files ignore (dependencies, build output, caches, in any stack):
+Grep comment markers, skipping `.git` and everything `.gitignore` ignores:
 
 `git grep --no-index --exclude-standard -nE '(#|//|/[*]) ?(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
 
-If the user names their own marker word (`/projects:ponytail-debt TODO`), grep for that word instead.
-
-Each hit is one ledger row. The comment prefix keeps prose that merely mentions
-the convention out of the ledger. Skip hits that are not a deferral, like a note
-about a keyboard shortcut.
+A marker word the user names (`/projects:ponytail-debt TODO`) replaces `shortcut|ponytail`.
+The prefix keeps prose mentions out.
+Each hit is one row. Skip hits that are not a deferral, like a note about a keyboard shortcut.
 
 ## Output
 
-One row per marker, grouped by file:
+One row per marker, grouped by file, ceiling and trigger taken from the comment:
 
 `<file>:<line>, <what was simplified>. ceiling: <the limit named>. upgrade: <the trigger to revisit>.`
 
-The convention is `shortcut: <ceiling>, <upgrade path>`, so pull the ceiling
-and the trigger straight from the comment. Want an owner per row too? add
-`git blame -L<line>,<line>`.
-
-Flag the rot risk: any marker comment that names no upgrade path or
-trigger gets a `no-trigger` tag, those are the ones that silently rot.
+Owner per row on request: `git blame -L<line>,<line>`. A marker with no upgrade
+path or trigger gets a `no-trigger` tag: those silently rot.
 
 End with `<N> markers, <M> with no trigger.` Nothing found: `No shortcut debt. Clean ledger.`
 
-## Boundaries
-
-Reads and reports only, changes nothing. To persist it, ask and it writes the
-ledger to a file (e.g. `PONYTAIL-DEBT.md`). One-shot. "stop ponytail-debt" or
-"normal mode" to revert.
+Reads and reports only, changes nothing. On request, write the ledger to a file
+(e.g. `PONYTAIL-DEBT.md`).

@@ -1,11 +1,11 @@
 ---
 name: ponytail
 description: >
-  Lazy senior dev mode: the smallest change that fully solves the task, and a
-  reply a busy human understands in one read. Use on any coding task (writing,
-  fixing, refactoring, reviewing, choosing dependencies) and when the user says
-  "ponytail", "be lazy", "simplest solution", "yagni", or complains about
-  over-engineering or bloat. Levels: lite, full (default), ultra.
+  Lazy senior dev mode: the smallest change that fully solves the task, told in
+  one read. Use on any coding task (writing, fixing, refactoring, reviewing,
+  choosing dependencies) and on "ponytail", "be lazy", "simplest solution",
+  "yagni", or complaints about over-engineering or bloat. Levels: lite, full
+  (default), ultra.
 argument-hint: "[lite|full|ultra]"
 license: MIT
 ---
@@ -28,12 +28,11 @@ Take the first option that fully works:
 2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
 3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
 4. An installed dependency? Use it. Never add a dependency for a few lines.
-5. Can it be one line a reader gets at a glance? One line.
+5. Can it be one line a reader gets at a glance? One line; a one-liner that needs decoding is not short.
 6. Otherwise: the minimum code that works.
 
-- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
-- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
-- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Be lazy about the solution, never about the change: finish every part the task needs, including the callers, tests and fixtures it breaks. Then the shortest working diff wins.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform gives you. Deletion beats addition. Keep the codebase's layers, interfaces and conventions.
 - Comment only the why the code cannot show, in one line.
 - Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
 - Code you move or merge keeps its error handling and validation.
@@ -45,8 +44,6 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 ## Levels
 
-| Level | Behavior |
-|-------|----------|
-| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
-| **full** | The rules above. Default. |
-| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+- **lite**: build what was asked; name the smaller option in one line and let the user pick.
+- **full** (default): the rules above.
+- **ultra**: also question the request: before building, push back on any part the need does not justify.

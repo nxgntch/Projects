@@ -43,9 +43,9 @@ Record errors promptly, including the attempt number and resolution. Change the 
 |-----------|-------|---------|------------|
 |           |       | 1       |            |
 
-## 5-Question Reboot Check
+## 7-Question Reboot Check
 
-Use this table when resuming to confirm the current phase, destination, goal, findings, and completed work.
+Use this table when resuming to confirm the current phase, destination, goal, findings, completed work, next step, and what you are not building.
 
 | Question | Answer |
 |----------|--------|
@@ -54,6 +54,8 @@ Use this table when resuming to confirm the current phase, destination, goal, fi
 | What's the goal? | [goal statement] |
 | What have I learned? | See findings.md |
 | What have I done? | See above |
+| What am I about to do? | Next Step in task_plan.md |
+| What am I not building? | Skipped (ponytail) in task_plan.md |
 
 ---
 

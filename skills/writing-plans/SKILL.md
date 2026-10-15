@@ -7,29 +7,24 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Plan for an engineer who knows the language but not this codebase or spec, and who makes a reasonable choice wherever the plan leaves one open. Write down what they can't decide: which files, names and signatures, the spec's values, the tests that prove each task. Bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
-
-**Context:** If working in an isolated worktree, it should have been created via the `projects:using-git-worktrees` skill at execution time.
 
 **Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
 
 ## Scope Check
 
-If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during brainstorming. If it wasn't, suggest breaking this into separate plans — one per subsystem. Each plan should produce working, testable software on its own.
+If the spec covers multiple independent subsystems (brainstorming should have split it), suggest separate plans, one per subsystem, each producing working, testable software on its own.
 
 ## File Structure
 
-Before defining tasks, map out which files will be created or modified and what each one is responsible for. This is where decomposition decisions get locked in.
+Before defining tasks, map which files will be created or modified and what each is responsible for; tasks follow from this map.
 
-- Design units with clear boundaries and well-defined interfaces. Each file should have one clear responsibility.
-- You reason best about code you can hold in context at once, and your edits are more reliable when files are focused. Prefer smaller, focused files over large ones that do too much.
-- Files that change together should live together. Split by responsibility, not by technical layer.
-- In existing codebases, follow established patterns. If the codebase uses large files, don't unilaterally restructure - but if a file you're modifying has grown unwieldy, including a split in the plan is reasonable.
-
-This structure informs the task decomposition. Each task should produce self-contained changes that make sense independently.
+- One clear responsibility and a well-defined interface per file; prefer small, focused files over large ones that do too much.
+- Files that change together live together: split by responsibility, not by technical layer.
+- In existing codebases, follow established patterns and don't unilaterally restructure; splitting a file you modify that has grown unwieldy is reasonable.
 
 ## Task Right-Sizing
 
@@ -39,15 +34,6 @@ configuration, scaffolding, and documentation steps into the task whose
 deliverable needs them; split only where a reviewer could meaningfully
 reject one task while approving its neighbor. Each task ends with an
 independently testable deliverable.
-
-## Step Granularity
-
-**Each step is one action with a checkable result:**
-- "Write the failing test" - step
-- "Run it to make sure it fails" - step
-- "Implement the minimal code to make the test pass" - step
-- "Run the tests and make sure they pass" - step
-- "Commit" - step
 
 ## Plan Document Header
 
@@ -64,32 +50,29 @@ independently testable deliverable.
 
 **Tech Stack:** [Key technologies/libraries]
 
-**Spec:** [path to the spec/design doc this plan implements — the plan
-argues from the spec, so the spec travels with it; executors read both]
+**Spec:** [path to the spec this plan implements; executors read both]
 
 ## Global Constraints
 
-[The spec's project-wide requirements — version floors, dependency limits,
-naming and copy rules, platform requirements — one line each, with exact
-values copied verbatim from the spec. Every task's requirements implicitly
-include this section.]
+[The spec's project-wide requirements (version floors, dependency limits,
+naming and copy rules, platforms), one line each, exact values verbatim
+from the spec. Part of every task's requirements.]
 
 ## Review Focus
 
 [The five input classes or failure modes the spec implies but no task's
-tests exercise that are most likely to bite a person using this software
-— one line each, naming the input or condition and the behavior a
-reasonable person would expect, most likely first. The spec is a vision
-document: it says what the software must do, not everything it will
-meet, and its silence on an input is not permission for that input to
-break the program. Write the list here, once, with the spec in front of
-you. Then, for each line, add the test that pins it to the task that
-owns the code, in that task's own step style.]
+tests exercise that are most likely to bite a user, most likely first:
+one line each, the input or condition and the behavior a reasonable
+person would expect. The spec's silence on an input is not permission
+for it to break the program. Then add each line's pinning test to the
+task that owns the code, in that task's step style.]
 
 ---
 ```
 
 ## Task Structure
+
+Each step is one action with a checkable result, as below.
 
 ````markdown
 ### Task N: [Component Name]
@@ -101,9 +84,8 @@ owns the code, in that task's own step style.]
 
 **Interfaces:**
 - Consumes: [what this task uses from earlier tasks — exact signatures]
-- Produces: [what later tasks rely on — exact function names, parameter
-  and return types. A task's implementer sees only their own task; this
-  block is how they learn the names and types neighboring tasks use.]
+- Produces: [what later tasks rely on — exact names, parameter and return
+  types; an implementer sees only their own task]
 
 - [ ] **Step 1: Write the failing test**
 
@@ -120,9 +102,7 @@ Expected: FAIL with "function not defined"
 
 - [ ] **Step 3: Implement `function(input: InputType) -> ResultType` in `exact/path/to/file.py`**
 
-One line on the approach when the signature and the test leave a choice
-(which library call, which data structure); a code block only for an
-algorithm they do not determine.
+(One line on approach only if signature + test leave a choice.)
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -140,56 +120,52 @@ git commit -m "feat: add specific feature"
 ## What a Step Contains
 
 A step is done when the implementer can write exactly one reasonable thing
-from it. That is the whole requirement: unambiguous, not complete. Each kind
-of step carries what makes it unambiguous and nothing more:
+from it: unambiguous, not complete. Each kind carries only that:
 
 - **A test step:** the test's name and its assertions, as code, with the
   spec's exact values in them.
-- **A code step:** the exact signature (name, parameters, return type), the
-  file it lives in, and the specific values the spec pins. The implementer
-  writes the body. A body appears only for an algorithm the signature and
-  tests do not determine, or for exact copy the spec fixes.
-- **A verification step:** the command to run and the output that means it
-  passed.
-- **A reference to another task:** that task's Interfaces block says what
-  to use; the plan does not repeat that task's code.
+- **A code step:** the exact signature (name, parameters, return type), its
+  file, and the values the spec pins. A body appears only for an algorithm
+  the signature and tests do not determine (say which library call or data
+  structure in one line if that is the only choice), or exact copy the spec fixes.
+- **A verification step:** the command and the output that means it passed.
+- **A reference to another task:** point at that task's Interfaces block;
+  never repeat its code.
 
-A plan is the set of decisions the implementer cannot make alone. A plan
-longer than the code it describes has written the code instead. Lines that
-decide nothing ("TBD", "handle edge cases", "add appropriate validation",
-"write tests for the above", a type or function no task defines) are the
-opposite failure, and the self-review catches both.
+A plan longer than the code it describes has written the code instead.
+Lines that decide nothing ("TBD", "handle edge cases", "add appropriate
+validation", "write tests for the above", a type or function no task
+defines) are the opposite failure. The self-review catches both.
 
 ## Self-Review
 
-After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself — not a subagent dispatch.
+After writing the complete plan, check it against the spec with fresh eyes. This is a checklist you run yourself — not a subagent dispatch.
 
-**1. Spec coverage:** Skim each section/requirement in the spec. Can you point to a task that implements it? List any gaps.
+**1. Spec coverage:** Can you point to a task for each spec requirement? List any gaps.
 
-**2. Step scan:** Every step must let the implementer write exactly one reasonable thing, and no step may carry more than that: a line that decides nothing is a gap, a function body the signature and tests already determine is a transcript. Fix both.
+**2. Step scan:** Per What a Step Contains, fix gaps (lines that decide nothing) and transcripts (bodies the signature and tests already determine).
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 
-**4. Review Focus:** For each input class or failure mode the spec implies, is there a task whose tests exercise it? The five uncovered ones most likely to bite a person go in the Review Focus section, and each line there gets its test added to the owning task. An empty section means you checked and found none, not that you skipped the check.
+**4. Review Focus:** Does a task's test exercise each input class or failure mode the spec implies? The top five uncovered go in Review Focus, each with its test in the owning task. An empty section means you checked and found none.
 
-**5. Proportion:** Compare the plan's length to the spec's. A plan several times longer than the spec it implements is a transcript of the program, not a plan. If code blocks are most of the document, replace bodies with signatures, test names and assertions, and check that each step is still unambiguous.
+**5. Proportion:** If the plan is several times the spec's length or mostly code blocks, replace bodies with signatures, test names and assertions, then recheck each step is unambiguous.
 
-If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
+Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
 ## Execution Handoff
 
-After saving and self-reviewing the plan, link it for your human partner
-to read. If they have already explicitly supplied an execution method, ask
-them to review the plan and confirm it captures what they want; wait for that
-review before implementation, then use the preserved method. Otherwise, ask
-them to review the plan and choose an execution method before implementation.
+After saving and self-reviewing, link the plan for your human partner. If
+they already explicitly chose an execution method, ask only for review, wait
+for it before implementation, then use that method. Otherwise ask them to
+review and choose a method before implementation.
 
 **When no execution method has already been supplied:**
 
 **"Plan complete and saved to `docs/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
 
 - **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
-- **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+- **Inline** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
 
 **For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
 
@@ -200,5 +176,5 @@ them to review the plan and choose an execution method before implementation.
 **If Subagent-driven chosen:**
 - **REQUIRED SUB-SKILL:** Use projects:subagent-driven-development
 
-**If Native chosen:**
+**If Inline chosen:**
 - **REQUIRED SUB-SKILL:** Use projects:executing-plans

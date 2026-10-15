@@ -156,7 +156,10 @@ n=$(bash hooks/superpowers-session-start.sh claude | wc -c)
 for f in skills/*/SKILL.md; do
   n=$(wc -c < "$f"); [ "$n" -le "$(get checks.budgets.skillChars)" ] || fail "$f is $n chars, over checks.budgets.skillChars; move detail to references/"
 done
-n=$(grep -h '^description:' skills/*/SKILL.md | wc -c)
+# Each description counted whole: a folded (>) one continues on its indented lines.
+n=$(for f in skills/*/SKILL.md; do
+  awk '/^---$/ { if (++fm == 2) exit; next } /^description:/ { on = 1; print; next } on && /^[[:space:]]/ { print; next } { on = 0 }' "$f"
+done | wc -c)
 [ "$n" -le "$(get checks.budgets.descriptionChars)" ] || fail "skill descriptions total $n chars, over checks.budgets.descriptionChars"
 
 # Claude Code only delivers an update when the version changes.
