@@ -68,7 +68,8 @@ when the check fails), and finish with a review. Each step's prompt is the
 matching skill from `skills/` (`orchestrator.prompts` in `config/config.json`).
 The graph only finishes when every check passes and the review approves, or
 when a limit in `config/config.json` stops it. Progress is saved after every
-step, so you can stop and resume. Every command the model wants to run asks
+step to `.planning/orchestrator.sqlite` (`orchestrator.checkpointFile`, kept
+out of git), so you can stop and resume. Every command the model wants to run asks
 you first. The check commands run without asking because you approved them
 in the plan. Start from a clean git tree: each task becomes a commit once its
 check passes, so you can review or undo it on its own.
@@ -78,7 +79,7 @@ through the `claude` CLI signed in with your Claude plan, so no API key is
 needed; those steps can read and edit files but run no commands (the
 orchestrator runs every check itself). Or pass `--model anthropic:<name>`
 (needs `ANTHROPIC_API_KEY`) or `--model ollama:<name>`. Run it from the
-project you want to change:
+project you want to change, or point at it with `--root <dir>`:
 
 ```bash
 npm ci --prefix Projects/orchestrator                         # once per clone
