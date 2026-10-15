@@ -135,8 +135,10 @@ while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
     fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
-# A file deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
-for f in $(git diff --name-only --diff-filter=D "$base" -- hooks skills scripts); do
+# A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
+# Retired hook scripts stay named in config on purpose; a skill's own files (SKILL.md, README.md) share names with others, so are not checked.
+for f in $(git diff --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' 'scripts/*'); do
+  echo "$RETIRED" | grep -qx "${f##*/}" && continue
   ! git grep -nwF -e "${f##*/}" -- skills hooks scripts config tests README.md AGENTS.md docs/README.md ||
     fail "${f##*/} was deleted; the lines above still name it"
 done
