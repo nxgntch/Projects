@@ -10,8 +10,13 @@ import { buildGraph, type Deps } from "../src/graph.ts";
 import { changes, inside } from "../src/tools.ts";
 import { claudeCodeArgs } from "../src/workers.ts";
 
-function setup(overrides: Partial<Deps> = {}) {
+type Shell = Deps["shell"];
+const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : "" });
+
+// Git commands go to `git` (logged in `gits`) so `calls` shows only the workflow's own steps and checks.
+function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
   const calls: string[] = [];
+  const gits: string[] = [];
   const deps: Deps = {
     root: mkdtempSync(join(tmpdir(), "orchestrator-")),
     brainstorm: async ({ answers, feedback }) => {
@@ -30,6 +35,8 @@ function setup(overrides: Partial<Deps> = {}) {
     shell: async (command) => (calls.push(`shell ${command}`), { ok: true, output: "" }),
     ...overrides,
   };
+  const checks = deps.shell;
+  deps.shell = (c) => (c.startsWith("git ") ? (gits.push(c), git(c)) : checks(c));
   const graph = buildGraph(deps, new MemorySaver());
   const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
   type Paused = { __interrupt__?: { value: unknown }[] };
@@ -42,7 +49,7 @@ function setup(overrides: Partial<Deps> = {}) {
     return step(new Command({ resume: true }));
   };
   const outcome = async () => (await graph.getState(config)).values;
-  return { deps, calls, step, toApprovedPlan, outcome };
+  return { deps, calls, gits, step, toApprovedPlan, outcome };
 }
 
 test("asks, waits for both approvals, runs and checks every task, and ends on an approved review", async () => {
@@ -119,7 +126,7 @@ test("the review's changes include new, untracked files", async () => {
   const root = mkdtempSync(join(tmpdir(), "changes-"));
   execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
   writeFileSync(join(root, "new.js"), "export const added = 1;\n");
-  const { output } = await changes(root);
+  const { output } = await changes(root, "HEAD");
   expect(output).toContain("+export const added = 1;");
   expect(output).toContain("?? new.js");
 });
@@ -131,4 +138,34 @@ test("claude-code steps get no shell, and edits only when the step changes files
   const edit = claudeCodeArgs("sonnet", "implement", true);
   expect(edit).toEqual(expect.arrayContaining(["--tools", "Read,Glob,Grep,Edit,Write", "--permission-mode", "acceptEdits"]));
   expect(edit).not.toContain("--json-schema");
+});
+
+test("commits each task once its check passes, and reviews everything since the starting commit", async () => {
+  let base = "";
+  const { gits, toApprovedPlan, outcome } = setup({ review: async (r) => ((base = r.base), { approved: true, findings: [] }) });
+  await toApprovedPlan();
+  expect((await outcome()).outcome).toBe("done");
+  expect(base).toBe("base-sha");
+  expect(gits.filter((c) => c.includes("git commit"))).toEqual([
+    "git add -A && git commit -q --allow-empty -m 't1'",
+    "git add -A && git commit -q --allow-empty -m 't2'",
+  ]);
+});
+
+test("refuses to start on a tree with uncommitted changes", async () => {
+  const { calls, step, outcome } = setup({}, async () => ({ ok: true, output: " M src/a.ts\n" }));
+  expect(await step({ request: "add dark mode" })).toBeUndefined();
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: expect.stringContaining("clean git tree") });
+  expect(calls).toEqual([]);
+});
+
+test("each debug attempt hears what the earlier ones tried", async () => {
+  const seen: string[][] = [];
+  let n = 0;
+  const { toApprovedPlan } = setup({
+    shell: async () => ({ ok: n >= 2, output: "1 failed" }),
+    debug: async ({ tried }) => (seen.push(tried), `attempt ${++n}`),
+  });
+  await toApprovedPlan();
+  expect(seen).toEqual([[], ["attempt 1"]]);
 });

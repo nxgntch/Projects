@@ -70,7 +70,8 @@ The graph only finishes when every check passes and the review approves, or
 when a limit in `config/config.json` stops it. Progress is saved after every
 step, so you can stop and resume. Every command the model wants to run asks
 you first. The check commands run without asking because you approved them
-in the plan.
+in the plan. Start from a clean git tree: each task becomes a commit once its
+check passes, so you can review or undo it on its own.
 
 Needs Node 22.18+. The default model, `claude-code:<model>`, runs each step
 through the `claude` CLI signed in with your Claude plan, so no API key is

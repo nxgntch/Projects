@@ -33,14 +33,17 @@ export interface Deps {
   }>;
   plan(input: { spec: string; feedback: string | null }): Promise<Plan>;
   implement(input: { plan: Plan; task: Task }): Promise<string>;
-  debug(input: { task: Task; failure: string }): Promise<string>;
-  review(input: { plan: Plan }): Promise<Review>;
+  /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
+  debug(input: { task: Task; failure: string; tried: string[] }): Promise<string>;
+  /** `base` is the commit the run started from; the review sees every change since. */
+  review(input: { plan: Plan; base: string }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan. */
   shell(command: string): Promise<{ ok: boolean; output: string }>;
 }
 
 const State = new StateSchema({
   request: z.string(),
+  base: z.string().default(""),
   answers: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
   question: z.string().nullable().default(null),
   feedback: z.string().nullable().default(null),
@@ -50,6 +53,7 @@ const State = new StateSchema({
   planFile: z.string().nullable().default(null),
   taskIndex: z.number().default(0),
   attempts: z.number().default(0),
+  tried: z.array(z.string()).default([]),
   failure: z.string().nullable().default(null),
   reviewRounds: z.number().default(0),
   summary: z.string().nullable().default(null),
@@ -61,6 +65,7 @@ const REPAIR = "Fix checks that a later task broke";
 /** Every planned task's command, so a fix can't break earlier work. */
 const allChecks = (plan: Plan) => [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))].join(" && ");
 const today = () => new Date().toISOString().slice(0, 10);
+const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
@@ -82,6 +87,13 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
   const current = (s: { plan: Plan | null; taskIndex: number }) => s.plan!.tasks[s.taskIndex];
 
   return new StateGraph(State)
+    // Each passing task becomes a commit, so the run needs a clean tree to start from.
+    .addNode("start", async () => {
+      const status = await deps.shell("git status --porcelain");
+      if (!status.ok || status.output.trim()) return { failure: `Start from a clean git tree; commit or stash first.\n${status.output}` };
+      const head = await deps.shell("git rev-parse HEAD");
+      return head.ok ? { base: head.output.trim() } : { failure: `The project needs at least one commit.\n${head.output}` };
+    })
     .addNode("brainstorm", async (s) => {
       const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback });
       if (!r.spec) return { question: r.question ?? "What should this change do?" };
@@ -104,9 +116,15 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const r = await deps.shell(current(s).verify);
-      return r.ok ? { taskIndex: s.taskIndex + 1, attempts: 0, failure: null } : { attempts: s.attempts + 1, failure: r.output };
+      if (!r.ok) return { attempts: s.attempts + 1, failure: r.output };
+      const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
+      if (!commit.ok) return { attempts: settings.maxAttempts, failure: `Could not commit: ${commit.output}` };
+      return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null };
     })
-    .addNode("debug", async (s) => ({ summary: await deps.debug({ task: current(s), failure: s.failure! }) }))
+    .addNode("debug", async (s) => {
+      const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried });
+      return { summary, tried: [...s.tried, summary] };
+    })
     // A later task can break an earlier one, so every check runs again before the review.
     .addNode("checkAll", async (s) => {
       const verify = allChecks(s.plan!);
@@ -116,7 +134,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] } };
     })
     .addNode("review", async (s) => {
-      const review = await deps.review({ plan: s.plan! });
+      const review = await deps.review({ plan: s.plan!, base: s.base });
       if (review.approved) return { outcome: "done" as const };
       const findings = review.findings.join("\n");
       if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings };
@@ -125,7 +143,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] } };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
-    .addEdge(START, "brainstorm")
+    .addEdge(START, "start")
+    .addConditionalEdges("start", (s) => (s.failure ? "stop" : "brainstorm"))
     .addConditionalEdges("brainstorm", (s) => (s.question ? "ask" : "approveSpec"))
     .addEdge("ask", "brainstorm")
     .addEdge("writePlan", "approvePlan")

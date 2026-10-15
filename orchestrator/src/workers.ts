@@ -86,9 +86,15 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       ask("plan", false, `Spec:\n${spec}` + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : ""), Plan),
     implement: ({ plan, task }) =>
       ask("implement", true, `Plan:\n${plan.markdown}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}`),
-    debug: ({ task, failure }) => ask("debug", true, `Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}`),
-    review: async ({ plan }) => {
-      const diff = await changes(root);
+    debug: ({ task, failure, tried }) =>
+      ask(
+        "debug",
+        true,
+        `Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}` +
+          (tried.length ? `\n\nEarlier attempts that did not fix it:\n${tried.map((t, i) => `${i + 1}. ${t}`).join("\n")}` : ""),
+      ),
+    review: async ({ plan, base }) => {
+      const diff = await changes(root, base);
       const prompt = `Plan:
 ${plan.markdown}
 
