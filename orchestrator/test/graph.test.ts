@@ -1,12 +1,13 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
-import { mkdtempSync, readdirSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import * as z from "zod";
 import { paths, settings } from "../src/config.ts";
 import { buildGraph, type Deps } from "../src/graph.ts";
-import { inside } from "../src/tools.ts";
+import { changes, inside } from "../src/tools.ts";
 import { claudeCodeArgs } from "../src/workers.ts";
 
 function setup(overrides: Partial<Deps> = {}) {
@@ -54,7 +55,7 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
 
   expect((await outcome()).outcome).toBe("done");
   expect((await outcome()).spec).toBe("spec cover settings too");
-  expect(calls).toEqual(["brainstorm", "brainstorm", "brainstorm", "plan", "implement t1", "shell check-1", "implement t2", "shell check-2", "review"]);
+  expect(calls).toEqual(["brainstorm", "brainstorm", "brainstorm", "plan", "implement t1", "shell check-1", "implement t2", "shell check-2", "shell check-1 && check-2", "review"]);
   expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(/^\d{4}-\d\d-\d\d-dark-mode-design\.md$/)]);
   expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringMatching(/-dark-mode\.md$/)]);
 });
@@ -74,7 +75,8 @@ test("turns review findings into a fix task checked by every planned task's comm
   });
   await toApprovedPlan();
   expect((await outcome()).outcome).toBe("done");
-  expect(calls.slice(-2)).toEqual(["implement Address review findings", "shell check-1 && check-2"]);
+  // The fix task's own check, then the re-run of every check before the next review.
+  expect(calls.slice(-3)).toEqual(["implement Address review findings", "shell check-1 && check-2", "shell check-1 && check-2"]);
 });
 
 test("stops when review keeps finding problems", async () => {
@@ -88,6 +90,38 @@ test("file tools refuse paths outside the workspace", () => {
   expect(inside("/work", "src/a.ts")).toBe("/work/src/a.ts");
   expect(() => inside("/work", "../etc/passwd")).toThrow(/outside the workspace/);
   expect(() => inside("/work", "/etc/passwd")).toThrow(/outside the workspace/);
+});
+
+test("re-runs every check before the review and repairs one a later task broke", async () => {
+  let broken = true;
+  const { calls, toApprovedPlan, outcome } = setup({
+    shell: async (command) => {
+      calls.push(`shell ${command}`);
+      // check-1 passed in its own task, then fails once every check runs together.
+      if (command === "check-1 && check-2" && broken) return (broken = false), { ok: false, output: "check-1 failed" };
+      return { ok: true, output: "" };
+    },
+  });
+  await toApprovedPlan();
+  expect((await outcome()).outcome).toBe("done");
+  expect(calls.slice(-6)).toEqual([
+    "shell check-2",
+    "shell check-1 && check-2",
+    "implement Fix checks that a later task broke",
+    "shell check-1 && check-2",
+    "shell check-1 && check-2",
+    "review",
+  ]);
+  expect(calls.filter((c) => c === "review")).toHaveLength(1);
+});
+
+test("the review's changes include new, untracked files", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  writeFileSync(join(root, "new.js"), "export const added = 1;\n");
+  const { output } = await changes(root);
+  expect(output).toContain("+export const added = 1;");
+  expect(output).toContain("?? new.js");
 });
 
 test("claude-code steps get no shell, and edits only when the step changes files", () => {

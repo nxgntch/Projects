@@ -18,13 +18,24 @@ export function shell(root: string, command: string): Promise<{ ok: boolean; out
   return new Promise((done) => {
     const child = spawn(command, { cwd: root, shell: true, timeout: settings.commandTimeoutSeconds * 1000 });
     let output = "";
-    const keep = (d: Buffer) => (output = (output + d).slice(-settings.outputChars));
+    let cut = false;
+    const keep = (d: Buffer) => {
+      output += d;
+      if (output.length > settings.outputChars) (cut = true), (output = output.slice(-settings.outputChars));
+    };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     child.on("error", (e) => done({ ok: false, output: String(e) }));
-    child.on("close", (code) => done({ ok: code === 0, output }));
+    child.on("close", (code) => done({ ok: code === 0, output: (cut ? `[cut to the last ${settings.outputChars} characters]\n` : "") + output }));
   });
 }
+
+/** What changed since HEAD, new files included; git status comes last so a cut keeps it. */
+export const changes = (root: string) =>
+  shell(
+    root,
+    "git diff HEAD; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null \"$f\"; done; git status --short",
+  );
 
 /** Workspace tools; run_command asks `approve` before every command. */
 export function makeTools(root: string, approve: (command: string) => Promise<boolean>) {

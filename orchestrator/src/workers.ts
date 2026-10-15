@@ -3,7 +3,7 @@ import { createAgent } from "langchain";
 import * as z from "zod";
 import { skillPrompt, type Step } from "./config.ts";
 import { Plan, Review, type Deps } from "./graph.ts";
-import { makeTools, shell } from "./tools.ts";
+import { changes, makeTools, shell } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -88,8 +88,13 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       ask("implement", true, `Plan:\n${plan.markdown}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}`),
     debug: ({ task, failure }) => ask("debug", true, `Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}`),
     review: async ({ plan }) => {
-      const diff = await shell(root, "git status --short && git diff HEAD");
-      return ask("review", false, `Plan:\n${plan.markdown}\n\nChanges (git status, then diff):\n${diff.output}`, Review);
+      const diff = await changes(root);
+      const prompt = `Plan:
+${plan.markdown}
+
+Changes (diff, then git status; if the diff is cut, read the files git status lists):
+${diff.output}`;
+      return ask("review", false, prompt, Review);
     },
   };
 }
