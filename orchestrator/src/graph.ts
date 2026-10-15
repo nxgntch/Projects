@@ -6,12 +6,13 @@ import { paths, settings } from "./config.ts";
 
 export const Task = z.object({
   title: z.string(),
-  brief: z.string().describe("What to change and why, naming the files"),
+  brief: z.string().describe("What to change and why, naming the files and the exact values to use; its implementer sees only this task"),
   verify: z.string().describe("Shell command that exits 0 only when this task works, e.g. one test file"),
 });
 export const Plan = z.object({
   title: z.string(),
   markdown: z.string().describe("The full plan document"),
+  constraints: z.string().describe("The plan's Global Constraints, verbatim; every task's implementer gets them"),
   tasks: z.array(Task).min(1),
 });
 export const Review = z.object({

@@ -6,7 +6,7 @@ cd "$ROOT"
 python3 -I scripts/sync-config.py --check
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-copy() { T="$(mktemp -d "$TMP/copy.XXXXXX")"; cp -r "$ROOT/." "$T"; cd "$T"; }
+copy() { T="$(mktemp -d "$TMP/copy.XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$T"; cd "$T"; }
 
 copy
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
