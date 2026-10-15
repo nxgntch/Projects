@@ -38,7 +38,8 @@
       "plan": ["writing-plans/SKILL.md"],
       "implement": ["ponytail/SKILL.md", "test-driven-development/SKILL.md"],
       "debug": ["systematic-debugging/SKILL.md", "ponytail/SKILL.md"],
-      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/SKILL.md"]
+      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/SKILL.md"],
+      "observe": ["task-observer/references/signals.md"]
     }
   },
   "settings": {

@@ -2,12 +2,12 @@ import { Command, MemorySaver } from "@langchain/langgraph";
 import { execSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { expect, test } from "vitest";
 import * as z from "zod";
-import { parseSettings, paths, settings } from "../src/config.ts";
-import { buildGraph, type Deps } from "../src/graph.ts";
-import { changes, inside } from "../src/tools.ts";
+import { parseSettings, paths, repo, settings } from "../src/config.ts";
+import { buildGraph, type Deps, type Observation } from "../src/graph.ts";
+import { changes, inside, observationFile, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
@@ -24,6 +24,7 @@ const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse 
 function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
   const calls: string[] = [];
   const gits: string[] = [];
+  const observed: Parameters<Deps["observe"]>[0][] = [];
   const deps: Deps = {
     root: mkdtempSync(join(tmpdir(), "orchestrator-")),
     brainstorm: async ({ answers, feedback }) => {
@@ -40,6 +41,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     debug: async () => (calls.push("debug"), "fixed"),
     review: async () => (calls.push("review"), { approved: true, findings: [] }),
     shell: async (command) => (calls.push(`shell ${command}`), { ok: true, output: "" }),
+    observe: async (input) => (observed.push(input), []),
     ...overrides,
   };
   const checks = deps.shell;
@@ -56,7 +58,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     return step(new Command({ resume: true }));
   };
   const outcome = async () => (await graph.getState(config)).values;
-  return { deps, calls, gits, step, toApprovedPlan, outcome };
+  return { deps, calls, gits, observed, step, toApprovedPlan, outcome };
 }
 
 test("asks, waits for both approvals, runs and checks every task, and ends on an approved review", async () => {
@@ -249,4 +251,79 @@ test("the orchestrator config rejects a key nothing reads, and one that is missi
   expect(() => parseSettings({ ...raw, unused: 1 })).toThrow(/unused/);
   const { maxAttempts: _, ...missing } = raw;
   expect(() => parseSettings(missing)).toThrow(/maxAttempts/);
+});
+
+test("a clean run makes no observe call", async () => {
+  const { toApprovedPlan, outcome, observed } = setup();
+  await toApprovedPlan();
+  expect((await outcome()).outcome).toBe("done");
+  expect(observed).toEqual([]);
+});
+
+test("friction from feedback, failed checks and review findings reaches the observe step, tagged with each step's skills", async () => {
+  const feedback = setup();
+  await feedback.step({ request: "add dark mode" });
+  await feedback.step(new Command({ resume: "all" }));
+  await feedback.step(new Command({ resume: "cover settings too" }));
+  await feedback.step(new Command({ resume: true }));
+  await feedback.step(new Command({ resume: true }));
+  expect(feedback.observed[0].friction.find((f) => f.startsWith("[brainstorm: brainstorming] "))).toContain("cover settings too");
+
+  const failing = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
+  await failing.toApprovedPlan();
+  const friction = failing.observed[0].friction;
+  expect(friction.find((f) => f.startsWith("[implement: ponytail, test-driven-development] "))).toContain("1 failed");
+  expect(friction.find((f) => f.startsWith("[debug: systematic-debugging, ponytail] "))).toContain("1 failed");
+
+  const reviewed = setup({ review: async () => ({ approved: false, findings: ["still wrong"] }) });
+  await reviewed.toApprovedPlan();
+  expect(reviewed.observed[0].friction.find((f) => f.startsWith("[review: "))).toContain("still wrong");
+});
+
+test("a plan sent back and a check a later task broke are friction too", async () => {
+  let broken = true;
+  const { step, observed } = setup({
+    shell: async (command) => (command === "check-1 && check-2" && broken ? ((broken = false), { ok: false, output: "check-1 failed" }) : { ok: true, output: "" }),
+  });
+  await step({ request: "add dark mode" });
+  await step(new Command({ resume: "all" }));
+  await step(new Command({ resume: true }));
+  await step(new Command({ resume: "split t2" }));
+  await step(new Command({ resume: true }));
+  const friction = observed[0].friction;
+  expect(friction.find((f) => f.startsWith("[plan: writing-plans] "))).toContain("The user sent the plan back: split t2");
+  expect(friction.find((f) => f.startsWith("[implement: "))).toContain("A later task broke `check-1 && check-2`: check-1 failed");
+});
+
+const observation = (title: string, skill: string[]): Observation => ({
+  title,
+  skill,
+  area: "the debug step",
+  issue: "A retry repeated a fix that had failed.",
+  improvement: "Name the earlier attempt before retrying.",
+  principle: "A retry changes something.",
+  siblings_checked: "none",
+});
+
+test("observationFile quotes prose values, and a skill entry holding a colon", () => {
+  const text = observationFile(observation('Debug: retried "same" fix', ["ponytail", "projects:ponytail"]), 7, "2026-10-15", "orchestrator run: add dark mode");
+  expect(text).toContain('id: 7\ntitle: "Debug: retried \\"same\\" fix"\nstatus: open\ntype: internal\nskill: [ponytail, "projects:ponytail"]\nproposes_skill: []\n');
+  expect(text).toContain('date: 2026-10-15\nsession_context: "orchestrator run: add dark mode"\nparked_until:\nresolved:\nresolution:\nreference:\ncommands_verified: none\n---\n\n**Issue:** ');
+});
+
+test("observation files the orchestrator writes pass the task-observer scan", async () => {
+  const before = process.env.PWF_OBSERVE_ROOT;
+  process.env.PWF_OBSERVE_ROOT = `${mkdtempSync(join(tmpdir(), "observe-"))}/obs root`;
+  try {
+    const files: string[] = [];
+    files.push(await writeObservation(observation('Debug: retried "same" fix', ["ponytail"]), "orchestrator run: add dark mode"));
+    files.push(await writeObservation(observation("2026-10 plan", []), "orchestrator run: add dark mode"));
+    files.push(await writeObservation(observation("!!!", []), "orchestrator run: add dark mode"));
+    expect(files.map((f) => basename(f))).toEqual(["0001-debug-retried-same-fix.md", "0002-obs-2026-10-plan.md", "0003-observation.md"]);
+    expect(readFileSync(files[0], "utf8")).toContain('title: "Debug: retried \\"same\\" fix"');
+    expect(execSync("bash skills/task-observer/scripts/session-start-scan.sh", { cwd: repo }).toString()).toContain("files: 3  parsed: 3  suspect (awk, a floor): 0");
+  } finally {
+    if (before === undefined) delete process.env.PWF_OBSERVE_ROOT;
+    else process.env.PWF_OBSERVE_ROOT = before;
+  }
 });

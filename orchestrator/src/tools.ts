@@ -1,9 +1,11 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { promisify } from "node:util";
 import { tool } from "langchain";
 import * as z from "zod";
-import { settings } from "./config.ts";
+import { repo, settings } from "./config.ts";
+import { slug, today, type Observation } from "./graph.ts";
 
 /** The absolute path of `path`, refusing anything outside `root`. */
 export function inside(root: string, path: string): string {
@@ -36,6 +38,48 @@ export const changes = (root: string, base: string) =>
     root,
     `git diff ${base}; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base}; git status --short`,
   );
+
+/** A task-observer observation file: the frontmatter and body of SKILL.md's "File format". A JSON string is a valid YAML double-quoted scalar. */
+export function observationFile(o: Observation, id: number, date: string, context: string): string {
+  const q = JSON.stringify;
+  const skill = o.skill.map((s) => (s.includes(":") ? q(s) : s)).join(", ");
+  return `---
+id: ${id}
+title: ${q(o.title)}
+status: open
+type: internal
+skill: [${skill}]
+proposes_skill: []
+target_file: []
+siblings_checked: ${q(o.siblings_checked)}
+area: ${q(o.area)}
+date: ${date}
+session_context: ${q(context)}
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+---
+
+**Issue:** ${o.issue}
+
+**Suggested improvement:** ${o.improvement}
+
+**Principle:** ${o.principle}
+`;
+}
+
+/** Logs one observation through the task-observer scripts, which pick the id and the log (PWF_OBSERVE_ROOT); returns the file's path. */
+export async function writeObservation(o: Observation, context: string): Promise<string> {
+  const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [`${repo}skills/task-observer/scripts/${name}`, ...args], { cwd: repo });
+  await script("init-workspace.sh");
+  const s = slug(o.title);
+  const { stdout } = await script("new-observation.sh", /^\d{4}-/.test(s) ? `obs-${s}` : s || "observation");
+  const file = stdout.trim();
+  await writeFile(file, observationFile(o, parseInt(basename(file), 10), today(), context));
+  return file;
+}
 
 /** Workspace tools; run_command asks `approve` before every command. */
 export function makeTools(root: string, approve: (command: string) => Promise<boolean>) {

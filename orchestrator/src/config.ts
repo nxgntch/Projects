@@ -3,10 +3,10 @@ import { fileURLToPath } from "node:url";
 import * as z from "zod";
 
 /** The plugin clone this runs from: config/config.json and skills/ stay the single source. */
-const repo = fileURLToPath(new URL("../../", import.meta.url));
+export const repo = fileURLToPath(new URL("../../", import.meta.url));
 const cfg = JSON.parse(readFileSync(`${repo}config/config.json`, "utf8"));
 
-const steps = ["brainstorm", "plan", "implement", "debug", "review"] as const;
+const steps = ["brainstorm", "plan", "implement", "debug", "review", "observe"] as const;
 export type Step = (typeof steps)[number];
 
 /** config/config.json's orchestrator section; strict, so a missing, misspelled or unused key fails at load. */
@@ -36,3 +36,6 @@ export function skillPrompt(step: Step): string {
     .map((f) => readFileSync(`${repo}skills/${f}`, "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""))
     .join("\n\n");
 }
+
+/** The skills a step's prompt comes from: the first folder of each of its files. */
+export const skillNames = (step: Step): string[] => [...new Set(settings.prompts[step].map((f) => f.split("/")[0]))];

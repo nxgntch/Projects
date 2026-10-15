@@ -73,7 +73,10 @@ step to `.planning/orchestrator.sqlite` (`orchestrator.checkpointFile`, kept
 out of git), so you can stop and resume. Every command the model wants to run asks
 you first. The check commands run without asking because you approved them
 in the plan. Start from a clean git tree: each task becomes a commit once its
-check passes, so you can review or undo it on its own.
+check passes, so you can review or undo it on its own. When a run had friction
+(a spec or plan sent back, a failing check, review findings), it ends with an
+observe step that logs task-observer observations to the same log your coding
+tool uses (`PWF_OBSERVE_ROOT`).
 
 Needs Node 22.18+. The default model, `claude-code:<model>`, runs each step
 through the `claude` CLI signed in with your Claude plan, so no API key is
