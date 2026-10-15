@@ -9,6 +9,7 @@ const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
   topic: z.string().nullable().describe("A few words naming the spec, once it is ready"),
   spec: z.string().nullable().describe("The full design spec in markdown, once the answers settle the design"),
+  notes: z.string().nullable().describe("Project facts you looked up this round that a later round needs (files, conventions); the next round gets these instead of re-reading. Null if none"),
 });
 
 const system = (step: Step) =>
@@ -89,13 +90,14 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
   return {
     root,
     shell: (command) => shell(root, command),
-    brainstorm: ({ request, answers, feedback }) =>
+    brainstorm: ({ request, answers, feedback, notes }) =>
       ask(
         "brainstorm",
         false,
         `Request: ${request}\n\n` +
           answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n") +
-          (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : ""),
+          (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : "") +
+          (notes ? `\n\nYour notes from earlier rounds; don't re-read what they cover:\n${notes}` : ""),
         Brainstorm,
       ),
     plan: ({ spec, feedback }) =>

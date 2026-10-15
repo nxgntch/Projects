@@ -27,10 +27,12 @@ export type Answer = { question: string; answer: string };
 /** What the graph calls out to; workers.ts backs these with models, tests with fakes. */
 export interface Deps {
   root: string;
-  brainstorm(input: { request: string; answers: Answer[]; feedback: string | null }): Promise<{
+  /** `notes` are the project facts the previous round wrote down, so this round doesn't re-read them. */
+  brainstorm(input: { request: string; answers: Answer[]; feedback: string | null; notes: string | null }): Promise<{
     question: string | null;
     topic: string | null;
     spec: string | null;
+    notes: string | null;
   }>;
   plan(input: { spec: string; feedback: string | null }): Promise<Plan>;
   implement(input: { plan: Plan; task: Task }): Promise<string>;
@@ -48,6 +50,7 @@ const State = new StateSchema({
   answers: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
   question: z.string().nullable().default(null),
   feedback: z.string().nullable().default(null),
+  notes: z.string().nullable().default(null),
   spec: z.string().nullable().default(null),
   specFile: z.string().nullable().default(null),
   plan: Plan.nullable().default(null),
@@ -96,10 +99,10 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return head.ok ? { base: head.output.trim() } : { failure: `The project needs at least one commit.\n${head.output}` };
     })
     .addNode("brainstorm", async (s) => {
-      const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback });
-      if (!r.spec) return { question: r.question ?? "What should this change do?" };
+      const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes });
+      if (!r.spec) return { question: r.question ?? "What should this change do?", notes: r.notes ?? s.notes };
       const specFile = save(paths.specs, `${today()}-${slug(r.topic ?? s.request)}-design.md`, r.spec);
-      return { question: null, feedback: null, spec: r.spec, specFile };
+      return { question: null, feedback: null, notes: r.notes ?? s.notes, spec: r.spec, specFile };
     })
     // Asking lives in its own node: a resumed node re-runs from its start, and this one has no model call to repeat.
     .addNode("ask", (s) => {

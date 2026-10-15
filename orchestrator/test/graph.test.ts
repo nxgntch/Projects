@@ -29,8 +29,8 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     brainstorm: async ({ answers, feedback }) => {
       calls.push("brainstorm");
       return answers.length
-        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}` }
-        : { question: "Which pages?", topic: null, spec: null };
+        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}`, notes: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: null };
     },
     plan: async () => {
       calls.push("plan");
@@ -98,6 +98,21 @@ test("stops when review keeps finding problems", async () => {
   await toApprovedPlan();
   expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "still wrong" });
   expect(calls.filter((c) => c === "implement Address review findings")).toHaveLength(settings.maxReviewRounds);
+});
+
+test("each brainstorm round gets the notes the previous round wrote", async () => {
+  const seen: (string | null)[] = [];
+  const { step } = setup({
+    brainstorm: async ({ answers, notes }) => {
+      seen.push(notes);
+      return answers.length
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses React" };
+    },
+  });
+  await step({ request: "add dark mode" });
+  await step(new Command({ resume: "all" }));
+  expect(seen).toEqual([null, "uses React"]);
 });
 
 test("file tools refuse paths outside the workspace", () => {
