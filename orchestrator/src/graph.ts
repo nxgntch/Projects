@@ -171,7 +171,16 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
-    .addNode("observe", async (s) => (s.friction.length ? { observations: await deps.observe({ request: s.request, friction: s.friction }) } : {}))
+    // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
+    .addNode("observe", async (s) => {
+      if (!s.friction.length) return {};
+      try {
+        return { observations: await deps.observe({ request: s.request, friction: s.friction }) };
+      } catch (e) {
+        console.error(`observe step failed: ${String(e instanceof Error ? e.message : e).replace(/\s*\n\s*/g, " ")}`);
+        return {};
+      }
+    })
     .addEdge(START, "start")
     .addConditionalEdges("start", (s) => (s.failure ? "stop" : "brainstorm"))
     .addConditionalEdges("brainstorm", (s) => (s.question ? "ask" : "approveSpec"))

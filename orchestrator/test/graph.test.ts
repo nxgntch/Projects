@@ -3,7 +3,7 @@ import { execSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, paths, repo, settings } from "../src/config.ts";
 import { buildGraph, type Deps, type Observation } from "../src/graph.ts";
@@ -58,7 +58,8 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     return step(new Command({ resume: true }));
   };
   const outcome = async () => (await graph.getState(config)).values;
-  return { deps, calls, gits, observed, step, toApprovedPlan, outcome };
+  const pending = async () => (await graph.getState(config)).next;
+  return { deps, calls, gits, observed, step, toApprovedPlan, outcome, pending };
 }
 
 test("asks, waits for both approvals, runs and checks every task, and ends on an approved review", async () => {
@@ -295,6 +296,25 @@ test("a plan sent back and a check a later task broke are friction too", async (
   expect(friction.find((f) => f.startsWith("[implement: "))).toContain("A later task broke `check-1 && check-2`: check-1 failed");
 });
 
+test("a failing observe step logs one line and still ends the run with its outcome", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const { toApprovedPlan, outcome, pending } = setup({
+      shell: async () => ({ ok: false, output: "1 failed" }),
+      observe: async () => {
+        throw new Error("Command failed: bash new-observation.sh x\nPWF_OBSERVE_ROOT must be an ABSOLUTE path");
+      },
+    });
+    expect(await toApprovedPlan()).toBeUndefined();
+    expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "1 failed", observations: [] });
+    expect(await pending()).toEqual([]);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toMatch(/^[^\n]*ABSOLUTE path$/);
+  } finally {
+    error.mockRestore();
+  }
+});
+
 const observation = (title: string, skill: string[]): Observation => ({
   title,
   skill,
@@ -309,6 +329,14 @@ test("observationFile quotes prose values, and a skill entry holding a colon", (
   const text = observationFile(observation('Debug: retried "same" fix', ["ponytail", "projects:ponytail"]), 7, "2026-10-15", "orchestrator run: add dark mode");
   expect(text).toContain('id: 7\ntitle: "Debug: retried \\"same\\" fix"\nstatus: open\ntype: internal\nskill: [ponytail, "projects:ponytail"]\nproposes_skill: []\n');
   expect(text).toContain('date: 2026-10-15\nsession_context: "orchestrator run: add dark mode"\nparked_until:\nresolved:\nresolution:\nreference:\ncommands_verified: none\n---\n\n**Issue:** ');
+});
+
+test("observationFile writes the frontmatter keys of SKILL.md's template, in its order", () => {
+  const skill = readFileSync(new URL("../../skills/task-observer/SKILL.md", import.meta.url), "utf8");
+  const template = skill.split("## File format")[1].match(/```markdown\n---\n([\s\S]*?)\n---\n/)![1];
+  const keys = (frontmatter: string) => frontmatter.split("\n").filter((l) => /^[a-z_]+:/.test(l)).map((l) => l.split(":")[0]);
+  const written = observationFile(observation("t", []), 1, "2026-10-15", "c").split("---\n")[1];
+  expect(keys(written)).toEqual(keys(template));
 });
 
 test("observation files the orchestrator writes pass the task-observer scan", async () => {
