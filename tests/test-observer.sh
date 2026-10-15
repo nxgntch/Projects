@@ -49,4 +49,15 @@ cd "$R"
 
 # One default for the root across skills and hooks.
 [ "$(grep -rhoE 'PWF_OBSERVE_ROOT:-[^}]*' skills hooks | sort -u)" = 'PWF_OBSERVE_ROOT:-$HOME/.projects' ] || fail "PWF_OBSERVE_ROOT default is not a single \$HOME/.projects"
+
+# The skill text names every script and reference, keeps the upstream template, fits its budget and points at nothing left upstream.
+k=skills/task-observer
+for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md; do
+  grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
+done
+grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/SKILL.md" || fail "SKILL.md lacks the upstream status line"
+grep -q '^siblings_checked:' "$k/SKILL.md" || fail "SKILL.md lacks siblings_checked:"
+[ "$(wc -c < "$k/SKILL.md")" -le 16000 ] || fail "SKILL.md is over 16000 chars"
+[ "$(wc -c < "$k/references/review.md")" -le 9000 ] || fail "references/review.md is over 9000 chars"
+if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
 echo PASS

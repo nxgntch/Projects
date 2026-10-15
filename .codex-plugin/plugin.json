@@ -1,7 +1,7 @@
 {
   "name": "projects",
-  "version": "1.6.1",
-  "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
+  "version": "1.7.0",
+  "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, and task-observer skill improvement from logged friction.",
   "author": {
     "name": "nxgntch",
     "url": "https://github.com/nxgntch"
@@ -11,7 +11,7 @@
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Projects",
-    "shortDescription": "Superpowers + planning-with-files + ponytail",
+    "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer",
     "category": "Productivity",
     "capabilities": [
       "Instructions",

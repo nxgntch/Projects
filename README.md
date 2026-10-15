@@ -8,6 +8,7 @@ pointed at Ollama), Codex and Cursor:
 | obra/superpowers | Process skills: brainstorming, writing-plans, TDD, debugging, review |
 | OthmanAdi/planning-with-files | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
 | DietrichGebert/ponytail | Smallest-complete-change implementation rules |
+| rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
@@ -15,9 +16,9 @@ ponytail owns _how little code_. The full contract is
 
 ## Before you install
 
-Turn off the separately installed `ponytail` and `planning-with-files` plugins
-(in claude.ai, they sync from your organization's plugin settings). This plugin
-replaces both; leaving them on shows every skill twice. If you installed them
+Turn off the separately installed `ponytail`, `planning-with-files` and
+`task-observer` plugins (in claude.ai, they sync from your organization's plugin
+settings). This plugin replaces them; leaving them on shows every skill twice. If you installed them
 into Codex or Cursor before, remove those too: in Codex, uninstall them from
 `/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
 entries from `~/.cursor/hooks.json`.

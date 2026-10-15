@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# session-start-scan.sh — the Session Start step 2 scan of the observation
+# session-start-scan.sh — the SKILL.md "Session start" scan of the observation
 # log, as one command.
 #
 # Usage:
@@ -25,7 +25,7 @@
 #   checkpoint line above it already ran) — a refused or failed print is
 #   never an empty log
 #
-# This is the inline scan SKILL.md carried in step 2, unchanged in what it
+# This is the scan upstream's SKILL.md ran inline, unchanged in what it
 # runs and prints, moved into a file for two reasons. A reader can review it
 # here, line by line, instead of as one block of awk regexes inside a numbered
 # step. And it no longer travels through the agent's Bash tool as text: on a

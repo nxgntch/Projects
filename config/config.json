@@ -1,10 +1,10 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "displayName": "Projects",
-    "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
-    "shortDescription": "Superpowers + planning-with-files + ponytail",
+    "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, and task-observer skill improvement from logged friction.",
+    "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer",
     "category": "Productivity",
     "capabilities": ["Instructions", "Lifecycle hooks"],
     "repo": "nxgntch/Projects",
@@ -62,7 +62,9 @@
     "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree"],
     "python": { "scripts": "3.6", "tests": "3.8" },
     "budgets": { "sessionStartChars": 3300, "skillChars": 20000, "descriptionChars": 4100 },
-    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert"],
-    "authorizedUpstream": []
+    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics"],
+    "authorizedUpstream": [
+      "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin."
+    ]
   }
 }
