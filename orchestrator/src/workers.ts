@@ -114,7 +114,7 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       const prompt = `Plan:
 ${plan.markdown}
 
-Changes (diff, then git status; if the diff is cut, read the files git status lists):
+Changes (the diff, then a per-file summary; if the diff is cut, read the files the summary lists):
 ${diff.output}`;
       return ask("review", false, prompt, Review);
     },

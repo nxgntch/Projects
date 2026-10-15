@@ -138,6 +138,22 @@ test("the review's changes include new, untracked files", async () => {
   expect(output).toContain("?? new.js");
 });
 
+test("the review's changes end with a summary of every changed file, even when the diff is cut", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  git("init -q");
+  git("commit -q --allow-empty -m base");
+  const base = git("rev-parse HEAD");
+  writeFileSync(join(root, "big.txt"), "x".repeat(settings.outputChars * 2) + "\n");
+  writeFileSync(join(root, "small.txt"), "small\n");
+  git("add -A");
+  git("commit -q -m work");
+  const { output } = await changes(root, base);
+  expect(output).toMatch(/^\[cut to the last/);
+  expect(output).toMatch(/big\.txt\s+\|/); // git pads names to align the bars
+  expect(output).toMatch(/small\.txt\s+\|/);
+});
+
 test("claude-code steps get no shell, and edits only when the step changes files", () => {
   const read = claudeCodeArgs("sonnet", "review", false, z.object({ approved: z.boolean() }));
   expect(read).toEqual(expect.arrayContaining(["--model", "sonnet", "--tools", "Read,Glob,Grep", "--json-schema"]));
