@@ -49,7 +49,8 @@
       "PYTHON_BIN": "Older name for PWF_TRUSTED_PYTHON.",
       "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines.",
       "PWF_INJECT_BYTES": "Most bytes the hooks inject from task_plan.md; default 16384.",
-      "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit."
+      "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit.",
+      "PWF_OBSERVE_ROOT": "Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused."
     },
     "scripts": {
       "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." }
