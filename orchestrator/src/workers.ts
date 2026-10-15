@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createAgent } from "langchain";
+import { anthropicPromptCachingMiddleware, createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Plan, Review, type Deps } from "./graph.ts";
@@ -38,8 +38,8 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
     const r = (schema
-      ? await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema }).invoke({ messages })
-      : await createAgent({ model, tools, systemPrompt: system(step) }).invoke({ messages })) as unknown as Run;
+      ? await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema, middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] }).invoke({ messages })
+      : await createAgent({ model, tools, systemPrompt: system(step), middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] }).invoke({ messages })) as unknown as Run;
     const used = r.messages.map((m) => m.usage_metadata);
     console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));
     return schema ? r.structuredResponse : String(r.messages.at(-1)?.content ?? "");
