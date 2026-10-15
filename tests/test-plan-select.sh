@@ -48,4 +48,8 @@ PLAN_ID=nope bash "$H/user-prompt-submit.sh" | grep -q "PLAN_ID does not name a 
 cd "$(mktemp -d "$TMP/XXXXXX")"
 sed 's/in_progress/pending/' "$T"/.planning/*-beta-task/task_plan.md > task_plan.md
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
+# A leftover .planning/sessions/ folder does not make the root plan ambiguous.
+bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Named Task" >/dev/null 2>&1
+mkdir -p .planning/sessions
+bash "$H/user-prompt-submit.sh" | grep -q "Task Plan: Named Task"
 echo PASS

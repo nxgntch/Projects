@@ -204,7 +204,7 @@ resolve_from_active_file() {
 resolve_latest_dir() {
     [ -d "${PLAN_ROOT}" ] || return 1
     # Portable newest-mtime selector. Skips hidden dirs, slug-invalid names,
-    # and dirs without task_plan.md (e.g. sessions/).
+    # and dirs without task_plan.md.
     latest=""
     latest_mtime=0
     for entry in "${PLAN_ROOT}"/*/; do
@@ -257,7 +257,6 @@ resolve_latest_dir() {
 # set -e for a condition that is not an internal error.
 # A shared pointer or mtime is not a per-session binding.
 # Count conservatively, just like injection: slug-valid live plan files.
-# The legacy root joins the count only when session isolation is armed.
 # Finished plans (every phase complete) don't compete, so finishing task A and
 # starting task B never turns ambiguous. A plan without phases stays open.
 plan_is_finished() {
@@ -268,9 +267,6 @@ PLAN_AMBIGUOUS=0
 OPEN_PLAN=""
 if [ -z "${PLAN_ID:-}" ]; then
     PLAN_COUNT=0
-    if [ -d "${PLAN_ROOT}/sessions" ] && [ -f "${PWF_ROOT_PIN:-.}/task_plan.md" ]; then
-        PLAN_COUNT=1
-    fi
     for plan_candidate in "${PLAN_ROOT}"/*/task_plan.md; do
         plan_candidate_dir="${plan_candidate%/task_plan.md}"
         [ -L "$plan_candidate_dir" ] && continue
