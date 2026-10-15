@@ -30,11 +30,11 @@ export function shell(root: string, command: string): Promise<{ ok: boolean; out
   });
 }
 
-/** What changed since HEAD, new files included; git status comes last so a cut keeps it. */
-export const changes = (root: string) =>
+/** What changed since commit `base`, new files included; git status comes last so a cut keeps it. */
+export const changes = (root: string, base: string) =>
   shell(
     root,
-    "git diff HEAD; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null \"$f\"; done; git status --short",
+    `git diff ${base}; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git status --short`,
   );
 
 /** Workspace tools; run_command asks `approve` before every command. */
