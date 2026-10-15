@@ -12,7 +12,7 @@ Environment variables, set before you start your coding tool.
 | `PWF_TRUSTED_PYTHON` | Python the planning scripts run. |
 | `PYTHON_BIN` | Older name for PWF_TRUSTED_PYTHON. |
 | `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines. Running inject-plan.sh yourself, smart opts into the summary. |
-| `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md, and again from progress.md; default 16384. |
+| `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md; default 16384. |
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 
 ## Only when you run a planning script yourself
