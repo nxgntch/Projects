@@ -136,7 +136,9 @@ as one unit. Reserve one-dispatch-per-task for work that needs its own
 judgment, its own tests, or its own review surface.
 
 Hand artifacts over as files: everything pasted into a dispatch, or printed
-back, stays resident in your context and is re-read every turn.
+back, stays resident in your context and is re-read every turn. That
+includes the prompt templates: send only the short prompt each opens with;
+the subagent reads the rest from the template's path.
 
 **Waiting on dispatched subagents:** never poll with short timeouts, and
 never sit in one silent, open-ended wait. While you have local work (ledger,
@@ -155,12 +157,12 @@ and fix-round diffs need it.
   uniquely named file and prints the path. The brief stays the single source
   of requirements. Your dispatch should contain: (1) one line on where this
   task fits in the project; (2) the brief path, introduced as "read this
-  first — it is your requirements, with the exact values to use verbatim";
+  next — it is your requirements, with the exact values to use verbatim";
   (3) interfaces and decisions from earlier tasks that the brief cannot
   know; (4) your resolution of any ambiguity you noticed in the brief;
-  (5) the report-file path and report contract. Exact values (numbers,
-  magic strings, signatures, test cases) appear only in the brief. Never
-  make a subagent read the whole plan file.
+  (5) the report-file path and the template's path (it holds the report
+  contract). Exact values (numbers, magic strings, signatures, test cases)
+  appear only in the brief. Never make a subagent read the whole plan file.
 - **Report file:** name the implementer's report file after the brief
   (brief `…/task-N-brief.md` → report `…/task-N-report.md`) and put it in
   the dispatch prompt. The implementer writes the full report there and
@@ -215,8 +217,9 @@ Implementer self-review never replaces it.
   recorded before dispatching the implementer — never `HEAD~1`, which
   silently truncates multi-commit tasks. Never dispatch a task reviewer
   without a diff file.
-- **Reviewer inputs:** three paths — the same brief file, the report file,
-  and the review package — plus the global constraints that bind the task.
+- **Reviewer inputs:** four paths — the template, the same brief file, the
+  report file, and the review package — plus the global constraints that
+  bind the task.
 - Copy those constraints verbatim from the plan's Global Constraints or the
   spec: exact values, exact formats, and stated relationships between
   components ("same layout as X", "matches Y"). The template already
