@@ -155,13 +155,11 @@ READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' $SC
           grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
-# A default a setting's description states is the fallback every script that reads it uses.
-for n in $SETTINGS; do
-  d=$( { get "settings.hooks.$n" || get "settings.scripts.$n.does"; } 2>/dev/null | grep -oE 'default [0-9]+' | cut -d' ' -f2)
-  [ -n "$d" ] || continue
+# A default a setting's description states (docs/settings.md renders them) is the fallback every script that reads it uses.
+while read -r n d; do
   used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
-done
+done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([0-9][0-9]*\).*/\1 \2/p' docs/settings.md)
 # docs/settings.md names the script that reads each script-only setting.
 for n in $(get settings.scripts); do
   s=$(get "settings.scripts.$n.script")
@@ -197,8 +195,9 @@ done <<< "$HITS"
 # in config/config.json only on purpose; growth should be a decision, not drift.
 n=$(bash hooks/superpowers-session-start.sh claude | wc -c)
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
+SKILL_CHARS=$(get checks.budgets.skillChars)
 for f in skills/*/SKILL.md; do
-  n=$(wc -c < "$f"); [ "$n" -le "$(get checks.budgets.skillChars)" ] || fail "$f is $n chars, over checks.budgets.skillChars; move detail to references/"
+  n=$(wc -c < "$f"); [ "$n" -le "$SKILL_CHARS" ] || fail "$f is $n chars, over checks.budgets.skillChars; move detail to references/"
 done
 # Each description counted whole: a folded (>) one continues on its indented lines.
 n=$(for f in skills/*/SKILL.md; do

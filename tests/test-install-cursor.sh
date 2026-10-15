@@ -29,7 +29,7 @@ bash "$ROOT/scripts/install-cursor.sh" --uninstall >/dev/null
 python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]; assert [e["command"] for v in h.values() for e in v]==["echo foreign",sys.argv[2]], h' "$HOME/.cursor/hooks.json" "$OTHER"
 [ ! -e "$HOME/.cursor/skills/ponytail" ]
 # A hook dropped from the config but listed in retiredHookScripts is still cleaned up.
-C="$(mktemp -d)"; cp -r "$ROOT/." "$C"
+C="$(mktemp -d)"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$C"
 python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredHookScripts"]=["old-hook.sh"]; json.dump(c,open(p,"w"))' "$C/config/config.json"
 echo '{"version":1,"hooks":{"stop":[{"command":"bash \"/old/clone/hooks/old-hook.sh\""}]}}' > "$HOME/.cursor/hooks.json"
 bash "$C/scripts/install-cursor.sh" >/dev/null

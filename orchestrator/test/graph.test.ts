@@ -34,7 +34,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     },
     plan: async () => {
       calls.push("plan");
-      return { title: "Dark mode", markdown: "plan", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }, { title: "t2", brief: "b2", verify: "check-2" }] };
+      return { title: "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }, { title: "t2", brief: "b2", verify: "check-2" }] };
     },
     implement: async ({ task }) => (calls.push(`implement ${task.title}`), "ok"),
     debug: async () => (calls.push("debug"), "fixed"),
