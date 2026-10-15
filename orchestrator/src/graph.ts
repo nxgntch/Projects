@@ -2,7 +2,7 @@ import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheck
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as z from "zod";
-import { paths, settings } from "./config.ts";
+import { paths, settings, skillNames, type Step } from "./config.ts";
 
 export const Task = z.object({
   title: z.string(),
@@ -19,9 +19,20 @@ export const Review = z.object({
   approved: z.boolean(),
   findings: z.array(z.string()).describe("Issues that must be fixed before this is done"),
 });
+/** One finding about how a skill worked in a run; each field is what the task-observer template asks for. */
+export const Observation = z.object({
+  title: z.string().describe("Short descriptive title"),
+  skill: z.array(z.string()).describe("Existing skills this improves: first entry primary, may be empty"),
+  area: z.string().describe("Which part of the skill or workflow"),
+  issue: z.string().describe("What happened, specific enough to understand weeks later without the original conversation"),
+  improvement: z.string().describe("Concrete change. For existing skills, name the section or rule; for new skills, scope and key components"),
+  principle: z.string().describe("The generalisable takeaway, the most important field"),
+  siblings_checked: z.string().describe("Never blank: the family name, then each member with its verdict; every exclusion names the section read in it, or the literal assumed; none only where the target belongs to no family"),
+});
 export type Task = z.infer<typeof Task>;
 export type Plan = z.infer<typeof Plan>;
 export type Review = z.infer<typeof Review>;
+export type Observation = z.infer<typeof Observation>;
 export type Answer = { question: string; answer: string };
 
 /** What the graph calls out to; workers.ts backs these with models, tests with fakes. */
@@ -42,6 +53,8 @@ export interface Deps {
   review(input: { plan: Plan; base: string }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan. */
   shell(command: string): Promise<{ ok: boolean; output: string }>;
+  /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
+  observe(input: { request: string; friction: string[] }): Promise<string[]>;
 }
 
 const State = new StateSchema({
@@ -62,20 +75,25 @@ const State = new StateSchema({
   reviewRounds: z.number().default(0),
   summary: z.string().nullable().default(null),
   outcome: z.enum(["done", "stopped"]).nullable().default(null),
+  friction: z.array(z.string()).default([]),
+  observations: z.array(z.string()).default([]),
 });
 
 const FIX = "Address review findings";
 const REPAIR = "Fix checks that a later task broke";
 /** Every planned task's command, so a fix can't break earlier work. */
 const allChecks = (plan: Plan) => [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))].join(" && ");
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
+/** A friction entry, prefixed with the step and the skills that step ran on. */
+const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
  * The contract's workflow as a graph: brainstorm (asking one question at a time) -> approve spec -> plan ->
  * approve plan -> implement and verify each task (debug on failure) -> review. It ends only on an approved
- * review or when a cap in config/config.json is hit, so no run can claim done with a failing check.
+ * review or when a cap in config/config.json is hit, so no run can claim done with a failing check. A run with
+ * friction (feedback, failed checks, review findings) then goes through observe, which logs what the skills got wrong.
  */
 export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
   const save = (dir: string, name: string, text: string) => {
@@ -84,9 +102,11 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     return join(dir, name);
   };
   // Resume with true to go on, or with text to send the step back with it as feedback.
-  const approval = (file: string | null, next: string, back: string) => {
+  const approval = (friction: string[], file: string | null, next: string, back: string, step: Step, what: string) => {
     const reply = interrupt({ kind: "approve", file });
-    return reply === true ? new Command({ goto: next }) : new Command({ goto: back, update: { feedback: String(reply) } });
+    return reply === true
+      ? new Command({ goto: next })
+      : new Command({ goto: back, update: { feedback: String(reply), friction: [...friction, tag(step, `The user sent the ${what} back: ${reply}`)] } });
   };
   const current = (s: { plan: Plan | null; taskIndex: number }) => s.plan!.tasks[s.taskIndex];
 
@@ -109,18 +129,21 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const answer = String(interrupt({ kind: "question", text: s.question }));
       return { answers: [...s.answers, { question: s.question!, answer }], question: null };
     })
-    .addNode("approveSpec", (s) => approval(s.specFile, "writePlan", "brainstorm"), { ends: ["writePlan", "brainstorm"] })
+    .addNode("approveSpec", (s) => approval(s.friction, s.specFile, "writePlan", "brainstorm", "brainstorm", "spec"), { ends: ["writePlan", "brainstorm"] })
     .addNode("writePlan", async (s) => {
       const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback });
       const planFile = save(paths.plans, `${today()}-${slug(plan.title)}.md`, plan.markdown);
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
-    .addNode("approvePlan", (s) => approval(s.planFile, "implement", "writePlan"), { ends: ["implement", "writePlan"] })
+    .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
     .addNode("implement", async (s) => ({ summary: await deps.implement({ plan: s.plan!, task: current(s) }) }))
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const r = await deps.shell(current(s).verify);
-      if (!r.ok) return { attempts: s.attempts + 1, failure: r.output };
+      if (!r.ok) {
+        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${r.output}`);
+        return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
+      }
       const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
       if (!commit.ok) return { attempts: settings.maxAttempts, failure: `Could not commit: ${commit.output}` };
       return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null };
@@ -135,18 +158,29 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const r = await deps.shell(verify);
       if (r.ok) return {};
       const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
-      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] } };
+      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${r.output}`)] };
     })
     .addNode("review", async (s) => {
       const review = await deps.review({ plan: s.plan!, base: s.base });
       if (review.approved) return { outcome: "done" as const };
       const findings = review.findings.join("\n");
-      if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings };
+      const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
+      if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction };
       // Findings become one more task, checked by every planned task's command.
       const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!) };
-      return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] } };
+      return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
+    // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
+    .addNode("observe", async (s) => {
+      if (!s.friction.length) return {};
+      try {
+        return { observations: await deps.observe({ request: s.request, friction: s.friction }) };
+      } catch (e) {
+        console.error(`observe step failed: ${String(e instanceof Error ? e.message : e).replace(/\s*\n\s*/g, " ")}`);
+        return {};
+      }
+    })
     .addEdge(START, "start")
     .addConditionalEdges("start", (s) => (s.failure ? "stop" : "brainstorm"))
     .addConditionalEdges("brainstorm", (s) => (s.question ? "ask" : "approveSpec"))
@@ -160,7 +194,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     )
     .addEdge("debug", "verify")
     .addConditionalEdges("checkAll", (s) => (s.taskIndex < s.plan!.tasks.length ? "implement" : "review"))
-    .addConditionalEdges("review", (s) => (s.outcome ? END : "implement"))
-    .addEdge("stop", END)
+    .addConditionalEdges("review", (s) => (s.outcome ? "observe" : "implement"))
+    .addEdge("stop", "observe")
+    .addEdge("observe", END)
     .compile({ checkpointer });
 }

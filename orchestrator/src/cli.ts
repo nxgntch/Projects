@@ -63,3 +63,4 @@ rl.close();
 
 const { values: end } = await graph.getState(config);
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
+if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);

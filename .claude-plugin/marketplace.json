@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "projects",
-  "description": "Superpowers + planning-with-files + ponytail",
+  "description": "Superpowers + planning-with-files + ponytail + task-observer",
   "owner": {
     "name": "nxgntch",
     "url": "https://github.com/nxgntch"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "projects",
-      "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
+      "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, and task-observer skill improvement from logged friction.",
       "source": "./",
       "category": "productivity"
     }

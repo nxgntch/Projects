@@ -2,8 +2,8 @@ import { spawn } from "node:child_process";
 import { anthropicPromptCachingMiddleware, createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
-import { Plan, Review, type Deps } from "./graph.ts";
-import { changes, makeTools, shell } from "./tools.ts";
+import { Observation, Plan, Review, type Deps } from "./graph.ts";
+import { changes, makeTools, shell, writeObservation } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -119,6 +119,18 @@ ${plan.markdown}
 Changes (the diff, then a per-file summary; if the diff is cut, read the files the summary lists):
 ${diff.output}`;
       return ask("review", false, prompt, Review);
+    },
+    observe: async ({ request, friction }) => {
+      const { observations } = await ask(
+        "observe",
+        false,
+        `Request: ${request}\n\nFriction in this run, each entry tagged with the skills it involved:\n\n${friction.join("\n\n")}\n\n` +
+          "Return only the findings worth logging under the rules above, each tagged with the skills in its entry's brackets. An empty list is a valid answer.",
+        z.object({ observations: z.array(Observation) }),
+      );
+      const files: string[] = [];
+      for (const o of observations) files.push(await writeObservation(o, `orchestrator run: ${request}`));
+      return files;
     },
   };
 }

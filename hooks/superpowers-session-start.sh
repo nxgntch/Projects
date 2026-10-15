@@ -17,6 +17,9 @@ else
   contract_content="Error reading workflow contract at ${contract_md}"
 fi
 
+observe_status="$(bash "$SCRIPT_DIR/observe.sh" status 2>/dev/null)"
+[ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
+
 escape_for_json() {
   local s="$1"
   s="${s//\\/\\\\}"

@@ -1,10 +1,10 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "displayName": "Projects",
-    "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
-    "shortDescription": "Superpowers + planning-with-files + ponytail",
+    "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, and task-observer skill improvement from logged friction.",
+    "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer",
     "category": "Productivity",
     "capabilities": ["Instructions", "Lifecycle hooks"],
     "repo": "nxgntch/Projects",
@@ -18,6 +18,7 @@
     { "event": "SessionStart", "run": "user-prompt-submit.sh", "cursorRun": "session-start.sh", "timeout": 5 },
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
     { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
+    { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": [],
@@ -37,7 +38,8 @@
       "plan": ["writing-plans/SKILL.md"],
       "implement": ["ponytail/SKILL.md", "test-driven-development/SKILL.md"],
       "debug": ["systematic-debugging/SKILL.md", "ponytail/SKILL.md"],
-      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/SKILL.md"]
+      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/SKILL.md"],
+      "observe": ["task-observer/references/signals.md"]
     }
   },
   "settings": {
@@ -49,7 +51,9 @@
       "PYTHON_BIN": "Older name for PWF_TRUSTED_PYTHON.",
       "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines.",
       "PWF_INJECT_BYTES": "Most bytes the hooks inject from task_plan.md; default 16384.",
-      "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit."
+      "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit.",
+      "PWF_OBSERVE_ROOT": "Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused.",
+      "PWF_REVIEW_DAYS": "Days after the last task-observer review before session start offers the next one; default 7."
     },
     "scripts": {
       "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." }
@@ -61,7 +65,9 @@
     "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree"],
     "python": { "scripts": "3.6", "tests": "3.8" },
     "budgets": { "sessionStartChars": 3300, "skillChars": 20000, "descriptionChars": 4100 },
-    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert"],
-    "authorizedUpstream": []
+    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics"],
+    "authorizedUpstream": [
+      "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin."
+    ]
   }
 }

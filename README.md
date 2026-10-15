@@ -8,6 +8,7 @@ pointed at Ollama), Codex and Cursor:
 | obra/superpowers | Process skills: brainstorming, writing-plans, TDD, debugging, review |
 | OthmanAdi/planning-with-files | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
 | DietrichGebert/ponytail | Smallest-complete-change implementation rules |
+| rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
@@ -15,12 +16,15 @@ ponytail owns _how little code_. The full contract is
 
 ## Before you install
 
-Turn off the separately installed `ponytail` and `planning-with-files` plugins
-(in claude.ai, they sync from your organization's plugin settings). This plugin
-replaces both; leaving them on shows every skill twice. If you installed them
+Turn off the separately installed `ponytail`, `planning-with-files` and
+`task-observer` plugins (in claude.ai, they sync from your organization's plugin
+settings). This plugin replaces them; leaving them on shows every skill twice. If you installed them
 into Codex or Cursor before, remove those too: in Codex, uninstall them from
 `/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
-entries from `~/.cursor/hooks.json`.
+entries from `~/.cursor/hooks.json`. If you installed upstream task-observer as a
+skill (the skills CLI, `.claude/skills/`, or a claude.ai upload) with an
+activation block in CLAUDE.md, remove that skill folder and the block; to keep
+its log, set `PWF_OBSERVE_ROOT` to the folder that holds its `skill-observations/`.
 
 ## Install
 
@@ -72,7 +76,10 @@ step to `.planning/orchestrator.sqlite` (`orchestrator.checkpointFile`, kept
 out of git), so you can stop and resume. Every command the model wants to run asks
 you first. The check commands run without asking because you approved them
 in the plan. Start from a clean git tree: each task becomes a commit once its
-check passes, so you can review or undo it on its own.
+check passes, so you can review or undo it on its own. When a run had friction
+(a spec or plan sent back, a failing check, review findings), it ends with an
+observe step that logs task-observer observations to the same log your coding
+tool uses (`PWF_OBSERVE_ROOT`).
 
 Needs Node 22.18+. The default model, `claude-code:<model>`, runs each step
 through the `claude` CLI signed in with your Claude plan, so no API key is
@@ -97,7 +104,7 @@ declines every command a model asks to run; the plan's checks still decide.
 | Path | What it is |
 | --- | --- |
 | `skills/` | Every skill, one copy |
-| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |

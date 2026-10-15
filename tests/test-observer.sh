@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# The task-observer scripts resolve one log root (PWF_OBSERVE_ROOT), create and read the observation log, and refuse a relative root.
+set -e
+cd "$(dirname "$0")/.."
+unset CLAUDE_CODE_REMOTE
+R=$PWD; S=$R/skills/task-observer/scripts
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export PWF_OBSERVE_ROOT="$T/obs root"   # a space: every script must quote the root
+d="$PWF_OBSERVE_ROOT/skill-observations"
+fail() { echo "FAIL: $*"; exit 1; }
+must_fail() { if "$@" >/dev/null 2>&1; then fail "expected non-zero: $*"; fi; }
+
+# init-workspace.sh is idempotent and writes the "never" review date.
+bash "$S/init-workspace.sh" >/dev/null
+bash "$S/init-workspace.sh" >/dev/null
+[ "$(cat "$d/last-review-date.txt")" = never ] || fail "last-review-date.txt is not 'never'"
+[ -d "$d/observation-log/archive" ] || fail "no observation-log/archive"
+[ "$(grep -c 'workspace: created=' "$d/checkpoints.log")" = 2 ] || fail "checkpoints.log lacks a workspace line per run"
+
+# new-observation.sh hands out the next id and refuses a bad slug.
+p1=$(bash "$S/new-observation.sh" first-one); case $p1 in */0001-first-one.md) ;; *) fail "first path: $p1" ;; esac
+p2=$(bash "$S/new-observation.sh" second); case $p2 in */0002-second.md) ;; *) fail "second path: $p2" ;; esac
+must_fail bash "$S/new-observation.sh" Bad_Slug
+
+# The files are created empty; the scan and the skill lookup read headers only.
+printf -- '---\nid: 0001\ntitle: first\nstatus: open\nskill: [ponytail]\nsiblings_checked: "none"\n---\n' > "$p1"
+printf -- '---\nid: 0002\ntitle: second\nstatus: open\nskill: [other]\nsiblings_checked: "none"\n---\n' > "$p2"
+[ "$(bash "$S/skill-load.sh" projects:ponytail)" = "$(printf 'projects:ponytail: 1 open observations\n0001-first-one.md')" ] || fail "skill-load.sh output"
+bash "$S/session-start-scan.sh" | grep -q 'parsed: 2' || fail "scan did not parse 2 headers"
+
+# A missing log is exit 2 and names the script that creates it.
+out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/skill-load.sh" x 2>&1) && fail "skill-load.sh ran without a log"
+case $out in *init-workspace.sh*) ;; *) fail "missing-log message: $out" ;; esac
+
+# A relative root is refused by every script and creates nothing in the cwd.
+cd "$T"
+for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill-load.sh x"; do
+  set -- $cmd; s=$1; shift
+  PWF_OBSERVE_ROOT=rel must_fail bash "$S/$s" "$@"
+done
+[ ! -e rel ] || fail "a relative root created a folder"
+# With a log present under the cwd, only the absolute-path guard stops new-observation.sh and skill-load.sh.
+mkdir -p rel/skill-observations/observation-log/archive
+PWF_OBSERVE_ROOT=rel must_fail bash "$S/new-observation.sh" x
+PWF_OBSERVE_ROOT=rel must_fail bash "$S/skill-load.sh" x
+[ -z "$(find rel -name '[0-9]*.md')" ] || fail "a relative root wrote an observation"
+[ ! -e rel/skill-observations/checkpoints.log ] || fail "a relative root wrote a checkpoint"
+cd "$R"
+
+# One default for the root across skills and hooks.
+[ "$(grep -rhoE 'PWF_OBSERVE_ROOT:-[^}]*' skills hooks | sort -u)" = 'PWF_OBSERVE_ROOT:-$HOME/.projects' ] || fail "PWF_OBSERVE_ROOT default is not a single \$HOME/.projects"
+
+# The skill text names every script and reference, keeps the upstream template, fits its budget and points at nothing left upstream.
+k=skills/task-observer
+for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md; do
+  grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
+done
+grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/SKILL.md" || fail "SKILL.md lacks the upstream status line"
+grep -q '^siblings_checked:' "$k/SKILL.md" || fail "SKILL.md lacks siblings_checked:"
+[ "$(wc -c < "$k/SKILL.md")" -le 16000 ] || fail "SKILL.md is over 16000 chars"
+[ "$(wc -c < "$k/references/review.md")" -le 9000 ] || fail "references/review.md is over 9000 chars"
+if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
+# hooks/observe.sh: the review state at session start and the per-skill lookup after each Skill call.
+O=hooks/observe.sh
+in='{"tool_name":"Skill","tool_input":{"skill":"projects:ponytail","args":"x"}}'
+json() { python3 -I -c "import json,sys; print(json.load(sys.stdin)$1)"; }
+mklog() { # <last-review-date>: a log at $PWF_OBSERVE_ROOT with one open entry naming ponytail and one actioned
+  bash "$S/init-workspace.sh" >/dev/null
+  printf -- '---\nid: 0001\ntitle: x\nstatus: open            # open | actioned\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
+  printf -- '---\nid: 0002\ntitle: y\nstatus: actioned\nskill: [ponytail]\n---\nstatus: open\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-y.md"   # not open, and its body does not count
+  echo "$1" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+}
+due() { bash "$O" status | grep -q 'Offer the review\.'; }
+grep -q PWF_REVIEW_DAYS "$k/SKILL.md" || fail "SKILL.md does not name PWF_REVIEW_DAYS"
+
+# No log: status is silent (a cloud container still gets its one sentence) and the lookup prints {} and creates nothing.
+export PWF_OBSERVE_ROOT="$T/h none"
+[ -z "$(bash "$O" status)" ] || fail "status printed without a log"
+[ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup without a log is not {}"
+[ ! -e "$PWF_OBSERVE_ROOT/skill-observations" ] || fail "the lookup created the log"
+CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q '^\[task-observer\].*final reply' || fail "no cloud sentence without a log"
+
+# One open entry, no review yet: the status line, the review offer, and the lookup in both hook formats.
+export PWF_OBSERVE_ROOT="$T/h log"; mklog never
+st=$(bash "$O" status)
+[ "$st" = '[task-observer] 1 open observations; last review: never. Offer the review.' ] || fail "status line: $st"
+echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalContext"]' | grep -q '0001-' || fail "claude lookup lacks the entry"
+[ "$(echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["hookEventName"]')" = PostToolUse ] || fail "wrong hook event name"
+echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
+CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"
+[ "$(CLAUDE_CODE_REMOTE=true bash "$O" status | wc -l)" -eq 1 ] || fail "status is not one line"
+bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Default workflow" in c and "[task-observer]" in c, "session start lacks the contract or the status"' || fail "session start"
+
+# Nothing to apply, no skill name, a name the lookup refuses: {} every time.
+for body in '{"tool_input":{"skill":"projects:other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do
+  [ "$(echo "$body" | bash "$O" skill claude)" = '{}' ] || fail "lookup is not {} for $body"
+done
+
+# The review is offered at PWF_REVIEW_DAYS (default 7) days and not before.
+echo "$(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+! due || fail "review offered on the day of the last one"
+old=$(date -d '30 days ago' +%F 2>/dev/null || date -v-30d +%F)
+echo "$old" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+due || fail "no review offered after 30 days"
+! PWF_REVIEW_DAYS=60 due || fail "PWF_REVIEW_DAYS=60 did not hold the offer back"
+PWF_REVIEW_DAYS=abc due || fail "a non-numeric PWF_REVIEW_DAYS did not fall back to 7"
+
+# A review that started and never completed is due; a completed one is not.
+date +%F > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+echo "started $(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/review-started.txt"
+due || fail "a stopped review (review-started.txt not reading completed) was not offered"
+echo "completed $(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/review-started.txt"
+! due || fail "a completed review was offered again"
+
+# Open means any status but actioned, declined, superseded or parked, a missing status included (as skill-load.sh counts it).
+export PWF_OBSERVE_ROOT="$T/h statusless"; bash "$S/init-workspace.sh" >/dev/null
+printf -- '---\nid: 0001\ntitle: x\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
+due || fail "an all-statusless log was not offered the review"
+printf -- '---\nid: 0002\ntitle: y\nstatus: "open"\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-y.md"
+bash "$O" status | grep -q '^\[task-observer\] 2 open observations;' || fail "status did not count a statusless and a quoted open entry: $(bash "$O" status)"
+
+# A relative root is no log.
+export PWF_OBSERVE_ROOT=rel
+[ -z "$(bash "$O" status)" ] || fail "status printed for a relative root"
+[ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup for a relative root is not {}"
+echo PASS
