@@ -86,6 +86,11 @@ node Projects/orchestrator/src/cli.ts "add a dark mode toggle"
 node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 ```
 
+Each model call prints the tokens it used (and, for `claude-code:`, what it
+would cost at API prices). `--auto` runs unattended, e.g. in CI: it answers
+questions with `orchestrator.autoAnswer`, approves the spec and plan, and
+declines every command a model asks to run; the plan's checks still decide.
+
 ## Layout
 
 | Path | What it is |

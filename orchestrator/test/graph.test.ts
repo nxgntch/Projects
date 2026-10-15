@@ -8,7 +8,7 @@ import * as z from "zod";
 import { paths, settings } from "../src/config.ts";
 import { buildGraph, type Deps } from "../src/graph.ts";
 import { changes, inside } from "../src/tools.ts";
-import { claudeCodeArgs } from "../src/workers.ts";
+import { claudeCodeArgs, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
 const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : "" });
@@ -168,4 +168,9 @@ test("each debug attempt hears what the earlier ones tried", async () => {
   });
   await toApprovedPlan();
   expect(seen).toEqual([[], ["attempt 1"]]);
+});
+
+test("usage lines show tokens, and the API price when the model reports one", () => {
+  expect(usage("plan", 1200, 300)).toBe("  plan: 1200 tokens in, 300 out");
+  expect(usage("review", 10, 5, 0.034)).toBe("  review: 10 tokens in, 5 out, about $0.03 at API prices");
 });
