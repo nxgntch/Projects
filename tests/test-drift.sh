@@ -149,6 +149,16 @@ while IFS= read -r hit; do
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
 
+# Context budgets (checks.budgets): what every session loads stays small. Raise a budget
+# in config/config.json only on purpose; growth should be a decision, not drift.
+n=$(bash hooks/superpowers-session-start.sh claude | wc -c)
+[ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
+for f in skills/*/SKILL.md; do
+  n=$(wc -c < "$f"); [ "$n" -le "$(get checks.budgets.skillChars)" ] || fail "$f is $n chars, over checks.budgets.skillChars; move detail to references/"
+done
+n=$(grep -h '^description:' skills/*/SKILL.md | wc -c)
+[ "$n" -le "$(get checks.budgets.descriptionChars)" ] || fail "skill descriptions total $n chars, over checks.budgets.descriptionChars"
+
 # Claude Code only delivers an update when the version changes.
 for s in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'skills/*/SKILL.md' | cut -d/ -f2); do
   ! git grep -qw -e "$s" -- $SHIPPED README.md || fail "skill $s was removed but is still named: $(git grep -lw -e "$s" -- $SHIPPED README.md | head -3 | tr '\n' ' ')"

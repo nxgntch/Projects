@@ -8,20 +8,25 @@ T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Demo Task" >/dev/null 2>&1
 [ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null
 bash "$ROOT/hooks/user-prompt-submit.sh" | grep -q "ACTIVE PLAN"
-bash "$ROOT/hooks/post-tool-use.sh" claude | grep -q additionalContext
+PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | grep -q additionalContext
+# No reminder for an edit to a plan file, or while progress.md was just updated.
+[ "$(echo '{"tool_input":{"file_path":"x/progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
+[ "$(echo '{"tool_input":{"file_path":"src/a.py"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
+# The session-start injection is the compact summary unless PWF_INJECT=full.
+[ "$(bash "$ROOT/hooks/user-prompt-submit.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/user-prompt-submit.sh" | wc -c)" ]
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
 # skill-hook.sh runs the Python injector first; it prints exactly what the shell one does.
 P="$ROOT/skills/planning-with-files/scripts"
-for c in userprompt pretool precompact; do
-  [ "$(XDG_CACHE_HOME="$TMP/sh-$c" sh "$P/inject-plan.sh" --context=$c)" = \
-    "$(XDG_CACHE_HOME="$TMP/py-$c" PWF_SHELL_PWD="$PWD" python3 -I -B "$P/inject-plan.py" --context=$c)" ] ||
-    { echo "FAIL: inject-plan.py differs from inject-plan.sh ($c)"; exit 1; }
-done
+for i in "" smart; do for c in userprompt pretool precompact; do
+  [ "$(PWF_INJECT=$i XDG_CACHE_HOME="$TMP/sh-$c$i" sh "$P/inject-plan.sh" --context=$c)" = \
+    "$(PWF_INJECT=$i XDG_CACHE_HOME="$TMP/py-$c$i" PWF_SHELL_PWD="$PWD" python3 -I -B "$P/inject-plan.py" --context=$c)" ] ||
+    { echo "FAIL: inject-plan.py differs from inject-plan.sh ($c ${i:-default})"; exit 1; }
+done; done
 
 R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** pending\n' > "$R/task_plan.md"; cd "$R"
 selected() {
   echo '{}' | env "$@" bash "$ROOT/hooks/stop.sh" claude
-  env "$@" bash "$ROOT/hooks/post-tool-use.sh" claude
+  env "$@" bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null
   env "$@" bash "$ROOT/hooks/user-prompt-submit.sh"
 }
 for pin in PLAN_ID=typo PWF_PLAN_ROOT=/nonexistent PWF_PLAN_ROOT=.; do

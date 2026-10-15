@@ -22,6 +22,7 @@ git config core.hooksPath .githooks
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
 | Where specs or plans are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` |
+| A skill, its description, or anything injected at session start | Stay within `checks.budgets` in `config/config.json`; raise a budget only on purpose | `test-drift.sh` |
 | Install steps for a tool | `config/install.md`, then sync (it writes them into `README.md` with the repo and plugin name from config) | `test-config.sh`, `test-drift.sh` |
 
 New config goes into `config/config.json`; if a tool reads it from a file, render that file in `scripts/sync-config.py`.

@@ -7,6 +7,16 @@ DISABLED_REPLY='{}' . "$(dirname "$0")/planning-env.sh"
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
 PLAN_FILE="$(sh "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
 
+# Each reminder costs the model a turn: none for edits to the plan files
+# themselves, or while progress.md changed in the last PWF_REMIND_MINUTES (default 10).
+if [ -f "$PLAN_FILE" ]; then
+    [ -t 0 ] || INPUT="$(cat)"
+    case "${INPUT:-}" in *task_plan.md*|*progress.md*|*findings.md*) echo '{}'; exit 0 ;; esac
+    if [ -n "$(find "$(dirname "$PLAN_FILE")/progress.md" -mmin "-${PWF_REMIND_MINUTES:-10}" 2>/dev/null)" ]; then
+        echo '{}'; exit 0
+    fi
+fi
+
 MSG="[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."
 if [ -f "$PLAN_FILE" ] && [ "${1:-}" = "claude" ]; then
     echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"$MSG\"}}"

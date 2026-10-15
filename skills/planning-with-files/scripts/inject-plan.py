@@ -46,8 +46,6 @@ Windows runs the shell chain through Git Bash and nothing else:
     of a plan line ending in "\\r\\r\\n" loses both carriage returns.
   * Command substitution discards NUL bytes, so a NUL in .active_plan or in
     an attestation file is dropped rather than making the value invalid.
-  * awk prints an uninitialized counter as the empty string, so a smart view
-    of a plan with no completed phase reads "phases: /3 complete".
   * Cache keys are spelled with the launching shell's $PWD (handed over as
     PWF_SHELL_PWD, excluded from MSYS path conversion), so both routes share
     one progress-guard slot per plan.
@@ -725,7 +723,7 @@ def smart_plan_extract(data):
         out += title + b"\n"
     out += keep
     # awk prints a counter that was never incremented as the empty string.
-    out += ("phases: %s/%d complete\n" % (done_n if done_n else "", total)).encode("ascii")
+    out += ("phases: %d/%d complete\n" % (done_n, total)).encode("ascii")
     if state["act"] != b"":
         out += b"\n" + state["act"]
     if dhdr != b"" and drows:
