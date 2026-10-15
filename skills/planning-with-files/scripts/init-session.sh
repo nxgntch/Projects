@@ -7,7 +7,7 @@
 #   bash init-session.sh "Backend Refactor"        # slug mode: .planning/<date>-backend-refactor/
 #   bash init-session.sh --plan-dir                # slug mode with auto-generated untitled-<short> name
 #   bash init-session.sh --plan-dir "Quick Spike"  # slug mode, explicit slug
-#   bash init-session.sh --autonomous "Long Run"   # v3 autonomous mode (opt-in): .mode + nonce + auto-attest
+#   bash init-session.sh --autonomous "Long Run"   # v3 autonomous mode (opt-in): .mode + auto-attest
 #   bash init-session.sh --gated "Gated Run"       # v3 gated mode (opt-in, implies autonomous): adds Stop-gate marker
 #   bash init-session.sh --autonomous              # v3 flags also work in legacy root mode (dotfiles at root)
 #
@@ -18,9 +18,8 @@
 #
 # v3 modes (opt-in): --autonomous / --gated write a .mode marker next to the
 # plan, reset the .stop_blocks gate counter, clear any stale gate ledger, write
-# a fresh nonce for delimiter framing, and auto-attest the plan. With NO v3 flag
-# and no .mode file, behavior is byte-equivalent to v2.43.0 (no .mode, no nonce,
-# no attestation change).
+# and auto-attest the plan. With NO v3 flag and no .mode file, behavior is
+# byte-equivalent to v2.43.0 (no .mode, no attestation change).
 
 set -e
 
@@ -122,24 +121,6 @@ short_uuid() {
     printf '%08x' "$(date +%s)" | cut -c1-8
 }
 
-gen_nonce() {
-    # 16 hex chars for the plan-data delimiter framing (security strand rec 8).
-    # short_uuid() yields 8 hex chars; concatenate two draws and clip to 16 so
-    # the result stays exactly 16 even if a fallback path over-produces.
-    _n1="$(short_uuid)"
-    _n2="$(short_uuid)"
-    # short_uuid's third-level fallback is printf '%08x' "$(date +%s)" with
-    # 1-second resolution: two draws in the same second return the SAME 8 hex,
-    # collapsing the nonce to the epoch value doubled (32 bits, not 64). When
-    # the halves match, mix the PID into the second half so the nonce keeps 64
-    # bits of unpredictability on the no-uuid fallback path (Alpine/minimal).
-    if [ "$_n1" = "$_n2" ]; then
-        printf '%08x%08x' "$(date +%s)" "$$" | tr -d '\n' | cut -c1-16
-    else
-        printf '%s%s' "$_n1" "$_n2" | tr -d '\n' | cut -c1-16
-    fi
-}
-
 # Apply v3 opt-in mode side effects to a plan directory.
 #   $1 = plan dir (absolute or relative); dotfiles live directly inside it.
 #   $2 = plan file path (task_plan.md) used for auto-attestation resolution.
@@ -151,10 +132,10 @@ gen_nonce() {
 # project's attestation requirement became a flag the agent chose at plan
 # creation time.
 #
-# inject-plan.sh enforces the same floor at read time, so this is not the
-# guard. It exists so the effective policy is VISIBLE in the plan directory
-# rather than only inside the resolver, and so the new plan gets the nonce and
-# the auto-attestation that autonomous mode needs to inject at all.
+# The hooks enforce the same floor at read time, so this is not the guard. It
+# exists so the effective policy is VISIBLE in the plan directory rather than
+# only inside the resolver, and so the new plan gets the auto-attestation that
+# autonomous mode needs to inject at all.
 #
 # An explicit --autonomous/--gated is never lowered: gated stays gated.
 inherit_root_mode() {
@@ -184,9 +165,6 @@ apply_v3_mode() {
     #     run's high block count cannot let the next run stop instantly.
     printf '0\n' > "${_mode_dir}/.stop_blocks"
     rm -f "${_mode_dir}/.gate_last_ledger" 2>/dev/null || true
-
-    # (b) write a fresh 16-hex nonce for delimiter framing.
-    gen_nonce > "${_mode_dir}/.nonce"
 
     # write the mode marker. gated implies autonomous, so it carries both tokens.
     if [ "$MODE" = "gated" ]; then

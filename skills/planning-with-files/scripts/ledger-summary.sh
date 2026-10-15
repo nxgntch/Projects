@@ -18,7 +18,7 @@
 #   sh scripts/ledger-summary.sh [plan-dir]
 #
 # The optional argument is the caller's already-resolved plan directory and
-# wins over self-resolution: inject-plan.sh passes the dir it resolved,
+# wins over self-resolution,
 # because a cwd-based re-resolution here would pair a PWF_PLAN_ROOT-pinned
 # plan's body with the PARENT project's phase counts and agent events — a
 # false termination signal for an autonomous loop. No argument keeps the

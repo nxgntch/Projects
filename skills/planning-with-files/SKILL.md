@@ -6,30 +6,6 @@ description: >
   across sessions.
 user-invocable: true
 allowed-tools: "Read Write Edit Bash Glob Grep"
-hooks:
-  UserPromptSubmit:
-    - hooks:
-        - type: command
-          command: '[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && exit 0; SH="${CLAUDE_SKILL_DIR}/scripts/skill-hook.sh"; [ -f "$SH" ] && sh "$SH" --event=userprompt; exit 0'
-  PreToolUse:
-    - matcher: "Write|Edit|Bash|Read|Glob|Grep"
-      hooks:
-        - type: command
-          command: '[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && exit 0; SH="${CLAUDE_SKILL_DIR}/scripts/skill-hook.sh"; [ -f "$SH" ] && sh "$SH" --event=pretool; exit 0'
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: '[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && exit 0; SH="${CLAUDE_SKILL_DIR}/scripts/skill-hook.sh"; [ -f "$SH" ] && sh "$SH" --event=posttool; exit 0'
-  Stop:
-    - hooks:
-        - type: command
-          command: '[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && exit 0; SH="${CLAUDE_SKILL_DIR}/scripts/skill-hook.sh"; [ -f "$SH" ] && sh "$SH" --event=stop; exit 0'
-  PreCompact:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: '[ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && exit 0; SH="${CLAUDE_SKILL_DIR}/scripts/skill-hook.sh"; [ -f "$SH" ] && sh "$SH" --event=precompact; exit 0'
 ---
 
 # Planning with Files + Ponytail + Superpowers

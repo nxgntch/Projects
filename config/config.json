@@ -47,17 +47,14 @@
       "PWF_PLAN_ROOT": "Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing.",
       "PWF_TRUSTED_PYTHON": "Python the planning scripts run.",
       "PYTHON_BIN": "Older name for PWF_TRUSTED_PYTHON.",
-      "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines. Running inject-plan.sh yourself, smart opts into the summary.",
+      "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines.",
       "PWF_INJECT_BYTES": "Most bytes the hooks inject from task_plan.md; default 16384.",
       "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit."
     },
     "scripts": {
-      "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." },
-      "PWF_PLAN_GUARD": { "script": "inject-plan.sh", "does": "0 turns off the warning that an outside edit destroyed plan work." },
-      "PWF_FAST_PATH": { "script": "skill-hook.sh", "does": "0 uses the shell injector instead of its Python twin." },
-      "PWF_PRETOOL": { "script": "inject-plan.sh", "does": "always turns off the pre-tool injection cache." }
+      "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." }
     },
-    "internal": ["PWF_PYTHON", "PWF_ROOT_PIN", "PWF_SESSION_ID", "PWF_SHELL_PWD", "PWF_PRETOOL_AGENT", "PWF_PRETOOL_PROMPT"]
+    "internal": ["PWF_ROOT_PIN"]
   },
   "checks": {
     "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],

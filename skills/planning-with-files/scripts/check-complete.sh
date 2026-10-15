@@ -164,7 +164,7 @@ fi
 # The project's root .mode is a FLOOR, not a default that slug scope replaces
 # (issue #238). Reading only <plan-dir>/.mode let a slug plan with no .mode
 # drop a project-committed gate, the same way it dropped the attestation
-# requirement in inject-plan.sh. "gate" from EITHER file arms the gate; a slug
+# requirement in hooks/user-prompt-submit.sh. "gate" from EITHER file arms the gate; a slug
 # may raise strictness, never lower it. In root scope PLAN_DIR already IS the
 # project root, so the second source stays empty and behavior is unchanged.
 MODE_FILE="${PLAN_DIR}/.mode"

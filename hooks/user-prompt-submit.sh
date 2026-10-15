@@ -12,7 +12,7 @@ DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 # set selector the resolver refuses fails CLOSED: one notice, nothing
 # injected, never a silent fall back to the ambiguous cwd plan the caller was
 # escaping. Unpinned, the prefix is EMPTY so every path string stays
-# byte-identical to the legacy shape. Wording matches scripts/inject-plan.sh.
+# byte-identical to the legacy shape.
 RESOLVER="$SKILL_SCRIPTS/resolve-plan-dir.sh"
 PLAN_FILE="$(sh "$RESOLVER" --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then
@@ -37,7 +37,7 @@ if [ -f "$PLAN_FILE" ]; then
     # plan is the wrong answer for at least one thread — inject NOTHING and
     # say why. Depth 1 only: one shell glob per hook fire is the whole perf
     # budget; `*` does not match dotted names, so the root's own .planning is
-    # never a hit. Wording matches scripts/inject-plan.sh.
+    # never a hit.
     if [ -z "$PLAN_PREFIX" ]; then
         NESTED_LIST=""
         NESTED_N=0

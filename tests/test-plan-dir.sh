@@ -16,13 +16,7 @@ PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | gre
 # The session-start injection is the compact summary unless PWF_INJECT=full.
 [ "$(bash "$ROOT/hooks/user-prompt-submit.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/user-prompt-submit.sh" | wc -c)" ]
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
-# skill-hook.sh runs the Python injector first; it prints exactly what the shell one does.
 P="$ROOT/skills/planning-with-files/scripts"
-for i in "" smart; do for c in userprompt pretool precompact; do
-  [ "$(PWF_INJECT=$i XDG_CACHE_HOME="$TMP/sh-$c$i" sh "$P/inject-plan.sh" --context=$c)" = \
-    "$(PWF_INJECT=$i XDG_CACHE_HOME="$TMP/py-$c$i" PWF_SHELL_PWD="$PWD" python3 -I -B "$P/inject-plan.py" --context=$c)" ] ||
-    { echo "FAIL: inject-plan.py differs from inject-plan.sh ($c ${i:-default})"; exit 1; }
-done; done
 
 R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > "$R/task_plan.md"; cd "$R"
 selected() {
@@ -72,7 +66,7 @@ D=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$D"; git init -q
 bash "$P/init-session.sh" "Doc" >/dev/null 2>&1
 ln -s "$ROOT/skills/planning-with-files" "$TMP/linked"
 for doctor in "$P" "$TMP/linked/scripts"; do
-  out=$(sh "$doctor/plan-doctor.sh"); has "$out" "emits plan context"; lacks "$out" "inject-plan.sh"
+  out=$(sh "$doctor/plan-doctor.sh"); has "$out" "emits plan context"
 done
 # A skill copied without its hooks/ says so.
 cp -r "$ROOT/skills/planning-with-files" "$TMP/lone"

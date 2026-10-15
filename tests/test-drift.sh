@@ -135,6 +135,11 @@ while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
     fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
+# A file deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
+for f in $(git diff --name-only --diff-filter=D "$base" -- hooks skills scripts); do
+  ! git grep -nwF -e "${f##*/}" -- skills hooks scripts config tests README.md AGENTS.md docs/README.md ||
+    fail "${f##*/} was deleted; the lines above still name it"
+done
 
 # Every skill file an orchestrator step uses as its prompt exists.
 for s in $STEPS; do

@@ -21,9 +21,9 @@ PWF_ROOT_PIN=""
 # realpath("$PWD") and realpath(relative-candidate) resolve through different
 # code paths and land on differently-spelled-but-equal targets, so the prefix
 # match below fails and resolution silently goes dark. "." resolves through
-# the same physical-cwd path candidates already use (same fix inject-plan.sh
-# received earlier; the resolver kept the $PWD form until now). Both sides are
-# backslash-normalized before comparison for Windows-native canonicalizers.
+# the same physical-cwd path candidates already use (the resolver kept the $PWD
+# form until now). Both sides are backslash-normalized before comparison for
+# Windows-native canonicalizers.
 # The root is computed once per run: the newest-mtime scan calls this guard
 # per plan dir, and each canonicalize costs a process spawn on Windows.
 #

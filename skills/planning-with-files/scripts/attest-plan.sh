@@ -176,13 +176,6 @@ case "${mode}" in
             printf "Plan: %s\n" "${plan_file}"
             printf "Attestation: %s\n" "${attestation_file}"
             printf "SHA-256: %s\n" "$(cat "${attestation_file}")"
-            # Nonce (security A1.4): if init-session generated a per-plan nonce
-            # next to the attestation, surface it. Informational only here; the
-            # hooks consume it to build collision-proof BEGIN/END delimiters.
-            nonce_file="$(dirname "${attestation_file}")/.nonce"
-            if [ -f "${nonce_file}" ]; then
-                printf "Nonce: %s\n" "$(tr -d '\r\n[:space:]' < "${nonce_file}" 2>/dev/null)"
-            fi
         else
             printf "[plan-attest] No attestation set for %s.\n" "${plan_file}"
             exit 1
