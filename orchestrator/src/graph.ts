@@ -57,6 +57,9 @@ const State = new StateSchema({
 });
 
 const FIX = "Address review findings";
+const REPAIR = "Fix checks that a later task broke";
+/** Every planned task's command, so a fix can't break earlier work. */
+const allChecks = (plan: Plan) => [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))].join(" && ");
 const today = () => new Date().toISOString().slice(0, 10);
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -104,14 +107,21 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return r.ok ? { taskIndex: s.taskIndex + 1, attempts: 0, failure: null } : { attempts: s.attempts + 1, failure: r.output };
     })
     .addNode("debug", async (s) => ({ summary: await deps.debug({ task: current(s), failure: s.failure! }) }))
+    // A later task can break an earlier one, so every check runs again before the review.
+    .addNode("checkAll", async (s) => {
+      const verify = allChecks(s.plan!);
+      const r = await deps.shell(verify);
+      if (r.ok) return {};
+      const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
+      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] } };
+    })
     .addNode("review", async (s) => {
       const review = await deps.review({ plan: s.plan! });
       if (review.approved) return { outcome: "done" as const };
       const findings = review.findings.join("\n");
       if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings };
-      // Findings become one more task, checked by every planned task's command so a fix can't break earlier work.
-      const checks = [...new Set(s.plan!.tasks.filter((t) => t.title !== FIX).map((t) => t.verify))];
-      const fix = { title: FIX, brief: findings, verify: checks.join(" && ") };
+      // Findings become one more task, checked by every planned task's command.
+      const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!) };
       return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] } };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
@@ -122,10 +132,11 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addEdge("implement", "verify")
     .addConditionalEdges("verify", (s) =>
       s.failure === null
-        ? s.taskIndex < s.plan!.tasks.length ? "implement" : "review"
+        ? s.taskIndex < s.plan!.tasks.length ? "implement" : "checkAll"
         : s.attempts >= settings.maxAttempts ? "stop" : "debug",
     )
     .addEdge("debug", "verify")
+    .addConditionalEdges("checkAll", (s) => (s.taskIndex < s.plan!.tasks.length ? "implement" : "review"))
     .addConditionalEdges("review", (s) => (s.outcome ? END : "implement"))
     .addEdge("stop", END)
     .compile({ checkpointer });

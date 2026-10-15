@@ -2,7 +2,7 @@ import { createAgent } from "langchain";
 import * as z from "zod";
 import { skillPrompt, type Step } from "./config.ts";
 import { Plan, Review, type Deps } from "./graph.ts";
-import { makeTools, shell } from "./tools.ts";
+import { changes, makeTools, shell } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -53,8 +53,9 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
     debug: async ({ task, failure }) =>
       lastText(await debug.invoke(user(`Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}`))),
     review: async ({ plan }) => {
-      const diff = await shell(root, "git status --short && git diff HEAD");
-      return (await review.invoke(user(`Plan:\n${plan.markdown}\n\nChanges (git status, then diff):\n${diff.output}`))).structuredResponse;
+      const diff = await changes(root);
+      const prompt = `Plan:\n${plan.markdown}\n\nChanges (diff, then git status; if the diff is cut, read the files git status lists):\n${diff.output}`;
+      return (await review.invoke(user(prompt))).structuredResponse;
     },
   };
 }
