@@ -5,200 +5,51 @@ description: Use when receiving code review feedback, before implementing sugges
 
 # Code Review Reception
 
-## Overview
-
-Code review requires technical evaluation, not emotional performance.
-
 **Core principle:** Verify before implementing. Ask before assuming. Technical correctness over social comfort.
 
 ## The Response Pattern
 
-```
-WHEN receiving code review feedback:
+1. READ: the complete feedback without reacting
+2. UNDERSTAND: restate the requirement in your own words (or ask)
+3. VERIFY: check it against codebase reality
+4. EVALUATE: technically sound for THIS codebase?
+5. RESPOND: technical acknowledgment or reasoned pushback
+6. IMPLEMENT: one item at a time, test each
 
-1. READ: Complete feedback without reacting
-2. UNDERSTAND: Restate requirement in own words (or ask)
-3. VERIFY: Check against codebase reality
-4. EVALUATE: Technically sound for THIS codebase?
-5. RESPOND: Technical acknowledgment or reasoned pushback
-6. IMPLEMENT: One item at a time, test each
-```
+## No Performative Agreement
 
-## Forbidden Responses
+**NEVER:** "You're absolutely right!" (an explicit instruction-file violation), "Great point!", "Excellent feedback!", "Thanks for [anything]" or any gratitude, or "Let me implement that now" before verifying. If you catch yourself about to write "Thanks": delete it and state the fix.
 
-**NEVER:**
-- "You're absolutely right!" (explicit instruction-file violation)
-- "Great point!" / "Excellent feedback!" (performative)
-- "Let me implement that now" (before verification)
+**INSTEAD:** restate the technical requirement, ask clarifying questions, push back with technical reasoning if it's wrong, or just start working. When feedback is correct: "Fixed. [what changed]", "Good catch - [issue]. Fixed in [location].", or just fix it and show it in the code.
 
-**INSTEAD:**
-- Restate the technical requirement
-- Ask clarifying questions
-- Push back with technical reasoning if wrong
-- Just start working (actions > words)
+## Unclear Feedback
 
-## Handling Unclear Feedback
+If ANY item is unclear, STOP: implement nothing yet and ask about the unclear items first. Items may be related; partial understanding means a wrong implementation.
 
-```
-IF any item is unclear:
-  STOP - do not implement anything yet
-  ASK for clarification on unclear items
+✅ "Fix 1-6", you understand 1,2,3,6 → "I understand 1,2,3,6. Need clarification on 4 and 5 before proceeding." ❌ Implement 1,2,3,6 now and ask about 4,5 later.
 
-WHY: Items may be related. Partial understanding = wrong implementation.
-```
+## By Source
 
-**Example:**
-```
-your human partner: "Fix 1-6"
-You understand 1,2,3,6. Unclear on 4,5.
+**Your human partner:** trusted; implement after understanding, still ask if scope is unclear, skip to action or technical acknowledgment.
 
-❌ WRONG: Implement 1,2,3,6 now, ask about 4,5 later
-✅ RIGHT: "I understand items 1,2,3,6. Need clarification on 4 and 5 before proceeding."
-```
+**External reviewers** ("be skeptical, but check carefully"). Before implementing, check: technically correct for THIS codebase? Breaks existing functionality? Is there a reason for the current implementation? Works on all platforms/versions? Does the reviewer have full context?
+- Seems wrong → push back with technical reasoning.
+- Can't easily verify → "I can't verify this without [X]. Should I [investigate/ask/proceed]?"
+- Conflicts with your human partner's prior decisions → stop and discuss with them first.
 
-## Source-Specific Handling
-
-### From your human partner
-- **Trusted** - implement after understanding
-- **Still ask** if scope unclear
-- **No performative agreement**
-- **Skip to action** or technical acknowledgment
-
-### From External Reviewers
-```
-BEFORE implementing:
-  1. Check: Technically correct for THIS codebase?
-  2. Check: Breaks existing functionality?
-  3. Check: Reason for current implementation?
-  4. Check: Works on all platforms/versions?
-  5. Check: Does reviewer understand full context?
-
-IF suggestion seems wrong:
-  Push back with technical reasoning
-
-IF can't easily verify:
-  Say so: "I can't verify this without [X]. Should I [investigate/ask/proceed]?"
-
-IF conflicts with your human partner's prior decisions:
-  Stop and discuss with your human partner first
-```
-
-**your human partner's rule:** "External feedback - be skeptical, but check carefully"
-
-## YAGNI Check for "Professional" Features
-
-```
-IF reviewer suggests "implementing properly":
-  grep codebase for actual usage
-
-  IF unused: "This endpoint isn't called. Remove it (YAGNI)?"
-  IF used: Then implement properly
-```
-
-**your human partner's rule:** "You and reviewer both report to me. If we don't need this feature, don't add it."
+**YAGNI:** if a reviewer asks to "implement properly", grep for actual usage. Unused → "This endpoint isn't called. Remove it (YAGNI)?"; used → implement properly. Your human partner's rule: "You and reviewer both report to me. If we don't need this feature, don't add it."
 
 ## Implementation Order
 
-```
-FOR multi-item feedback:
-  1. Clarify anything unclear FIRST
-  2. Then implement in this order:
-     - Blocking issues (breaks, security)
-     - Simple fixes (typos, imports)
-     - Complex fixes (refactoring, logic)
-  3. Test each fix individually
-  4. Verify no regressions
-```
+Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Test each fix individually; verify no regressions.
 
-## When To Push Back
+## Pushing Back
 
-Push back when:
-- Suggestion breaks existing functionality
-- Reviewer lacks full context
-- Violates YAGNI (unused feature)
-- Technically incorrect for this stack
-- Legacy/compatibility reasons exist
-- Conflicts with your human partner's architectural decisions
+Push back when the suggestion breaks existing functionality, the reviewer lacks full context, it violates YAGNI, it's technically incorrect for this stack, legacy/compatibility reasons exist, or it conflicts with your human partner's architectural decisions. Use technical reasoning, not defensiveness: ask specific questions, reference working tests/code, involve your human partner if it's architectural. Uncomfortable pushing back out loud? Name that tension, then tell your partner the issue you've seen.
 
-**How to push back:**
-- Use technical reasoning, not defensiveness
-- Ask specific questions
-- Reference working tests/code
-- Involve your human partner if architectural
+Example: Reviewer: "Remove legacy code" → ✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?" ❌ "You're absolutely right! Let me remove that..."
 
-**If you're uncomfortable pushing back out loud:** Name that tension, then tell your partner about the issue you've seen. They'll appreciate your honesty.
-
-## Acknowledging Correct Feedback
-
-When feedback IS correct:
-```
-✅ "Fixed. [Brief description of what changed]"
-✅ "Good catch - [specific issue]. Fixed in [location]."
-✅ [Just fix it and show in the code]
-
-❌ "You're absolutely right!"
-❌ "Great point!"
-❌ "Thanks for catching that!"
-❌ "Thanks for [anything]"
-❌ ANY gratitude expression
-```
-
-**Why no thanks:** Actions speak. Just fix it. The code itself shows you heard the feedback.
-
-**If you catch yourself about to write "Thanks":** DELETE IT. State the fix instead.
-
-## Gracefully Correcting Your Pushback
-
-If you pushed back and were wrong:
-```
-✅ "You were right - I checked [X] and it does [Y]. Implementing now."
-✅ "Verified this and you're correct. My initial understanding was wrong because [reason]. Fixing."
-
-❌ Long apology
-❌ Defending why you pushed back
-❌ Over-explaining
-```
-
-State the correction factually and move on.
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Performative agreement | State requirement or just act |
-| Blind implementation | Verify against codebase first |
-| Batch without testing | One at a time, test each |
-| Assuming reviewer is right | Check if breaks things |
-| Avoiding pushback | Technical correctness > comfort |
-| Partial implementation | Clarify all items first |
-| Can't verify, proceed anyway | State limitation, ask for direction |
-
-## Real Examples
-
-**Performative Agreement (Bad):**
-```
-Reviewer: "Remove legacy code"
-❌ "You're absolutely right! Let me remove that..."
-```
-
-**Technical Verification (Good):**
-```
-Reviewer: "Remove legacy code"
-✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?"
-```
-
-**YAGNI (Good):**
-```
-Reviewer: "Implement proper metrics tracking with database, date filters, CSV export"
-✅ "Grepped codebase - nothing calls this endpoint. Remove it (YAGNI)? Or is there usage I'm missing?"
-```
-
-**Unclear Item (Good):**
-```
-your human partner: "Fix items 1-6"
-You understand 1,2,3,6. Unclear on 4,5.
-✅ "Understand 1,2,3,6. Need clarification on 4 and 5 before implementing."
-```
+**If your pushback was wrong:** "You were right - I checked [X] and it does [Y]. Implementing now." or "Verified; my initial understanding was wrong because [reason]. Fixing." No long apology, no defending the pushback, no over-explaining.
 
 ## GitHub Thread Replies
 

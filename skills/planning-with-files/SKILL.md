@@ -39,135 +39,52 @@ hooks:
 
 # Planning with Files + Ponytail + Superpowers
 
-Work like Manus for memory, Superpowers for process, and a lazy senior for code:
-process skills choose the approach; plans persist on disk; each implementation
-step is the smallest change that fully solves that phase.
-
-## Superpowers coordination
-
-When `using-superpowers` or another Superpowers skill applies, invoke it first.
-Where each skill writes its durable output is in the workflow contract
-injected at session start ("Default workflow" table).
-
-Implementation inside each task still follows **ponytail** below.
+Context is RAM, the filesystem is disk: important state goes to disk. Superpowers
+process skills run first (their outputs: the contract's "Default workflow"
+table); each phase is then implemented with **ponytail** below.
 
 ## FIRST: Restore Project State
 
-**Before continuing**, resolve the plan this task owns:
+1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). Read `task_plan.md`, `progress.md`, `findings.md` from that one directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
+2. If an explicit selector is rejected, or several named plans exist without `PLAN_ID`, stop recovery and fix the pin.
+3. Run `git diff --stat` for code changes not yet recorded.
 
-1. Use `sh scripts/resolve-plan-dir.sh` with the task's `PLAN_ID` and `PWF_PLAN_ROOT`. Read `task_plan.md`, `progress.md`, and `findings.md` from that one selected directory. A root `task_plan.md` must not override a selected `.planning/<id>/` plan.
-2. If an explicit selector is rejected, or multiple named plans exist without `PLAN_ID`, stop plan recovery and correct the pin.
-3. Run `git diff --stat` to see code changes that may not yet be recorded.
+Recovery stops at the planning files. Only when the user explicitly asks to consult local session history: `python3 scripts/session-catchup.py --metadata` or `--replay`.
 
-Automatic recovery stops at project planning files. Only when the user explicitly asks to consult local session history, run `python3 scripts/session-catchup.py` with `--metadata` or `--replay`.
+## Setup
 
-## Important: Where Files Go
+1. Reuse the selected plan when resuming. New task: `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID`.
+2. Create only missing files, from [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md); preserve existing work. They go in the selected task directory (project root in legacy mode); templates and scripts stay in this skill's folder.
 
-| Location                                                        | What Goes There                              |
-| --------------------------------------------------------------- | -------------------------------------------- |
-| This skill's folder (installed with the plugin)                 | Templates, scripts                           |
-| Selected task directory (project root in legacy mode)           | `task_plan.md`, `findings.md`, `progress.md` |
+| File | Holds | Update |
+| --- | --- | --- |
+| `task_plan.md` | Phases, decisions, errors, `## Next Step`, `## Skipped (ponytail)` | After each phase |
+| `findings.md` | Research, discoveries | After ANY discovery |
+| `progress.md` | Session log, test results | Throughout |
 
-## Quick Start
+## Rules
 
-1. **Resolve or initialize the task directory.** Reuse the selected plan when resuming. For a new task: `bash scripts/init-session.sh "Task Name"` and pin with the printed `PLAN_ID`.
-2. **Create missing planning files only.** Use [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), and [templates/progress.md](templates/progress.md). Preserve existing work.
-3. **Re-read the selected plan before decisions.** Update progress after each phase.
-4. **Implement each phase with ponytail** (below). Do not expand the plan with optional architecture nobody asked for.
+1. Never start a complex task without `task_plan.md`.
+2. **2-Action Rule:** after every 2 view/browser/search operations, save key findings to file.
+3. Re-read the plan before major decisions.
+4. After each phase: status `in_progress` → `complete`, refresh `## Next Step`, log errors, note files touched.
+5. Log ALL errors in the plan; never repeat a failed action unchanged. 3 strikes: diagnose & fix → different approach → rethink and update the plan → escalate to the user.
+6. More work after all phases complete: add phases, keep planning.
+7. Reboot test: the files must answer where am I (current phase), where am I going (remaining phases), the goal, what I learned (`findings.md`), what I did (`progress.md`), what's next (`## Next Step`), what I'm not building (`## Skipped (ponytail)`).
 
-## The Core Pattern
-
-```
-Context Window = RAM (volatile, limited)
-Filesystem = Disk (persistent, unlimited)
-Ponytail = smallest complete change for the current phase
-
-→ Important state goes to disk. Extra code does not get written.
-```
-
-## File Purposes
-
-| File           | Purpose                                     | When to Update      |
-| -------------- | ------------------------------------------- | ------------------- |
-| `task_plan.md` | Phases, progress, decisions, skipped extras | After each phase    |
-| `findings.md`  | Research, discoveries                       | After ANY discovery |
-| `progress.md`  | Session log, test results                   | Throughout session  |
-
-## Critical Rules (planning)
-
-### 1. Create Plan First
-
-Never start a complex task without `task_plan.md`.
-
-### 2. The 2-Action Rule
-
-After every 2 view/browser/search operations, immediately save key findings to text files.
-
-### 3. Read Before Decide
-
-Before major decisions, read the plan file.
-
-### 4. Update After Act
-
-Mark phase status `in_progress` → `complete`, refresh `## Next Step`, log errors, note files touched.
-
-### 5. Log ALL Errors
-
-Every error goes in the plan. Build knowledge; prevent repetition.
-
-### 6. Never Repeat Failures
-
-If an action failed, the next action must not be the same one.
-
-### 7. Continue After Completion
-
-When the user requests more work after all phases complete, add phases and keep the planning workflow.
+Use for multi-step work, research, long tool-call runs. Skip for simple questions, single-file edits, quick lookups.
 
 ## Ponytail: how to implement each phase
 
-Load the `ponytail` skill and follow all of it. Inside a plan, also:
+Load the `ponytail` skill and follow all of it. Inside a plan: scope is the **current phase** only, no optional architecture nobody asked for; record extras you did not build under `## Skipped (ponytail)`. `stop ponytail` / `normal mode` drops ponytail but keeps the planning files. Companions: `ponytail-review`, `ponytail-audit`, `ponytail-debt`.
 
-- Scope is the **current phase** only.
-- Record extras you did not build under `## Skipped (ponytail)` in `task_plan.md`.
+## Scripts and templates
 
-Say `stop ponytail` / `normal mode` to drop intensity rules while keeping planning files. Companion skills: `ponytail-review`, `ponytail-audit`, `ponytail-debt`.
+Run scripts through their interpreter (`sh`; `bash` for `init-session.sh`; `python3` for `.py`); unpackers may drop the executable bit.
 
-## The 3-Strike Error Protocol
-
-```
-ATTEMPT 1: Diagnose & Fix
-ATTEMPT 2: Alternative Approach (never repeat the exact failing action)
-ATTEMPT 3: Broader Rethink / update the plan
-AFTER 3 FAILURES: Escalate to User
-```
-
-## The 7-Question Reboot Test
-
-| Question                | Answer Source                      |
-| ----------------------- | ---------------------------------- |
-| Where am I?             | Current phase in task_plan.md      |
-| Where am I going?       | Remaining phases                   |
-| What's the goal?        | Goal statement in plan             |
-| What have I learned?    | findings.md                        |
-| What have I done?       | progress.md                        |
-| What am I about to do?  | Next Step in task_plan.md          |
-| What am I not building? | Skipped (ponytail) in task_plan.md |
-
-## When to Use
-
-**Use for:** multi-step tasks, research, building projects, long tool-call work, fighting over-engineering.
-
-**Skip for:** simple questions, single-file edits, quick lookups.
-
-## Templates and scripts
-
-- Templates: [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md)
-- `init-session.sh --template analytics` starts a data analysis from [templates/analytics_task_plan.md](templates/analytics_task_plan.md) and [templates/analytics_findings.md](templates/analytics_findings.md).
-- `init-session.sh --autonomous` (or `--gated`, which adds the completion gate) starts from [templates/task_plan_autonomous.md](templates/task_plan_autonomous.md), writes `.mode`, and attests the plan. Re-attest after editing it: `sh scripts/attest-plan.sh`.
-- [templates/loop.md](templates/loop.md): a planning-aware prompt for `/loop`; copy it to `.claude/loop.md`.
-- Run scripts through their interpreter (`sh`, `bash` for `init-session.sh`, `python3` for `.py`); some unpackers drop the executable bit.
-- Scripts: `init-session.sh`, `set-active-plan.sh`, `resolve-plan-dir.sh`, `check-complete.sh`, `session-catchup.py`, `attest-plan.sh`, `plan-doctor.sh`, `phase-status.sh` (status edits when several agents share a plan), `ledger-append.sh` (a worker's progress entries)
-
-### Parallel tasks
-
-Pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees. `set-active-plan.sh` only changes the shared default pointer.
+- `init-session.sh --template analytics`: data analysis, from [templates/analytics_task_plan.md](templates/analytics_task_plan.md) + [templates/analytics_findings.md](templates/analytics_findings.md).
+- `init-session.sh --autonomous` (`--gated` adds the completion gate): uses [templates/task_plan_autonomous.md](templates/task_plan_autonomous.md), writes `.mode`, attests the plan. Re-attest after editing it: `sh scripts/attest-plan.sh`.
+- `check-complete.sh`: phase completion check. `plan-doctor.sh`: diagnose plan resolution and hooks.
+- Several agents on one plan: `phase-status.sh <phase> <status>` for status edits; workers log with `ledger-append.sh`.
+- [templates/loop.md](templates/loop.md): planning-aware `/loop` prompt; copy to `.claude/loop.md`.
+- Parallel tasks: pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees; `set-active-plan.sh` only moves the shared default pointer.

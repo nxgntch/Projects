@@ -21,19 +21,12 @@ If you haven't completed Phase 1, you cannot propose fixes.
 
 ## When to Use
 
-Use for ANY technical issue:
-- Test failures
-- Bugs in production
-- Unexpected behavior
-- Performance problems
-- Build failures
-- Integration issues
+Any technical issue: test failures, production bugs, unexpected behavior, performance, build failures, integration issues.
 
 **Use this ESPECIALLY when:**
 - Under time pressure (emergencies make guessing tempting)
 - "Just one quick fix" seems obvious
-- You've already tried multiple fixes
-- Previous fix didn't work
+- You've already tried multiple fixes, or a previous fix didn't work
 - You don't fully understand the issue
 
 **Don't skip when:**
@@ -49,29 +42,10 @@ You MUST complete each phase before proceeding to the next.
 
 **BEFORE attempting ANY fix:**
 
-1. **Read Error Messages Carefully**
-   - Don't skip past errors or warnings
-   - They often contain the exact solution
-   - Read stack traces completely
-   - Note line numbers, file paths, error codes
-
-2. **Reproduce Consistently**
-   - Can you trigger it reliably?
-   - What are the exact steps?
-   - Does it happen every time?
-   - If not reproducible → gather more data, don't guess
-
-3. **Check Recent Changes**
-   - What changed that could cause this?
-   - Git diff, recent commits
-   - New dependencies, config changes
-   - Environmental differences
-
-4. **Gather Evidence in Multi-Component Systems**
-
-   **WHEN system has multiple components (CI → build → signing, API → service → database):**
-
-   **BEFORE proposing fixes, add diagnostic instrumentation:**
+1. **Read error messages carefully.** Don't skip errors or warnings; they often contain the solution. Read stack traces completely; note line numbers, file paths, error codes.
+2. **Reproduce consistently.** Exact steps? Every time? If not reproducible, gather more data, don't guess.
+3. **Check recent changes.** Git diff, recent commits, new dependencies, config changes, environment differences.
+4. **Gather evidence in multi-component systems** (CI → build → signing, API → service → database). **BEFORE proposing fixes, add diagnostic instrumentation:**
    ```
    For EACH component boundary:
      - Log what data enters component
@@ -83,122 +57,37 @@ You MUST complete each phase before proceeding to the next.
    THEN analyze evidence to identify failing component
    THEN investigate that specific component
    ```
-
-   **Example (multi-layer system):**
-   ```bash
-   # Layer 1: Workflow
-   echo "=== Secrets available in workflow: ==="
-   echo "IDENTITY: $([ -n "${IDENTITY:-}" ] && echo SET || echo UNSET)"
-
-   # Layer 2: Build script
-   echo "=== Env vars in build script: ==="
-   printenv IDENTITY >/dev/null 2>&1 && echo "IDENTITY in environment" || echo "IDENTITY not in environment"
-
-   # Layer 3: Signing script
-   echo "=== Keychain state: ==="
-   security list-keychains
-   security find-identity -v
-
-   # Layer 4: Actual signing
-   codesign --sign "$IDENTITY" --verbose=4 "$APP"
-   ```
-
-   **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
-
-5. **Trace Data Flow**
-
-   **WHEN error is deep in call stack:**
-
-   See `root-cause-tracing.md` in this directory for the complete backward tracing technique.
-
-   **Quick version:**
-   - Where does bad value originate?
-   - What called this with bad value?
-   - Keep tracing up until you find the source
-   - Fix at source, not at symptom
+   Worked example (CI → build → signing), read when instrumenting layers: `references/multi-component-example.md`
+5. **Trace data flow** when the error is deep in the call stack: where does the bad value originate? What called this with it? Keep tracing up to the source; fix at the source, not the symptom. Full technique: `root-cause-tracing.md`.
 
 ### Phase 2: Pattern Analysis
 
-**Find the pattern before fixing:**
-
-1. **Find Working Examples**
-   - Locate similar working code in same codebase
-   - What works that's similar to what's broken?
-
-2. **Compare Against References**
-   - If implementing pattern, read reference implementation COMPLETELY
-   - Don't skim - read every line
-   - Understand the pattern fully before applying
-
-3. **Identify Differences**
-   - What's different between working and broken?
-   - List every difference, however small
-   - Don't assume "that can't matter"
-
-4. **Understand Dependencies**
-   - What other components does this need?
-   - What settings, config, environment?
-   - What assumptions does it make?
+1. **Find working examples:** similar working code in the same codebase.
+2. **Compare against references:** read the reference implementation COMPLETELY, every line. Don't skim. Understand the pattern before applying it.
+3. **Identify differences:** list every difference between working and broken, however small. Don't assume "that can't matter".
+4. **Understand dependencies:** other components, settings, config, environment, assumptions.
 
 ### Phase 3: Hypothesis and Testing
 
-**Scientific method:**
-
-1. **Form Single Hypothesis**
-   - State clearly: "I think X is the root cause because Y"
-   - Write it down
-   - Be specific, not vague
-
-2. **Test Minimally**
-   - Make the SMALLEST possible change to test hypothesis
-   - One variable at a time
-   - Don't fix multiple things at once
-
-3. **Verify Before Continuing**
-   - Did it work? Yes → Phase 4
-   - Didn't work? Form NEW hypothesis
-   - DON'T add more fixes on top
-
-4. **When You Don't Know**
-   - Say "I don't understand X"
-   - Don't pretend to know
-   - Ask for help
-   - Research more
+1. **Form a single hypothesis:** "I think X is the root cause because Y". Write it down. Be specific.
+2. **Test minimally:** the SMALLEST change that tests it, one variable at a time.
+3. **Verify before continuing:** worked → Phase 4. Didn't → form a NEW hypothesis. DON'T add more fixes on top.
+4. **When you don't know:** say "I don't understand X". Don't pretend. Ask for help, research more.
 
 ### Phase 4: Implementation
 
 **Fix the root cause, not the symptom:**
 
-1. **Create Failing Test Case**
-   - Simplest possible reproduction
-   - Automated test if possible
-   - One-off test script if no framework
-   - MUST have before fixing
-   - Use the `projects:test-driven-development` skill for writing proper failing tests
-
-2. **Implement Single Fix**
-   - Address the root cause identified
-   - ONE change at a time
-   - No "while I'm here" improvements
-   - No bundled refactoring
-
-3. **Verify Fix**
-   - Test passes now?
-   - No other tests broken?
-   - Issue actually resolved?
-   - Use the `projects:verification-before-completion` skill before claiming success
-
-4. **If Fix Doesn't Work**
-   - STOP
-   - Count: How many fixes have you tried?
-   - If < 3: Return to Phase 1, re-analyze with new information
-   - **If ≥ 3: STOP and question the architecture (step 5 below)**
-   - DON'T attempt Fix #4 without architectural discussion
-
-5. **If 3+ Fixes Failed: Question Architecture**
+1. **Create a failing test case** - MUST have before fixing. Simplest reproduction: automated test, or a one-off script if there's no framework. Use the `projects:test-driven-development` skill for writing proper failing tests.
+2. **Implement a single fix** for the root cause. ONE change at a time. No "while I'm here" improvements, no bundled refactoring.
+3. **Verify the fix:** test passes, no other tests broken, issue actually resolved. Use the `projects:verification-before-completion` skill before claiming success.
+4. **If the fix doesn't work:** STOP and count how many fixes you've tried.
+   - Fewer than 3: return to Phase 1 and re-analyze with the new information.
+   - **3 or more: STOP and question the architecture (step 5).** DON'T attempt Fix #4 without architectural discussion.
+5. **If 3+ fixes failed: question architecture.**
 
    **Pattern indicating architectural problem:**
-   - Each fix reveals new shared state/coupling/problem in different place
+   - Each fix reveals new shared state/coupling/problem in a different place
    - Fixes require "massive refactoring" to implement
    - Each fix creates new symptoms elsewhere
 
@@ -214,25 +103,24 @@ You MUST complete each phase before proceeding to the next.
 ## Red Flags - STOP and Follow Process
 
 If you catch yourself thinking:
-- "Quick fix for now, investigate later"
+- "Quick fix for now, investigate later" / "Just try this first" - the first fix sets the pattern. Do it right from the start.
 - "Just try changing X and see if it works"
-- "Add multiple changes, run tests"
-- "Skip the test, I'll manually verify"
-- "It's probably X, let me fix that"
+- "Add multiple changes, run tests" - you can't isolate what worked, and it causes new bugs.
+- "Skip the test, I'll manually verify" / "I'll write the test after the fix works" - untested fixes don't stick. Test first proves it.
+- "It's probably X, let me fix that" / "I see the problem" - seeing symptoms ≠ understanding root cause.
 - "I don't fully understand but this might work"
-- "Pattern says X but I'll adapt it differently"
+- "Pattern says X but I'll adapt it differently" / "Reference too long" - partial understanding guarantees bugs. Read it completely.
 - "Here are the main problems: [lists fixes without investigation]"
 - Proposing solutions before tracing data flow
-- **"One more fix attempt" (when already tried 2+)**
+- **"One more fix attempt" (when already tried 2+)** - 3+ failures = architectural problem. Question the pattern, don't fix again.
 - **Each fix reveals new problem in different place**
 
 **ALL of these mean: STOP. Return to Phase 1.**
 
-**If 3+ fixes failed:** Question the architecture (see Phase 4.5)
+**If 3+ fixes failed:** Question the architecture (see Phase 4, step 5)
 
-## your human partner's Signals You're Doing It Wrong
+## Your Human Partner's Signals You're Doing It Wrong
 
-**Watch for these redirections:**
 - "Is that not happening?" - You assumed without verifying
 - "Will it show us...?" - You should have added evidence gathering
 - "Stop guessing" - You're proposing fixes without understanding
@@ -241,31 +129,9 @@ If you catch yourself thinking:
 
 **When you see these:** STOP. Return to Phase 1.
 
-## Common Rationalizations
-
-| Excuse | Reality |
-|--------|---------|
-| "Issue is simple, don't need process" | Simple issues have root causes too. Process is fast for simple bugs. |
-| "Emergency, no time for process" | Systematic debugging is FASTER than guess-and-check thrashing. |
-| "Just try this first, then investigate" | First fix sets the pattern. Do it right from the start. |
-| "I'll write test after confirming fix works" | Untested fixes don't stick. Test first proves it. |
-| "Multiple fixes at once saves time" | Can't isolate what worked. Causes new bugs. |
-| "Reference too long, I'll adapt the pattern" | Partial understanding guarantees bugs. Read it completely. |
-| "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
-| "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
-
-## Quick Reference
-
-| Phase | Key Activities | Success Criteria |
-|-------|---------------|------------------|
-| **1. Root Cause** | Read errors, reproduce, check changes, gather evidence | Understand WHAT and WHY |
-| **2. Pattern** | Find working examples, compare | Identify differences |
-| **3. Hypothesis** | Form theory, test minimally | Confirmed or new hypothesis |
-| **4. Implementation** | Create test, fix, verify | Bug resolved, tests pass |
-
 ## When Process Reveals "No Root Cause"
 
-If systematic investigation reveals issue is truly environmental, timing-dependent, or external:
+If investigation shows the issue is truly environmental, timing-dependent, or external:
 
 1. You've completed the process
 2. Document what you investigated
@@ -276,8 +142,8 @@ If systematic investigation reveals issue is truly environmental, timing-depende
 
 ## Supporting Techniques
 
-These techniques are part of systematic debugging and available in this directory:
+Part of systematic debugging, in this directory:
 
-- **`root-cause-tracing.md`** - Trace bugs backward through call stack to find original trigger
-- **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
-- **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling
+- **`root-cause-tracing.md`** - bad value deep in the call stack, or a test polluting state: trace backward to the original trigger (includes `scripts/find-polluter.sh` bisection)
+- **`defense-in-depth.md`** - after fixing a bug caused by invalid data: add validation at multiple layers
+- **`condition-based-waiting.md`** - flaky or timing tests with sleeps: replace arbitrary timeouts with condition polling
