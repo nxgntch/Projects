@@ -22,7 +22,7 @@ assert not any("/old/clone/" in c for c in cmds), cmds
 PY
 [ ! -L "$HOME/.cursor/skills/gone" ]
 [ "$(readlink -f "$HOME/.cursor/skills/ponytail")" = "$ROOT/skills/ponytail" ]
-P="$(mktemp -d)"; printf '### Phase 1\n**Status:** complete\n### Phase 2\n**Status:** pending\n' > "$P/task_plan.md"
+P="$(mktemp -d)"; printf '### Phase 1\n**Status:** complete\n### Phase 2\n**Status:** in_progress\n' > "$P/task_plan.md"
 STOP_CMD=$(python3 -I -c 'import json,sys; print([e["command"] for e in json.load(open(sys.argv[1]))["hooks"]["stop"] if sys.argv[2] + "/hooks/stop.sh" in e["command"]][0])' "$HOME/.cursor/hooks.json" "$ROOT")
 (cd / && CURSOR_PROJECT_DIR="$P" bash -c "$STOP_CMD" </dev/null) | grep -q followup_message
 bash "$ROOT/scripts/install-cursor.sh" --uninstall >/dev/null

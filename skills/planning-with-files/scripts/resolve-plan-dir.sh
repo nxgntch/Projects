@@ -3,9 +3,11 @@
 #
 # Resolution order:
 #   1. $PLAN_ID env var → ./.planning/$PLAN_ID/ if exists
-#   2. ./.planning/.active_plan content → matching dir if exists
-#   3. Newest ./.planning/<dir>/ by mtime
-#   4. Otherwise empty stdout (caller falls back to legacy ./task_plan.md)
+#   2. Several open plans → empty stdout (ambiguous; finished plans don't count)
+#   3. Exactly one open plan → that plan
+#   4. ./.planning/.active_plan content → matching dir if exists
+#   5. Newest ./.planning/<dir>/ by mtime
+#   6. Otherwise empty stdout (caller falls back to legacy ./task_plan.md)
 #
 # Always exits 0. Never errors out the agent loop.
 #
@@ -256,7 +258,14 @@ resolve_latest_dir() {
 # A shared pointer or mtime is not a per-session binding (issue #240).
 # Count conservatively, just like injection: slug-valid live plan files.
 # The legacy root joins the count only when session isolation is armed.
+# Finished plans (every phase complete) don't compete, so finishing task A and
+# starting task B never turns ambiguous. A plan without phases stays open.
+plan_is_finished() {
+    grep -q '^### Phase' "$1" &&
+        ! grep -qE '\*\*Status:\*\* (pending|in_progress)|\[(pending|in_progress)\]' "$1"
+}
 PLAN_AMBIGUOUS=0
+OPEN_PLAN=""
 if [ -z "${PLAN_ID:-}" ]; then
     PLAN_COUNT=0
     if [ -d "${PLAN_ROOT}/sessions" ] && [ -f "${PWF_ROOT_PIN:-.}/task_plan.md" ]; then
@@ -267,10 +276,17 @@ if [ -z "${PLAN_ID:-}" ]; then
         [ -L "$plan_candidate_dir" ] && continue
         [ -f "$plan_candidate" ] || continue
         slug_is_valid "${plan_candidate_dir##*/}" || continue
+        plan_is_finished "$plan_candidate" && continue
+        OPEN_PLAN="$plan_candidate_dir"
         PLAN_COUNT=$((PLAN_COUNT + 1))
         if [ "$PLAN_COUNT" -gt 1 ]; then PLAN_AMBIGUOUS=1; break; fi
     done
 fi
+# The one open plan, when finished plans are all that compete with it.
+resolve_open_plan() {
+    [ -n "$OPEN_PLAN" ] && [ "${PLAN_COUNT:-0}" -eq 1 ] && is_within_root "$OPEN_PLAN" &&
+        printf "%s\n" "$OPEN_PLAN"
+}
 if [ "$CHECK_AMBIGUITY" = "1" ]; then
     [ "$PLAN_AMBIGUOUS" = "1" ] && printf '%s\n' 'PWF_PLAN_AMBIGUOUS_V1'
     exit 0
@@ -279,13 +295,16 @@ fi
 # --plan-file: the hooks' one plan lookup. Prints the selected plan's
 # task_plan.md, else the legacy root one (under the pin when PWF_PLAN_ROOT is
 # set). A refused PLAN_ID prints nothing, like a refused PWF_PLAN_ROOT above:
-# a broken selector picks no plan, never the cwd one it was escaping.
+# a broken selector picks no plan, never the cwd one it was escaping. Several
+# open plans print nothing too (callers check --check-ambiguity for the notice).
 if [ "$PLAN_FILE_MODE" = "1" ]; then
     PLAN_DIR=""
     if [ -n "${PLAN_ID:-}" ]; then
         PLAN_DIR="$(resolve_from_env)" || exit 0
     elif [ "$PLAN_AMBIGUOUS" = "0" ]; then
-        PLAN_DIR="$(resolve_from_active_file || resolve_latest_dir)"
+        PLAN_DIR="$(resolve_open_plan || resolve_from_active_file || resolve_latest_dir)"
+    else
+        exit 0
     fi
     [ -n "$PLAN_DIR" ] || PLAN_DIR="${PWF_ROOT_PIN}"
     printf '%s\n' "${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
@@ -297,6 +316,7 @@ if [ -n "${PLAN_ID:-}" ]; then
     resolve_from_env && exit 0
     exit 0
 fi
+if resolve_open_plan; then exit 0; fi
 if resolve_from_active_file; then exit 0; fi
 if resolve_latest_dir; then exit 0; fi
 exit 0
