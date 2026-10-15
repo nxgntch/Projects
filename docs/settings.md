@@ -15,9 +15,9 @@ Environment variables, set before you start your coding tool.
 | `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md; default 16384. |
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 
-## Only when you run a planning script yourself
+## Read by planning scripts
 
-This plugin's hooks don't call these scripts, so these do nothing in a normal session.
+The Stop hook runs `check-complete.sh --gate` on a gated plan, so it reads `PWF_GATE_CAP` in a normal session; running the script yourself reads it the same way.
 
 | Variable | Script | What it does |
 | --- | --- | --- |
