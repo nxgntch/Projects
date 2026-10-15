@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// Run from the project to work on: node <clone>/orchestrator/src/cli.ts "<request>"   (resume: --thread <id>)
+import { Command } from "@langchain/langgraph";
+import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { parseArgs } from "node:util";
+import { settings } from "./config.ts";
+import { buildGraph } from "./graph.ts";
+import { modelDeps } from "./workers.ts";
+
+const { values: opts, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { thread: { type: "string" }, model: { type: "string" }, root: { type: "string" } },
+});
+if (!opts.thread && !positionals.length) {
+  console.error('usage: cli.ts "<request>" [--model provider:name] [--root dir] | cli.ts --thread <id>');
+  process.exit(2);
+}
+
+const root = resolve(opts.root ?? process.cwd());
+const db = resolve(root, settings.checkpointDb);
+mkdirSync(dirname(db), { recursive: true });
+const rl = createInterface({ input: process.stdin, output: process.stdout });
+const approve = async (command: string) => /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());
+const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), SqliteSaver.fromConnString(db));
+
+const thread = opts.thread ?? randomUUID();
+const config = { configurable: { thread_id: thread }, recursionLimit: settings.recursionLimit };
+console.log(`Thread ${thread}; stop any time and resume with --thread ${thread}`);
+
+type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string };
+const reply = async (p: Pending) => {
+  if (p.kind === "question") return rl.question(`\n${p.text}\n> `);
+  const a = (await rl.question(`\nReview ${p.file}. Type y to approve, or what to change: `)).trim();
+  return /^y(es)?$/i.test(a) || a;
+};
+
+let input: unknown = opts.thread ? null : { request: positionals.join(" ") };
+for (;;) {
+  let pending: Pending | undefined;
+  for await (const chunk of await graph.stream(input as never, { ...config, streamMode: "updates" })) {
+    for (const [node, update] of Object.entries(chunk as Record<string, unknown>)) {
+      if (node === "__interrupt__") pending = (update as { value: Pending }[])[0].value;
+      else console.log(`• ${node}`);
+    }
+  }
+  if (!pending) break;
+  input = new Command({ resume: await reply(pending) });
+}
+rl.close();
+
+const { values: end } = await graph.getState(config);
+console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);

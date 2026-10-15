@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
     "shortDescription": "Superpowers + planning-with-files + ponytail",
@@ -22,6 +22,22 @@
   ],
   "retiredHookScripts": [],
   "paths": { "specs": "docs/specs", "plans": "docs/plans" },
+  "orchestrator": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "checkpointDb": ".planning/orchestrator.sqlite",
+    "maxAttempts": 3,
+    "maxReviewRounds": 2,
+    "recursionLimit": 200,
+    "commandTimeoutSeconds": 600,
+    "outputChars": 8000,
+    "prompts": {
+      "brainstorm": ["brainstorming/SKILL.md"],
+      "plan": ["writing-plans/SKILL.md"],
+      "implement": ["ponytail/SKILL.md", "test-driven-development/SKILL.md"],
+      "debug": ["systematic-debugging/SKILL.md", "ponytail/SKILL.md"],
+      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/SKILL.md"]
+    }
+  },
   "settings": {
     "hooks": {
       "PLANNING_DISABLED": "Set to 1 to silence the planning hooks for a session.",

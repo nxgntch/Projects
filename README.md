@@ -59,6 +59,28 @@ clone, just re-run the script from the new place: it replaces the old hook
 entries and drops broken skill links.
 <!-- install end -->
 
+## Standalone orchestrator (LangGraph.js)
+
+`orchestrator/` runs the same workflow without a coding tool, as a TypeScript
+LangGraph.js graph: brainstorm (one question at a time), approve the spec,
+plan, approve the plan, then implement each task and run its check (debugging
+when the check fails), and finish with a review. Each step's prompt is the
+matching skill from `skills/` (`orchestrator.prompts` in `config/config.json`).
+The graph only finishes when every check passes and the review approves, or
+when a limit in `config/config.json` stops it. Progress is saved after every
+step, so you can stop and resume. Every command the model wants to run asks
+you first. The check commands run without asking because you approved them
+in the plan.
+
+Needs Node 22.18+ and `ANTHROPIC_API_KEY` in your environment (or
+`--model ollama:<name>`). Run it from the project you want to change:
+
+```bash
+npm ci --prefix Projects/orchestrator                         # once per clone
+node Projects/orchestrator/src/cli.ts "add a dark mode toggle"
+node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
+```
+
 ## Layout
 
 | Path | What it is |
@@ -69,6 +91,7 @@ entries and drops broken skill links.
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
 | `scripts/install-cursor.sh` | Cursor installer |
+| `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test before a push |
 | `.github/` | CI runs every test on each push and pull request |
