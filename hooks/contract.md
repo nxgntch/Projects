@@ -11,19 +11,20 @@ first, then implementation.
 
 | Stage | Skill | Durable output |
 |-------|-------|----------------|
-| Clarify intent / design | `brainstorming` | `docs/specs/YYYY-MM-DD-<topic>-design.md`, notes in `findings.md` |
-| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature-name>.md`, phases mirrored into `task_plan.md` |
-| Execute tasks | `executing-plans` or `subagent-driven-development` | Plan checkboxes; session log in `progress.md` |
-| Implement each task | `ponytail` + `test-driven-development` when writing code | Code + tests; skipped extras under `## Skipped (ponytail)` |
-| Bugs | `systematic-debugging` before speculative fixes | Errors logged in `task_plan.md` |
-| Before claiming done | `verification-before-completion` | Results in `progress.md` |
-| Review | `requesting-code-review` / `ponytail-review` | Review notes in `findings.md` or PR |
+| Clarify intent / design | `brainstorming` | `docs/specs/YYYY-MM-DD-<topic>-design.md`; a small change stays in chat |
+| Implementation plan | `writing-plans` | `docs/plans/YYYY-MM-DD-<feature-name>.md` |
+| Execute tasks | `executing-plans` or `subagent-driven-development` | Commits per task; the SDD ledger (`.superpowers/sdd/<plan>/progress.md`) |
+| Implement each task | `ponytail` + `test-driven-development` when writing code | Code + tests; skipped extras under `## Skipped (ponytail)` in `task_plan.md` |
+| Bugs | `systematic-debugging` before speculative fixes | Root cause, a failing test that reproduces it, then the fix |
+| Before claiming done | `verification-before-completion` | Fresh command output stated with the claim |
+| Review | `requesting-code-review` / `ponytail-review` | Findings and a verdict in the reply; ponytail-review changes no code |
 
 ## Planning on disk
 
 For multi-step work (`planning-with-files` skill):
 
-1. Resolve or create the plan files (`task_plan.md`, `findings.md`, `progress.md`).
+1. Resolve or create the plan files (`task_plan.md`, `findings.md`, `progress.md`
+   in `.planning/<id>/`). This `progress.md` is the session log, not the SDD ledger.
 2. Re-read the plan before major decisions.
 3. Update phase status and `## Next Step` after each phase.
 4. Log errors; never repeat the same failed action.

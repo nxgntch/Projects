@@ -4,42 +4,21 @@
 # If not: Cursor gets a followup_message; Claude Code/Codex get one stop block.
 # Always exits 0 — uses JSON stdout for control.
 
-# Issue #195 opt-out. The disabled branch reproduces this hook's own
-# no-plan-file behaviour, so the Cursor protocol shape never changes.
-[ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
+DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
-# Cursor user-level hooks may not start in the project; Cursor names it here.
-[ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
-
-# Named plans live in .planning/<slug>/; the skill's resolver finds them (empty = root task_plan.md).
-PLAN_DIR="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" 2>/dev/null)"
-PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
+# The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
+PLAN_FILE="$(sh "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan file = no planning session, allow stop
     exit 0
 fi
 
-# Count total phases
-TOTAL=$(grep -c "### Phase" "$PLAN_FILE" || true)
-
-# Check for **Status:** format first
-COMPLETE=$(grep -cF "**Status:** complete" "$PLAN_FILE" || true)
-IN_PROGRESS=$(grep -cF "**Status:** in_progress" "$PLAN_FILE" || true)
-PENDING=$(grep -cF "**Status:** pending" "$PLAN_FILE" || true)
-
-# Fallback: check for [complete] inline format
-if [ "$COMPLETE" -eq 0 ] && [ "$IN_PROGRESS" -eq 0 ] && [ "$PENDING" -eq 0 ]; then
-    COMPLETE=$(grep -c "\[complete\]" "$PLAN_FILE" || true)
-    IN_PROGRESS=$(grep -c "\[in_progress\]" "$PLAN_FILE" || true)
-    PENDING=$(grep -c "\[pending\]" "$PLAN_FILE" || true)
-fi
-
-# Default to 0 if empty
-: "${TOTAL:=0}"
-: "${COMPLETE:=0}"
-: "${IN_PROGRESS:=0}"
-: "${PENDING:=0}"
+# The skill's completion check owns the phase count.
+read -r TOTAL COMPLETE IN_PROGRESS PENDING <<EOF
+$(bash "$SKILL_SCRIPTS/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
+EOF
+: "${TOTAL:=0}" "${COMPLETE:=0}"
 
 # issue #191: no "### Phase" headings -> not phase-structured. Avoid the false
 # "0/0 phases done ... continue working" auto-continue message.

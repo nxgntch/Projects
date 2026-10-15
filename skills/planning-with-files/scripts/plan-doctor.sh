@@ -56,7 +56,7 @@ if [ -f "${SCRIPT_DIR}/resolve-plan-dir.sh" ]; then
     elif [ -d .planning ]; then
         fail "resolver: .planning/ exists but nothing resolves — check .planning/.active_plan content and that plan dirs contain task_plan.md"
     else
-        info "resolver: no plan in this directory (run init-session.sh to create one)"
+        info "resolver: no plan in this directory (run bash scripts/init-session.sh to create one)"
     fi
 else
     warn "resolve-plan-dir.sh not found next to plan-doctor — unexpected install layout"
@@ -96,10 +96,10 @@ if [ -f "${INJ}" ]; then
                 ok "injection: emits plan context (${BYTES} bytes)"
                 ;;
             *'[PLAN TAMPERED'*)
-                warn "injection: plan is attested but the hash mismatches — run scripts/attest-plan.sh to re-approve the current plan"
+                warn "injection: plan is attested but the hash mismatches — run sh scripts/attest-plan.sh to re-approve the current plan"
                 ;;
             *'requires attested plan'*)
-                warn "injection: v3 mode without attestation — run attest-plan once to arm injection"
+                warn "injection: v3 mode without attestation — run sh scripts/attest-plan.sh once to arm injection"
                 ;;
             *'Session isolation is armed'*)
                 warn "injection: session isolation refuses this session — attach it with PWF_SESSION_ID=<id> plus .planning/sessions/<id>.attached, or delete the .planning/sessions/ dir (stale ones survive earlier Codex use and copied project trees) to turn isolation off"
@@ -120,7 +120,7 @@ if [ -f "${INJ}" ]; then
         esac
     fi
 else
-    warn "inject-plan.sh not found next to plan-doctor — this install route ships no hook payload (see the install matrix in docs/installation.md)"
+    warn "inject-plan.sh not found next to plan-doctor — this install route ships no hook payload"
 fi
 
 # --- [4] attestation ---------------------------------------------------------
@@ -133,7 +133,7 @@ fi
 if [ -n "${ATT}" ]; then
     info "attestation present: ${ATT}"
 else
-    info "attestation: none (opt-in in legacy mode; default-on in v3 modes; run scripts/attest-plan.sh after approving the plan)"
+    info "attestation: none (opt-in in legacy mode; default-on in v3 modes; run sh scripts/attest-plan.sh after approving the plan)"
 fi
 
 # --- [6] hook latency --------------------------------------------------------

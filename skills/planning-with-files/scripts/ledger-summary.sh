@@ -89,27 +89,16 @@ else
     PLAN_FILE="${PLAN_DIR}/task_plan.md"
 fi
 
-# --- Phase counts: identical grep patterns to check-complete.sh ---
+# --- Phase counts: check-complete.sh owns them ---
 TOTAL=0
 COMPLETE=0
 IN_PROGRESS=0
 IN_PROGRESS_HEADING="none"
 if [ -f "${PLAN_FILE}" ]; then
-    TOTAL=$(grep -c "### Phase" "${PLAN_FILE}" 2>/dev/null || true)
-    COMPLETE=$(grep -cF "**Status:** complete" "${PLAN_FILE}" 2>/dev/null || true)
-    IN_PROGRESS=$(grep -cF "**Status:** in_progress" "${PLAN_FILE}" 2>/dev/null || true)
-
-    # Fallback to inline [status] format when **Status:** is absent.
-    if [ "${COMPLETE}" -eq 0 ] && [ "${IN_PROGRESS}" -eq 0 ]; then
-        c2=$(grep -c "\[complete\]" "${PLAN_FILE}" 2>/dev/null || true)
-        i2=$(grep -c "\[in_progress\]" "${PLAN_FILE}" 2>/dev/null || true)
-        : "${c2:=0}"
-        : "${i2:=0}"
-        if [ "${c2}" -gt 0 ] || [ "${i2}" -gt 0 ]; then
-            COMPLETE="${c2}"
-            IN_PROGRESS="${i2}"
-        fi
-    fi
+    read -r TOTAL COMPLETE IN_PROGRESS _ <<EOF
+$(bash "${SCRIPT_DIR}/check-complete.sh" --counts "${PLAN_FILE}" 2>/dev/null)
+EOF
+    : "${TOTAL:=0}" "${COMPLETE:=0}" "${IN_PROGRESS:=0}"
 
     # Heading of the FIRST phase whose status block is in_progress. We walk
     # phase headings and look ahead for the status line so the summary names

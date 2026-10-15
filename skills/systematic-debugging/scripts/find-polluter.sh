@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Bisection script to find which test creates unwanted files/state
-# Usage: ./find-polluter.sh <file_or_dir_to_check> <test_pattern>
-# Example: ./find-polluter.sh '.git' 'src/**/*.test.ts'
+# Run from the project root: it finds and runs tests from the current directory.
+# Usage: bash find-polluter.sh <file_or_dir_to_check> <test_pattern>
+# Example: bash find-polluter.sh '.git' 'src/**/*.test.ts'
 
 set -e
 

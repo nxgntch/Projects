@@ -56,6 +56,14 @@ Use only `pending`, `in_progress`, or `complete` for each status.
 - [ ] Note limitations and areas for further investigation
 - **Status:** pending
 
+## Skipped (ponytail)
+
+Record features, abstractions, or flexibility the user did not ask for. Do not build these unless the goal changes.
+
+| Skipped | Why |
+|---------|-----|
+|         |     |
+
 ## Hypotheses
 
 Record the questions under investigation as testable hypotheses.

@@ -8,7 +8,7 @@
       "name": "projects",
       "source": {
         "source": "url",
-        "url": "https://github.com/illestninja/Projects.git",
+        "url": "https://github.com/nxgntch/Projects.git",
         "ref": "main"
       },
       "policy": {

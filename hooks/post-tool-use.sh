@@ -2,16 +2,20 @@
 # planning-with-files: Post-tool-use hook for Cursor, or Claude Code/Codex with `claude`.
 # Injects a reminder after file modifications using each tool's context field.
 
-# Issue #195 opt-out. The disabled branch reproduces this hook's own
-# no-plan-file behaviour, so the Cursor protocol shape never changes.
-[ "${PLANNING_DISABLED:-}" = "1" ] && { echo '{}'; exit 0; }
+DISABLED_REPLY='{}' . "$(dirname "$0")/planning-env.sh"
 
-# Cursor user-level hooks may not start in the project; Cursor names it here.
-[ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
+# The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
+PLAN_FILE="$(sh "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
 
-# Named plans live in .planning/<slug>/; the skill's resolver finds them (empty = root task_plan.md).
-PLAN_DIR="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" 2>/dev/null)"
-PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
+# Each reminder costs the model a turn: none for edits to the plan files
+# themselves, or while progress.md changed in the last PWF_REMIND_MINUTES (default 10).
+if [ -f "$PLAN_FILE" ]; then
+    [ -t 0 ] || INPUT="$(cat)"
+    case "${INPUT:-}" in *task_plan.md*|*progress.md*|*findings.md*) echo '{}'; exit 0 ;; esac
+    if [ -n "$(find "$(dirname "$PLAN_FILE")/progress.md" -mmin "-${PWF_REMIND_MINUTES:-10}" 2>/dev/null)" ]; then
+        echo '{}'; exit 0
+    fi
+fi
 
 MSG="[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."
 if [ -f "$PLAN_FILE" ] && [ "${1:-}" = "claude" ]; then

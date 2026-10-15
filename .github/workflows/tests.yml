@@ -1,0 +1,10 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # test-drift.sh compares against origin/<plugin.branch>
+      - run: for t in tests/*.sh; do bash "$t"; done

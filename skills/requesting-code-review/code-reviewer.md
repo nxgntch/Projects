@@ -24,11 +24,30 @@ Subagent (general-purpose):
 
     **Base:** [BASE_SHA]
     **Head:** [HEAD_SHA]
+    **Diff file:** [DIFF_FILE]
+
+    If a diff file is given, read it once: it holds the commit list, a stat
+    summary, and the full diff. Otherwise fetch the diff yourself:
 
     ```bash
     git diff --stat [BASE_SHA]..[HEAD_SHA]
     git diff [BASE_SHA]..[HEAD_SHA]
     ```
+
+    ## Review Focus
+
+    [REVIEW_FOCUS]
+
+    Check each input class and failure mode listed here deliberately; the
+    tests do not exercise them.
+
+    ## Executor's Ledger Notes
+
+    [LEDGER_NOTES]
+
+    These are the executor's `Ruling:`, deferred-minor, and parked lines.
+    Weigh each ruling, and say which deferred or parked items must be fixed
+    before merge.
 
     ## The spec is a vision document
 
@@ -156,6 +175,13 @@ Subagent (general-purpose):
 - `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
 - `[BASE_SHA]` — starting commit
 - `[HEAD_SHA]` — ending commit
+- `[DIFF_FILE]` — optional: the review package path (`review-package` prints
+  it); without one, the reviewer runs `git diff` itself
+- `[REVIEW_FOCUS]` — optional: the plan's Review Focus section, verbatim
+- `[LEDGER_NOTES]` — optional: the ledger's `Ruling:`, deferred-minor and
+  parked lines, or a pointer to them
+
+Leave out an optional line or section when you have nothing for it.
 
 **Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
 

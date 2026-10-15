@@ -6,7 +6,7 @@ fail() { echo "FAIL: $*"; exit 1; }
 version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'; }
 v=$(version < .claude-plugin/plugin.json)
 # Read every config value first: a missing key stops the test here under set -e, never as an empty loop.
-get() { python3 -I scripts/sync-config.py --get "$1"; }
+. tests/lib.bash
 NAME=$(get plugin.name)
 RUNS=$(get hooks.run)
 CURSOR_RUNS=$(get hooks.cursorRun)
@@ -15,9 +15,18 @@ PLANS=$(get paths.plans)
 SHIPPED=$(get checks.shipped)
 HOST_COMMANDS=$(get checks.hostCommands)
 AUTHORIZED=$(get checks.authorizedUpstream)
+UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
+BRANCH=$(get plugin.branch)
+RETIRED=$(get retiredHookScripts || true)
+base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
+# Every script: a file whose first line is a shebang, plus any Python file.
+SCRIPTS=$(find skills hooks scripts -type f \( -name '*.py' -o -exec sh -c 'head -c2 "$1" | grep -q "#!"' _ {} \; \) -print | sort)
 SETTINGS=$(get settings.hooks && get settings.scripts && get settings.internal)
 
-grep -qF "$NAME@$NAME" README.md || fail "README has no $NAME@$NAME install line"
+# README install steps are rendered from config by sync-config.py (test-config.sh); they still name the installer's flags.
+for f in $(grep -oE -- '--[a-z]+\)' scripts/install-cursor.sh | tr -d ')'); do
+  grep -qF -- "$f" README.md || fail "README install steps omit install-cursor.sh $f"
+done
 
 for p in $(grep -rohE '\$\{?CLAUDE_PLUGIN_ROOT\}?/[A-Za-z0-9_./-]+' skills hooks scripts | sed 's/^[^/]*\///'); do
   [ -e "$p" ] || fail "\${CLAUDE_PLUGIN_ROOT}/$p is missing"
@@ -28,19 +37,25 @@ for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
   [ -f "hooks/$s" ] || fail "hooks/$s is wired as a hook but missing"
 done
 
-for s in $(grep -ohE '`(projects:)?[a-z]+(-[a-z]+)*`' hooks/contract.md | tr -d '`' | sed 's/^projects://') \
-         $(git grep -ohE 'projects:[a-z]+(-[a-z]+)*' -- '*.md' | sed 's/^projects://'); do
+for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
+         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' | sed "s/^$NAME://"); do
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
+done
+# A plugin-prefixed skill mention uses this plugin's name.
+for t in $(git grep -ohE "\b[a-z]+(-[a-z]+)*:($(ls skills | paste -sd'|'))\b" -- $SHIPPED README.md AGENTS.md docs/README.md | sort -u); do
+  [ "${t%%:*}" = "$NAME" ] || fail "$t should be $NAME:${t#*:}"
 done
 
 # This plugin ships no commands: a backticked /command is /<plugin>:<skill>, a bare skill, or a host built-in.
-for c in $(grep -rohE '`/([a-z]+:)?[a-z][a-z-]*' --include=*.md skills hooks README.md docs/README.md AGENTS.md | tr -d '`/' | sort -u); do
+COMMANDS=$(grep -rohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' --include=*.md skills hooks README.md docs/README.md AGENTS.md | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
+for c in $COMMANDS; do
   case "$c" in
     "$NAME":*) [ -d "skills/${c#*:}" ] || fail "/$c is not a skill of this plugin" ;;
     *:*) fail "/$c is not a /$NAME: command" ;;
     *) [ -d "skills/$c" ] || echo "$HOST_COMMANDS" | grep -qx "$c" || fail "/$c is neither a skill nor a host command" ;;
   esac
 done
+for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hostCommands lists $c, which no doc names"; done
 
 for d in skills/*/; do
   n=$(basename "$d")
@@ -49,12 +64,18 @@ for d in skills/*/; do
     for p in $(grep -oE '(\.\./[a-z-]+/)?(references|scripts|templates)/[A-Za-z0-9_.-]+' "$m" | sort -u); do
       [ -e "$d$p" ] || [ -e "$(dirname "$m")/$p" ] || fail "$m points at missing $p"
     done
+    for p in $(grep -ohE '`[A-Za-z0-9_.-]+\.(ts|sh|py|js)`' "$m" | tr -d '`' | sort -u); do
+      [ -e "$(dirname "$m")/$p" ] || [ -e "${d}scripts/$p" ] || fail "$m names missing $p"
+    done
+  done
+  for t in $(grep -ohE '`[[{][A-Z_]+[]}]`' "$d/SKILL.md" | tr -d '`' | sort -u); do
+    grep -lF -- "$t" "$d"*.md | grep -qvx "${d}SKILL.md" || fail "${d}SKILL.md lists placeholder $t that no template in the skill uses"
   done
   for f in "$d"references/*; do
     [ -e "$f" ] || continue
     grep -q "references/$(basename "$f")" "$d/SKILL.md" || fail "$f is not linked from its SKILL.md"
   done
-  for f in "$d"scripts/*; do
+  for f in "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
     [ -e "$f" ] || continue
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
   done
@@ -62,6 +83,10 @@ done
 
 for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`'); do
   [ -e "$p" ] || fail "README layout lists missing $p"
+done
+
+for d in $(git ls-files | grep / | cut -d/ -f1 | sort -u); do
+  grep -E '^\| `' README.md | cut -d'|' -f2 | grep -qF "\`$d/" || fail "top-level $d/ is not in the README Layout table"
 done
 
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
@@ -76,19 +101,47 @@ for pair in brainstorming:$SPECS writing-plans:$PLANS; do
     fail "${pair%%:*} saves to ${p:-?} ($state); hooks/contract.md or docs/README.md disagrees"
 done
 
+for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
+  [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
+done
+
+# Docs name the SDD workspace sdd-workspace creates, and .gitignore keeps it out of commits.
+SDD=$(sed -n 's|^base="\$root/\(.*\)"$|\1|p' skills/subagent-driven-development/scripts/sdd-workspace)
+[ -n "$SDD" ] || fail "sdd-workspace no longer sets base=\"\$root/...\""
+for p in $(git grep -ohE '\.[a-z]+/sdd\b' -- skills hooks | sort -u); do
+  [ "$p" = "$SDD" ] || fail "$p is not the SDD workspace $SDD"
+done
+grep -qxF "/${SDD%%/*}/" .gitignore || fail ".gitignore does not ignore /${SDD%%/*}/"
+
 # Every environment setting a script reads is in config settings, and every configured one is still read.
-READ=$( { grep -rhoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' skills/*/scripts hooks scripts | tr -d '${'
-          grep -rhoE --include=*.py "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" skills/*/scripts hooks scripts | tr -d "\"'"; } | sort -u)
+READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' $SCRIPTS | tr -d '${'
+          grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
+# docs/settings.md names the script that reads each script-only setting.
+for n in $(get settings.scripts); do
+  s=$(get "settings.scripts.$n.script")
+  grep -qw "$n" skills/*/scripts/"$s" 2>/dev/null || fail "settings.scripts.$n names $s, which is missing or does not read $n"
+done
+
+# Scripts are executable, parse on Python 3.6, and only name hook and test files that exist.
+for f in $SCRIPTS; do
+  head -c2 "$f" | grep -q '#!' || continue
+  [ -x "$f" ] && [ "$(git ls-files -s "$f" | cut -c1-6)" != 100644 ] || fail "$f has a shebang but is not executable (chmod +x)"
+done
+python3 -I -c 'import ast,sys; [ast.parse(open(f).read(), f, feature_version=(3, 6)) for f in sys.argv[1:]]' $(echo "$SCRIPTS" | grep '\.py$') ||
+  fail "a Python script needs a newer Python than 3.6"
+for p in $(grep -ohE '\b(hooks|tests)/[A-Za-z0-9_-]+\.(sh|py)\b' $SCRIPTS | sort -u); do
+  [ -e "$p" ] || fail "a script names missing $p"
+done
 
 # No upstream reach unless the owner authorizes it: shipped files may not run another install's copy,
 # point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
 # exact text of the line to checks.authorizedUpstream in config/config.json.
-HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/(obra|OthmanAdi|DietrichGebert)/' \
+HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
-          git grep -nIE '\b(curl|wget|git (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib\.request|requests\.(get|post)|Invoke-WebRequest)\b' \
-            -- 'skills/*/scripts/*' 'hooks/*.sh' 'scripts/*' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+          git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b' \
+            -- $SCRIPTS | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   ok=0
@@ -96,10 +149,26 @@ while IFS= read -r hit; do
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
 
+# Context budgets (checks.budgets): what every session loads stays small. Raise a budget
+# in config/config.json only on purpose; growth should be a decision, not drift.
+n=$(bash hooks/superpowers-session-start.sh claude | wc -c)
+[ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
+for f in skills/*/SKILL.md; do
+  n=$(wc -c < "$f"); [ "$n" -le "$(get checks.budgets.skillChars)" ] || fail "$f is $n chars, over checks.budgets.skillChars; move detail to references/"
+done
+n=$(grep -h '^description:' skills/*/SKILL.md | wc -c)
+[ "$n" -le "$(get checks.budgets.descriptionChars)" ] || fail "skill descriptions total $n chars, over checks.budgets.descriptionChars"
+
 # Claude Code only delivers an update when the version changes.
-if base=$(git merge-base HEAD origin/main 2>/dev/null) &&
-   ! git diff --quiet "$base" -- $SHIPPED; then
-  [ "$(git show "$base:.claude-plugin/plugin.json" | version)" != "$v" ] ||
-    fail "shipped files changed since origin/main; bump plugin.version in config/config.json and run scripts/sync-config.py"
+for s in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'skills/*/SKILL.md' | cut -d/ -f2); do
+  ! git grep -qw -e "$s" -- $SHIPPED README.md || fail "skill $s was removed but is still named: $(git grep -lw -e "$s" -- $SHIPPED README.md | head -3 | tr '\n' ' ')"
+done
+for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*.sh'); do
+  s=${f#hooks/}; echo "$RETIRED" | grep -qx "$s" || fail "hooks/$s was removed; add it to retiredHookScripts in config/config.json"
+done
+if ! git diff --quiet "$base" -- $SHIPPED; then
+  old=$(git show "$base:.claude-plugin/plugin.json" | version)
+  [ "$old" != "$v" ] && [ "$(printf '%s\n' "$old" "$v" | sort -V | tail -1)" = "$v" ] ||
+    fail "shipped files changed since origin/$BRANCH; raise plugin.version above $old in config/config.json and run scripts/sync-config.py"
 fi
 echo PASS

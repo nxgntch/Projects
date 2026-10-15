@@ -133,79 +133,9 @@ fi
 SESSION_ATTACHED=0
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
-
-# Plan-id safe-identifier check. Pure-sh case patterns; semantics match the
-# previous grep -E '^[A-Za-z0-9_][A-Za-z0-9._-]*$' exactly, without a grep
-# fork per candidate. (Shared shape with resolve-plan-dir.sh.)
-slug_is_valid() {
-    case "$1" in
-        '') return 1 ;;
-        *[!A-Za-z0-9._-]*) return 1 ;;
-        [A-Za-z0-9_]*) return 0 ;;
-    esac
-    return 1
-}
-
-# Pure-sh backslash-to-forward-slash normalizer; result lands in $NORM_OUT.
-# Windows-native coreutils builds (e.g. C:\Program Files\coreutils on PATH
-# ahead of Git's usr/bin) canonicalize MSYS-style /c/... input to C:\-style
-# backslash output. The containment prefix match below is written with forward
-# slashes, so without this normalization every canonical pair mismatches and
-# injection silently goes dark. On POSIX systems paths contain no backslash
-# and this is the identity. A literal backslash in a Unix filename normalizes
-# to "/" and at worst fails containment — the safe direction. No subshell, no
-# fork: plain parameter expansion in a loop.
-norm_slashes() {
-    NORM_OUT=""
-    _ns_rest="$1"
-    while :; do
-        case "${_ns_rest}" in
-            *\\*)
-                NORM_OUT="${NORM_OUT}${_ns_rest%%\\*}/"
-                _ns_rest="${_ns_rest#*\\}"
-                ;;
-            *)
-                NORM_OUT="${NORM_OUT}${_ns_rest}"
-                break
-                ;;
-        esac
-    done
-}
-
-# Return true when a candidate path names the Microsoft Store WindowsApps
-# directory. Matching is case-insensitive and works after slash normalization.
-is_windowsapps_path() {
-    norm_slashes "$1"
-    case "${NORM_OUT}" in
-        [Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]|\
-        [Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]/*|\
-        */[Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]|\
-        */[Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]/*) return 0 ;;
-    esac
-    return 1
-}
-
-# Portable path canonicalizer. realpath first (Linux, modern coreutils), then
-# readlink -f (older GNU), then the interpreter already validated by
-# select_python(). Prints the canonical absolute path on success; prints
-# nothing and returns 1 on a full miss so the caller can decide what to do.
-# The fallback must not rediscover or execute an unvalidated PATH interpreter.
-canonicalize() {
-    target="$1"
-    if command -v realpath >/dev/null 2>&1; then
-        out="$(realpath "${target}" 2>/dev/null)" && [ -n "${out}" ] && {
-            printf "%s\n" "${out}"; return 0; }
-    fi
-    if command -v readlink >/dev/null 2>&1; then
-        out="$(readlink -f "${target}" 2>/dev/null)" && [ -n "${out}" ] && {
-            printf "%s\n" "${out}"; return 0; }
-    fi
-    if [ -n "${PWF_PYTHON:-}" ]; then
-        out="$("${PWF_PYTHON}" -I -c "import os,sys;print(os.path.realpath(sys.argv[1]))" "${target}" 2>/dev/null)" \
-            && [ -n "${out}" ] && { printf "%s\n" "${out}"; return 0; }
-    fi
-    return 1
-}
+# Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
+[ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
+. "${SCRIPT_DIR}/plan-paths.sh"
 
 # Containment guard (security A1.3): a resolved plan dir must canonicalize to a
 # path under the project root (the CWD the script runs from). A symlink inside
@@ -1018,51 +948,7 @@ elif mode_has 'inject-smart'; then
 fi
 
 smart_plan_extract() {
-    awk '
-        function close_phase() {
-            if (inphase && curprog && act == "") act = curbuf
-            inphase = 0; curprog = 0; curbuf = ""
-        }
-        { sub(/\r$/, "") }
-        /^## / { close_phase(); insec = "" }
-        /^## Goal/ { insec = "keep" }
-        /^## Next Step/ { insec = "keep" }
-        /^## Current Phase/ { insec = "keep" }
-        /^## Phases/ { insec = "phases"; next }
-        /^## Decisions Made/ { insec = "dec"; next }
-        title == "" && /^# / { title = $0; next }
-        insec == "keep" { keep = keep $0 "\n"; next }
-        insec == "phases" && /^### Phase/ {
-            close_phase(); inphase = 1; total++; curbuf = $0 "\n"; next
-        }
-        insec == "phases" && inphase {
-            curbuf = curbuf $0 "\n"
-            if ($0 ~ /\*\*Status:\*\* in_progress/ || $0 ~ /\[in_progress\]/) curprog = 1
-            if ($0 ~ /\*\*Status:\*\* complete/ || $0 ~ /\[complete\]/) done++
-            next
-        }
-        insec == "dec" && /^\|/ {
-            if (dhdr == "") { dhdr = $0; next }
-            if (dsep == "") { dsep = $0; next }
-            dn++; drow[dn] = $0; next
-        }
-        END {
-            close_phase()
-            if (total == 0) exit 9
-            if (title != "") print title
-            printf "%s", keep
-            print "phases: " done "/" total " complete"
-            if (act != "") { print ""; printf "%s", act }
-            if (dhdr != "" && dn > 0) {
-                print ""
-                print "## Decisions Made (last 3)"
-                print dhdr
-                if (dsep != "") print dsep
-                s = dn - 2; if (s < 1) s = 1
-                for (i = s; i <= dn; i++) print drow[i]
-            }
-        }
-    ' "$1" 2>/dev/null
+    sh "${SCRIPT_DIR}/plan-summary.sh" "$1"
 }
 
 # emit_plan_head <file> <head-lines>: smart shape when opted in and the plan
@@ -1157,7 +1043,7 @@ fi
 # --- pretool: short head only, no progress. ---
 if [ "$CONTEXT" = "pretool" ]; then
     if [ "$NEEDS_ATTEST" = "1" ]; then
-        echo '[planning-with-files] v3 mode requires attested plan; run attest-plan'
+        echo '[planning-with-files] v3 mode requires attested plan; run sh scripts/attest-plan.sh'
     elif [ "$TAMPERED" = "1" ]; then
         echo '[planning-with-files] [PLAN TAMPERED — injection blocked]'
     else
@@ -1185,14 +1071,14 @@ fi
 
 # --- userprompt: full plan head + progress context. ---
 if [ "$NEEDS_ATTEST" = "1" ]; then
-    echo '[planning-with-files] v3 mode requires attested plan; run attest-plan'
+    echo '[planning-with-files] v3 mode requires attested plan; run sh scripts/attest-plan.sh'
     exit 0
 fi
 if [ "$TAMPERED" = "1" ]; then
     echo '[planning-with-files] [PLAN TAMPERED — injection blocked]'
     echo "expected=$ATTEST"
     echo "actual=  $ACTUAL"
-    echo 'Run scripts/attest-plan.sh to re-approve current contents, or restore the file from git.'
+    echo 'Run sh scripts/attest-plan.sh to re-approve current contents, or restore the file from git.'
     exit 0
 fi
 

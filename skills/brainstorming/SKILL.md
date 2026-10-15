@@ -89,8 +89,8 @@ several ideas and drop the weak ones, including any that fight what
 they've told you about why. Show the comparison only when it helps them
 decide.
 
-**Show, don't tell.** Offer the visual companion (below) whenever seeing
-would help more than reading:
+**Show, don't tell.** Offer a quick visual (a mockup, sketch, or diagram)
+whenever seeing would help more than reading:
 
 - something they'll look at: a screen, a page, a printout, a sign
 - a layout or arrangement: of a screen, a room, a schedule
@@ -98,7 +98,7 @@ would help more than reading:
 - options that would look different from each other
 - a structure that's easier to see than read: a diagram, a timeline, a map
 
-Once they've accepted, use it for mockups to react to, side-by-side
+Once they've accepted, use visuals for mockups to react to, side-by-side
 options, and throwaway prototypes they can click.
 
 **Spike to feel things out.** Agentic work is waterfall, but very, very
@@ -122,9 +122,9 @@ as theirs. End each chunk by asking what's wrong or missing.
 
 Before you send a chunk, check it: does it describe something they'll
 look at, like a page, a screen, a schedule, or a printout? If so, and
-they haven't seen the visual companion offer yet, send the offer instead
-(its own message, below) and hold the chunk for the next message. Once
-they've accepted, put a mockup next to the description.
+you haven't offered a visual yet, send the offer instead (its own
+message) and hold the chunk for the next message. Once they've accepted,
+put a mockup next to the description.
 
 ## Size the Work
 

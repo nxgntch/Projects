@@ -39,18 +39,18 @@ Break the task into three to seven verifiable phases. Use only `pending`, `in_pr
 - [ ] Document findings in findings.md
 - **Status:** in_progress
 
-### Phase 2: Planning & Structure
+### Phase 2: Smallest Working Approach
 
-- [ ] Define technical approach
-- [ ] Create project structure if needed
+- [ ] Choose the smallest approach that fully meets the goal
+- [ ] Name skipped extras under Skipped (ponytail)
 - [ ] Document decisions with rationale
 - **Status:** pending
 
 ### Phase 3: Implementation
 
-- [ ] Execute the plan step by step
-- [ ] Write code to files before executing
-- [ ] Test incrementally
+- [ ] Execute only the current phase's scope
+- [ ] Reuse existing code/patterns before adding new ones
+- [ ] Finish callers/tests/fixtures the change breaks
 - **Status:** pending
 
 ### Phase 4: Testing & Verification
@@ -66,6 +66,14 @@ Break the task into three to seven verifiable phases. Use only `pending`, `in_pr
 - [ ] Ensure deliverables are complete
 - [ ] Deliver to user
 - **Status:** pending
+
+## Skipped (ponytail)
+
+Record features, abstractions, or flexibility the user did not ask for. Do not build these unless the goal changes.
+
+| Skipped | Why |
+|---------|-----|
+|         |     |
 
 ## Key Questions
 

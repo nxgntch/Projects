@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""planning-with-files: one-process twin of inject-plan.sh and of the Claude
-Code hook dispatcher in hooks/claude-hook.sh.
+"""planning-with-files: one-process twin of inject-plan.sh.
 
-Why this file exists (v3.17.0). hooks/claude-hook.sh answered every lifecycle
-event by running resolve-plan-dir.sh and inject-plan.sh, and those scripts
+Why this file exists (v3.17.0). scripts/skill-hook.sh answered every lifecycle
+event by running inject-plan.sh and resolve-plan-dir.sh, and those scripts
 answer by forking: realpath, stat, sha256sum, awk, tr, mktemp, head, tail,
 sed, wc, four separate Python starts, and a $(...) around most of them. One
 UserPromptSubmit fire forks about 130 times, one PreToolUse fire about 60.
@@ -17,18 +16,13 @@ more seconds before it ran.
 This module does the same work in one interpreter start (about 60 ms). It is
 a twin, not a replacement: scripts/inject-plan.sh stays the reference
 implementation and the route every host without CPython 3 keeps using, and
-tests/test_inject_plan_python_parity.py runs both over the same fixtures and
-asserts byte-identical stdout.
+tests/test-plan-dir.sh runs both over the same fixtures and asserts
+byte-identical stdout.
 
 Usage:
-  inject-plan.py --context=userprompt|pretool|precompact|preflight|validate
+  python3 inject-plan.py --context=userprompt|pretool|precompact|preflight|validate
       Same stdout as `sh inject-plan.sh --context=<ctx>` for the same project
       state and environment.
-  inject-plan.py --claude-event=<event>
-      Same stdout as `sh hooks/claude-hook.sh <event>` for session-start,
-      user-prompt-submit, pre-tool-use, post-tool-use and pre-compact. The
-      stop event stays in the shell dispatcher: it must forward Claude's Stop
-      payload from stdin to gate-stop.sh untouched.
 
 Exit status: 0 means "ran", and stdout is then the complete answer (possibly
 empty). Any other status means "could not run"; the shell launcher falls back
@@ -52,11 +46,9 @@ Windows runs the shell chain through Git Bash and nothing else:
     of a plan line ending in "\\r\\r\\n" loses both carriage returns.
   * Command substitution discards NUL bytes, so a NUL in .active_plan or in
     an attestation file is dropped rather than making the value invalid.
-  * awk prints an uninitialized counter as the empty string, so a smart view
-    of a plan with no completed phase reads "phases: /3 complete".
   * Cache keys are spelled with the launching shell's $PWD (handed over as
     PWF_SHELL_PWD, excluded from MSYS path conversion), so both routes share
-    one turn-marker slot and one progress-guard slot per plan.
+    one progress-guard slot per plan.
 
 Known, accepted differences from the shell reference:
   * Shell glob order follows locale collation; this twin uses code-point
@@ -94,20 +86,11 @@ LEDGER_LIMIT = 262144
 PLAN_VIEW_LIMIT = 65536
 PROGRESS_VIEW_LIMIT = 32768
 
-NUDGE = (
-    "[planning-with-files] Update progress.md with what you just did. "
-    "If a phase is now complete, update task_plan.md status."
-)
-
 _SLUG_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\Z")
 _WS_BYTES = b" \t\n\r\x0b\x0c"
-_UTF8_BOM = b"\xef\xbb\xbf"
 _CHECKED_RE = re.compile(rb"^[ \t\x0b\x0c\r]*-[ \t\x0b\x0c\r]*\[[xX]\]")
 _TS_Z_RE = re.compile(rb"T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z")
 _TS_OFFSET_RE = re.compile(rb"T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?([+-][0-9]{2}:[0-9]{2})")
-_CONTROL_TO_SPACE = bytes.maketrans(
-    bytes(list(range(1, 10)) + list(range(11, 32))), b" " * 30
-)
 
 
 class Bail(Exception):
@@ -740,7 +723,7 @@ def smart_plan_extract(data):
         out += title + b"\n"
     out += keep
     # awk prints a counter that was never incremented as the empty string.
-    out += ("phases: %s/%d complete\n" % (done_n if done_n else "", total)).encode("ascii")
+    out += ("phases: %d/%d complete\n" % (done_n, total)).encode("ascii")
     if state["act"] != b"":
         out += b"\n" + state["act"]
     if dhdr != b"" and drows:
@@ -1241,7 +1224,7 @@ class Injector(object):
 
         if context == "pretool":
             if needs_attest:
-                self.echo("[planning-with-files] v3 mode requires attested plan; run attest-plan")
+                self.echo("[planning-with-files] v3 mode requires attested plan; run sh scripts/attest-plan.sh")
             elif tampered:
                 self.echo("[planning-with-files] [PLAN TAMPERED — injection blocked]")
             else:
@@ -1252,14 +1235,14 @@ class Injector(object):
             raise Bail()
 
         if needs_attest:
-            self.echo("[planning-with-files] v3 mode requires attested plan; run attest-plan")
+            self.echo("[planning-with-files] v3 mode requires attested plan; run sh scripts/attest-plan.sh")
             raise Bail()
         if tampered:
             self.echo("[planning-with-files] [PLAN TAMPERED — injection blocked]")
             self.echo("expected=" + attest)
             self.echo("actual=  " + actual)
             self.echo(
-                "Run scripts/attest-plan.sh to re-approve current contents, or restore the file from git."
+                "Run sh scripts/attest-plan.sh to re-approve current contents, or restore the file from git."
             )
             raise Bail()
 
@@ -1444,7 +1427,7 @@ def inject(context, env=None):
 
 
 # --------------------------------------------------------------------------
-# Twin of resolve-plan-dir.sh (the shared resolver the dispatcher uses).
+# Twin of resolve-plan-dir.sh's ambiguity check.
 # --------------------------------------------------------------------------
 
 def plan_is_ambiguous(plan_root, project_root, plan_id=""):
@@ -1469,253 +1452,16 @@ def plan_is_ambiguous(plan_root, project_root, plan_id=""):
     return False
 
 
-def resolve_plan_dir(env=None):
-    """Return (spelled, filesystem) paths of the plan directory, or ("", "").
-
-    The spelled path is what resolve-plan-dir.sh would print, built on the
-    launching shell's $PWD spelling; it feeds the cache keys. The filesystem
-    path is the same directory as this process can open it.
-    """
-    env = os.environ if env is None else env
-    fs_root = os.path.join(os.getcwd(), ".planning")
-    spelled_root = shell_pwd() + "/.planning"
-    pin = ""
-    plan_root_pin = env.get("PWF_PLAN_ROOT", "")
-    if plan_root_pin:
-        if pin_is_absolute(plan_root_pin) and is_dir(plan_root_pin):
-            pin = plan_root_pin
-            fs_root = plan_root_pin + "/.planning"
-            spelled_root = plan_root_pin + "/.planning"
-        else:
-            return ("", "")
-
-    def within(candidate):
-        return within_root(candidate, pin if pin else ".")
-
-    def found(name):
-        return (spelled_root + "/" + name, fs_root + "/" + name)
-
-    plan_id = env.get("PLAN_ID", "")
-    if plan_id:
-        if slug_is_valid(plan_id):
-            candidate = fs_root + "/" + plan_id
-            if is_dir(candidate) and not is_link(candidate) and within(candidate):
-                return found(plan_id)
-        return ("", "")
-
-    if plan_is_ambiguous(fs_root, pin if pin else "."):
-        return ("", "")
-
-    active_file = fs_root + "/.active_plan"
-    if is_file(active_file):
-        try:
-            active = strip_ws(read_bytes(active_file))
-        except OSError:
-            active = b""
-        if active.startswith(_UTF8_BOM):
-            active = active[len(_UTF8_BOM):]
-        if slug_is_valid(active):
-            slug = active.decode("ascii")
-            candidate = fs_root + "/" + slug
-            if is_dir(candidate) and not is_link(candidate) and within(candidate):
-                return found(slug)
-
-    if is_dir(fs_root):
-        latest = ""
-        latest_mtime = 0
-        try:
-            names = sorted(os.listdir(fs_root))
-        except OSError:
-            names = []
-        for name in names:
-            candidate = fs_root + "/" + name
-            if not is_dir(candidate):
-                continue
-            if name.startswith("."):
-                continue
-            if is_link(candidate):
-                continue
-            if not slug_is_valid(name):
-                continue
-            if not is_file(candidate + "/task_plan.md"):
-                continue
-            if not within(candidate):
-                continue
-            mtime = mtime_seconds(candidate)
-            if mtime > latest_mtime:
-                latest_mtime = mtime
-                latest = name
-        if latest:
-            return found(latest)
-    return ("", "")
-
-
-# --------------------------------------------------------------------------
-# Twin of hooks/claude-hook.sh for the events that carry no stdin contract.
-# --------------------------------------------------------------------------
-
-def json_string(data):
-    """The json_string() tr | awk pipeline of the dispatcher, on bytes."""
-    data = data.replace(b"\x00", b"").translate(_CONTROL_TO_SPACE)
-    return (
-        data.replace(b"\\", b"\\\\")
-        .replace(b'"', b'\\"')
-        .replace(b"\n", b"\\n")
-    )
-
-
-def hook_json(event_name, context):
-    return (
-        b'{"hookSpecificOutput":{"hookEventName":"' + event_name.encode("ascii")
-        + b'","additionalContext":"' + json_string(context) + b'"}}\n'
-    )
-
-
-def system_message_json(message):
-    return b'{"systemMessage":"' + json_string(message) + b'"}\n'
-
-
-class ClaudeDispatcher(object):
-    def __init__(self, env=None):
-        self.env = os.environ if env is None else env
-        self.inject_sh = SCRIPT_DIR + "/inject-plan.sh"
-        self.resolver_sh = SCRIPT_DIR + "/resolve-plan-dir.sh"
-        self.catchup_py = SCRIPT_DIR + "/session-catchup.py"
-
-    def active_plan_dir(self):
-        """(spelled, filesystem) plan directory as active_plan_dir() in the shell."""
-        spelled, fs = resolve_plan_dir(self.env)
-        if spelled and is_file(fs + "/task_plan.md"):
-            return (spelled, fs)
-        if self.env.get("PLAN_ID", "") or self.env.get("PWF_PLAN_ROOT", ""):
-            return ("", "")
-        if plan_is_ambiguous(".planning", "."):
-            return ("", "")
-        if is_file("task_plan.md"):
-            return (".", ".")
-        return ("", "")
-
-    def turn_marker_path(self, spelled_plan):
-        root = cache_dir("pwf-turn")
-        try:
-            os.makedirs(root, exist_ok=True)
-        except OSError:
-            return ""
-        if path_is_absolute_ish(spelled_plan):
-            key_src = spelled_plan
-        else:
-            key_src = shell_pwd() + "/" + spelled_plan
-        key_src += "|" + self.env.get("PWF_SESSION_ID", "")
-        key = hashlib.sha256(key_src.encode("utf-8", "surrogateescape")).hexdigest()[:16]
-        return root + "/" + key
-
-    def clear_turn_marker(self):
-        spelled, _fs = self.active_plan_dir()
-        if not spelled:
-            return
-        marker = self.turn_marker_path(spelled)
-        if not marker:
-            return
-        try:
-            os.remove(marker)
-        except OSError:
-            pass
-
-    def context_output(self, context):
-        if not is_file(self.inject_sh):
-            return b""
-        return inject(context, self.env).rstrip(b"\n")
-
-    def emit_context(self, event_name, context):
-        output = self.context_output(context)
-        if not output:
-            return b""
-        return hook_json(event_name, output)
-
-    def post_tool_nudge(self):
-        if not is_file(self.resolver_sh):
-            return b""
-        spelled, fs = self.active_plan_dir()
-        if not spelled or not is_file(fs + "/task_plan.md"):
-            return b""
-        marker = self.turn_marker_path(spelled)
-        if marker:
-            if os.path.exists(marker):
-                return b""
-            try:
-                with open(marker, "wb"):
-                    pass
-            except OSError:
-                pass
-        return hook_json("PostToolUse", NUDGE.encode("utf-8"))
-
-    def session_start(self):
-        if not (is_file(self.inject_sh) and is_file(self.resolver_sh)):
-            return b""
-        spelled, fs = self.active_plan_dir()
-        if not spelled or not is_file(fs + "/task_plan.md"):
-            return b""
-        catchup = b""
-        if is_file(self.catchup_py):
-            try:
-                result = subprocess.run(
-                    [sys.executable, "-I", self.catchup_py, "--no-history", shell_pwd()],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-                if result.returncode == 0:
-                    catchup = (result.stdout or b"").rstrip(b"\n")
-            except (OSError, ValueError):
-                catchup = b""
-        context = inject("userprompt", self.env).rstrip(b"\n")
-        if catchup and context:
-            output = catchup + b"\n" + context
-        elif catchup:
-            output = catchup
-        else:
-            output = context
-        if not output:
-            return b""
-        return hook_json("SessionStart", output)
-
-    def dispatch(self, event):
-        if self.env.get("PLANNING_DISABLED", "") == "1":
-            return b""
-        if event == "session-start":
-            pretool_cache("clear", self.env)
-            self.clear_turn_marker()
-            return self.session_start()
-        if event == "user-prompt-submit":
-            self.clear_turn_marker()
-            return self.emit_context("UserPromptSubmit", "userprompt")
-        if event == "pre-tool-use":
-            return self.emit_context("PreToolUse", "pretool")
-        if event == "post-tool-use":
-            return self.post_tool_nudge()
-        if event == "pre-compact":
-            if not is_file(self.inject_sh):
-                return b""
-            output = inject("precompact", self.env).rstrip(b"\n")
-            if not output:
-                return b""
-            return system_message_json(output)
-        raise ValueError("unsupported event: " + event)
-
-
 # --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
 def parse_args(argv):
     context = "userprompt"
-    event = None
     for arg in argv:
         if arg.startswith("--context="):
             context = arg[len("--context="):]
-        elif arg.startswith("--claude-event="):
-            event = arg[len("--claude-event="):]
-    return context, event
+    return context
 
 
 def main(argv):
@@ -1734,12 +1480,9 @@ def main(argv):
             if len(view) <= PLAN_VIEW_LIMIT and pretool_cache(action, os.environ, plan_path, mode, view, truncated == "true"):
                 print("seen")
         return 0
-    context, event = parse_args(argv)
+    context = parse_args(argv)
     try:
-        if event is not None:
-            output = ClaudeDispatcher(hook_identity(sys.stdin.read(), os.environ)).dispatch(event)
-        else:
-            output = inject(context)
+        output = inject(context)
     except Exception:
         return 3
     try:

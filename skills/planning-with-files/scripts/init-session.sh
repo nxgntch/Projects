@@ -2,14 +2,14 @@
 # Initialize planning files for a new session.
 #
 # Usage:
-#   ./init-session.sh                              # legacy: root-level task_plan.md, findings.md, progress.md
-#   ./init-session.sh [--template TYPE]            # legacy with template choice
-#   ./init-session.sh "Backend Refactor"           # slug mode: .planning/<date>-backend-refactor/
-#   ./init-session.sh --plan-dir                   # slug mode with auto-generated untitled-<short> name
-#   ./init-session.sh --plan-dir "Quick Spike"     # slug mode, explicit slug
-#   ./init-session.sh --autonomous "Long Run"      # v3 autonomous mode (opt-in): .mode + nonce + auto-attest
-#   ./init-session.sh --gated "Gated Run"          # v3 gated mode (opt-in, implies autonomous): adds Stop-gate marker
-#   ./init-session.sh --autonomous                 # v3 flags also work in legacy root mode (dotfiles at root)
+#   bash init-session.sh                           # legacy: root-level task_plan.md, findings.md, progress.md
+#   bash init-session.sh [--template TYPE]         # legacy with template choice
+#   bash init-session.sh "Backend Refactor"        # slug mode: .planning/<date>-backend-refactor/
+#   bash init-session.sh --plan-dir                # slug mode with auto-generated untitled-<short> name
+#   bash init-session.sh --plan-dir "Quick Spike"  # slug mode, explicit slug
+#   bash init-session.sh --autonomous "Long Run"   # v3 autonomous mode (opt-in): .mode + nonce + auto-attest
+#   bash init-session.sh --gated "Gated Run"       # v3 gated mode (opt-in, implies autonomous): adds Stop-gate marker
+#   bash init-session.sh --autonomous              # v3 flags also work in legacy root mode (dotfiles at root)
 #
 # Legacy mode (zero positional args, no --plan-dir) preserves v1.x behavior so
 # upgrades stay non-breaking. Slug mode addresses parallel multi-task isolation
@@ -109,17 +109,7 @@ slugify() {
 }
 
 short_uuid() {
-    # Probe each candidate: command -v alone is not enough on Windows because
-    # App Execution Aliases report presence but exit non-zero when run.
-    _py="${PYTHON_BIN:-}"
-    if [ -z "$_py" ]; then
-        for _c in python3 python py; do
-            if command -v "$_c" >/dev/null 2>&1 && "$_c" -c "import uuid" >/dev/null 2>&1; then
-                _py="$_c"
-                break
-            fi
-        done
-    fi
+    _py="$(sh "$SCRIPT_DIR/resolve-plan-dir.sh" --python 2>/dev/null)"
     if [ -n "$_py" ]; then
         "$_py" -c "import uuid; print(uuid.uuid4().hex[:8])"
         return
@@ -260,173 +250,34 @@ print_v3_mode_status() {
     if [ "${ATTESTATION_OK:-0}" -eq 1 ]; then
         printf 'Mode: %s (attested, gate counter reset)\n' "${_marker}"
     else
-        printf 'Mode: %s (NOT attested: %s; run %s before the first hook fire)\n' \
+        printf 'Mode: %s (NOT attested: %s; run sh scripts/%s before the first hook fire)\n' \
             "${_marker}" "${ATTESTATION_REASON:-attestation failed}" "${ATTESTATION_COMMAND:-attest-plan.sh}"
     fi
 }
 
-write_default_task_plan() {
-    cat > "$1" << 'EOF'
-# Task Plan: [Brief Description]
-
-## Goal
-[One sentence describing the end state]
-
-## Next Step
-[The single next action. Update whenever phase status changes.]
-
-## Current Phase
-Phase 1
-
-## Phases
-
-### Phase 1: Requirements & Discovery
-- [ ] Understand user intent
-- [ ] Identify constraints
-- [ ] Document in findings.md
-- **Status:** in_progress
-
-### Phase 2: Planning & Structure
-- [ ] Define approach
-- [ ] Create project structure
-- **Status:** pending
-
-### Phase 3: Implementation
-- [ ] Execute the plan
-- [ ] Write to files before executing
-- **Status:** pending
-
-### Phase 4: Testing & Verification
-- [ ] Verify requirements met
-- [ ] Document test results
-- **Status:** pending
-
-### Phase 5: Delivery
-- [ ] Review outputs
-- [ ] Deliver to user
-- **Status:** pending
-
-## Decisions Made
-| Decision | Rationale |
-|----------|-----------|
-
-## Errors Encountered
-| Error | Resolution |
-|-------|------------|
-EOF
-}
-
-write_default_findings() {
-    cat > "$1" << 'EOF'
-# Findings & Decisions
-
-## Requirements
--
-
-## Research Findings
--
-
-## Technical Decisions
-| Decision | Rationale |
-|----------|-----------|
-
-## Issues Encountered
-| Issue | Resolution |
-|-------|------------|
-
-## Resources
--
-EOF
-}
-
-write_default_progress() {
-    local date_value="$1"
-    local target="$2"
-    cat > "$target" << EOF
-# Progress Log
-
-## Session: $date_value
-
-### Current Status
-- **Phase:** 1 - Requirements & Discovery
-- **Started:** $date_value
-
-### Actions Taken
--
-
-### Test Results
-| Test | Expected | Actual | Status |
-|------|----------|--------|--------|
-
-### Errors
-| Error | Resolution |
-|-------|------------|
-EOF
-}
-
-write_analytics_progress() {
-    local date_value="$1"
-    local target="$2"
-    cat > "$target" << EOF
-# Progress Log
-
-## Session: $date_value
-
-### Current Status
-- **Phase:** 1 - Data Discovery
-- **Started:** $date_value
-
-### Actions Taken
--
-
-### Query Log
-| Query | Result Summary | Interpretation |
-|-------|---------------|----------------|
-
-### Errors
-| Error | Resolution |
-|-------|------------|
-EOF
+# Copy one template unless the target already exists.
+#   $1 = template file name in templates/, $2 = target path.
+copy_template() {
+    if [ -f "$2" ]; then
+        echo "$2 already exists, skipping"
+    else
+        cp "$TEMPLATE_DIR/$1" "$2"
+        echo "Created $2"
+    fi
 }
 
 create_files_in() {
-    local target_dir="$1"
-    local plan_path="$target_dir/task_plan.md"
-    local findings_path="$target_dir/findings.md"
-    local progress_path="$target_dir/progress.md"
-
-    if [ ! -f "$plan_path" ]; then
-        if [ "$TEMPLATE" = "analytics" ] && [ -f "$TEMPLATE_DIR/analytics_task_plan.md" ]; then
-            cp "$TEMPLATE_DIR/analytics_task_plan.md" "$plan_path"
-        else
-            write_default_task_plan "$plan_path"
-        fi
-        echo "Created $plan_path"
-    else
-        echo "$plan_path already exists, skipping"
+    local plan_template="task_plan.md"
+    local findings_template="findings.md"
+    if [ "$TEMPLATE" = "analytics" ]; then
+        plan_template="analytics_task_plan.md"
+        findings_template="analytics_findings.md"
+    elif [ -n "$MODE" ]; then
+        plan_template="task_plan_autonomous.md"
     fi
-
-    if [ ! -f "$findings_path" ]; then
-        if [ "$TEMPLATE" = "analytics" ] && [ -f "$TEMPLATE_DIR/analytics_findings.md" ]; then
-            cp "$TEMPLATE_DIR/analytics_findings.md" "$findings_path"
-        else
-            write_default_findings "$findings_path"
-        fi
-        echo "Created $findings_path"
-    else
-        echo "$findings_path already exists, skipping"
-    fi
-
-    if [ ! -f "$progress_path" ]; then
-        if [ "$TEMPLATE" = "analytics" ]; then
-            write_analytics_progress "$DATE" "$progress_path"
-        else
-            write_default_progress "$DATE" "$progress_path"
-        fi
-        echo "Created $progress_path"
-    else
-        echo "$progress_path already exists, skipping"
-    fi
+    copy_template "$plan_template" "$1/task_plan.md"
+    copy_template "$findings_template" "$1/findings.md"
+    copy_template progress.md "$1/progress.md"
 }
 
 if [ "$SLUG_MODE" -eq 1 ]; then
@@ -459,6 +310,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     PLAN_DIR="${PLAN_ROOT}/${PLAN_ID}"
     mkdir -p "$PLAN_DIR"
 
+    inherit_root_mode
     echo "Initializing planning files for: ${PROJECT_NAME:-untitled} (template: $TEMPLATE)"
     echo "PLAN_ID=$PLAN_ID"
     create_files_in "$PLAN_DIR"
@@ -469,7 +321,6 @@ if [ "$SLUG_MODE" -eq 1 ]; then
         echo "Error: could not safely update ${PLAN_ROOT}/.active_plan." >&2
         exit 1
     fi
-    inherit_root_mode
     apply_v3_mode "$PLAN_DIR" "${PLAN_DIR}/task_plan.md"
     echo ""
     echo "Active plan recorded: ${PLAN_ROOT}/.active_plan"

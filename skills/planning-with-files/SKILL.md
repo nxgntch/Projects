@@ -55,22 +55,22 @@ Implementation inside each task still follows **ponytail** below.
 
 **Before continuing**, resolve the plan this task owns:
 
-1. Use `scripts/resolve-plan-dir.sh` with the task's `PLAN_ID` and `PWF_PLAN_ROOT`. Read `task_plan.md`, `progress.md`, and `findings.md` from that one selected directory. A root `task_plan.md` must not override a selected `.planning/<id>/` plan.
+1. Use `sh scripts/resolve-plan-dir.sh` with the task's `PLAN_ID` and `PWF_PLAN_ROOT`. Read `task_plan.md`, `progress.md`, and `findings.md` from that one selected directory. A root `task_plan.md` must not override a selected `.planning/<id>/` plan.
 2. If an explicit selector is rejected, or multiple named plans exist without `PLAN_ID`, stop plan recovery and correct the pin.
 3. Run `git diff --stat` to see code changes that may not yet be recorded.
 
-Automatic recovery stops at project planning files. Only when the user explicitly asks to consult local session history, run `scripts/session-catchup.py` with `--metadata` or `--replay`.
+Automatic recovery stops at project planning files. Only when the user explicitly asks to consult local session history, run `python3 scripts/session-catchup.py` with `--metadata` or `--replay`.
 
 ## Important: Where Files Go
 
 | Location                                                        | What Goes There                              |
 | --------------------------------------------------------------- | -------------------------------------------- |
-| This skill's folder (installed with the plugin)                 | Templates, scripts, reference                |
+| This skill's folder (installed with the plugin)                 | Templates, scripts                           |
 | Selected task directory (project root in legacy mode)           | `task_plan.md`, `findings.md`, `progress.md` |
 
 ## Quick Start
 
-1. **Resolve or initialize the task directory.** Reuse the selected plan when resuming. For a new task: `scripts/init-session.sh "Task Name"` and pin with the printed `PLAN_ID`.
+1. **Resolve or initialize the task directory.** Reuse the selected plan when resuming. For a new task: `bash scripts/init-session.sh "Task Name"` and pin with the printed `PLAN_ID`.
 2. **Create missing planning files only.** Use [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), and [templates/progress.md](templates/progress.md). Preserve existing work.
 3. **Re-read the selected plan before decisions.** Update progress after each phase.
 4. **Implement each phase with ponytail** (below). Do not expand the plan with optional architecture nobody asked for.
@@ -141,7 +141,7 @@ ATTEMPT 3: Broader Rethink / update the plan
 AFTER 3 FAILURES: Escalate to User
 ```
 
-## The 5-Question Reboot Test
+## The 7-Question Reboot Test
 
 | Question                | Answer Source                      |
 | ----------------------- | ---------------------------------- |
@@ -162,6 +162,10 @@ AFTER 3 FAILURES: Escalate to User
 ## Templates and scripts
 
 - Templates: [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md)
+- `init-session.sh --template analytics` starts a data analysis from [templates/analytics_task_plan.md](templates/analytics_task_plan.md) and [templates/analytics_findings.md](templates/analytics_findings.md).
+- `init-session.sh --autonomous` (or `--gated`, which adds the completion gate) starts from [templates/task_plan_autonomous.md](templates/task_plan_autonomous.md), writes `.mode`, and attests the plan. Re-attest after editing it: `sh scripts/attest-plan.sh`.
+- [templates/loop.md](templates/loop.md): a planning-aware prompt for `/loop`; copy it to `.claude/loop.md`.
+- Run scripts through their interpreter (`sh`, `bash` for `init-session.sh`, `python3` for `.py`); some unpackers drop the executable bit.
 - Scripts: `init-session.sh`, `set-active-plan.sh`, `resolve-plan-dir.sh`, `check-complete.sh`, `session-catchup.py`, `attest-plan.sh`, `plan-doctor.sh`, `phase-status.sh` (status edits when several agents share a plan), `ledger-append.sh` (a worker's progress entries)
 
 ### Parallel tasks
