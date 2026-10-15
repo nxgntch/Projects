@@ -4,8 +4,10 @@ Superpowers chooses the process skill; planning-with-files keeps durable memory
 on disk; ponytail keeps each implementation step small. In Claude Code and
 Codex these skills are prefixed `projects:` (e.g. `projects:brainstorming`).
 
-If a skill might apply (even ~1%), invoke it before acting. Process skills
-first, then implementation.
+Invoke a skill when the task matches its description or the user names it,
+before acting; don't skip one that matches because the task looks simple.
+Load a skill's extra files only when its steps call for them. Process skills
+first, then implementation; unsure which applies, use `using-superpowers`.
 
 ## Default workflow
 
@@ -38,15 +40,6 @@ from memory. Ponytail limits how much code you write, never how complete the
 change is, and never skips a step another skill requires (tests from
 `test-driven-development`, checks from `verification-before-completion`).
 Turning ponytail off keeps planning + Superpowers.
-
-## Who owns what
-
-| Concern | Owner |
-|---------|-------|
-| Which process skill to run | Superpowers (`using-superpowers` + named skills) |
-| What's next, phase status, errors, discoveries | `task_plan.md` / `findings.md` / `progress.md` |
-| How little code each task needs | `ponytail` |
-| Detailed engineering plan | `docs/plans/…` from `writing-plans` |
 
 Do not invent optional architecture. A vague request gets brainstorming first,
 then the smallest plan and the smallest working change that meet the goal.

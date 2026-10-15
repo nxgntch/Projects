@@ -1,11 +1,9 @@
 ---
 name: ponytail
 description: >
-  Lazy senior dev mode: the smallest change that fully solves the task, told in
-  one read. Use on any coding task (writing, fixing, refactoring, reviewing,
-  choosing dependencies) and on "ponytail", "be lazy", "simplest solution",
-  "yagni", or complaints about over-engineering or bloat. Levels: lite, full
-  (default), ultra.
+  Use on any coding task (writing, fixing, refactoring, reviewing, choosing
+  dependencies) or on "ponytail", "be lazy", "simplest solution", "yagni", or
+  over-engineering complaints: the smallest change that fully solves it.
 argument-hint: "[lite|full|ultra]"
 license: MIT
 ---

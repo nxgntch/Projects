@@ -1,9 +1,8 @@
 ---
 name: ponytail-debt
 description: >
-  List every `shortcut:` comment (and older `ponytail:` ones) as a debt ledger. One-shot report,
-  changes nothing. Use for "ponytail debt", "what did ponytail defer", "list the
-  shortcuts", /projects:ponytail-debt.
+  Use for "ponytail debt", "what did ponytail defer", "list the shortcuts",
+  /projects:ponytail-debt: lists `shortcut:` comments, changes nothing.
 ---
 
 Each deliberate ponytail shortcut carries a `shortcut: <ceiling>, <upgrade path>`

@@ -8,7 +8,7 @@ If you were dispatched as a subagent to execute a specific task, ignore this ski
 </SUBAGENT-STOP>
 
 <EXTREMELY-IMPORTANT>
-If there is even a 1% chance a skill applies, you MUST invoke it. This is not negotiable; you cannot rationalize your way out of it.
+If a skill's description matches the task, you MUST invoke it. This is not negotiable; you cannot rationalize your way out of it.
 </EXTREMELY-IMPORTANT>
 
 ## The Rule

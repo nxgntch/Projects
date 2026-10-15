@@ -1,14 +1,9 @@
 ---
 name: planning-with-files
 description: >
-  Persistent file-based planning plus ponytail lazy-senior implementation,
-  coordinated with Superpowers process skills. Keeps task_plan.md, findings.md,
-  and progress.md on disk; lifecycle hooks inject selected project planning
-  context. Use Superpowers brainstorming/writing-plans/debugging/TDD when they
-  apply; implement each phase with the smallest complete change (ponytail).
-  Use for multi-step work needing 5+ tool calls, research, or when the user
-  asks to plan, organize, be lazy, YAGNI, or avoid over-engineering.
-  Companions: ponytail-review, ponytail-audit, and the Superpowers skill library.
+  Use for multi-step work (5+ tool calls or research) or when the user asks to
+  plan or organize: keeps task_plan.md, findings.md and progress.md on disk
+  across sessions.
 user-invocable: true
 allowed-tools: "Read Write Edit Bash Glob Grep"
 hooks:
