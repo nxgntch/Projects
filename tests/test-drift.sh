@@ -198,6 +198,10 @@ while IFS= read -r hit; do
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
 
+# Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
+HITS=$(git grep -nIE '#[0-9]{3}([^0-9]|$)|commands/[a-z-]+\.md' -- hooks skills scripts || true)
+[ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
+
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
 n=$(bash hooks/superpowers-session-start.sh claude | wc -c)

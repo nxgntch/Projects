@@ -8,7 +8,7 @@
 # (architecture C3 injection rule).
 #
 # Plan-dir resolution:
-#   0. Explicit plan-dir argument (issue #212, see below)
+#   0. Explicit plan-dir argument (see below)
 #   1. $PLAN_ID env var -> ./.planning/$PLAN_ID/   (via resolve-plan-dir.sh)
 #   2. ./.planning/.active_plan                    (via resolve-plan-dir.sh)
 #   3. Newest ./.planning/<dir>/ by mtime          (via resolve-plan-dir.sh)
@@ -68,7 +68,7 @@ if [ -n "${ARG_DIR}" ]; then
 elif [ -f "${RESOLVER}" ]; then
     PLAN_DIR="$(sh "${RESOLVER}" 2>/dev/null)"
     if [ -z "${PLAN_DIR}" ] || [ ! -d "${PLAN_DIR}" ]; then
-        # Explicit selectors are bindings, not hints (issue #237). A rejected
+        # Explicit selectors are bindings, not hints. A rejected
         # PLAN_ID or PWF_PLAN_ROOT must not fall back to the cwd: this summary
         # is injected into autonomous turns, so reporting the ROOT plan's
         # phase counts under a mistyped pin feeds the loop another plan's

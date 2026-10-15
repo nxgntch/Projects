@@ -70,7 +70,7 @@ HOOKS="${SCRIPT_DIR}/../../../hooks"
 if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
     OUT="$(bash "${HOOKS}/user-prompt-submit.sh" 2>/dev/null)" || OUT=""
     # Classify on the hook's FIRST line, never on substrings of the whole
-    # output (issue #236): the plan body follows the banner verbatim, so a
+    # output: the plan body follows the banner verbatim, so a
     # phase line reading "fix the false PLAN TAMPERED warning" would otherwise
     # report a hash mismatch on a correctly attested plan. Every refusal is one
     # line and the injected plan always starts with the ACTIVE PLAN banner. An

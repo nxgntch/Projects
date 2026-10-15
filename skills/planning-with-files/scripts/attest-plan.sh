@@ -152,8 +152,8 @@ esac
 
 plan_file="$(resolve_plan_file)" || {
     # Name the actual cause. "No task_plan.md found" is true but misleading
-    # when the plan exists and an explicit selector was rejected: before #237
-    # a mistyped PLAN_ID attested a DIFFERENT plan at rc=0, and an operator
+    # when the plan exists and an explicit selector was rejected: a mistyped
+    # PLAN_ID used to attest a DIFFERENT plan at rc=0, and an operator
     # who now sees a generic not-found is likely to go looking for the wrong
     # problem. The selectors are bindings, so say which one refused.
     if [ -n "${target:-}" ]; then

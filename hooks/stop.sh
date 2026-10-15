@@ -22,7 +22,7 @@ $(bash "$SKILL_SCRIPTS/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
 EOF
 : "${TOTAL:=0}" "${COMPLETE:=0}"
 
-# issue #191: no "### Phase" headings -> not phase-structured. Avoid the false
+# No "### Phase" headings -> not phase-structured. Avoid the false
 # "0/0 phases done ... continue working" auto-continue message.
 if [ "$TOTAL" -eq 0 ]; then
     exit 0

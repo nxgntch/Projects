@@ -5,7 +5,7 @@
 
 DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
-# --- PLAN_ID / PWF_PLAN_ROOT bindings (issues #212, #237). ---
+# --- PLAN_ID / PWF_PLAN_ROOT bindings. ---
 # The skill's resolver picks the plan file for every hook: a named plan in
 # .planning/<slug>/, else the legacy root task_plan.md (under PWF_PLAN_ROOT, an
 # absolute project root a thread in a shared PARENT cwd can be pinned to). A
@@ -29,7 +29,7 @@ fi
 PLAN_PREFIX="${PLAN_FILE%task_plan.md}"
 
 if [ -f "$PLAN_FILE" ]; then
-    # --- Nested-root conflict detection (issue #212): fail CLOSED on ambiguity.
+    # --- Nested-root conflict detection: fail CLOSED on ambiguity.
     # A named plan or a PWF_PLAN_ROOT pin is deliberate; the unpinned legacy
     # root task_plan.md is a cwd GUESS. If a direct child carries its own
     # competing .planning (an .active_plan pointer, or at least one

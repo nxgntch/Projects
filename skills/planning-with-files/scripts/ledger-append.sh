@@ -53,7 +53,7 @@ resolve_plan_dir() {
         printf "%s\n" "${plan_dir}"
         return 0
     fi
-    # Explicit selectors are bindings, not hints (issue #237). This script
+    # Explicit selectors are bindings, not hints. This script
     # WRITES ledger rows into the plan dir it picks, so a legacy cwd fallback
     # after a rejected selector files another plan's run history.
     if [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then

@@ -13,7 +13,7 @@
 #
 # Legacy mode (zero positional args, no --plan-dir) preserves v1.x behavior so
 # upgrades stay non-breaking. Slug mode addresses parallel multi-task isolation
-# (issue #148) by writing each plan under .planning/<date>-<slug>/ and pinning
+# by writing each plan under .planning/<date>-<slug>/ and pinning
 # .planning/.active_plan so resolve-plan-dir.sh can find it.
 #
 # v3 modes (opt-in): --autonomous / --gated write a .mode marker next to the
@@ -125,8 +125,8 @@ short_uuid() {
 #   $1 = plan dir (absolute or relative); dotfiles live directly inside it.
 #   $2 = plan file path (task_plan.md) used for auto-attestation resolution.
 # No-op when MODE is empty (legacy path stays byte-equivalent to v2.43.0).
-# Raise MODE to the project's committed floor before the side effects run
-# (issue #238). A project that ships a root .mode has made that setting a
+# Raise MODE to the project's committed floor before the side effects run.
+# A project that ships a root .mode has made that setting a
 # reviewed part of the repo; a new slug plan must not start below it. Without
 # this, `init-session.sh <name>` created a plan with no .mode at all, and the
 # project's attestation requirement became a flag the agent chose at plan
@@ -177,7 +177,7 @@ apply_v3_mode() {
     #     strand rec 1). attest-plan.sh resolves the same way init-session just
     #     pinned things. Slug mode binds both selectors to the plan that was
     #     just created, so an inherited PWF_PLAN_ROOT or PLAN_ID cannot
-    #     redirect attestation to another project or plan (#261, #237). Root
+    #     redirect attestation to another project or plan. Root
     #     mode clears both instead: the attester only falls back to the legacy
     #     ./task_plan.md when no selector is set, and a bound pin would make it
     #     refuse the root plan. Run from the project root (CWD here) so both

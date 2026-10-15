@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sourced by every planning hook. Set DISABLED_REPLY first to what the hook
-# prints when PLANNING_DISABLED=1 (issue #195): the same as its no-plan reply,
+# prints when PLANNING_DISABLED=1: the same as its no-plan reply,
 # so each tool's protocol shape never changes.
 [ "${PLANNING_DISABLED:-}" = "1" ] && { [ -n "${DISABLED_REPLY:-}" ] && echo "$DISABLED_REPLY"; exit 0; }
 

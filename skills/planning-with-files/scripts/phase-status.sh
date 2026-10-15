@@ -43,7 +43,7 @@ resolve_plan_file() {
         printf "%s\n" "${plan_dir}/task_plan.md"
         return 0
     fi
-    # Explicit selectors are bindings, not hints (issue #237). This script
+    # Explicit selectors are bindings, not hints. This script
     # WRITES a phase status into the plan it picks, so a cwd fallback after a
     # rejected selector edits a different plan than the operator named.
     if [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then
@@ -113,7 +113,7 @@ claim_lock_owner() {
     owner_file="${LOCK_DIR}/.owner"
     # POSIX noclobber makes this redirection an exclusive create. This is the
     # actual ownership decision: a Windows-native mkdir may report success
-    # after another process won the directory-creation race (issue #281).
+    # after another process won the directory-creation race.
     if (
         umask 077
         set -C
