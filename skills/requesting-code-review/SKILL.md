@@ -17,7 +17,7 @@ BASE_SHA=$(git merge-base origin/HEAD HEAD)  # origin/HEAD is the default branch
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-**2. Dispatch** a `general-purpose` subagent with the template at [code-reviewer.md](code-reviewer.md), filling its placeholders (listed under the template). Do not review the diff inline yourself: as coordinator you need your context window to keep driving the work; the diff and evaluation belong in the reviewer's context, and only findings come back. Give it precisely crafted context, never your session's history, so it judges the work product, not your thought process.
+**2. Dispatch** a `general-purpose` subagent with the short prompt at the top of [code-reviewer.md](code-reviewer.md), filling its placeholders (listed under the template); the reviewer reads the rest of that file from its path, so never paste it. Do not review the diff inline yourself: as coordinator you need your context window to keep driving the work; the diff and evaluation belong in the reviewer's context, and only findings come back. Give it precisely crafted context, never your session's history, so it judges the work product, not your thought process.
 
 **3. Act on feedback:**
 - Fix Critical issues immediately; never ignore them.
