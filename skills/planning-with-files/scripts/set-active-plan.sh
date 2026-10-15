@@ -333,7 +333,7 @@ fi
 PLAN_DIR="${PLAN_ROOT}/${PLAN_ID}"
 if [ ! -d "${PLAN_DIR}" ]; then
     printf '%s\n' "Error: plan directory not found: ${PLAN_DIR}" \
-        "Run: init-session.sh \"${PLAN_ID}\" to create it, or use --list to see available plans." >&2
+        "Run: bash scripts/init-session.sh \"${PLAN_ID}\" to create it, or use --list to see available plans." >&2
     exit 1
 fi
 if [ -L "${PLAN_DIR}" ]; then

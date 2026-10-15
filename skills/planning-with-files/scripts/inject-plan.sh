@@ -1157,7 +1157,7 @@ fi
 # --- pretool: short head only, no progress. ---
 if [ "$CONTEXT" = "pretool" ]; then
     if [ "$NEEDS_ATTEST" = "1" ]; then
-        echo '[planning-with-files] v3 mode requires attested plan; run attest-plan'
+        echo '[planning-with-files] v3 mode requires attested plan; run sh scripts/attest-plan.sh'
     elif [ "$TAMPERED" = "1" ]; then
         echo '[planning-with-files] [PLAN TAMPERED — injection blocked]'
     else
@@ -1185,14 +1185,14 @@ fi
 
 # --- userprompt: full plan head + progress context. ---
 if [ "$NEEDS_ATTEST" = "1" ]; then
-    echo '[planning-with-files] v3 mode requires attested plan; run attest-plan'
+    echo '[planning-with-files] v3 mode requires attested plan; run sh scripts/attest-plan.sh'
     exit 0
 fi
 if [ "$TAMPERED" = "1" ]; then
     echo '[planning-with-files] [PLAN TAMPERED — injection blocked]'
     echo "expected=$ATTEST"
     echo "actual=  $ACTUAL"
-    echo 'Run scripts/attest-plan.sh to re-approve current contents, or restore the file from git.'
+    echo 'Run sh scripts/attest-plan.sh to re-approve current contents, or restore the file from git.'
     exit 0
 fi
 

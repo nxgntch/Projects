@@ -130,7 +130,7 @@ select_python_into_var
 
 # Run the injector for one context. scripts/inject-plan.py is a byte-identical
 # twin of inject-plan.sh in one interpreter process (about 130 forks fewer per
-# event; see the header of hooks/claude-hook.sh). It exits 0 only when its
+# event; see the header of inject-plan.py). It exits 0 only when its
 # stdout is the complete answer, so any other status falls back to the
 # reference chain. PWF_FAST_PATH=0 forces the reference chain. -I keeps the
 # project directory off sys.path; -B never writes bytecode into the skill dir.

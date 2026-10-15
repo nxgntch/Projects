@@ -1,6 +1,6 @@
 # Working on this repo
 
-Run once per clone so every push (and so every PR) runs `tests/*.sh` first:
+CI (`.github/workflows/tests.yml`) runs `tests/*.sh` on every push and PR. Run once per clone so your pushes run them first too (needs bash, git and Python 3.8+):
 
 ```bash
 git config core.hooksPath .githooks
@@ -14,14 +14,15 @@ git config core.hooksPath .githooks
 | Anything in `skills/`, `hooks/` or `scripts/` | `plugin.version` in `config/config.json`, then sync; Claude Code only delivers updates when it changes | `test-drift.sh` |
 | A hook script's name or path | Its `config/config.json` hooks row; add a removed or renamed script to `retiredHookScripts` so the Cursor installer still cleans it up | `test-drift.sh`, `test-install-cursor.sh` |
 | Anything that runs another install's copy, links an upstream repo (shipped files, README, AGENTS.md), or fetches over the network | Don't, unless the owner explicitly authorizes it; then add the line's exact text to `checks.authorizedUpstream` in `config/config.json` | `test-drift.sh` |
-| An environment setting a script reads | `config/config.json` settings, then sync | `test-drift.sh` |
+| An environment setting a script reads | `config/config.json` settings, then sync; name new settings `PWF_…` so the check sees them | `test-drift.sh` |
 | A skill's name (add, rename, remove) | Its folder, its `name:`, `hooks/contract.md`, every `projects:<name>` mention | `test-drift.sh` |
-| A file in a skill's `references/`, `scripts/` or `templates/` | Every doc in that skill that names it; a new reference needs a link from `SKILL.md`, a new script a doc that says when to run it | `test-drift.sh` |
+| A file in a skill's folder (`references/`, `scripts/`, `templates/` or beside `SKILL.md`) | Every doc in that skill that names it; a new reference needs a link from `SKILL.md`, any other new file a doc or script that names it | `test-drift.sh` |
+| A script (shebang or `.py`) | Keep it executable (`chmod +x`) and Python 3.6-compatible; any `hooks/` or `tests/` file it names must exist | `test-drift.sh` |
 | A slash command named in any doc | Prefix skills with the plugin name (e.g. `/projects:ponytail`); a bare name must be a skill or a host built-in (`checks.hostCommands`); this plugin ships no commands | `test-drift.sh` |
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
 | Where specs or plans are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` |
-| Install steps for a tool | That tool's section in `README.md` | — |
+| Install steps for a tool | That tool's section in `README.md`; repo and plugin name come from `config/config.json` | `test-drift.sh` |
 
 New config goes into `config/config.json`; if a tool reads it from a file, render that file in `scripts/sync-config.py`.
 

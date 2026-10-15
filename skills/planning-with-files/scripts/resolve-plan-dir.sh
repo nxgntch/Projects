@@ -12,6 +12,7 @@
 # Usage:
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
 #   PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
+#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # hooks; empty = no plan
 
 set -u
 
@@ -20,6 +21,12 @@ set -u
 CHECK_AMBIGUITY=0
 if [ "${1:-}" = "--check-ambiguity" ]; then
     CHECK_AMBIGUITY=1
+    shift
+fi
+# --plan-file prints the task_plan.md the hooks read instead (see the end).
+PLAN_FILE_MODE=0
+if [ "${1:-}" = "--plan-file" ]; then
+    PLAN_FILE_MODE=1
     shift
 fi
 PLAN_ROOT="${1:-${PWD}/.planning}"
@@ -356,6 +363,22 @@ if [ -z "${PLAN_ID:-}" ]; then
 fi
 if [ "$CHECK_AMBIGUITY" = "1" ]; then
     [ "$PLAN_AMBIGUOUS" = "1" ] && printf '%s\n' 'PWF_PLAN_AMBIGUOUS_V1'
+    exit 0
+fi
+
+# --plan-file: the hooks' one plan lookup. Prints the selected plan's
+# task_plan.md, else the legacy root one (under the pin when PWF_PLAN_ROOT is
+# set). A refused PLAN_ID prints nothing, like a refused PWF_PLAN_ROOT above:
+# a broken selector picks no plan, never the cwd one it was escaping.
+if [ "$PLAN_FILE_MODE" = "1" ]; then
+    PLAN_DIR=""
+    if [ -n "${PLAN_ID:-}" ]; then
+        PLAN_DIR="$(resolve_from_env)" || exit 0
+    elif [ "$PLAN_AMBIGUOUS" = "0" ]; then
+        PLAN_DIR="$(resolve_from_active_file || resolve_latest_dir)"
+    fi
+    [ -n "$PLAN_DIR" ] || PLAN_DIR="${PWF_ROOT_PIN}"
+    printf '%s\n' "${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
     exit 0
 fi
 [ "$PLAN_AMBIGUOUS" = "1" ] && exit 0

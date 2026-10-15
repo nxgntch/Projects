@@ -1,11 +1,36 @@
 #!/usr/bin/env bash
 # Hooks find a plan created the skill's default way: .planning/<date>-<slug>/ via init-session.sh.
+# All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan.
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-T=$(mktemp -d); cd "$T"; git init -q
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Demo Task" >/dev/null 2>&1
 [ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null
 bash "$ROOT/hooks/user-prompt-submit.sh" | grep -q "ACTIVE PLAN"
 bash "$ROOT/hooks/post-tool-use.sh" claude | grep -q additionalContext
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
+# skill-hook.sh runs the Python injector first; it prints exactly what the shell one does.
+P="$ROOT/skills/planning-with-files/scripts"
+for c in userprompt pretool precompact; do
+  [ "$(XDG_CACHE_HOME="$TMP/sh-$c" sh "$P/inject-plan.sh" --context=$c)" = \
+    "$(XDG_CACHE_HOME="$TMP/py-$c" PWF_SHELL_PWD="$PWD" python3 -I -B "$P/inject-plan.py" --context=$c)" ] ||
+    { echo "FAIL: inject-plan.py differs from inject-plan.sh ($c)"; exit 1; }
+done
+
+R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** pending\n' > "$R/task_plan.md"; cd "$R"
+selected() {
+  echo '{}' | env "$@" bash "$ROOT/hooks/stop.sh" claude
+  env "$@" bash "$ROOT/hooks/post-tool-use.sh" claude
+  env "$@" bash "$ROOT/hooks/user-prompt-submit.sh"
+}
+for pin in PLAN_ID=typo PWF_PLAN_ROOT=/nonexistent PWF_PLAN_ROOT=.; do
+  out=$(selected "$pin")
+  case "$out" in *decision*|*additionalContext*|*"ACTIVE PLAN"*) echo "FAIL: $pin selected a plan: $out"; exit 1 ;; esac
+done
+cd "$(mktemp -d "$TMP/XXXXXX")"
+out=$(selected PWF_PLAN_ROOT="$R")
+for want in '"decision": "block"' additionalContext "ACTIVE PLAN"; do
+  case "$out" in *"$want"*) ;; *) echo "FAIL: pinned root plan missing $want: $out"; exit 1 ;; esac
+done
 echo PASS

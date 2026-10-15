@@ -54,16 +54,16 @@ if [ -n "${PLAN_FILE}" ]; then
 else
     SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
     RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
-    RESOLVED_DIR=""
     if [ -f "${RESOLVER}" ]; then
-        RESOLVED_DIR="$(sh "${RESOLVER}" 2>/dev/null)"
-        if [ -z "$RESOLVED_DIR" ] && [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        if [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
             exit 0
         fi
+        # The hooks' lookup: the selected plan, else the root plan under a
+        # valid PWF_PLAN_ROOT pin or the cwd; empty when a selector is refused.
+        PLAN_FILE="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
     fi
-    if [ -n "${RESOLVED_DIR}" ] && [ -f "${RESOLVED_DIR}/task_plan.md" ]; then
-        PLAN_FILE="${RESOLVED_DIR}/task_plan.md"
-        PLAN_DIR="${RESOLVED_DIR}"
+    if [ -n "${PLAN_FILE}" ]; then
+        PLAN_DIR="$(dirname "${PLAN_FILE}")"
     elif [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then
         # Explicit selectors are bindings, not hints (issue #237). The shared
         # resolver rejected one, so the legacy cwd fallback below must not run:

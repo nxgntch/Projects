@@ -24,12 +24,16 @@ path, root, mode, config = sys.argv[1:]
 cfg = json.load(open(config))
 data = json.load(open(path)) if os.path.exists(path) else {"version": 1}
 hooks = data.setdefault("hooks", {})
-# Match the command shape we write, from any clone path, so a moved clone's old entries go too;
-# retiredHookScripts keeps cleaning up hooks the config no longer lists.
+# Drop the command shape we write when it points into this clone, or into a moved clone whose
+# script is gone; another plugin's same-named hooks stay. retiredHookScripts keeps cleaning up
+# hooks the config no longer lists.
 names = [r["cursorRun"].split()[0] for r in cfg["hooks"]] + cfg["retiredHookScripts"]
-ours = re.compile(r'^bash ".*/hooks/(%s)\.sh"( .*)?$' % "|".join(re.escape(re.sub(r"\.sh$", "", n)) for n in names))
+shape = re.compile(r'^bash "(.*/hooks/(?:%s)\.sh)"( .*)?$' % "|".join(re.escape(re.sub(r"\.sh$", "", n)) for n in names))
+def ours(command):
+    m = shape.match(command)
+    return bool(m) and (m.group(1).startswith(root + "/hooks/") or not os.path.exists(m.group(1)))
 for event in list(hooks):
-    hooks[event] = [e for e in hooks[event] if not ours.match(e.get("command", ""))]
+    hooks[event] = [e for e in hooks[event] if not ours(e.get("command", ""))]
 if mode == "install":
     for row in cfg["hooks"]:
         script, _, args = row["cursorRun"].partition(" ")

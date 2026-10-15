@@ -236,7 +236,7 @@ case "${mode}" in
                             *)
                                 printf "[plan-attest] Note: %s was modified %ss ago by another process.\n" \
                                     "${attestation_file}" "${age}" >&2
-                                printf "[plan-attest] For parallel sessions, prefer slug-mode (init-session.sh <name>) so each session gets its own .attestation file.\n" >&2
+                                printf "[plan-attest] For parallel sessions, prefer slug-mode (bash scripts/init-session.sh <name>) so each session gets its own .attestation file.\n" >&2
                                 ;;
                         esac
                         ;;

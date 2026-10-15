@@ -31,9 +31,13 @@ Subagent (general-purpose):
 
     ## Your Job
 
+    Before you write any code, load and follow `projects:test-driven-development`
+    and `projects:ponytail`. Both apply to every task, whether or not the
+    brief names them.
+
     Once you're clear on requirements:
-    1. Implement exactly what the task specifies
-    2. Write tests (following TDD if task says to)
+    1. Write each test first and watch it fail (test-driven-development)
+    2. Implement exactly what the task specifies, until the tests pass
     3. Verify implementation works
     4. Commit your work
     5. Self-review (see below)
@@ -110,7 +114,7 @@ Subagent (general-purpose):
 
     **Testing:**
     - Do tests actually verify behavior (not just mock behavior)?
-    - Did I follow TDD if required?
+    - Did I watch each test fail before writing the code that passes it?
     - Are tests comprehensive?
     - Is the test output pristine (no stray warnings or noise)?
 
@@ -130,7 +134,7 @@ Subagent (general-purpose):
     Write your full report to [REPORT_FILE]:
     - What you implemented (or what you attempted, if blocked)
     - What you tested and test results
-    - **TDD Evidence** (if TDD was required for this task):
+    - **TDD Evidence:**
       - RED: command run, relevant failing output before implementation, and why the failure was expected
       - GREEN: command run and relevant passing output after implementation
     - Files changed

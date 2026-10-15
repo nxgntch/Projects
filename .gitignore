@@ -2,5 +2,7 @@
 /docs/plans/
 # executing-plans / subagent-driven-development scratch workspace
 /.superpowers/
+# planning-with-files session files
+/.planning/
 *.pyc
 __pycache__/

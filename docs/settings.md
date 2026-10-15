@@ -8,7 +8,7 @@ Environment variables, set before you start your coding tool.
 | --- | --- |
 | `PLANNING_DISABLED` | Set to 1 to silence the planning hooks for a session. |
 | `PLAN_ID` | Use the named plan in .planning/<PLAN_ID>/ instead of the active or newest one. |
-| `PWF_PLAN_ROOT` | Absolute path of the project whose plan to use when the session starts in a parent folder. A path that isn't a folder injects nothing. |
+| `PWF_PLAN_ROOT` | Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing. |
 | `PWF_TRUSTED_PYTHON` | Python the planning scripts run. |
 | `PYTHON_BIN` | Older name for PWF_TRUSTED_PYTHON. |
 

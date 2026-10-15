@@ -5,7 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 python3 -I scripts/sync-config.py --check
 
-copy() { T="$(mktemp -d)"; cp -r "$ROOT/." "$T"; cd "$T"; }
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+copy() { T="$(mktemp -d "$TMP/copy.XXXXXX")"; cp -r "$ROOT/." "$T"; cd "$T"; }
 
 copy
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
@@ -24,7 +25,7 @@ grep -q '"version": "9.9.9"' .codex-plugin/plugin.json
 
 cd "$ROOT"
 python3 -I - <<'PY'
-import json
+import json, re
 cfg = json.load(open("config/config.json"))
 hooks = json.load(open(cfg["plugin"]["hooksFile"][2:]))["hooks"]
 for event in {r["event"] for r in cfg["hooks"]}:
@@ -32,6 +33,15 @@ for event in {r["event"] for r in cfg["hooks"]}:
     assert len(hooks[event]) == len(matchers), (event, hooks[event])
 order = [h["command"].split("/hooks/")[1].split('"')[0] for groups in hooks.values() for g in groups for h in g["hooks"]]
 assert order == [r["run"].split()[0] for r in cfg["hooks"]], order
+# A hook script reports the event its config row wires it to.
+for r in cfg["hooks"]:
+    for event in re.findall(r"hookEventName\W+(\w+)", open("hooks/" + r["run"].split()[0]).read()):
+        assert event == r["event"], (r["run"], event, r["event"])
+# Every config key is read by the generator, the Cursor installer or the drift test.
+src = "".join(open(f).read() for f in ["scripts/sync-config.py", "scripts/install-cursor.sh", "tests/test-drift.sh"])
+keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"])
+dead = sorted(k for k in keys if not re.search(r"[\s\"'.]%s\b" % re.escape(k), src))
+assert not dead, "config keys nothing reads: %s" % dead
 PY
 
 set +e; out=$(python3 -I scripts/sync-config.py --get nope.key 2>&1); rc=$?; set -e

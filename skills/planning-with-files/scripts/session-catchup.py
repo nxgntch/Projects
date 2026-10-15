@@ -389,9 +389,11 @@ def get_codex_sessions(project_path: str) -> Iterable[Path]:
 def get_session_candidates(
     project_path: str, *, emit_notices: bool = True
 ) -> Tuple[str, Iterable[Path]]:
-    script_path = Path(__file__).resolve().as_posix().lower()
-    if script_path.endswith('/.codex/skills/planning-with-files/scripts/session-catchup.py'):
+    # Skills run from the plugin folder, so the install path cannot name the
+    # host; Codex exports CODEX_THREAD_ID to the processes it starts.
+    if os.getenv('CODEX_THREAD_ID', '').strip():
         return 'codex', get_codex_sessions(project_path)
+    script_path = Path(__file__).resolve().as_posix().lower()
     if script_path.endswith('/.opencode/skills/planning-with-files/scripts/session-catchup.py'):
         # OpenCode dispatch is handled separately via SQLite (v2.38.0+).
         return 'opencode', []
@@ -502,7 +504,7 @@ def emit_metadata_report(runtime_name: str, unsynced_count: int) -> None:
     print(f"Runtime: {runtime_name}")
     print(f"Unsynced entries: {unsynced_count}")
     print("Transcript excerpts are excluded from metadata mode.")
-    print("Run session-catchup.py --replay to inspect bounded same-project excerpts.")
+    print("Run python3 scripts/session-catchup.py --replay to inspect bounded same-project excerpts.")
 
 
 def parse_cli_args(argv: List[str]) -> Tuple[str, str]:
@@ -715,7 +717,11 @@ def planning_file_from_path(path_value: Any) -> Optional[str]:
 
 
 def planning_file_from_paths(paths: Iterable[Any]) -> Optional[str]:
-    matches = {pf for path in paths if (pf := planning_file_from_path(path))}
+    matches = set()
+    for path in paths:
+        pf = planning_file_from_path(path)
+        if pf:
+            matches.add(pf)
     for pf in PLANNING_FILES:
         if pf in matches:
             return pf

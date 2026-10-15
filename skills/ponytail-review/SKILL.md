@@ -74,10 +74,11 @@ term the first time you use it. The reader may never have seen this code.
 Start with `What this change does:` in two or three sentences.
 
 Then the findings in three groups, skip empty groups:
-- **Must fix:** bug, security, data loss, breaks at the expected load.
-- **Should fix:** risky code without a test, real slowness, duplication, a
-  function that mixes jobs, code that should not exist.
-- **Nice to have:** small speed-ups, shorter forms.
+- **Must fix (Critical):** bug, security, data loss, breaks at the
+  expected load.
+- **Should fix (Important):** risky code without a test, real slowness,
+  duplication, a function that mixes jobs, code that should not exist.
+- **Nice to have (Minor):** small speed-ups, shorter forms.
 
 Number findings across all groups, so the user can say "fix 2 and 5".
 Every finding has all four parts, each one or two short sentences:

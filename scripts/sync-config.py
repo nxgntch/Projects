@@ -63,7 +63,8 @@ def settings_md(settings):
 
 def render(cfg):
     p = cfg["plugin"]
-    author = {"name": p["owner"], "url": "https://github.com/" + p["owner"]}
+    owner = p["repo"].split("/")[0]
+    author = {"name": owner, "url": "https://github.com/" + owner}
     manifest = {
         "name": p["name"],
         "version": p["version"],
@@ -136,7 +137,7 @@ def main(argv):
     files = render(cfg)
     if argv == ["--check"]:
         stale = [path for path, text in files.items()
-                 if not (ROOT / path).exists() or (ROOT / path).read_text(encoding="utf-8") != text]
+                 if not (ROOT / path).exists() or (ROOT / path).read_bytes() != text.encode("utf-8")]
         for path in stale:
             print("stale: " + path)
         if stale:
@@ -147,7 +148,7 @@ def main(argv):
         return 2
     for path, text in files.items():
         (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / path).write_text(text, encoding="utf-8")
+        (ROOT / path).write_bytes(text.encode("utf-8"))
     print("wrote %d files" % len(files))
     return 0
 

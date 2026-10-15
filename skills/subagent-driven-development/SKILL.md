@@ -28,7 +28,9 @@ Four things stop you, and only these: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this worktree
 that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For those,
-stop and ask.
+stop and ask. A projects:systematic-debugging escalation (three failed
+fixes for one problem) counts as the last of these, a plan so broken that
+every path forward is a guess: stop and discuss it with your human partner.
 
 ## When to Use
 
@@ -138,13 +140,15 @@ a ledger file, not only in todos.
   directory (under `<repo-root>/.superpowers/sdd/`), home to
   every artifact for THIS plan: ledger, briefs, reports, review packages.
   Another plan's directory is never yours to read or write.
-- Check for this plan's ledger at `<workspace>/progress.md`. If its first
-  line names your plan file, tasks with a `Task <N>: complete` line are DONE
-  — do not re-dispatch them; resume at the first task without one. A task
-  whose last line is a fix round is mid-loop: resume the loop at the next
-  round. A ledger whose first line names a different plan file — or a stray
-  ledger at the old flat path `.superpowers/sdd/progress.md` — is another
-  plan's progress: leave it in place and start your own, fresh.
+- Check for this plan's ledger, the SDD ledger
+  (`.superpowers/sdd/<plan>/progress.md`, not planning-with-files'
+  `progress.md`). If its first line names your plan file, tasks with a
+  `Task <N>: complete` line are DONE — do not re-dispatch them; resume at
+  the first task without one. A task whose last line is a fix round is
+  mid-loop: resume the loop at the next round. A ledger whose first line
+  names a different plan file — or a stray ledger at the old flat path
+  `.superpowers/sdd/progress.md` — is another plan's progress: leave it in
+  place and start your own, fresh.
 - Create the ledger with its identity as the first line:
   `# SDD ledger — plan: <plan file path>`.
 - The ledger is your recovery map: the commits it names exist in git even
