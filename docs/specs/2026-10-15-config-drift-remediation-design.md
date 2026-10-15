@@ -1,6 +1,6 @@
 # Config and drift-protection remediation
 
-Status: planned, not started. Pick up from here in a later session.
+Status: done (all steps below landed in one PR).
 
 ## Gaps found (scan of 2026-10-15)
 

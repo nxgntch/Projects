@@ -12,4 +12,4 @@ jobs:
           node-version-file: orchestrator/package.json
           cache: npm
           cache-dependency-path: orchestrator/package-lock.json
-      - run: for t in tests/*.sh; do bash "$t"; done
+      - run: bash .githooks/pre-push # the one copy of the test loop

@@ -19,6 +19,10 @@ UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
 BRANCH=$(get plugin.branch)
 RETIRED=$(get retiredHookScripts || true)
 STEPS=$(get orchestrator.prompts)
+PLANNING=$(get paths.planning)
+PY_SCRIPTS=$(get checks.python.scripts)
+PY_TESTS=$(get checks.python.tests)
+NODE=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
 base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
 # Every script: a file whose first line is a shebang, plus any Python file.
 SCRIPTS=$(find skills hooks scripts -type f \( -name '*.py' -o -exec sh -c 'head -c2 "$1" | grep -q "#!"' _ {} \; \) -print | sort)
@@ -106,6 +110,26 @@ for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/READ
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done
 
+# Every orchestrator setting a doc names exists (specs record their own date).
+for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ':!docs/specs' | cut -d. -f2 | sort -u); do
+  get "orchestrator.$k" >/dev/null || fail "a doc names orchestrator.$k, which config/config.json lacks"
+done
+
+# Tool versions have one source each: orchestrator/package.json engines for Node, checks.python for Python.
+for n in $(git grep -ohE 'Node [0-9.]+\+' -- AGENTS.md README.md | grep -oE '[0-9.]+'); do
+  [ "$n" = "$NODE" ] || fail "docs say Node $n+, orchestrator/package.json engines says $NODE"
+done
+grep -qF "Python $PY_TESTS+" AGENTS.md && grep -qF "Python $PY_SCRIPTS-compatible" AGENTS.md ||
+  fail "AGENTS.md must say Python $PY_TESTS+ (checks.python.tests) and Python $PY_SCRIPTS-compatible (checks.python.scripts)"
+python3 -I -c 'import sys; sys.exit(sys.version_info[:2] < tuple(map(int, sys.argv[1].split("."))))' "$PY_TESTS" ||
+  fail "these checks need Python $PY_TESTS+ (checks.python.tests)"
+
+# The planning folder (paths.planning) is git-ignored and is the one the plan resolver and hooks use.
+grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNING/"
+for f in skills/planning-with-files/scripts/resolve-plan-dir.sh hooks/user-prompt-submit.sh; do
+  grep -qF "$PLANNING/" "$f" || fail "$f does not use paths.planning ($PLANNING)"
+done
+
 # Every skill file an orchestrator step uses as its prompt exists.
 for s in $STEPS; do
   for f in $(get "orchestrator.prompts.$s"); do
@@ -132,13 +156,13 @@ for n in $(get settings.scripts); do
   grep -qw "$n" skills/*/scripts/"$s" 2>/dev/null || fail "settings.scripts.$n names $s, which is missing or does not read $n"
 done
 
-# Scripts are executable, parse on Python 3.6, and only name hook and test files that exist.
+# Scripts are executable, parse on checks.python.scripts, and only name hook and test files that exist.
 for f in $SCRIPTS; do
   head -c2 "$f" | grep -q '#!' || continue
   [ -x "$f" ] && [ "$(git ls-files -s "$f" | cut -c1-6)" != 100644 ] || fail "$f has a shebang but is not executable (chmod +x)"
 done
-python3 -I -c 'import ast,sys; [ast.parse(open(f).read(), f, feature_version=(3, 6)) for f in sys.argv[1:]]' $(echo "$SCRIPTS" | grep '\.py$') ||
-  fail "a Python script needs a newer Python than 3.6"
+python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f).read(), f, feature_version=v) for f in sys.argv[2:]]' \
+  "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
 for p in $(grep -ohE '\b(hooks|tests)/[A-Za-z0-9_-]+\.(sh|py)\b' $SCRIPTS | sort -u); do
   [ -e "$p" ] || fail "a script names missing $p"
 done
@@ -177,7 +201,10 @@ done
 for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*.sh'); do
   s=${f#hooks/}; echo "$RETIRED" | grep -qx "$s" || fail "hooks/$s was removed; add it to retiredHookScripts in config/config.json"
 done
-if ! git diff --quiet "$base" -- $SHIPPED; then
+# The orchestrator is not shipped, so its config section alone needs no version bump.
+plugin_config() { python3 -I -c 'import json,sys; c = json.load(sys.stdin); c.pop("orchestrator", None); print(json.dumps(c, sort_keys=True))'; }
+if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
+   [ "$(git show "$base:config/config.json" | plugin_config)" != "$(plugin_config < config/config.json)" ]; then
   old=$(git show "$base:.claude-plugin/plugin.json" | version)
   [ "$old" != "$v" ] && [ "$(printf '%s\n' "$old" "$v" | sort -V | tail -1)" = "$v" ] ||
     fail "shipped files changed since origin/$BRANCH; raise plugin.version above $old in config/config.json and run scripts/sync-config.py"

@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { settings } from "./config.ts";
+import { paths, settings } from "./config.ts";
 import { buildGraph } from "./graph.ts";
 import { modelDeps } from "./workers.ts";
 
@@ -23,7 +23,7 @@ if (!opts.thread && !positionals.length) {
 }
 
 const root = resolve(opts.root ?? process.cwd());
-const db = resolve(root, settings.checkpointDb);
+const db = resolve(root, paths.planning, settings.checkpointFile);
 mkdirSync(dirname(db), { recursive: true });
 // Keeps run progress out of git: out of the clean-tree check and out of each task's commit.
 if (dirname(db) !== root) writeFileSync(resolve(dirname(db), ".gitignore"), "*\n");

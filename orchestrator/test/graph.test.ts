@@ -1,16 +1,23 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { execSync } from "node:child_process";
-import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import * as z from "zod";
-import { paths, settings } from "../src/config.ts";
+import { parseSettings, paths, settings } from "../src/config.ts";
 import { buildGraph, type Deps } from "../src/graph.ts";
 import { changes, inside } from "../src/tools.ts";
 import { claudeCodeArgs, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
+
+/** The file-name format docs/README.md gives a folder, e.g. `YYYY-MM-DD-<topic>-design.md`, as a regex. */
+function documentedName(folder: "specs" | "plans") {
+  const row = readFileSync(new URL("../../docs/README.md", import.meta.url), "utf8").match(new RegExp(`^\\| \`${folder}/\`.*\\| \`([^\`]+)\``, "m"));
+  const format = row![1].replace(/[.]/g, "\\.").replace("YYYY-MM-DD", "\\d{4}-\\d\\d-\\d\\d").replace(/<[^>]+>/g, "[a-z0-9-]+");
+  return new RegExp(`^${format}$`);
+}
 const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : "" });
 
 // Git commands go to `git` (logged in `gits`) so `calls` shows only the workflow's own steps and checks.
@@ -63,8 +70,8 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
   expect((await outcome()).outcome).toBe("done");
   expect((await outcome()).spec).toBe("spec cover settings too");
   expect(calls).toEqual(["brainstorm", "brainstorm", "brainstorm", "plan", "implement t1", "shell check-1", "implement t2", "shell check-2", "shell check-1 && check-2", "review"]);
-  expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(/^\d{4}-\d\d-\d\d-dark-mode-design\.md$/)]);
-  expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringMatching(/-dark-mode\.md$/)]);
+  expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(documentedName("specs"))]);
+  expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringMatching(documentedName("plans"))]);
 });
 
 test("stops, never reviewing, when a task's check keeps failing", async () => {
@@ -173,4 +180,11 @@ test("each debug attempt hears what the earlier ones tried", async () => {
 test("usage lines show tokens, and the API price when the model reports one", () => {
   expect(usage("plan", 1200, 300)).toBe("  plan: 1200 tokens in, 300 out");
   expect(usage("review", 10, 5, 0.034)).toBe("  review: 10 tokens in, 5 out, about $0.03 at API prices");
+});
+
+test("the orchestrator config rejects a key nothing reads, and one that is missing", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../config/config.json", import.meta.url), "utf8")).orchestrator;
+  expect(() => parseSettings({ ...raw, unused: 1 })).toThrow(/unused/);
+  const { maxAttempts: _, ...missing } = raw;
+  expect(() => parseSettings(missing)).toThrow(/maxAttempts/);
 });
