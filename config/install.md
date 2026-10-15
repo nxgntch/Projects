@@ -1,0 +1,32 @@
+**Claude Code** (also covers Ollama, since that is Claude Code underneath):
+
+```
+/plugin marketplace add {repo}
+/plugin install {name}@{name}
+```
+
+Skills appear as `{name}:<name>`, e.g. `{name}:brainstorming`.
+
+**Codex:**
+
+```bash
+codex plugin marketplace add {repo}
+codex plugin add {name}@{name}
+```
+
+Then run `codex`, open `/hooks`, and trust the plugin's hooks. Hooks are on by
+default from Codex 0.162; older versions need `hooks = true` under `[features]`
+in `~/.codex/config.toml`.
+
+**Cursor** (clone + one-time script):
+
+```bash
+git clone https://github.com/{repo}
+bash {folder}/scripts/install-cursor.sh            # all projects (~/.cursor)
+bash {folder}/scripts/install-cursor.sh --project  # only the current project
+```
+
+Hooks and skills point into the clone, so keep it where it is. Update with
+`git pull` and re-run the script; remove with `--uninstall`. If you move the
+clone, just re-run the script from the new place: it replaces the old hook
+entries and drops broken skill links.

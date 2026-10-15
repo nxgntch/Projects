@@ -4,15 +4,10 @@
 # If not: Cursor gets a followup_message; Claude Code/Codex get one stop block.
 # Always exits 0 — uses JSON stdout for control.
 
-# Issue #195 opt-out. The disabled branch reproduces this hook's own
-# no-plan-file behaviour, so the Cursor protocol shape never changes.
-[ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
-
-# Cursor user-level hooks may not start in the project; Cursor names it here.
-[ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
+DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
-PLAN_FILE="$(sh "$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
+PLAN_FILE="$(sh "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan file = no planning session, allow stop
@@ -21,7 +16,7 @@ fi
 
 # The skill's completion check owns the phase count.
 read -r TOTAL COMPLETE IN_PROGRESS PENDING <<EOF
-$(bash "$(dirname "$0")/../skills/planning-with-files/scripts/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
+$(bash "$SKILL_SCRIPTS/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
 EOF
 : "${TOTAL:=0}" "${COMPLETE:=0}"
 

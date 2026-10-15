@@ -17,19 +17,16 @@ HOST_COMMANDS=$(get checks.hostCommands)
 AUTHORIZED=$(get checks.authorizedUpstream)
 UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
 BRANCH=$(get plugin.branch)
-REPO=$(get plugin.repo)
 RETIRED=$(get retiredHookScripts || true)
 base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
 # Every script: a file whose first line is a shebang, plus any Python file.
 SCRIPTS=$(find skills hooks scripts -type f \( -name '*.py' -o -exec sh -c 'head -c2 "$1" | grep -q "#!"' _ {} \; \) -print | sort)
 SETTINGS=$(get settings.hooks && get settings.scripts && get settings.internal)
 
-grep -qF "$NAME@$NAME" README.md || fail "README has no $NAME@$NAME install line"
-for l in "marketplace add $REPO" "github.com/$REPO" "${REPO#*/}/scripts/install-cursor.sh"; do
-  grep -qF "$l" README.md || fail "README install steps lack $l"
+# README install steps are rendered from config by sync-config.py (test-config.sh); they still name the installer's flags.
+for f in $(grep -oE -- '--[a-z]+\)' scripts/install-cursor.sh | tr -d ')'); do
+  grep -qF -- "$f" README.md || fail "README install steps omit install-cursor.sh $f"
 done
-OTHER=$(grep -oE '(marketplace add |github\.com/)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' README.md | sed -E 's/^(marketplace add |github\.com\/)//; s/\.git$//' | grep -vxF "$REPO" || true)
-[ -z "$OTHER" ] || fail "README install steps name $OTHER instead of $REPO"
 
 for p in $(grep -rohE '\$\{?CLAUDE_PLUGIN_ROOT\}?/[A-Za-z0-9_./-]+' skills hooks scripts | sed 's/^[^/]*\///'); do
   [ -e "$p" ] || fail "\${CLAUDE_PLUGIN_ROOT}/$p is missing"

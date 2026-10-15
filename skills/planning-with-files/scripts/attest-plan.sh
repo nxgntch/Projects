@@ -24,15 +24,9 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
-
-slug_is_valid() {
-    case "$1" in
-        '') return 1 ;;
-        *[!A-Za-z0-9._-]*) return 1 ;;
-        [A-Za-z0-9_]*) return 0 ;;
-    esac
-    return 1
-}
+# Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
+[ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
+. "${SCRIPT_DIR}/plan-paths.sh"
 
 resolve_from_slug_cwd() {
     slug_cwd="$(pwd -P 2>/dev/null)" || return 1

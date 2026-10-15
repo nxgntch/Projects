@@ -3,9 +3,7 @@
 # it from hooks/hooks.json; Cursor's session-start.sh wraps its output.
 # Critical for session recovery after /clear — dumps actual content, not just advice.
 
-# Issue #195 opt-out. The disabled branch reproduces this hook's own
-# no-plan-file behaviour, so the Cursor protocol shape never changes.
-[ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
+DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
 # --- PLAN_ID / PWF_PLAN_ROOT bindings (issues #212, #237). ---
 # The skill's resolver picks the plan file for every hook: a named plan in
@@ -15,7 +13,7 @@
 # injected, never a silent fall back to the ambiguous cwd plan the caller was
 # escaping. Unpinned, the prefix is EMPTY so every path string stays
 # byte-identical to the legacy shape. Wording matches scripts/inject-plan.sh.
-RESOLVER="$(dirname "$0")/../skills/planning-with-files/scripts/resolve-plan-dir.sh"
+RESOLVER="$SKILL_SCRIPTS/resolve-plan-dir.sh"
 PLAN_FILE="$(sh "$RESOLVER" --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then
     # Without PLAN_ID only a refused pin selects nothing, so this names the culprit.

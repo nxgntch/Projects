@@ -133,79 +133,9 @@ fi
 SESSION_ATTACHED=0
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
-
-# Plan-id safe-identifier check. Pure-sh case patterns; semantics match the
-# previous grep -E '^[A-Za-z0-9_][A-Za-z0-9._-]*$' exactly, without a grep
-# fork per candidate. (Shared shape with resolve-plan-dir.sh.)
-slug_is_valid() {
-    case "$1" in
-        '') return 1 ;;
-        *[!A-Za-z0-9._-]*) return 1 ;;
-        [A-Za-z0-9_]*) return 0 ;;
-    esac
-    return 1
-}
-
-# Pure-sh backslash-to-forward-slash normalizer; result lands in $NORM_OUT.
-# Windows-native coreutils builds (e.g. C:\Program Files\coreutils on PATH
-# ahead of Git's usr/bin) canonicalize MSYS-style /c/... input to C:\-style
-# backslash output. The containment prefix match below is written with forward
-# slashes, so without this normalization every canonical pair mismatches and
-# injection silently goes dark. On POSIX systems paths contain no backslash
-# and this is the identity. A literal backslash in a Unix filename normalizes
-# to "/" and at worst fails containment — the safe direction. No subshell, no
-# fork: plain parameter expansion in a loop.
-norm_slashes() {
-    NORM_OUT=""
-    _ns_rest="$1"
-    while :; do
-        case "${_ns_rest}" in
-            *\\*)
-                NORM_OUT="${NORM_OUT}${_ns_rest%%\\*}/"
-                _ns_rest="${_ns_rest#*\\}"
-                ;;
-            *)
-                NORM_OUT="${NORM_OUT}${_ns_rest}"
-                break
-                ;;
-        esac
-    done
-}
-
-# Return true when a candidate path names the Microsoft Store WindowsApps
-# directory. Matching is case-insensitive and works after slash normalization.
-is_windowsapps_path() {
-    norm_slashes "$1"
-    case "${NORM_OUT}" in
-        [Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]|\
-        [Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]/*|\
-        */[Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]|\
-        */[Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss]/*) return 0 ;;
-    esac
-    return 1
-}
-
-# Portable path canonicalizer. realpath first (Linux, modern coreutils), then
-# readlink -f (older GNU), then the interpreter already validated by
-# select_python(). Prints the canonical absolute path on success; prints
-# nothing and returns 1 on a full miss so the caller can decide what to do.
-# The fallback must not rediscover or execute an unvalidated PATH interpreter.
-canonicalize() {
-    target="$1"
-    if command -v realpath >/dev/null 2>&1; then
-        out="$(realpath "${target}" 2>/dev/null)" && [ -n "${out}" ] && {
-            printf "%s\n" "${out}"; return 0; }
-    fi
-    if command -v readlink >/dev/null 2>&1; then
-        out="$(readlink -f "${target}" 2>/dev/null)" && [ -n "${out}" ] && {
-            printf "%s\n" "${out}"; return 0; }
-    fi
-    if [ -n "${PWF_PYTHON:-}" ]; then
-        out="$("${PWF_PYTHON}" -I -c "import os,sys;print(os.path.realpath(sys.argv[1]))" "${target}" 2>/dev/null)" \
-            && [ -n "${out}" ] && { printf "%s\n" "${out}"; return 0; }
-    fi
-    return 1
-}
+# Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
+[ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
+. "${SCRIPT_DIR}/plan-paths.sh"
 
 # Containment guard (security A1.3): a resolved plan dir must canonicalize to a
 # path under the project root (the CWD the script runs from). A symlink inside
