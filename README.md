@@ -21,7 +21,10 @@ Turn off the separately installed `ponytail`, `planning-with-files` and
 settings). This plugin replaces them; leaving them on shows every skill twice. If you installed them
 into Codex or Cursor before, remove those too: in Codex, uninstall them from
 `/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
-entries from `~/.cursor/hooks.json`.
+entries from `~/.cursor/hooks.json`. If you installed upstream task-observer as a
+skill (the skills CLI, `.claude/skills/`, or a claude.ai upload) with an
+activation block in CLAUDE.md, remove that skill folder and the block; to keep
+its log, set `PWF_OBSERVE_ROOT` to the folder that holds its `skill-observations/`.
 
 ## Install
 
@@ -101,7 +104,7 @@ declines every command a model asks to run; the plan's checks still decide.
 | Path | What it is |
 | --- | --- |
 | `skills/` | Every skill, one copy |
-| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |

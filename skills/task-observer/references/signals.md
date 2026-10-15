@@ -132,15 +132,14 @@ prominent, a checklist item, or a promise to be careful.
 **A barrier counts once it is armed, not once it is written** — and a
 change to an existing one, including a new branch added behind an entry
 point that is already registered, is a new barrier for this purpose.
-Arm it the way `SKILL.md` ("How to log") arms any enforcement trigger: the
-real command it must refuse, and a legitimate one from the real tool
-record, both run through it. Passing synthetic payloads are evidence about
-the author's model of the input, not about the input, and the proof of the
-other triggers in the same file says nothing about the added one. For a
-barrier on shell commands, this skill's own snippets are legitimate
-commands it will meet early — the id derivation is a compound script with
-command substitution, the session-start scan a bundled script's
-invocation — so include them.
+Arm it by running two commands through it: the real command it must
+refuse, and a legitimate one from the real tool record. Passing synthetic
+payloads are evidence about the author's model of the input, not about the
+input, and the proof of the other triggers in the same file says nothing
+about the added one. For a barrier on shell commands, this skill's own
+snippets are legitimate commands it will meet early — the id step
+`bash scripts/new-observation.sh <slug>`, the session-start scan a bundled
+script's invocation — so include them.
 
 **Where this matters most** is the class where the absence of an error is
 not evidence of success — silent corruption, a command that exits 0 having
