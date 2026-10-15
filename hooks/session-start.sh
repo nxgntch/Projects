@@ -16,16 +16,11 @@ if [ -z "${CONTEXT}" ]; then
     exit 0
 fi
 
-# JSON-escape the context with the first interpreter that actually runs: the
-# trusted Python the planning scripts run (PWF_TRUSTED_PYTHON, then PYTHON_BIN)
-# before PATH, where python3 can be a stub (the Windows Store alias), so python
-# is tried next. -I keeps a json.py in the project directory from being imported.
+# JSON-escape the context with the Python the planning scripts run.
+# -I keeps a json.py in the project directory from being imported.
+PYTHON="$(sh "${SCRIPT_DIR}/../skills/planning-with-files/scripts/resolve-plan-dir.sh" --python 2>/dev/null)"
 RESPONSE=""
-for PYTHON in "${PWF_TRUSTED_PYTHON:-}" "${PYTHON_BIN:-}" "$(command -v python3 2>/dev/null)" "$(command -v python 2>/dev/null)"; do
-    [ -n "${PYTHON}" ] || continue
-    RESPONSE="$(printf '%s' "${CONTEXT}" | "$PYTHON" -I -X utf8 -c 'import json,sys; print(json.dumps({"additional_context": sys.stdin.buffer.read().decode("utf-8", "replace")}))' 2>/dev/null)" || RESPONSE=""
-    [ -n "${RESPONSE}" ] && break
-done
+[ -n "${PYTHON}" ] && RESPONSE="$(printf '%s' "${CONTEXT}" | "$PYTHON" -I -X utf8 -c 'import json,sys; print(json.dumps({"additional_context": sys.stdin.buffer.read().decode("utf-8", "replace")}))' 2>/dev/null)" || RESPONSE=""
 
 # Keep the response valid when no Python runs; planning scripts require
 # Python for their normal context-injection path as well.

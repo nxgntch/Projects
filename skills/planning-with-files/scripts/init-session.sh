@@ -109,17 +109,7 @@ slugify() {
 }
 
 short_uuid() {
-    # Probe each candidate: command -v alone is not enough on Windows because
-    # App Execution Aliases report presence but exit non-zero when run.
-    _py="${PYTHON_BIN:-}"
-    if [ -z "$_py" ]; then
-        for _c in python3 python py; do
-            if command -v "$_c" >/dev/null 2>&1 && "$_c" -c "import uuid" >/dev/null 2>&1; then
-                _py="$_c"
-                break
-            fi
-        done
-    fi
+    _py="$(sh "$SCRIPT_DIR/resolve-plan-dir.sh" --python 2>/dev/null)"
     if [ -n "$_py" ]; then
         "$_py" -c "import uuid; print(uuid.uuid4().hex[:8])"
         return

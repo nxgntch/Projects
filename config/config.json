@@ -42,6 +42,7 @@
   "checks": {
     "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
     "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree"],
+    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert"],
     "authorizedUpstream": []
   }
 }

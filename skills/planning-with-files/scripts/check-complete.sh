@@ -2,6 +2,8 @@
 # Check if all phases in task_plan.md are complete
 # Default invocation: advisory echo, always exits 0 (Stop hook status report).
 # With --gate: deliberate completion gate, opt-in per plan via <plan-dir>/.mode.
+# With --counts: print "TOTAL COMPLETE IN_PROGRESS PENDING" and exit; the one
+# phase count the Stop hook and ledger-summary.sh use.
 # Used by Stop hook to report task completion status.
 #
 # Plan-file resolution (v2.40+):
@@ -36,10 +38,12 @@
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
 
 GATE=0
+COUNTS=0
 PLAN_FILE=""
 for _arg in "$@"; do
     case "$_arg" in
         --gate) GATE=1 ;;
+        --counts) COUNTS=1 ;;
         *)
             if [ -z "$PLAN_FILE" ]; then
                 PLAN_FILE="$_arg"
@@ -79,6 +83,7 @@ else
 fi
 
 if [ ! -f "$PLAN_FILE" ]; then
+    [ "$COUNTS" -eq 1 ] && { echo "0 0 0 0"; exit 0; }
     # Automatic gate checks have nothing to report without a plan (header:
     # "plans stay silent in --gate mode"); the explicit report keeps its notice.
     [ "$GATE" -eq 1 ] && exit 0
@@ -115,6 +120,11 @@ if [ "$PENDING_INLINE" -gt "$PENDING_PRIMARY" ]; then PENDING="$PENDING_INLINE";
 : "${COMPLETE:=0}"
 : "${IN_PROGRESS:=0}"
 : "${PENDING:=0}"
+
+if [ "$COUNTS" -eq 1 ]; then
+    echo "$TOTAL $COMPLETE $IN_PROGRESS $PENDING"
+    exit 0
+fi
 
 # issue #191: no "### Phase" headings -> not a phase-structured plan. Report
 # nothing rather than a false "0/0 phases complete" status. With TOTAL=0 the

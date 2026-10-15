@@ -6,7 +6,7 @@ fail() { echo "FAIL: $*"; exit 1; }
 version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'; }
 v=$(version < .claude-plugin/plugin.json)
 # Read every config value first: a missing key stops the test here under set -e, never as an empty loop.
-get() { python3 -I scripts/sync-config.py --get "$1"; }
+. tests/lib.bash
 NAME=$(get plugin.name)
 RUNS=$(get hooks.run)
 CURSOR_RUNS=$(get hooks.cursorRun)
@@ -15,6 +15,7 @@ PLANS=$(get paths.plans)
 SHIPPED=$(get checks.shipped)
 HOST_COMMANDS=$(get checks.hostCommands)
 AUTHORIZED=$(get checks.authorizedUpstream)
+UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
 BRANCH=$(get plugin.branch)
 REPO=$(get plugin.repo)
 RETIRED=$(get retiredHookScripts || true)
@@ -107,6 +108,14 @@ for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/READ
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done
 
+# Docs name the SDD workspace sdd-workspace creates, and .gitignore keeps it out of commits.
+SDD=$(sed -n 's|^base="\$root/\(.*\)"$|\1|p' skills/subagent-driven-development/scripts/sdd-workspace)
+[ -n "$SDD" ] || fail "sdd-workspace no longer sets base=\"\$root/...\""
+for p in $(git grep -ohE '\.[a-z]+/sdd\b' -- skills hooks | sort -u); do
+  [ "$p" = "$SDD" ] || fail "$p is not the SDD workspace $SDD"
+done
+grep -qxF "/${SDD%%/*}/" .gitignore || fail ".gitignore does not ignore /${SDD%%/*}/"
+
 # Every environment setting a script reads is in config settings, and every configured one is still read.
 READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' $SCRIPTS | tr -d '${'
           grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
@@ -132,7 +141,7 @@ done
 # No upstream reach unless the owner authorizes it: shipped files may not run another install's copy,
 # point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
 # exact text of the line to checks.authorizedUpstream in config/config.json.
-HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/(obra|OthmanAdi|DietrichGebert)/' \
+HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b' \
             -- $SCRIPTS | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)

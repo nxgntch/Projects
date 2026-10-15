@@ -2,7 +2,7 @@
 # The workflow table and the ponytail rules each exist in exactly one shipped file.
 set -e
 cd "$(dirname "$0")/.."
-get() { python3 -I scripts/sync-config.py --get "$1"; }
+. tests/lib.bash
 SHIPPED="$(get checks.shipped) README.md AGENTS.md"
 PLANS=$(get paths.plans)
 [ "$(git grep -l "\`writing-plans\`.*$PLANS" -- $SHIPPED)" = "hooks/contract.md" ]

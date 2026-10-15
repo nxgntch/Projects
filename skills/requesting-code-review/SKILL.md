@@ -25,7 +25,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 
 **1. Get git SHAs:**
 ```bash
-BASE_SHA=$(git merge-base origin/main HEAD)  # or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
+BASE_SHA=$(git merge-base origin/HEAD HEAD)  # origin/HEAD is the default branch; or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 

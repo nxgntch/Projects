@@ -13,6 +13,7 @@
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
 #   PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
 #   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # hooks; empty = no plan
+#   PYTHON="$(sh scripts/resolve-plan-dir.sh --python)"        # empty = no Python
 
 set -u
 
@@ -27,6 +28,12 @@ fi
 PLAN_FILE_MODE=0
 if [ "${1:-}" = "--plan-file" ]; then
     PLAN_FILE_MODE=1
+    shift
+fi
+# --python prints the Python the planning scripts run (see trusted_python).
+PYTHON_MODE=0
+if [ "${1:-}" = "--python" ]; then
+    PYTHON_MODE=1
     shift
 fi
 PLAN_ROOT="${1:-${PWD}/.planning}"
@@ -44,7 +51,7 @@ PLAN_ROOT="${1:-${PWD}/.planning}"
 # user-facing notice; stdout here is the data channel and must stay clean).
 # With the variable unset, behavior is byte-identical to the legacy shape.
 PWF_ROOT_PIN=""
-if [ -n "${PWF_PLAN_ROOT:-}" ]; then
+if [ -n "${PWF_PLAN_ROOT:-}" ] && [ "$PYTHON_MODE" = "0" ]; then
     case "${PWF_PLAN_ROOT}" in
         \\\\*|//*|[A-Za-z]:[!\\/]*) _pwf_pin_absolute=0 ;;
         /*|[A-Za-z]:[\\/]*) _pwf_pin_absolute=1 ;;
@@ -147,6 +154,17 @@ trusted_python() {
     done
     return 1
 }
+
+# --python: the trusted interpreter, else the first python3/python/py on PATH
+# that actually runs (a Windows Store alias is found but fails). Only for
+# callers that already accept PATH; the resolver itself never falls back to it.
+if [ "$PYTHON_MODE" = "1" ]; then
+    trusted_python && exit 0
+    for _c in python3 python py; do
+        _p="$(command -v "$_c" 2>/dev/null)" && "$_p" -c "" >/dev/null 2>&1 && { printf '%s\n' "$_p"; exit 0; }
+    done
+    exit 1
+fi
 
 # Portable path canonicalizer. realpath first (Linux, modern coreutils),
 # then readlink -f (older GNU), then an explicitly trusted Python interpreter.
