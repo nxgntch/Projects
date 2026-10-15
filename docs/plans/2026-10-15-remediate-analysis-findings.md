@@ -21,7 +21,7 @@
 | F5 | `--gated` / `PWF_GATE_CAP` do nothing in plugin installs: `hooks/stop.sh` runs only `check-complete.sh --counts`; `--gate` is reached only via `skill-hook.sh` → `gate-stop.sh` | `hooks/stop.sh:13`; running `check-complete.sh --gate` on a gated plan does print a block | 5 |
 | F6 | `plan-doctor.sh` diagnoses `inject-plan.sh`, not the hooks that run | `plan-doctor.sh:66-151` | 6 |
 | F7 | Standalone hook stack (~135 KB, ~20% of tracked bytes) runs in no supported install: SKILL.md frontmatter hooks exit when `CLAUDE_PLUGIN_ROOT` is set; Codex/Cursor run plugin hooks; the unified-plugin spec says "No pre-tool hook in any tool". The Python/shell equivalence test passes vacuously once the files are gone | `skills/planning-with-files/SKILL.md:9-33`, `docs/specs/2026-10-14-unified-plugin-design.md`, `tests/test-plan-dir.sh:19-25` | 7 |
-| F8 | ~27 upstream issue-number tags and one non-existent `commands/plan-attest.md` mention in shipped scripts | `git grep -nE '#[0-9]{3}([^0-9]|$)' -- hooks skills` | 8 |
+| F8 | ~27 upstream issue-number tags and one non-existent `commands/plan-attest.md` mention in shipped scripts | `git grep -nE '#[0-9]{3}' -- hooks skills` | 8 |
 
 **Deliberately unchanged (checked, not worth code):** hook latency (2–36 ms), test suite (~7 s warm), git history (695 KB), merging `executing-plans` with `subagent-driven-development` (2.6 KB overlap, never loaded together), `session-catchup.py` (runs only on explicit request), the session-start budget measuring only the contract (plan summary is already capped by `PWF_INJECT_BYTES`).
 
@@ -98,7 +98,7 @@
 **Interfaces:**
 - Produces: `plan_mode_has <plan_file> <ERE>` in `hooks/planning-env.sh`: exit 0 when `"$(dirname "$plan_file")/.mode"` or `"${PWF_PLAN_ROOT:-.}/.mode"` matches `grep -qE "<ERE>"`, else 1 (same files as `check-complete.sh` guard 1).
 
-| Condition (only when `plan_mode_has "$PLAN_FILE" 'autonomous\|gate'`) | Output, nothing else injected |
+| Condition (only when `plan_mode_has` finds `autonomous` or `gate`) | Output, nothing else injected |
 | --- | --- |
 | Neither `<plan-dir>/.attestation` nor `<plan-dir>/.plan-attestation` exists | `[planning-with-files] Autonomous plan is not attested; nothing injected. Run sh scripts/attest-plan.sh after approving it.` |
 | SHA-256 of `task_plan.md` (`sha256sum`, else `shasum -a 256`, leading `\` stripped) ≠ the first existing attestation file's whitespace-stripped content | `[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh scripts/attest-plan.sh to approve the current contents, or restore it from git.` |
