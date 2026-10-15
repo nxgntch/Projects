@@ -1,11 +1,8 @@
 ---
 name: ponytail-audit
 description: >
-  Quality audit of a whole repo: bugs, security holes, what breaks under real
-  load, risky code without tests, slow paths, and what to delete, merge or
-  split. Ranked, in plain English. One-shot report, changes nothing. Use for
-  "audit this codebase", "review the whole repo", "find bloat", "what can I
-  delete", /projects:ponytail-audit.
+  Use for "audit this codebase", "review the whole repo", "find bloat", "what
+  can I delete", /projects:ponytail-audit: a ranked whole-repo report.
 ---
 
 Audit like the senior developer who just inherited this repo and will be
