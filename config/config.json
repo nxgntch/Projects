@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.5.1",
+    "version": "1.5.2",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, and ponytail smallest-complete-change implementation.",
     "shortDescription": "Superpowers + planning-with-files + ponytail",
@@ -30,6 +30,7 @@
     "recursionLimit": 200,
     "commandTimeoutSeconds": 600,
     "outputChars": 8000,
+    "autoAnswer": "Decide this yourself, keeping it minimal, and write the spec now without more questions.",
     "prompts": {
       "brainstorm": ["brainstorming/SKILL.md"],
       "plan": ["writing-plans/SKILL.md"],

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Run from the project to work on: node <clone>/orchestrator/src/cli.ts "<request>"   (resume: --thread <id>)
+// --auto runs unattended (CI, schedules): it answers questions with settings.autoAnswer, approves the spec and
+// plan, and declines every command a model asks to run; the plan's checks still run and still decide.
 import { Command } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
@@ -13,18 +15,21 @@ import { modelDeps } from "./workers.ts";
 
 const { values: opts, positionals } = parseArgs({
   allowPositionals: true,
-  options: { thread: { type: "string" }, model: { type: "string" }, root: { type: "string" } },
+  options: { thread: { type: "string" }, model: { type: "string" }, root: { type: "string" }, auto: { type: "boolean" } },
 });
 if (!opts.thread && !positionals.length) {
-  console.error('usage: cli.ts "<request>" [--model claude-code:name | provider:name] [--root dir] | cli.ts --thread <id>');
+  console.error('usage: cli.ts "<request>" [--model claude-code:name | provider:name] [--root dir] [--auto] | cli.ts --thread <id> [--auto]');
   process.exit(2);
 }
 
 const root = resolve(opts.root ?? process.cwd());
 const db = resolve(root, settings.checkpointDb);
 mkdirSync(dirname(db), { recursive: true });
+// Keeps run progress out of git: out of the clean-tree check and out of each task's commit.
+if (dirname(db) !== root) writeFileSync(resolve(dirname(db), ".gitignore"), "*\n");
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const approve = async (command: string) => /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());
+const approve = async (command: string) =>
+  opts.auto ? (console.log(`Declined \`${command}\` (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());
 const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), SqliteSaver.fromConnString(db));
 
 const thread = opts.thread ?? randomUUID();
@@ -33,6 +38,10 @@ console.log(`Thread ${thread}; stop any time and resume with --thread ${thread}`
 
 type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string };
 const reply = async (p: Pending) => {
+  if (opts.auto) {
+    console.log(p.kind === "question" ? `\n${p.text}\n> ${settings.autoAnswer}` : `Approved ${p.file} (--auto)`);
+    return p.kind === "question" ? settings.autoAnswer : true;
+  }
   if (p.kind === "question") return rl.question(`\n${p.text}\n> `);
   const a = (await rl.question(`\nReview ${p.file}. Type y to approve, or what to change: `)).trim();
   return /^y(es)?$/i.test(a) || a;

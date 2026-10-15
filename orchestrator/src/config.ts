@@ -15,6 +15,8 @@ export const settings: {
   recursionLimit: number;
   commandTimeoutSeconds: number;
   outputChars: number;
+  /** --auto's reply to every brainstorm question. */
+  autoAnswer: string;
   prompts: Record<Step, string[]>;
 } = cfg.orchestrator;
 

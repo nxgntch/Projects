@@ -17,10 +17,18 @@ const system = (step: Step) =>
   `subagents, or files you are not asked to produce.\n\n${skillPrompt(step)}`;
 
 /** Runs one step: `edits` allows file changes; with `schema` the answer is structured, else it is the final text. */
+const sum = (xs: (number | undefined)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
+
 type Ask = (step: Step, edits: boolean, prompt: string, schema?: z.ZodType) => Promise<any>;
+
+/** One line per model call on stderr, so a run shows what each step used. */
+export const usage = (step: Step, input: number, output: number, usd?: number) =>
+  `  ${step}: ${input} tokens in, ${output} out` + (usd === undefined ? "" : `, about $${usd.toFixed(2)} at API prices`);
 
 /** Model names with this prefix run through the signed-in `claude` CLI (your Claude plan), not an API key. */
 export const CLAUDE_CODE = "claude-code:";
+
+type Run = { messages: { content: unknown; usage_metadata?: { input_tokens: number; output_tokens: number } }[]; structuredResponse?: unknown };
 
 /** A LangChain agent per step; run_command asks `approve` before every command. */
 function langchain(model: string, root: string, approve: (command: string) => Promise<boolean>): Ask {
@@ -28,9 +36,12 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
   return async (step, edits, prompt, schema) => {
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
-    if (schema) return (await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema }).invoke({ messages })).structuredResponse;
-    const r = await createAgent({ model, tools, systemPrompt: system(step) }).invoke({ messages });
-    return String(r.messages.at(-1)?.content ?? "");
+    const r = (schema
+      ? await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema }).invoke({ messages })
+      : await createAgent({ model, tools, systemPrompt: system(step) }).invoke({ messages })) as unknown as Run;
+    const used = r.messages.map((m) => m.usage_metadata);
+    console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));
+    return schema ? r.structuredResponse : String(r.messages.at(-1)?.content ?? "");
   };
 }
 
@@ -56,6 +67,9 @@ function claudeCode(model: string, root: string): Ask {
         try {
           const r = JSON.parse(out);
           if (r.is_error) throw new Error(r.result);
+          const u = r.usage ?? {};
+          const input = sum([u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens]);
+          console.error(usage(step, input, sum([u.output_tokens]), r.total_cost_usd));
           done(schema ? r.structured_output : r.result);
         } catch (e) {
           fail(new Error(`claude exited ${code} on ${step}: ${err || out || e}`));
