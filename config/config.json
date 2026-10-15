@@ -18,6 +18,7 @@
     { "event": "SessionStart", "run": "user-prompt-submit.sh", "cursorRun": "session-start.sh", "timeout": 5 },
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
     { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
+    { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": [],
@@ -50,7 +51,8 @@
       "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines.",
       "PWF_INJECT_BYTES": "Most bytes the hooks inject from task_plan.md; default 16384.",
       "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit.",
-      "PWF_OBSERVE_ROOT": "Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused."
+      "PWF_OBSERVE_ROOT": "Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused.",
+      "PWF_REVIEW_DAYS": "Days after the last task-observer review before session start offers the next one; default 7."
     },
     "scripts": {
       "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." }

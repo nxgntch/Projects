@@ -15,6 +15,7 @@ Environment variables, set before you start your coding tool.
 | `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md; default 16384. |
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 | `PWF_OBSERVE_ROOT` | Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused. |
+| `PWF_REVIEW_DAYS` | Days after the last task-observer review before session start offers the next one; default 7. |
 
 ## Read by planning scripts
 

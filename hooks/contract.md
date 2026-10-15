@@ -20,6 +20,7 @@ first, then implementation; unsure which applies, use `using-superpowers`.
 | Bugs | `systematic-debugging` before speculative fixes | Root cause, a failing test that reproduces it, then the fix |
 | Before claiming done | `verification-before-completion` | Fresh command output stated with the claim |
 | Review | `requesting-code-review` / `ponytail-review` | Findings and a verdict in the reply; ponytail-review changes no code |
+| All session: corrections, friction, skill gaps | `task-observer` | One file each in the observation log; skills change only in its review |
 
 ## Planning on disk
 

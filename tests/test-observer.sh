@@ -60,4 +60,53 @@ grep -q '^siblings_checked:' "$k/SKILL.md" || fail "SKILL.md lacks siblings_chec
 [ "$(wc -c < "$k/SKILL.md")" -le 16000 ] || fail "SKILL.md is over 16000 chars"
 [ "$(wc -c < "$k/references/review.md")" -le 9000 ] || fail "references/review.md is over 9000 chars"
 if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
+# hooks/observe.sh: the review state at session start and the per-skill lookup after each Skill call.
+O=hooks/observe.sh
+in='{"tool_name":"Skill","tool_input":{"skill":"projects:ponytail","args":"x"}}'
+json() { python3 -I -c "import json,sys; print(json.load(sys.stdin)$1)"; }
+mklog() { # <last-review-date>: a log at $PWF_OBSERVE_ROOT with one open entry naming ponytail and one actioned
+  bash "$S/init-workspace.sh" >/dev/null
+  printf -- '---\nid: 0001\ntitle: x\nstatus: open            # open | actioned\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
+  printf -- '---\nid: 0002\ntitle: y\nstatus: actioned\nskill: [ponytail]\n---\nstatus: open\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-y.md"   # not open, and its body does not count
+  echo "$1" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+}
+due() { bash "$O" status | grep -q 'Offer the review\.'; }
+grep -q PWF_REVIEW_DAYS "$k/SKILL.md" || fail "SKILL.md does not name PWF_REVIEW_DAYS"
+
+# No log: status is silent (a cloud container still gets its one sentence) and the lookup prints {} and creates nothing.
+export PWF_OBSERVE_ROOT="$T/h-none"
+[ -z "$(bash "$O" status)" ] || fail "status printed without a log"
+[ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup without a log is not {}"
+[ ! -e "$PWF_OBSERVE_ROOT/skill-observations" ] || fail "the lookup created the log"
+CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q '^\[task-observer\].*final reply' || fail "no cloud sentence without a log"
+
+# One open entry, no review yet: the status line, the review offer, and the lookup in both hook formats.
+export PWF_OBSERVE_ROOT="$T/h-log"; mklog never
+st=$(bash "$O" status)
+[ "$st" = '[task-observer] 1 open observations; last review: never. Offer the review.' ] || fail "status line: $st"
+echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalContext"]' | grep -q '0001-' || fail "claude lookup lacks the entry"
+[ "$(echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["hookEventName"]')" = PostToolUse ] || fail "wrong hook event name"
+echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
+CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"
+[ "$(CLAUDE_CODE_REMOTE=true bash "$O" status | wc -l)" -eq 1 ] || fail "status is not one line"
+bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Default workflow" in c and "[task-observer]" in c, "session start lacks the contract or the status"' || fail "session start"
+
+# Nothing to apply, no skill name, a name the lookup refuses: {} every time.
+for body in '{"tool_input":{"skill":"projects:other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do
+  [ "$(echo "$body" | bash "$O" skill claude)" = '{}' ] || fail "lookup is not {} for $body"
+done
+
+# The review is offered at PWF_REVIEW_DAYS (default 7) days and not before.
+echo "$(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+! due || fail "review offered on the day of the last one"
+old=$(date -d '30 days ago' +%F 2>/dev/null || date -v-30d +%F)
+echo "$old" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
+due || fail "no review offered after 30 days"
+! PWF_REVIEW_DAYS=60 due || fail "PWF_REVIEW_DAYS=60 did not hold the offer back"
+PWF_REVIEW_DAYS=abc due || fail "a non-numeric PWF_REVIEW_DAYS did not fall back to 7"
+
+# A relative root is no log.
+export PWF_OBSERVE_ROOT=rel
+[ -z "$(bash "$O" status)" ] || fail "status printed for a relative root"
+[ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup for a relative root is not {}"
 echo PASS

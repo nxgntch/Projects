@@ -11,7 +11,7 @@ echo '{"version":1,"hooks":{"stop":[{"command":"echo foreign"},{"command":"bash 
 mkdir -p "$HOME/.cursor/skills"; ln -s /old/clone/skills/gone "$HOME/.cursor/skills/gone"
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
-python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" "$OTHER" $(python3 -I "$ROOT/scripts/sync-config.py" --get hooks.cursorRun) <<'PY'
+python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" "$OTHER" $(python3 -I "$ROOT/scripts/sync-config.py" --get hooks.cursorRun | cut -d" " -f1) <<'PY'
 import json,sys
 h=json.load(open(sys.argv[1]))["hooks"]; root=sys.argv[2]
 cmds=[e["command"] for v in h.values() for e in v]
