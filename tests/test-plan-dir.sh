@@ -39,4 +39,23 @@ out=$(selected PWF_PLAN_ROOT="$R")
 for want in '"decision": "block"' additionalContext "ACTIVE PLAN"; do
   case "$out" in *"$want"*) ;; *) echo "FAIL: pinned root plan missing $want: $out"; exit 1 ;; esac
 done
+
+# SessionStart refuses an autonomous plan that is unattested or changed since it was attested.
+A=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$A"; git init -q
+bash "$P/init-session.sh" --autonomous "Auto" >/dev/null 2>&1
+start() { bash "$ROOT/hooks/user-prompt-submit.sh"; }
+has() { case "$1" in *"$2"*) ;; *) echo "FAIL: want '$2' in: $1"; exit 1 ;; esac; }
+lacks() { case "$1" in *"$2"*) echo "FAIL: unwanted '$2' in: $1"; exit 1 ;; esac; }
+has "$(start)" "ACTIVE PLAN"
+echo "edit" >> .planning/*/task_plan.md
+out=$(start); has "$out" "PLAN TAMPERED"; lacks "$out" "ACTIVE PLAN"
+sh "$P/attest-plan.sh" >/dev/null; has "$(start)" "ACTIVE PLAN"
+rm .planning/*/.attestation
+out=$(start); has "$out" "not attested"; lacks "$out" "ACTIVE PLAN"
+# A project-root .mode makes a plain plan autonomous, so it needs an attestation too.
+B=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$B"; git init -q
+bash "$P/init-session.sh" "Plain" >/dev/null 2>&1
+has "$(start)" "ACTIVE PLAN"
+echo autonomous > .mode
+out=$(start); has "$out" "not attested"; lacks "$out" "ACTIVE PLAN"
 echo PASS
