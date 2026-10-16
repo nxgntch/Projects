@@ -39,7 +39,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     },
     implement: async ({ task }) => (calls.push(`implement ${task.title}`), "ok"),
     debug: async () => (calls.push("debug"), "fixed"),
-    review: async () => (calls.push("review"), { approved: true, findings: [] }),
+    review: async () => (calls.push("review"), { findings: [] }),
     shell: async (command) => (calls.push(`shell ${command}`), { ok: true, output: "" }),
     observe: async (input) => (observed.push(input), []),
     ...overrides,
@@ -88,7 +88,7 @@ test("stops, never reviewing, when a task's check keeps failing", async () => {
 test("turns review findings into a fix task checked by every planned task's command", async () => {
   let rounds = 0;
   const { calls, toApprovedPlan, outcome } = setup({
-    review: async () => (rounds++ ? { approved: true, findings: [] } : { approved: false, findings: ["rename x"] }),
+    review: async () => (rounds++ ? { findings: [] } : { findings: [{ severity: "important", issue: "rename x" }] }),
   });
   await toApprovedPlan();
   expect((await outcome()).outcome).toBe("done");
@@ -97,7 +97,7 @@ test("turns review findings into a fix task checked by every planned task's comm
 });
 
 test("stops when review keeps finding problems", async () => {
-  const { calls, toApprovedPlan, outcome } = setup({ review: async () => ({ approved: false, findings: ["still wrong"] }) });
+  const { calls, toApprovedPlan, outcome } = setup({ review: async () => ({ findings: [{ severity: "important", issue: "still wrong" }] }) });
   await toApprovedPlan();
   expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "still wrong" });
   expect(calls.filter((c) => c === "implement Address review findings")).toHaveLength(settings.maxReviewRounds);
@@ -255,6 +255,33 @@ test("re-runs every check before the review and repairs one a later task broke",
   expect(calls.filter((c) => c === "review")).toHaveLength(1);
 });
 
+test("minor review findings end the run without a fix round and are kept for the report", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({ review: async () => (calls.push("review"), { findings: [{ severity: "minor", issue: "a blank line went missing" }] }) });
+  await toApprovedPlan();
+  expect(await outcome()).toMatchObject({ outcome: "done", minor: ["a blank line went missing"] });
+  expect(calls.filter((c) => c.startsWith("implement"))).toEqual(["implement t1", "implement t2"]);
+});
+
+test("the review's changes leave out the spec and plan the workflow saved", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  git("init -q");
+  git("commit -q --allow-empty -m base");
+  const base = git("rev-parse HEAD");
+  for (const dir of [paths.specs, paths.plans]) {
+    mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, dir, "saved.md"), "workflow document\n");
+  }
+  writeFileSync(join(root, "code.js"), "export const x = 1;\n");
+  git("add -A");
+  git("commit -q -m work");
+  writeFileSync(join(root, paths.plans, "untracked.md"), "another workflow document\n");
+  const { output } = await changes(root, base);
+  expect(output).toContain("+export const x = 1;");
+  expect(output).not.toContain("workflow document");
+  expect(output).not.toMatch(/saved\.md|untracked\.md/);
+});
+
 test("the review's changes include new, untracked files", async () => {
   const root = mkdtempSync(join(tmpdir(), "changes-"));
   execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
@@ -313,7 +340,7 @@ test("claude-code steps get claude-mem's step overrides on top of the parent env
 
 test("commits each task once its check passes, and reviews everything since the starting commit", async () => {
   let base = "";
-  const { gits, toApprovedPlan, outcome } = setup({ review: async (r) => ((base = r.base), { approved: true, findings: [] }) });
+  const { gits, toApprovedPlan, outcome } = setup({ review: async (r) => ((base = r.base), { findings: [] }) });
   await toApprovedPlan();
   expect((await outcome()).outcome).toBe("done");
   expect(base).toBe("base-sha");
@@ -375,7 +402,7 @@ test("friction from feedback, failed checks and review findings reaches the obse
   expect(friction.find((f) => f.startsWith("[implement: ponytail, test-driven-development] "))).toContain("1 failed");
   expect(friction.find((f) => f.startsWith("[debug: systematic-debugging, ponytail] "))).toContain("1 failed");
 
-  const reviewed = setup({ review: async () => ({ approved: false, findings: ["still wrong"] }) });
+  const reviewed = setup({ review: async () => ({ findings: [{ severity: "important", issue: "still wrong" }] }) });
   await reviewed.toApprovedPlan();
   expect(reviewed.observed[0].friction.find((f) => f.startsWith("[review: "))).toContain("still wrong");
 });

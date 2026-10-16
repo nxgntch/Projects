@@ -70,4 +70,5 @@ rl.close();
 
 const { values: end } = await graph.getState(config);
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
+if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${m}`).join("\n")}`);
 if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);

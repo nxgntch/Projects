@@ -188,6 +188,9 @@ when the check fails), and finish with a review.
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
   when a limit in `config/config.json` stops it.
+- **Review:** only critical or important findings (the plan requires the fix)
+  start another round; minor ones (style, extras the plan doesn't ask for) are
+  listed at the end. The reviewer doesn't see the saved spec and plan files.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
   (`orchestrator.checkpointFile`, kept out of git), so you can stop and resume.
   A step the model refuses is tried once more; refused again, the run stops and
