@@ -1,12 +1,14 @@
 # Signals — what to watch for, in full
 
 The core skill carries the short trigger list. This file is the full
-catalogue with examples. Load it when you are unsure whether something is
-worth logging, when a session is producing many candidate observations and
-you want to sort them, and during a review when deciding what a skill
-should lose as well as gain.
-Also load it when a defect that is not the deliverable is consuming the
-session, and before writing any "later" into a recommendation.
+catalogue with examples. Load it:
+
+- when you are unsure whether something is worth logging;
+- when a session is producing many candidate observations and you want to
+  sort them;
+- during a review, when deciding what a skill should lose as well as gain;
+- when a defect that is not the deliverable is consuming the session;
+- before writing any "later" into a recommendation.
 
 ## Contents
 
@@ -24,11 +26,12 @@ session, and before writing any "later" into a recommendation.
 
 ## Signals for a NEW skill
 
-A reusable multi-step workflow; a methodology the user explains that no
-existing skill captures; a recurring task type with similar structure; a
-process with clear inputs, phases, outputs; the user describing a refined
-process ("I always do it this way"); a structured approach emerging
-naturally during work.
+- a reusable multi-step workflow;
+- a methodology the user explains that no existing skill captures;
+- a recurring task type with similar structure;
+- a process with clear inputs, phases, outputs;
+- the user describing a refined process ("I always do it this way");
+- a structured approach emerging naturally during work.
 
 When one fires, the observation's `proposes_skill:` list names the
 candidate by a working name. The observation may also list existing skills
@@ -54,23 +57,31 @@ problems, positive signals, or neutral gaps. Examples:
 
 ## Signals for SIMPLIFYING a skill
 
-A section never relevant across many sessions; a rule from a single
-unvalidated observation; workflows users consistently shortcut; sections
-loaded but never acted on; contradictory rules; "just in case" complexity
-that never triggered; a rule the agent consistently fails to follow
-(convert it to structural enforcement — a checklist, a verification step,
-an unskippable tool call — or remove it). Treat these as a review
-checklist; ask "what can we remove?" as deliberately as "what should we
-add?"
+- a section never relevant across many sessions;
+- a rule from a single unvalidated observation;
+- workflows users consistently shortcut;
+- sections loaded but never acted on;
+- contradictory rules;
+- "just in case" complexity that never triggered;
+- a rule the agent consistently fails to follow (convert it to structural
+  enforcement — a checklist, a verification step, an unskippable tool call
+  — or remove it).
+
+Treat these as a review checklist; ask "what can we remove?" as
+deliberately as "what should we add?"
 
 ## The generalisability test
 
-Before recording a candidate improvement, ask: (1) would this correction
-still make sense in another project? (2) would it apply to another task
-using the same skill? (3) does it identify a missing rule, workflow step or
-principle, rather than merely fix this task? (4) is there evidence the
-issue is likely to recur? If the answers are mostly no, treat it as
-task-specific context rather than an observation. A workaround that only
+Before recording a candidate improvement, ask:
+
+1. Would this correction still make sense in another project?
+2. Would it apply to another task using the same skill?
+3. Does it identify a missing rule, workflow step or principle, rather than
+   merely fix this task?
+4. Is there evidence the issue is likely to recur?
+
+If the answers are mostly no, treat it as task-specific context rather than
+an observation. A workaround that only
 applies to one repository, a preference specific to one user, a decision
 forced by a temporary constraint — these look like skill improvements
 while the task is happening and are not. Instead of "the user preferred
@@ -81,7 +92,7 @@ examples is how a skill drifts into over-specific complexity.
 
 ## An unresolved defect is an observation, at a bounded point
 
-**An unresolved defect is an observation, at a bounded point.** When a
+When a
 defect that is not itself the deliverable is consuming the session — one
 more hypothesis, one more root-cause probe — there is a point at which the
 right output is a precise, evidenced problem report, logged as an
@@ -122,18 +133,23 @@ tool boundary does not compete, it refuses. Emphasis does not change that
 asymmetry — an emphatic rule is still a rule, and the third rewrite reads as
 diligence while changing nothing measurable.
 
-**What counts as a barrier**, roughly in order of preference: a hook or
-permission rule that refuses the call; a lint or gate check that fails the
-artefact; a default or path layout that makes the wrong action unavailable;
-a script that performs the step so it cannot be performed differently. What
-does not count: a bolder warning, the same rule moved somewhere more
+**What counts as a barrier**, roughly in order of preference:
+1. a hook or permission rule that refuses the call;
+2. a lint or gate check that fails the artefact;
+3. a default or path layout that makes the wrong action unavailable;
+4. a script that performs the step so it cannot be performed differently.
+
+What does not count: a bolder warning, the same rule moved somewhere more
 prominent, a checklist item, or a promise to be careful.
 
 **A barrier counts once it is armed, not once it is written** — and a
 change to an existing one, including a new branch added behind an entry
 point that is already registered, is a new barrier for this purpose.
-Arm it by running two commands through it: the real command it must
-refuse, and a legitimate one from the real tool record. Passing synthetic
+Arm it by running two commands through it:
+- the real command it must refuse;
+- a legitimate one from the real tool record.
+
+Passing synthetic
 payloads are evidence about the author's model of the input, not about the
 input, and the proof of the other triggers in the same file says nothing
 about the added one. For a barrier on shell commands, this skill's own
@@ -149,10 +165,11 @@ catch a wording failure never starts.
 
 ## Do NOT log
 
-One-off corrections that don't generalise; preferences already captured in
-a skill; tool bugs unrelated to methodology; observations that would need
-proprietary client information to be useful in an open-source skill
-(unless an internal skill is the right home).
+- one-off corrections that don't generalise;
+- preferences already captured in a skill;
+- tool bugs unrelated to methodology;
+- observations that would need proprietary client information to be useful
+  in an open-source skill (unless an internal skill is the right home).
 
 ## Where the observation mindset stays on
 
@@ -171,20 +188,23 @@ wait until this has seen a few days of real use", "we should gather more data
 first" — this reads as diligence, which is exactly why it goes unchallenged,
 including by the person saying it. It is not an announcement, so a rule about
 executing rather than announcing does not catch it. So before writing *any*
-"later" into a recommendation, name two things: **which specific observation
-would change the decision, and when it could realistically arrive.** If you
-cannot name one, the evidence is either already conclusive (act now) or waiting
-adds nothing (act now). A criterion you *can* name must also be able to occur:
-ask who or what would have to act for it to fire, and whether that party has a
-reason to do exactly the opposite — a deferral whose criterion cannot occur is
-indistinguishable from a silent drop, only more expensive, and it looks better
-than a vague one because it is precisely phrased. Probe the action as well
-as the evidence: when deferring, check read-only that the deferred action
-can be taken at all (the feature exists, the plan includes it, the
-permission is there) and record the result; a failed probe means deciding
-now and naming the substitute. Then ask what the delay
-costs — if a known-defective
-state stays live meanwhile, the burden of proof is on deferring, not on acting.
+"later" into a recommendation:
+
+1. **Name which specific observation would change the decision, and when it
+   could realistically arrive.** If you cannot name one, the evidence is
+   either already conclusive (act now) or waiting adds nothing (act now).
+2. **Check the criterion can occur:** ask who or what would have to act for
+   it to fire, and whether that party has a reason to do exactly the
+   opposite — a deferral whose criterion cannot occur is indistinguishable
+   from a silent drop, only more expensive, and it looks better than a vague
+   one because it is precisely phrased.
+3. **Probe the action as well as the evidence:** check read-only that the
+   deferred action can be taken at all (the feature exists, the plan
+   includes it, the permission is there) and record the result; a failed
+   probe means deciding now and naming the substitute.
+4. **Ask what the delay costs:** if a known-defective state stays live
+   meanwhile, the burden of proof is on deferring, not on acting.
+
 A deferral is a decision and needs the same justification as acting; "more
 evidence would be better" is not one, because the question is whether more
 evidence could change the OUTCOME.
@@ -200,10 +220,14 @@ gets to decide, and it decides differently from the author at least once.
 (Observed: a `# comment` trailing a command in a paste-able block was passed
 to the tool as arguments by an interactive shell that has comments off by
 default; the step silently failed and the next line acted on a state that
-had never arrived.) So: explanation goes in the prose around a block, never
-on a command line; steps whose order matters are chained so a failure stops
-the sequence; and the check that settles whether the step worked tests the
-PROPERTY the step exists for, not the command's exit. A handover whose
+had never arrived.) So:
+
+- explanation goes in the prose around a block, never on a command line;
+- steps whose order matters are chained so a failure stops the sequence;
+- the check that settles whether the step worked tests the PROPERTY the step
+  exists for, not the command's exit.
+
+A handover whose
 failure was detected by the recipient reading output is an observation, and
 its second occurrence is a barrier (above), not a rewording.
 A path is the commonest such instruction: one that resolves inside the
