@@ -65,7 +65,7 @@ for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hos
 
 # The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
 # FORMAT_PENDING lists skills not yet migrated; the check skips them until they are.
-FORMAT_PENDING="terse ui-ux-pro-max"
+FORMAT_PENDING=""
 formatted=$(for d in skills/*/; do n=$(basename "$d"); case " $FORMAT_PENDING " in *" $n "*) ;; *) echo "$d" ;; esac; done)
 [ -z "$formatted" ] || python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" $formatted <<'PY' || exit 1
 import os, re, sys
@@ -76,6 +76,7 @@ for d in sys.argv[2:]:
     d = d.rstrip("/"); f = d + "/SKILL.md"; lines = open(f, encoding="utf-8").read().split("\n")
     if lines[0] != "---" or "---" not in lines[1:]: bad(f, "no front matter")
     end = lines.index("---", 1); fm, body = lines[1:end], lines[end + 1:]
+    if [l for l in fm if not re.match(r"[A-Za-z-]+:|\s", l)]: bad(f, "front matter is not closed by '---' after its keys")
     keys = [m.group(1) for m in (re.match(r"([A-Za-z-]+):", l) for l in fm) if m]
     if [k for k in keys if k not in allowed]: bad(f, "front matter key %s is not allowed" % [k for k in keys if k not in allowed][0])
     if ("name: " + os.path.basename(d)) not in fm: bad(f, "name is not the folder name")
