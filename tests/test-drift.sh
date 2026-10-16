@@ -246,4 +246,6 @@ if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
   [ "$old" != "$v" ] && [ "$(printf '%s\n' "$old" "$v" | sort -V | tail -1)" = "$v" ] ||
     fail "shipped files changed since origin/$BRANCH; raise plugin.version above $old in config/config.json and run scripts/sync-config.py"
 fi
+# The Caveman plugin injects the same voice by hook, so the README must say to turn ours off alongside it.
+grep -q '"projects:terse": "off"' README.md || fail "README must tell Caveman plugin users to turn projects:terse off"
 echo PASS
