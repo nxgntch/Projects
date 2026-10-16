@@ -123,7 +123,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addNode("brainstorm", async (s) => {
       const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes });
       if (!r.spec) return { question: r.question ?? "What should this change do?", notes: r.notes ?? s.notes };
-      const name = slug(r.topic ?? s.request);
+      const name = slug(r.topic ?? s.request) || "spec"; // a title with no Latin letters slugs to ""
       let spec = r.spec;
       const friction = [...s.friction];
       if (r.design) {
@@ -149,7 +149,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       // The implementers see only the constraints, so the spec's design-system link must be in them.
       const design = s.spec!.match(/^Design system: .+$/m)?.[0];
       if (design && !plan.constraints.split("\n").includes(design)) plan.constraints = [plan.constraints, design].filter(Boolean).join("\n");
-      const planFile = save(paths.plans, `${today()}-${slug(plan.title)}.md`, plan.markdown);
+      const planFile = save(paths.plans, `${today()}-${slug(plan.title) || "plan"}.md`, plan.markdown);
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })

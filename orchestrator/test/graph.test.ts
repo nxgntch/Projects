@@ -1,5 +1,5 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -132,6 +132,30 @@ test("a brainstorm round that returns no notes leaves the earlier ones for the n
   await step(new Command({ resume: "all" }));
   await step(new Command({ resume: "also the header" })); // spec feedback: a third round
   expect(seen).toEqual([null, "uses React", "uses React"]);
+});
+
+test("a request with no Latin letters still saves a spec and a plan under documented names", async () => {
+  const { deps, toApprovedPlan } = setup({
+    brainstorm: async ({ answers }) =>
+      answers.length
+        ? { question: null, topic: "ダークモード", spec: "spec", notes: null, design: null }
+        : { question: "どのページ?", topic: null, spec: null, notes: null, design: null },
+    plan: async () => ({ title: "ダークモード", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+  });
+  await toApprovedPlan();
+  expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(documentedName("specs"))]);
+  expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringMatching(documentedName("plans"))]);
+});
+
+test("the cli creates the planning folder's .gitignore and keeps an existing one", () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo, so the run stops at its first step
+  mkdirSync(join(root, paths.planning));
+  writeFileSync(join(root, paths.planning, ".gitignore"), "*\n!keep.md\n");
+  execFileSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], { stdio: "ignore" });
+  expect(readFileSync(join(root, paths.planning, ".gitignore"), "utf8")).toBe("*\n!keep.md\n");
+  const fresh = mkdtempSync(join(tmpdir(), "cli-"));
+  execFileSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", fresh, "--auto", "x"], { stdio: "ignore" });
+  expect(readFileSync(join(fresh, paths.planning, ".gitignore"), "utf8")).toBe("*\n");
 });
 
 test("file tools refuse paths outside the workspace", () => {

@@ -336,7 +336,7 @@ if command -v flock >/dev/null 2>&1; then
             append_line
         ) 9>"${LOCK_FILE}" 2>/dev/null
     )"
-    rm -f "${LOCK_FILE}" 2>/dev/null || true
+    # The lock file stays: removing it lets a later appender lock a new file while one still holds the old.
 else
     written_tick="$(append_line)"
 fi

@@ -17,7 +17,7 @@ else
   contract_content="Error reading workflow contract at ${contract_md}"
 fi
 
-observe_status="$(bash "$SCRIPT_DIR/observe.sh" status 2>/dev/null)"
+observe_status="$("$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null)" || observe_status=""  # $BASH: no PATH lookup
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
 . "$SCRIPT_DIR/json.sh"
@@ -25,15 +25,18 @@ observe_status="$(bash "$SCRIPT_DIR/observe.sh" status 2>/dev/null)"
 contract_escaped=$(escape_for_json "$contract_content")
 session_context="<EXTREMELY_IMPORTANT>\n${contract_escaped}\n</EXTREMELY_IMPORTANT>"
 
+# Through cat when there is one: on Windows + Git Bash the host can close stdout before printf
+# finishes, and printf's EPIPE then shows as a write error every session.
+emit_json() {
+  # shellcheck disable=SC2059 # every caller passes a literal format string
+  if command -v cat >/dev/null 2>&1; then printf "$@" | cat; else printf "$@"; fi
+}
+
 if [ "${1:-}" = "claude" ]; then
-  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$session_context"
+  emit_json '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$session_context"
   exit 0
 fi
 
 # Cursor workspace hooks expect additional_context
-if command -v cat >/dev/null 2>&1; then
-  printf '{\n  "additional_context": "%s"\n}\n' "$session_context" | cat
-else
-  printf '{\n  "additional_context": "%s"\n}\n' "$session_context"
-fi
+emit_json '{\n  "additional_context": "%s"\n}\n' "$session_context"
 exit 0
