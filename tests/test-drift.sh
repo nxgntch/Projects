@@ -110,6 +110,7 @@ done
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done
+for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).
 for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ':!docs/specs' ':!docs/plans' | cut -d. -f2 | sort -u); do

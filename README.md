@@ -15,6 +15,31 @@ pointed at Ollama), Codex and Cursor:
 ponytail owns _how little code_. The full contract is
 [`hooks/contract.md`](hooks/contract.md), injected at every session start.
 
+## Skills
+
+| Skill | Use it to |
+| --- | --- |
+| [brainstorming](skills/brainstorming/SKILL.md) | Turn an idea into an agreed design before building anything |
+| [writing-plans](skills/writing-plans/SKILL.md) | Break a design into small, testable tasks |
+| [executing-plans](skills/executing-plans/SKILL.md) | Work through a plan yourself, task by task |
+| [subagent-driven-development](skills/subagent-driven-development/SKILL.md) | Hand each plan task to a fresh subagent, with review between tasks |
+| [dispatching-parallel-agents](skills/dispatching-parallel-agents/SKILL.md) | Run independent tasks at the same time |
+| [using-git-worktrees](skills/using-git-worktrees/SKILL.md) | Start feature work in its own isolated checkout |
+| [test-driven-development](skills/test-driven-development/SKILL.md) | Write the failing test first, then the code |
+| [systematic-debugging](skills/systematic-debugging/SKILL.md) | Find a bug's root cause before fixing it |
+| [verification-before-completion](skills/verification-before-completion/SKILL.md) | Run the checks and show their output before saying "done" |
+| [requesting-code-review](skills/requesting-code-review/SKILL.md) | Get a review before merging |
+| [receiving-code-review](skills/receiving-code-review/SKILL.md) | Check review feedback before acting on it |
+| [finishing-a-development-branch](skills/finishing-a-development-branch/SKILL.md) | Decide how to merge, open a PR or clean up finished work |
+| [planning-with-files](skills/planning-with-files/SKILL.md) | Keep `task_plan.md`, `findings.md` and `progress.md` on disk across sessions |
+| [ponytail](skills/ponytail/SKILL.md) | Make the smallest change that fully solves the task |
+| [ponytail-review](skills/ponytail-review/SKILL.md) | Review one change for over-engineering |
+| [ponytail-audit](skills/ponytail-audit/SKILL.md) | Rank bloat across the whole repo |
+| [ponytail-debt](skills/ponytail-debt/SKILL.md) | List the shortcuts ponytail left behind |
+| [task-observer](skills/task-observer/SKILL.md) | Log friction and corrections, then propose skill fixes |
+| [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md) | Search UI/UX styles, palettes, fonts and rules for interface work |
+| [using-superpowers](skills/using-superpowers/SKILL.md) | Pick the right skill when unsure |
+
 ## Before you install
 
 Turn off the separately installed `ponytail`, `planning-with-files`,
