@@ -32,7 +32,8 @@ your human partner.
 
 ## When to Use
 
-- No implementation plan, or tasks tightly coupled → manual execution or brainstorm first.
+- No implementation plan → brainstorm first.
+- Tasks tightly coupled → `executing-plans`.
 - Partner chose inline execution, or no subagent tool → `executing-plans`.
 - Otherwise → this skill.
 
