@@ -32,3 +32,13 @@ Same samples and model, one run per sample.
 | bugfix-py | pass | done | 5 | 163,449 | 6,280 | $0.16 | 77 s |
 | feature-js | pass | done | 8 | 296,584 | 11,613 | $0.31 | 134 s |
 | feature-py | pass | review refused twice, both retries passed; stopped at the review-round limit over one removed blank line | 9 | 489,463 | 21,807 | $0.43 | 262 s |
+
+## 2026-10-16, after the review fix
+
+Only critical or important review findings start a fix round, and the review diff leaves out the saved spec and plan. One implement call was refused and passed on its retry.
+
+| Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bugfix-py | pass | done, 1 review round | 5 | 149,809 | 5,902 | $0.17 | 72 s |
+| feature-js | pass | done, 1 review round | 4 | 153,922 | 6,306 | $0.13 | 92 s |
+| feature-py | pass | done, 1 review round | 7 | 307,615 | 11,767 | $0.28 | 134 s |
