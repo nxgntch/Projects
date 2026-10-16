@@ -5,7 +5,7 @@
 import { Command } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
@@ -26,7 +26,8 @@ const root = resolve(opts.root ?? process.cwd());
 const db = resolve(root, paths.planning, settings.checkpointFile);
 mkdirSync(dirname(db), { recursive: true });
 // Keeps run progress out of git: out of the clean-tree check and out of each task's commit.
-if (dirname(db) !== root) writeFileSync(resolve(dirname(db), ".gitignore"), "*\n");
+const ignore = resolve(dirname(db), ".gitignore");
+if (dirname(db) !== root && !existsSync(ignore)) writeFileSync(ignore, "*\n");
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 const approve = async (command: string) =>
   opts.auto ? (console.log(`Declined \`${command}\` (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());

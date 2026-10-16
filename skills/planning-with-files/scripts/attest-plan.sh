@@ -246,7 +246,7 @@ case "${mode}" in
                 flock -w 5 9 || true
                 mv -f "${tmp_file}" "${attestation_file}"
             ) 9>"${lock_dir}/.attestation.lock" 2>/dev/null || mv_ok=0
-            rm -f "${lock_dir}/.attestation.lock" 2>/dev/null
+            # The lock file stays, as in ledger-append.sh: removing it breaks the lock for the next writer.
         else
             mv -f "${tmp_file}" "${attestation_file}" 2>/dev/null || mv_ok=0
         fi
