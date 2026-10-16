@@ -197,6 +197,41 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
   }
 }, 10000);
 
+/** A fake `claude` on PATH: refuses the first `refusals` calls the way the safety filter does, then answers `{ title: "T" }`. */
+function fakeClaude(refusals: number) {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const refused = { is_error: true, stop_reason: "refusal", result: "API Error: safeguards flagged this message", usage: {} };
+  const ok = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { title: "T" }, usage: {}, total_cost_usd: 0 };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
+    { mode: 0o755 },
+  );
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  const calls = () => readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
+  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls };
+}
+
+test("a claude-code step the model refuses is tried once more", async () => {
+  try {
+    const { deps, calls } = fakeClaude(1);
+    await expect(deps.plan({ spec: "s", feedback: null })).resolves.toEqual({ title: "T" });
+    expect(calls()).toBe(2);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("a claude-code step refused twice fails with the refusal's reason", async () => {
+  try {
+    const { deps, calls } = fakeClaude(2);
+    await expect(deps.plan({ spec: "s", feedback: null })).rejects.toThrow("claude refused plan: API Error: safeguards flagged this message");
+    expect(calls()).toBe(2);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test("re-runs every check before the review and repairs one a later task broke", async () => {
   let broken = true;
   const { calls, toApprovedPlan, outcome } = setup({

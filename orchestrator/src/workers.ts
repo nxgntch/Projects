@@ -61,8 +61,11 @@ export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema
 /** The parent environment plus the orchestrator's overrides, so installed plugins' hooks (e.g. claude-mem) read them. */
 export const claudeCodeEnv = (): NodeJS.ProcessEnv => ({ ...process.env, ...settings.claudeCodeEnv });
 
+/** The safety filter sometimes flags a normal request; one more try usually passes. */
+class Refusal extends Error {}
+
 function claudeCode(model: string, root: string): Ask {
-  return (step, edits, prompt, schema) =>
+  const once: Ask = (step, edits, prompt, schema) =>
     new Promise((done, fail) => {
       const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root, env: claudeCodeEnv(), detached: true });
       const limit = bound(child, settings.stepTimeoutSeconds);
@@ -74,6 +77,7 @@ function claudeCode(model: string, root: string): Ask {
       child.on("close", (code) => {
         try {
           const r = JSON.parse(out);
+          if (r.stop_reason === "refusal") return fail(new Refusal(`claude refused ${step}: ${r.result}`));
           if (r.is_error) throw new Error(r.result);
           const u = r.usage ?? {};
           const input = sum([u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens]);
@@ -85,6 +89,12 @@ function claudeCode(model: string, root: string): Ask {
         }
       });
       child.stdin.end(prompt);
+    });
+  return (step, edits, prompt, schema) =>
+    once(step, edits, prompt, schema).catch((e) => {
+      if (!(e instanceof Refusal)) throw e;
+      console.error(`  ${step}: refused; trying once more`);
+      return once(step, edits, prompt, schema);
     });
 }
 

@@ -190,6 +190,8 @@ when the check fails), and finish with a review.
   when a limit in `config/config.json` stops it.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
   (`orchestrator.checkpointFile`, kept out of git), so you can stop and resume.
+  A step the model refuses is tried once more; refused again, the run stops and
+  prints the `--thread` command that resumes it.
 - **Commands:** every command the model wants to run asks you first. The check
   commands run without asking because you approved them in the plan.
 - **Commits:** start from a clean git tree. Each task becomes a commit once its
