@@ -166,7 +166,7 @@ for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config set
 while read -r n d; do
   used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
-done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([0-9][0-9]*\).*/\1 \2/p' docs/settings.md)
+done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' docs/settings.md)
 # docs/settings.md names the script that reads each script-only setting.
 for n in $(get settings.scripts); do
   s=$(get "settings.scripts.$n.script")

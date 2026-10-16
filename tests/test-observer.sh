@@ -47,9 +47,6 @@ PWF_OBSERVE_ROOT=rel must_fail bash "$S/skill-load.sh" x
 [ ! -e rel/skill-observations/checkpoints.log ] || fail "a relative root wrote a checkpoint"
 cd "$R"
 
-# One default for the root across skills and hooks.
-[ "$(grep -rhoE 'PWF_OBSERVE_ROOT:-[^}]*' skills hooks | sort -u)" = 'PWF_OBSERVE_ROOT:-$HOME/.projects' ] || fail "PWF_OBSERVE_ROOT default is not a single \$HOME/.projects"
-
 # The skill text names every script and reference, keeps the upstream template, fits its budget and points at nothing left upstream.
 k=skills/task-observer
 for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md; do
