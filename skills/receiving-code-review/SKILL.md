@@ -5,9 +5,20 @@ description: Use when receiving code review feedback, before implementing sugges
 
 # Code Review Reception
 
-**Core principle:** Verify before implementing. Ask before assuming. Technical correctness over social comfort.
+Verify before implementing. Ask before assuming. Technical correctness over social comfort.
 
-## The Response Pattern
+## Rules
+
+1. **NEVER:** "You're absolutely right!", "Great point!", "Excellent feedback!", "Thanks for [anything]" or any gratitude, or "Let me implement that now" before verifying. If you catch yourself about to write "Thanks": delete it and state the fix.
+2. **INSTEAD:** restate the technical requirement, ask clarifying questions, push back with technical reasoning if it's wrong, or just start working. When feedback is correct: "Fixed. [what changed]", "Good catch - [issue]. Fixed in [location].", or just fix it and show it in the code.
+3. If ANY item is unclear, STOP: implement nothing yet and ask about the unclear items first. Items may be related; partial understanding means a wrong implementation.
+
+   ✅ "Fix 1-6", you understand 1,2,3,6 → "I understand 1,2,3,6. Need clarification on 4 and 5 before proceeding." ❌ Implement 1,2,3,6 now and ask about 4,5 later.
+4. **YAGNI:** if a reviewer asks to "implement properly", grep for actual usage. Unused → "This endpoint isn't called. Remove it (YAGNI)?"; used → implement properly. Your human partner's rule: "You and reviewer both report to me. If we don't need this feature, don't add it."
+
+## Method
+
+### The response pattern
 
 1. READ: the complete feedback without reacting
 2. UNDERSTAND: restate the requirement in your own words (or ask)
@@ -16,19 +27,7 @@ description: Use when receiving code review feedback, before implementing sugges
 5. RESPOND: technical acknowledgment or reasoned pushback
 6. IMPLEMENT: one item at a time, test each
 
-## No Performative Agreement
-
-**NEVER:** "You're absolutely right!", "Great point!", "Excellent feedback!", "Thanks for [anything]" or any gratitude, or "Let me implement that now" before verifying. If you catch yourself about to write "Thanks": delete it and state the fix.
-
-**INSTEAD:** restate the technical requirement, ask clarifying questions, push back with technical reasoning if it's wrong, or just start working. When feedback is correct: "Fixed. [what changed]", "Good catch - [issue]. Fixed in [location].", or just fix it and show it in the code.
-
-## Unclear Feedback
-
-If ANY item is unclear, STOP: implement nothing yet and ask about the unclear items first. Items may be related; partial understanding means a wrong implementation.
-
-✅ "Fix 1-6", you understand 1,2,3,6 → "I understand 1,2,3,6. Need clarification on 4 and 5 before proceeding." ❌ Implement 1,2,3,6 now and ask about 4,5 later.
-
-## By Source
+### By source
 
 **Your human partner:** trusted; implement after understanding, still ask if scope is unclear, skip to action or technical acknowledgment.
 
@@ -37,13 +36,11 @@ If ANY item is unclear, STOP: implement nothing yet and ask about the unclear it
 - Can't easily verify → "I can't verify this without [X]. Should I [investigate/ask/proceed]?"
 - Conflicts with your human partner's prior decisions → stop and discuss with them first.
 
-**YAGNI:** if a reviewer asks to "implement properly", grep for actual usage. Unused → "This endpoint isn't called. Remove it (YAGNI)?"; used → implement properly. Your human partner's rule: "You and reviewer both report to me. If we don't need this feature, don't add it."
-
-## Implementation Order
+### Implementation order
 
 Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Test each fix individually; verify no regressions.
 
-## Pushing Back
+### Pushing back
 
 Push back when the suggestion:
 - breaks existing functionality;
@@ -59,6 +56,10 @@ Example: Reviewer: "Remove legacy code" → ✅ "Checking... build target is 10.
 
 **If your pushback was wrong:** "You were right - I checked [X] and it does [Y]. Implementing now." or "Verified; my initial understanding was wrong because [reason]. Fixing." No long apology, no defending the pushback, no over-explaining.
 
-## GitHub Thread Replies
+### GitHub thread replies
 
 When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+
+## Check
+
+Nothing was implemented while any item was still unclear; each item was handled by the response pattern for its source, with no performative agreement; each fix was tested individually, with no regressions.

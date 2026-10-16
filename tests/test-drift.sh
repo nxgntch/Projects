@@ -65,7 +65,7 @@ for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hos
 
 # The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
 # FORMAT_PENDING lists skills not yet migrated; the check skips them until they are.
-FORMAT_PENDING="brainstorming dispatching-parallel-agents executing-plans finishing-a-development-branch planning-with-files ponytail ponytail-audit ponytail-debt ponytail-review receiving-code-review requesting-code-review subagent-driven-development systematic-debugging task-observer terse test-driven-development ui-ux-pro-max using-git-worktrees using-superpowers verification-before-completion writing-plans"
+FORMAT_PENDING="brainstorming executing-plans finishing-a-development-branch planning-with-files ponytail ponytail-audit ponytail-debt ponytail-review subagent-driven-development systematic-debugging task-observer terse test-driven-development ui-ux-pro-max writing-plans"
 formatted=$(for d in skills/*/; do n=$(basename "$d"); case " $FORMAT_PENDING " in *" $n "*) ;; *) echo "$d" ;; esac; done)
 [ -z "$formatted" ] || python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" $formatted <<'PY' || exit 1
 import os, re, sys

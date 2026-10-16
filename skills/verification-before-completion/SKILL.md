@@ -5,21 +5,25 @@ description: Use when about to claim work is complete, fixed, or passing, before
 
 # Verification Before Completion
 
-## Overview
+Evidence before claims, always.
 
-**Core principle:** Evidence before claims, always.
+## Rules
 
-**Violating the letter of this rule is violating the spirit of this rule.**
+1. The Iron Law:
 
-## The Iron Law
+   ```
+   NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+   ```
 
-```
-NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
-```
+   If you haven't run the verification command in this message, you cannot claim it passes.
+2. Violating the letter of this rule is violating the spirit of this rule.
+3. Run the Gate Function **ALWAYS before** any success, completion or satisfaction wording or positive statement about work state (exact, paraphrased, synonym or implied), any commit or PR, marking a task done, moving to the next task, or delegating to agents.
+4. Run it **also before** reporting a fact about how code, a tool or a repo behaves as a finding ("X never does Y", "this command fails", "the docs are wrong"): run the command or read every caller first, or label the claim untested and say what you did test (for example, which version). A finding is a claim too.
+5. Native or mobile app UI changes: also run the "Before Delivering App UI" checks in projects:ui-ux-pro-max.
 
-If you haven't run the verification command in this message, you cannot claim it passes.
+## Method
 
-## The Gate Function
+The Gate Function:
 
 ```
 BEFORE claiming any status or expressing satisfaction:
@@ -35,7 +39,9 @@ BEFORE claiming any status or expressing satisfaction:
 Skip any step = lying, not verifying
 ```
 
-## Common Failures
+## Check
+
+Each claim needs the evidence in its row:
 
 | Claim | Requires | Not Sufficient |
 |-------|----------|----------------|
@@ -47,30 +53,21 @@ Skip any step = lying, not verifying
 | Agent completed | Check VCS diff, verify the changes, report the actual state | Agent reports "success" |
 | Requirements met | Re-read plan, line-by-line checklist, verify each, report gaps | Tests passing |
 
-## Red Flags - STOP
+## Red flags
 
-- Using "should", "probably", "seems to"
-- Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
-- About to commit/push/PR without verification
-- Trusting agent success reports - verify independently
-- Relying on partial verification - partial proves nothing
-- Thinking "just this once" - no exceptions
-- Tired and wanting work over - exhaustion ≠ excuse
-- **ANY wording implying success without having run verification**
+Any of these means STOP: run the verification first.
 
-## Rationalization Prevention
-
-| Excuse | Reality |
-|--------|---------|
+| Thought | Reality |
+|---------|---------|
+| Using "should", "probably", "seems to" | STOP: run the verification |
+| Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.) | STOP: run the verification |
+| About to commit/push/PR without verification | STOP: run the verification |
+| Trusting agent success reports | Verify independently |
+| Relying on partial verification | Partial proves nothing |
+| Thinking "just this once" | No exceptions |
+| Tired and wanting work over | Exhaustion ≠ excuse |
+| **ANY wording implying success without having run verification** | STOP: run the verification |
 | "Should work now" | RUN the verification |
 | "I'm confident" | Confidence ≠ evidence |
 | "Linter passed" | Linter ≠ compiler |
 | "Different words so rule doesn't apply" | Spirit over letter |
-
-## When To Apply
-
-**ALWAYS before** any success, completion or satisfaction wording or positive statement about work state (exact, paraphrased, synonym or implied), any commit or PR, marking a task done, moving to the next task, or delegating to agents.
-
-**Also before** reporting a fact about how code, a tool or a repo behaves as a finding ("X never does Y", "this command fails", "the docs are wrong"): run the command or read every caller first, or label the claim untested and say what you did test (for example, which version). A finding is a claim too.
-
-Native or mobile app UI changes: also run the "Before Delivering App UI" checks in projects:ui-ux-pro-max.
