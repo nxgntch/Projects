@@ -26,6 +26,7 @@
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",
     "claudeCodeTools": { "read": ["Read", "Glob", "Grep"], "edit": ["Edit", "Write"] },
+    "claudeCodeEnv": { "CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED": "false", "CLAUDE_MEM_FILE_READ_GATE_ENABLED": "false" },
     "checkpointFile": "orchestrator.sqlite",
     "maxAttempts": 3,
     "maxReviewRounds": 2,

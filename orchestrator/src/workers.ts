@@ -58,10 +58,13 @@ export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema
   return args;
 }
 
+/** The parent environment plus the orchestrator's overrides, so installed plugins' hooks (e.g. claude-mem) read them. */
+export const claudeCodeEnv = (): NodeJS.ProcessEnv => ({ ...process.env, ...settings.claudeCodeEnv });
+
 function claudeCode(model: string, root: string): Ask {
   return (step, edits, prompt, schema) =>
     new Promise((done, fail) => {
-      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root });
+      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root, env: claudeCodeEnv() });
       let out = "";
       let err = "";
       child.stdout.on("data", (d) => (out += d));
