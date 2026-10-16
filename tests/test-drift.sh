@@ -82,7 +82,7 @@ for d in skills/*/; do
     grep -q "references/$(basename "$f")" "$d/SKILL.md" || fail "$f is not linked from its SKILL.md"
   done
   for f in "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
-    [ -e "$f" ] || continue
+    [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
   done
 done

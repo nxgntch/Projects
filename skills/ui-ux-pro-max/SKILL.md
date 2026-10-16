@@ -42,7 +42,7 @@ The search script lives inside this skill's own directory, not the project direc
 python3 scripts/search.py "<query>" --domain <domain>
 ```
 
-Paths are relative to this skill's folder; `search.py` imports `core.py`, `design_system.py` and `reasoning_contract.py`, and reads `data/`.
+`scripts/search.py` below is in this skill's folder (the one holding this SKILL.md): run it by that full path from your project. It imports `core.py`, `design_system.py` and `reasoning_contract.py`, and reads `data/`.
 
 If `python` is not found, try `python3`, then `py -3`. Requires Python 3.x, no external dependencies (see README for install instructions if Python is missing).
 

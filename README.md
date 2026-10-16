@@ -19,8 +19,9 @@ ponytail owns _how little code_. The full contract is
 
 Turn off the separately installed `ponytail`, `planning-with-files`,
 `task-observer` and `ui-ux-pro-max` plugins (in claude.ai, they sync from your
-organization's plugin settings; the upstream ui-ux-pro-max plugin and
-`.claude/skills/ui-ux-pro-max` would show the skill twice). This plugin replaces them; leaving them on shows every skill twice. If you installed them
+organization's plugin settings). This plugin replaces them; leaving them on shows
+every skill twice. The same goes for a `.claude/skills/ui-ux-pro-max` folder you
+copied from upstream: remove it. If you installed them
 into Codex or Cursor before, remove those too: in Codex, uninstall them from
 `/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
 entries from `~/.cursor/hooks.json`. If you installed upstream task-observer as a
