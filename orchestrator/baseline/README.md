@@ -10,7 +10,7 @@ bash orchestrator/baseline/run.sh /tmp/baseline bugfix-py    # one sample
 Each sample in `samples/<name>/` has a `project/` (copied into a fresh git repo under the out-dir) and a `request.txt` (passed to `src/cli.ts --auto`). After the run, `check.py` tests the result with cases the model never saw; `summarize.py` then totals the per-call token lines from each `<name>.log`.
 
 - **Cost:** it runs the orchestrator's default model on your Claude plan, three runs at a time.
-- **Observer log:** each run gets its own `PWF_OBSERVE_ROOT` under the out-dir, initialized first: an empty one changes the session-start hook's text, which got every brainstorm step refused.
+- **Observer log:** each run gets its own `PWF_OBSERVE_ROOT` under the out-dir, so the runs' observations stay out of your log.
 - **One run per sample** is noisy; compare totals across several runs before trusting a small difference.
 
 ## 2026-10-16, before refused steps were retried

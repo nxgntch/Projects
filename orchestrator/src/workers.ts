@@ -51,7 +51,8 @@ const tools = (edits: boolean) => [...settings.claudeCodeTools.read, ...(edits ?
 
 /** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. */
 export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema?: z.ZodType): string[] {
-  const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--model", model];
+  // No hooks: plugins' session-start text (workflow rules, the observer's report-back line) is for a person's session, and got steps refused.
+  const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true }), "--model", model];
   args.push("--append-system-prompt", system(step), "--tools", tools(edits).join(","));
   if (edits) args.push("--permission-mode", "acceptEdits");
   if (schema) args.push("--json-schema", JSON.stringify(z.toJSONSchema(schema, { target: "draft-7" })));

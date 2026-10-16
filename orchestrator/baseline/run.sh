@@ -13,8 +13,6 @@ for s in "$@"; do
     rm -rf "${out:?}/$s" && mkdir -p "$repo" && cp -R "$here/samples/$s/project/." "$repo"
     git -C "$repo" init -q -b main && git -C "$repo" config user.name Baseline && git -C "$repo" config user.email baseline@example.invalid
     git -C "$repo" add -A && git -C "$repo" commit -qm "Sample project"
-    # An empty observer log changes the session-start hook's text, which got every brainstorm step refused.
-    PWF_OBSERVE_ROOT=$observe bash "$here/../../skills/task-observer/scripts/init-workspace.sh" >/dev/null
     start=$(date +%s)
     (cd "$repo" && PWF_OBSERVE_ROOT=$observe node "$here/../src/cli.ts" --auto "$(cat "$here/samples/$s/request.txt")") >"$log" 2>&1
     echo "exit=$? seconds=$(($(date +%s) - start))" >>"$log"

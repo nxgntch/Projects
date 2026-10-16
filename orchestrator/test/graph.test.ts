@@ -331,6 +331,11 @@ test("claude-code steps get no shell, and edits only when the step changes files
   expect(edit).not.toContain("--json-schema");
 });
 
+test("claude-code steps run with every hook off, so no plugin's session-start text reaches them", () => {
+  const args = claudeCodeArgs("sonnet", "brainstorm", false);
+  expect(JSON.parse(args[args.indexOf("--settings") + 1])).toEqual({ disableAllHooks: true });
+});
+
 test("claude-code steps get claude-mem's step overrides on top of the parent environment", () => {
   const env = claudeCodeEnv();
   expect(env.CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED).toBe("false");

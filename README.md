@@ -124,8 +124,8 @@ With the orchestrator:
 
 - Its steps have no MCP tools, so it turns off claude-mem's memory instructions
   and file read gate for them (`orchestrator.claudeCodeEnv`).
-- claude-mem still records each step. Its observer model runs on your Claude plan
-  for every tool call, and the orchestrator's token lines don't count that.
+- Its steps run with every hook off, so no plugin's session-start text reaches
+  them and claude-mem doesn't record them.
 
 ## Install
 
