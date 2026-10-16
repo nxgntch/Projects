@@ -9,6 +9,7 @@ pointed at Ollama), Codex and Cursor:
 | OthmanAdi/planning-with-files | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
 | DietrichGebert/ponytail | Smallest-complete-change implementation rules |
 | rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
+| nextlevelbuilder/ui-ux-pro-max-skill | ui-ux-pro-max: offline UI/UX search and a persisted design system (MIT) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
@@ -16,9 +17,10 @@ ponytail owns _how little code_. The full contract is
 
 ## Before you install
 
-Turn off the separately installed `ponytail`, `planning-with-files` and
-`task-observer` plugins (in claude.ai, they sync from your organization's plugin
-settings). This plugin replaces them; leaving them on shows every skill twice. If you installed them
+Turn off the separately installed `ponytail`, `planning-with-files`,
+`task-observer` and `ui-ux-pro-max` plugins (in claude.ai, they sync from your
+organization's plugin settings; the upstream ui-ux-pro-max plugin and
+`.claude/skills/ui-ux-pro-max` would show the skill twice). This plugin replaces them; leaving them on shows every skill twice. If you installed them
 into Codex or Cursor before, remove those too: in Codex, uninstall them from
 `/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
 entries from `~/.cursor/hooks.json`. If you installed upstream task-observer as a

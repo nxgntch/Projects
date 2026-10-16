@@ -199,7 +199,8 @@ while IFS= read -r hit; do
 done <<< "$HITS"
 
 # Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
-HITS=$(git grep -nIE '#[0-9]{3,}([^0-9]|$)|commands/[a-z-]+\.md' -- hooks skills scripts || true)
+# Vendored data and quoted hex colours are not tracker numbers.
+HITS=$(git grep -nIE '(^|[^"'"'"'])#[0-9]{3,}([^0-9A-Fa-f]|$)|commands/[a-z-]+\.md' -- hooks skills scripts ':!skills/*/data/*' || true)
 [ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
