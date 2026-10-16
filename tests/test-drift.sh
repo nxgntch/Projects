@@ -63,6 +63,45 @@ for c in $COMMANDS; do
 done
 for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hostCommands lists $c, which no doc names"; done
 
+# The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
+# FORMAT_PENDING lists skills not yet migrated; the check skips them until they are.
+FORMAT_PENDING="brainstorming dispatching-parallel-agents executing-plans finishing-a-development-branch planning-with-files ponytail ponytail-audit ponytail-debt ponytail-review receiving-code-review requesting-code-review subagent-driven-development systematic-debugging task-observer terse test-driven-development ui-ux-pro-max using-git-worktrees using-superpowers verification-before-completion writing-plans"
+formatted=$(for d in skills/*/; do n=$(basename "$d"); case " $FORMAT_PENDING " in *" $n "*) ;; *) echo "$d" ;; esac; done)
+[ -z "$formatted" ] || python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" $formatted <<'PY' || exit 1
+import os, re, sys
+allowed = {"name", "description"} | set(sys.argv[1].split(","))
+def bad(f, why):
+    print("FAIL: %s: %s" % (f, why)); sys.exit(1)
+for d in sys.argv[2:]:
+    d = d.rstrip("/"); f = d + "/SKILL.md"; lines = open(f, encoding="utf-8").read().split("\n")
+    if lines[0] != "---" or "---" not in lines[1:]: bad(f, "no front matter")
+    end = lines.index("---", 1); fm, body = lines[1:end], lines[end + 1:]
+    keys = [m.group(1) for m in (re.match(r"([A-Za-z-]+):", l) for l in fm) if m]
+    if [k for k in keys if k not in allowed]: bad(f, "front matter key %s is not allowed" % [k for k in keys if k not in allowed][0])
+    if ("name: " + os.path.basename(d)) not in fm: bad(f, "name is not the folder name")
+    desc = [i for i, l in enumerate(fm) if l.startswith("description:")]
+    if not desc: bad(f, "description missing")
+    i = desc[0]; v = fm[i][len("description:"):].strip()
+    if not v or v[0] in ">|" or (i + 1 < len(fm) and fm[i + 1][:1] in " \t"): bad(f, "description must be one line")
+    if ": " in v and v[0] not in "\"'": bad(f, "description contains ': ' and must be quoted")
+    fence, heads, titles, first, red, cur = False, [], [], None, False, None
+    for j, l in enumerate(body):
+        if l.lstrip().startswith(("```", "~~~")): fence = not fence; continue
+        if fence: continue
+        if l.startswith("# "):
+            titles.append(j)
+        elif l.startswith("## "):
+            cur = l[3:].strip(); heads.append(cur)
+        elif cur == "Red flags" and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", l):
+            red = True
+    if len(titles) != 1: bad(f, "needs exactly one '# ' title")
+    after = [l for l in body[titles[0] + 1:] if l.strip()]
+    if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
+    if not re.fullmatch(r"Rules,Method,Check(,Red flags)?(,Files)?", ",".join(heads)): bad(f, "headings are %s, need Rules, Method, Check [, Red flags] [, Files]" % heads)
+    if "Red flags" in heads and not red: bad(f, "Red flags needs a '| Thought | Reality |' table")
+    if any(n != "SKILL.md" for _, _, ns in os.walk(d) for n in ns) and "Files" not in heads: bad(f, "the folder has other files, so it needs a Files section")
+PY
+
 for d in skills/*/; do
   n=$(basename "$d")
   sed -n '2,6p' "$d/SKILL.md" | grep -qx "name: $n" || fail "skills/$n/SKILL.md name is not $n"

@@ -30,6 +30,7 @@ To run them yourself: `for t in tests/*.sh; do bash "$t"; done`.
 | The task-observer observation file format | `orchestrator/src/tools.ts` `observationFile` (it writes the same format) | `test-orchestrator.sh` |
 | What the repo map shows | Nothing by hand: `scripts/repo-map.py` builds it from `config/config.json`, the README's Layout and Skills tables, `hooks/contract.md`, this table, each `SKILL.md` and each hook's and test's header comment; a new kind of map data goes into the script, never into the page. When the map's sources change, republish it (the Stop hook in `.claude/settings.json` asks) and commit `docs/repo-map.json` | `test-repo-map.sh` |
 | Install steps for a tool | `config/install.md`, then sync (it writes them into `README.md` with the repo and plugin name from config) | `test-config.sh`, `test-drift.sh` |
+| A skill's `SKILL.md` | Follow the Skill format section below; inventory and compare before reshaping | `test-drift.sh` |
 
 New config goes into `config/config.json`; if a tool reads it from a file, render that file in `scripts/sync-config.py`.
 
@@ -37,10 +38,32 @@ Found drift that no check catches? Fix it and add the check to `tests/test-drift
 
 Checks can't tell whether a skill's commands work or its claims are true. When you add or change skill text, run each command it gives in a fresh clone and test each claim it makes about git, tools or this repo.
 
+## Skill format
+
+Every `skills/*/SKILL.md` has one shape, so an agent finds a skill's rules, method and check in the same place every time.
+
+**Header (YAML front matter):** `name` (the folder name) and `description` are required. Other keys only from `checks.skillFrontmatter` in `config/config.json`. `description` is one line saying when to use the skill, optionally ending with what it produces; a value containing `: ` is wrapped in double quotes.
+
+**Body, in this order, and no other `##` headings:**
+
+| Section | Required | Holds |
+| --- | --- | --- |
+| `# <Title>` + one line | yes | What the skill produces or does, in one sentence |
+| `## Rules` | yes | The skill's binding rules, numbered, each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
+| `## Method` | yes | How to carry it out; numbered when order matters. `###` parts allowed. |
+| `## Check` | yes | How to confirm the skill was applied correctly: a gate, a pre-send check, an output format |
+| `## Red flags` | optional | One `\| Thought \| Reality \|` table (red flags, rationalizations) |
+| `## Files` | when the folder has other files | Every file beside `SKILL.md`, with when to load or run it |
+
+Write in the imperative. The description holds the triggers, so the body has no "When to use" or "Overview". Long examples and data go in reference files named under `## Files`.
+
+**Never water down.** Reshaping text is allowed; weakening it never is. Before rewriting a `SKILL.md`: list every rule, number, threshold, command, file name, warning, exception and example in it; rewrite; map each listed item to where it now lives; then have a fresh reviewer compare old and new and fix until it reports nothing missing, weaker or changed in meaning. The description's words stay the same unless changing when the skill loads is the point.
+
 ## Integrating an upstream repo
 
 1. Read its source directly. REA is for shipped builds without source; its own skill says to skip it for a complete source repository. If the owner asks for REA anyway, run it only on the JavaScript the upstream ships to users (hooks, CLI entry points), to show its imports for step 3's runtime check; read only `normalized_result.graph`.
 2. Run `tests/test-drift.sh` before choosing what to ship: it enforces all three `checks.budgets` (session start, each `SKILL.md`, total skill descriptions).
 3. Copy in only Markdown, bash or Python that passes the upstream-reach check. Anything with its own runtime, worker or network calls stays a separate plugin, covered by a README section.
 4. Run each command the copied skills give and test their claims, as above; fix or cut what fails.
-5. Add its owner to `checks.upstreamOwners`, credit the source (check its trademark or naming policy first; a protected name gets a neutral skill name credited as "adapted from"), and bump `plugin.version` when shipped files change.
+5. Rewrite each imported `SKILL.md` into the Skill format above, with its inventory and compare.
+6. Add its owner to `checks.upstreamOwners`, credit the source (check its trademark or naming policy first; a protected name gets a neutral skill name credited as "adapted from"), and bump `plugin.version` when shipped files change.
