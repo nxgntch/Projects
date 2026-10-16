@@ -1,0 +1,221 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Template for scripts/repo-map.py: the script fills {{TITLE}}, {{MERMAID}} and the JSON data; every list below is rendered from that data. */
+:root {
+  --bg: rgb(238 242 246); --surface: rgb(255 255 255); --ink: rgb(21 32 44); --muted: rgb(86 101 119); --rule: rgb(211 219 228); --accent: rgb(29 91 184);
+  --c1: rgb(47 111 222); --c2: rgb(201 122 18); --c3: rgb(35 137 91); --c4: rgb(168 64 143); --c5: rgb(106 79 208); --c6: rgb(138 150 165);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: rgb(14 20 27); --surface: rgb(22 32 42); --ink: rgb(228 234 241); --muted: rgb(147 162 178); --rule: rgb(42 55 69); --accent: rgb(121 168 242);
+  --c1: rgb(108 156 240); --c2: rgb(231 162 74); --c3: rgb(79 192 139); --c4: rgb(215 124 193); --c5: rgb(161 140 240); --c6: rgb(125 138 153); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: rgb(14 20 27); --surface: rgb(22 32 42); --ink: rgb(228 234 241); --muted: rgb(147 162 178); --rule: rgb(42 55 69); --accent: rgb(121 168 242);
+  --c1: rgb(108 156 240); --c2: rgb(231 162 74); --c3: rgb(79 192 139); --c4: rgb(215 124 193); --c5: rgb(161 140 240); --c6: rgb(125 138 153); color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 24px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+code { font-family: var(--f-mono); font-size: 0.88em; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+a:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 16px; min-width: 0; }
+.lead { color: var(--muted); }
+
+header { display: grid; gap: 14px; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.stat b { display: block; font: 700 26px/1.1 var(--f-display); }
+.stat span { font-size: 13px; color: var(--muted); }
+
+.strip { display: flex; height: 26px; border-radius: 4px; overflow: hidden; border: 1px solid var(--rule); }
+.strip div { min-width: 3px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.cell { background: var(--surface); padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.cell .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.cell .name { font: 500 14px var(--f-mono); overflow-wrap: anywhere; }
+.n { font: 500 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell p, .cell .out { font-size: 13.5px; color: var(--muted); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#q { font: 14px var(--f-body); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); width: min(280px, 100%); }
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.skill { background: var(--surface); border: 1px solid var(--rule); border-top: 4px solid var(--accent); border-radius: 6px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.skill .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.skill .nm { font: 500 14px var(--f-mono); overflow-wrap: anywhere; }
+.skill p { font-size: 14px; }
+.skill details { font-size: 13px; display: grid; gap: 6px; }
+.skill summary { cursor: pointer; color: var(--accent); }
+.skill details p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.skill ul { margin: 6px 0 0; padding-left: 16px; font: 12px/1.6 var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
+
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 12px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+td.key { white-space: nowrap; }
+
+.events { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.event { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.hook { border-left: 3px solid var(--accent); padding-left: 10px; display: grid; gap: 3px; }
+.hook span { font-size: 13px; color: var(--muted); }
+
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); gap: 14px; align-items: center; }
+.box { background: var(--surface); border: 1px solid var(--accent); box-shadow: inset 0 0 0 1px var(--accent); border-radius: 6px; padding: 12px 14px; display: grid; gap: 6px; }
+.arrow { font: 500 13px var(--f-mono); color: var(--muted); display: grid; gap: 4px; justify-items: center; }
+.arrow svg { width: 60px; height: 14px; }
+.outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.outs code { background: var(--surface); border: 1px dashed var(--rule); border-radius: 4px; padding: 6px 8px; font-size: 12.5px; }
+@media (max-width: 720px) { .flow { grid-template-columns: 1fr; } .arrow svg { transform: rotate(90deg); } }
+
+.mermaid-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; }
+pre.mermaid { margin: 0; min-width: 640px; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow" id="eyebrow"></span>
+  <h1 id="title">{{TITLE}}</h1>
+  <p class="lead" id="lead"></p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section>
+  <span class="eyebrow">Territory</span>
+  <h2>Top-level folders</h2>
+  <p class="lead">From the Layout table in <code>README.md</code>. Bar width is each folder's share of the tracked files.</p>
+  <div class="strip" id="strip" role="img" aria-label="Share of tracked files by folder"></div>
+  <div class="grid" id="folders"></div>
+</section>
+
+<section>
+  <span class="eyebrow">Main line</span>
+  <h2>The workflow a session follows</h2>
+  <p class="lead">From the Default workflow table in <code>hooks/contract.md</code>, which is injected at every session start.</p>
+  <div class="grid" id="workflow"></div>
+</section>
+
+<section>
+  <span class="eyebrow">Stations</span>
+  <h2>Skills</h2>
+  <p class="lead">One line each from the README's Skills table; open a card for its <code>SKILL.md</code> description and supporting files.</p>
+  <div class="toolbar"><input id="q" type="search" placeholder="Filter skills" aria-label="Filter skills"></div>
+  <div class="skills" id="skills"></div>
+  <p class="lead" id="none" hidden>No skill matches that filter.</p>
+</section>
+
+<section>
+  <span class="eyebrow">Signals</span>
+  <h2>Hooks: what runs when</h2>
+  <p class="lead">From the hooks rows in <code>config/config.json</code>, with each script's header comment.</p>
+  <div class="events" id="hooks"></div>
+</section>
+
+<section>
+  <span class="eyebrow">Source of truth</span>
+  <h2>One config folder writes the rest</h2>
+  <p class="lead">Edit only the files on the left, then run <code>python3 scripts/sync-config.py</code>; the list on the right is what that script writes.</p>
+  <div class="flow">
+    <div class="box" id="sources"><span class="eyebrow">Edit these</span></div>
+    <div class="arrow"><code>sync-config.py</code><svg viewBox="0 0 60 14" aria-hidden="true"><path d="M0 7h52" stroke="currentColor" stroke-width="2" fill="none"/><path d="M50 2l8 5-8 5z" fill="currentColor"/></svg></div>
+    <div class="outs" id="outputs"></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Branch line</span>
+  <h2>Standalone orchestrator</h2>
+  <p class="lead">Steps and links read from <code>orchestrator/src/graph.ts</code>; each step's prompt files from the orchestrator settings in <code>config/config.json</code>.</p>
+  <div class="mermaid-wrap">
+<pre class="mermaid">
+{{MERMAID}}
+</pre>
+  </div>
+  <div class="tbl"><table><thead><tr><th>Step</th><th>Prompt files</th></tr></thead><tbody id="prompts"></tbody></table></div>
+</section>
+
+<section>
+  <span class="eyebrow">Inspection</span>
+  <h2>Tests and what they guard</h2>
+  <p class="lead">Each test's header comment. CI and the pre-push hook run every one.</p>
+  <div class="tbl"><table><thead><tr><th>Test</th><th>Checks that</th></tr></thead><tbody id="tests"></tbody></table></div>
+</section>
+
+<section>
+  <span class="eyebrow">Change rules</span>
+  <h2>When you change X, also update Y</h2>
+  <p class="lead">The table in <code>AGENTS.md</code>.</p>
+  <div class="tbl"><table><thead><tr><th>You change</th><th>Also update</th><th>Checked by</th></tr></thead><tbody id="rules"></tbody></table></div>
+</section>
+
+<section>
+  <span class="eyebrow">Knobs</span>
+  <h2>Settings</h2>
+  <p class="lead">Environment variables, from the settings section of <code>config/config.json</code>.</p>
+  <div class="tbl"><table><thead><tr><th>Variable</th><th>What it does</th></tr></thead><tbody id="settings"></tbody></table></div>
+</section>
+
+<footer id="footer"></footer>
+</div>
+
+<script id="repo-map-data" type="application/json">{{DATA}}</script>
+<script>
+const D = JSON.parse(document.getElementById("repo-map-data").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+// The sources are Markdown: keep inline code and bold, show link text only.
+const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+const colour = (i) => `var(--c${(i % 6) + 1})`;
+const p = D.plugin;
+
+$("eyebrow").textContent = `${p.repo} · v${p.version}`;
+$("lead").textContent = p.description;
+$("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"], [p.version, "plugin version"]]
+  .map(([n, label]) => `<div class="stat"><b>${esc(n)}</b><span>${label}</span></div>`).join("");
+
+$("strip").innerHTML = D.folders.map((f, i) => `<div title="${esc(f.paths.join(", "))}: ${f.files}" style="flex:${f.files};background:${colour(i)}"></div>`).join("");
+$("folders").innerHTML = D.folders.map((f, i) => `<div class="cell"><div class="top"><span class="name"><span class="sw" style="background:${colour(i)}"></span>${f.paths.map(esc).join(", ")}</span><span class="n">${f.files} · ${Math.round(f.files / D.counts.files * 100)}%</span></div><p>${md(f.what)}</p></div>`).join("");
+
+$("workflow").innerHTML = D.workflow.map((w) => `<div class="cell"><h3>${md(w.stage)}</h3><span class="name">${md(w.skill)}</span><span class="out">${md(w.output)}</span></div>`).join("");
+
+function renderSkills() {
+  const q = $("q").value.trim().toLowerCase();
+  const list = D.skills.filter((s) => !q || [s.name, s.use, s.description, ...s.files].join(" ").toLowerCase().includes(q));
+  $("skills").innerHTML = list.map((s) => `<article class="skill">
+    <div class="top"><span class="nm">${esc(s.name)}</span><span class="n">${s.lines} lines</span></div>
+    <p>${md(s.use || s.description)}</p>
+    <details><summary>${s.files.length ? `Description and ${s.files.length} supporting ${s.files.length === 1 ? "file" : "files"}` : "Description"}</summary>
+      <p>${md(s.description)}</p>${s.files.length ? `<ul>${s.files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}</details>
+  </article>`).join("");
+  $("none").hidden = list.length > 0;
+}
+$("q").addEventListener("input", renderSkills);
+renderSkills();
+
+const events = [...new Set(D.hooks.map((h) => h.event))];
+$("hooks").innerHTML = events.map((e, i) => `<div class="event"><h3>${esc(e)}</h3>${D.hooks.filter((h) => h.event === e).map((h) => `
+  <div class="hook" style="border-color:${colour(i)}"><code>${esc(h.run)}</code>${h.matcher ? `<span>On ${esc(h.matcher)}</span>` : ""}<span>${md(h.about)}</span></div>`).join("")}</div>`).join("");
+
+$("sources").innerHTML += D.generated.sources.map((s) => `<code>${esc(s)}</code>`).join("");
+$("outputs").innerHTML = D.generated.outputs.map((o) => `<code>${esc(o)}</code>`).join("");
+
+$("prompts").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, files]) => `<tr><td class="key">${esc(step)}</td><td>${files.map((f) => `<code>${esc(f)}</code>`).join(", ")}</td></tr>`).join("");
+$("tests").innerHTML = D.tests.map((t) => `<tr><td class="key"><code>${esc(t.name)}</code></td><td>${md(t.about)}</td></tr>`).join("");
+$("rules").innerHTML = D.rules.map((r) => `<tr><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
+$("settings").innerHTML = D.settings.map((s) => `<tr><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
+$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}), fingerprint <code>${esc(D.fingerprint)}</code>. Nothing on this page is typed in by hand; it is republished when the fingerprint changes.`;
+</script>
