@@ -82,8 +82,9 @@ def normalize_path(project_path: str) -> str:
     """
     p = project_path
 
-    # Git Bash / MSYS2: /c/Users/... -> C:/Users/...
-    if len(p) >= 3 and p[0] == '/' and p[2] == '/':
+    # Git Bash / MSYS2: /c/Users/... -> C:/Users/... (only there: on Linux/macOS /w/app is a real path)
+    on_windows = os.name == 'nt' or sys.platform.startswith(('msys', 'cygwin'))
+    if on_windows and len(p) >= 3 and p[0] == '/' and p[2] == '/':
         p = p[1].upper() + ':' + p[2:]
 
     # Resolve to absolute path to handle relative paths and symlinks
@@ -365,7 +366,7 @@ def is_codex_project_session(session: Path, project_cmp: str) -> bool:
     if isinstance(source, dict) and 'subagent' in source:
         return False
     cwd = codex_meta_cwd(meta)
-    return bool(cwd and normalize_for_compare(cwd) == project_cmp)
+    return bool(cwd and same_project_path(cwd, project_cmp))
 
 
 def get_codex_sessions(project_path: str) -> Iterable[Path]:
@@ -527,40 +528,16 @@ def parse_cli_args(argv: List[str]) -> Tuple[str, str]:
     return mode, project_path or os.getcwd()
 
 
-def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
-    """Session catchup for OpenCode SQLite (v2.38.0+).
-
-    Schema as of sst/opencode dev @ 2026-05-14:
-      session (id, directory, time_created, ...)
-      part    (id, session_id, message_id, time_created, data TEXT JSON)
-    """
-    if mode == 'no-history':
-        return
-
-    import sqlite3
-
-    db_path = get_opencode_db_path()
-    if not db_path:
-        return
-
-    try:
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    except sqlite3.OperationalError:
-        return
-
+def _opencode_unsynced(conn: Any, project_path: str) -> Optional[Tuple[str, int, List[Dict[str, Any]]]]:
+    """The session of the last planning write, its index among earlier sessions, and the parts after it."""
     cur = conn.cursor()
-    try:
-        cur.execute("PRAGMA table_info(session)")
-        session_cols = {row[1] for row in cur.fetchall()}
-        cur.execute("PRAGMA table_info(part)")
-        part_cols = {row[1] for row in cur.fetchall()}
-    except sqlite3.OperationalError:
-        conn.close()
-        return
+    cur.execute("PRAGMA table_info(session)")
+    session_cols = {row[1] for row in cur.fetchall()}
+    cur.execute("PRAGMA table_info(part)")
+    part_cols = {row[1] for row in cur.fetchall()}
 
     if 'directory' not in session_cols or 'data' not in part_cols:
-        conn.close()
-        return
+        return None
 
     project_abs = normalize_for_compare(project_path)
 
@@ -570,8 +547,7 @@ def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
     )
     sessions = cur.fetchall()
     if len(sessions) < 2:
-        conn.close()
-        return
+        return None
 
     previous_sessions = sessions[1:]
 
@@ -619,8 +595,7 @@ def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
             break
 
     if not update_sid:
-        conn.close()
-        return
+        return None
 
     newer_sessions = list(reversed(previous_sessions[:update_idx]))
 
@@ -630,7 +605,7 @@ def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
         "SELECT data FROM part WHERE session_id = ? AND time_created > ? ORDER BY time_created ASC, id ASC",
         (update_sid, update_time),
     )
-    for (data_str,) in cur.fetchall():
+    for (data_str,) in cur:
         try:
             data = json.loads(data_str)
         except json.JSONDecodeError:
@@ -644,7 +619,7 @@ def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
             "SELECT data FROM part WHERE session_id = ? ORDER BY time_created ASC, id ASC",
             (sid,),
         )
-        for (data_str,) in cur.fetchall():
+        for (data_str,) in cur:
             try:
                 data = json.loads(data_str)
             except json.JSONDecodeError:
@@ -653,7 +628,39 @@ def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
             if msg:
                 parts.append(msg)
 
-    conn.close()
+    return update_sid, update_idx, parts
+
+
+def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
+    """Session catchup for OpenCode SQLite (v2.38.0+).
+
+    Schema as of sst/opencode dev @ 2026-05-14:
+      session (id, directory, time_created, ...)
+      part    (id, session_id, message_id, time_created, data TEXT JSON)
+    """
+    if mode == 'no-history':
+        return
+
+    import sqlite3
+
+    db_path = get_opencode_db_path()
+    if not db_path:
+        return
+
+    try:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    except sqlite3.OperationalError:
+        return
+
+    try:
+        found = _opencode_unsynced(conn, project_path)
+    except sqlite3.OperationalError:  # e.g. an SQLite build without the JSON functions
+        found = None
+    finally:
+        conn.close()
+    if not found:
+        return
+    update_sid, update_idx, parts = found
 
     if not parts:
         return
@@ -936,9 +943,10 @@ def main():
     if mode == 'no-history':
         return
 
-    # Check if planning files exist (indicates active task)
+    # Check if planning files exist (indicates active task), at the root or in a .planning/<id>/ plan
     has_planning_files = any(
-        Path(project_path, f).exists() for f in PLANNING_FILES
+        Path(project_path, f).exists() or any(Path(project_path).glob('.planning/*/' + f))
+        for f in PLANNING_FILES
     )
     if not has_planning_files:
         # No planning files in this project; skip catchup to avoid noise.
