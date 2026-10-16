@@ -2,7 +2,7 @@ import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheck
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as z from "zod";
-import { paths, settings, skillNames, type Step } from "./config.ts";
+import { paths, repo, settings, skillNames, type Step } from "./config.ts";
 
 export const Task = z.object({
   title: z.string(),
@@ -44,6 +44,8 @@ export interface Deps {
     topic: string | null;
     spec: string | null;
     notes: string | null;
+    /** Design-system search keywords when the spec changes a UI, else null. */
+    design: string | null;
   }>;
   plan(input: { spec: string; feedback: string | null }): Promise<Plan>;
   implement(input: { plan: Plan; task: Task }): Promise<string>;
@@ -121,8 +123,16 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addNode("brainstorm", async (s) => {
       const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes });
       if (!r.spec) return { question: r.question ?? "What should this change do?", notes: r.notes ?? s.notes };
-      const specFile = save(paths.specs, `${today()}-${slug(r.topic ?? s.request)}-design.md`, r.spec);
-      return { question: null, feedback: null, notes: r.notes ?? s.notes, spec: r.spec, specFile };
+      const name = slug(r.topic ?? s.request);
+      let spec = r.spec;
+      const friction = [...s.friction];
+      if (r.design) {
+        const found = await deps.shell(`python3 ${quote(repo + "skills/ui-ux-pro-max/scripts/search.py")} ${quote(r.design)} --design-system --persist -p ${quote(name)} --output-dir .`);
+        if (found.ok) spec += `\n\nDesign system: design-system/${name}/MASTER.md\n`;
+        else friction.push(tag("brainstorm", "design-system search failed: " + found.output));
+      }
+      const specFile = save(paths.specs, `${today()}-${name}-design.md`, spec);
+      return { question: null, feedback: null, notes: r.notes ?? s.notes, spec, specFile, friction };
     })
     // Asking lives in its own node: a resumed node re-runs from its start, and this one has no model call to repeat.
     .addNode("ask", (s) => {

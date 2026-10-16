@@ -30,8 +30,8 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     brainstorm: async ({ answers, feedback }) => {
       calls.push("brainstorm");
       return answers.length
-        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}`, notes: null }
-        : { question: "Which pages?", topic: null, spec: null, notes: null };
+        ? { question: null, topic: "Dark mode", spec: `spec ${feedback ?? ""}`, notes: null, design: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: null, design: null };
     },
     plan: async () => {
       calls.push("plan");
@@ -109,8 +109,8 @@ test("each brainstorm round gets the notes the previous round wrote", async () =
     brainstorm: async ({ answers, notes }) => {
       seen.push(notes);
       return answers.length
-        ? { question: null, topic: "Dark mode", spec: "spec", notes: null }
-        : { question: "Which pages?", topic: null, spec: null, notes: "uses React" };
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: null, design: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses React", design: null };
     },
   });
   await step({ request: "add dark mode" });
@@ -124,8 +124,8 @@ test("a brainstorm round that returns no notes leaves the earlier ones for the n
     brainstorm: async ({ answers, notes }) => {
       seen.push(notes);
       return answers.length
-        ? { question: null, topic: "Dark mode", spec: "spec", notes: null }
-        : { question: "Which pages?", topic: null, spec: null, notes: "uses React" };
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: null, design: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses React", design: null };
     },
   });
   await step({ request: "add dark mode" });
@@ -354,4 +354,33 @@ test("observation files the orchestrator writes pass the task-observer scan", as
     if (before === undefined) delete process.env.PWF_OBSERVE_ROOT;
     else process.env.PWF_OBSERVE_ROOT = before;
   }
+});
+
+// A brainstorm that settles the spec straight away, with the design-system query the worker gave.
+const designed = (design: string | null): Partial<Deps> => ({
+  brainstorm: async () => ({ question: null, topic: "Ops Console", spec: "spec", notes: null, design }),
+});
+const specText = (root: string) => readFileSync(join(root, paths.specs, readdirSync(join(root, paths.specs))[0]), "utf8");
+
+test("a spec that changes no UI runs no design-system search", async () => {
+  const { calls, step } = setup(designed(null));
+  await step({ request: "add dark mode" });
+  expect(calls.filter((c) => c.includes("search.py"))).toEqual([]);
+});
+
+test("a UI spec persists a design system and links it from the spec", async () => {
+  const { deps, calls, step } = setup(designed("it's a saas dashboard"));
+  expect(await step({ request: "ops console" })).toMatchObject({ kind: "approve" });
+  const searches = calls.filter((c) => c.includes("search.py"));
+  expect(searches).toHaveLength(1);
+  expect(searches[0]).toContain("ui-ux-pro-max/scripts/search.py");
+  expect(searches[0]).toContain("'it'\\''s a saas dashboard' --design-system --persist -p 'ops-console' --output-dir .");
+  expect(specText(deps.root).endsWith("Design system: design-system/ops-console/MASTER.md\n")).toBe(true);
+});
+
+test("a failed design-system search is friction, not a stop", async () => {
+  const { deps, step, outcome } = setup({ ...designed("saas dashboard"), shell: async (c) => (c.includes("search.py") ? { ok: false, output: "boom" } : { ok: true, output: "" }) });
+  expect(await step({ request: "ops console" })).toMatchObject({ kind: "approve" });
+  expect(specText(deps.root)).not.toContain("Design system:");
+  expect((await outcome()).friction.find((f: string) => f.startsWith("[brainstorm: "))).toContain("boom");
 });
