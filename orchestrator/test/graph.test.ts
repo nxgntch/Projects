@@ -1,14 +1,14 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { execSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, paths, repo, settings } from "../src/config.ts";
 import { buildGraph, slug, type Deps, type Observation } from "../src/graph.ts";
-import { changes, inside, observationFile, writeObservation } from "../src/tools.ts";
-import { claudeCodeArgs, claudeCodeEnv, usage } from "../src/workers.ts";
+import { changes, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
+import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
 
@@ -139,6 +139,39 @@ test("file tools refuse paths outside the workspace", () => {
   expect(() => inside("/work", "../etc/passwd")).toThrow(/outside the workspace/);
   expect(() => inside("/work", "/etc/passwd")).toThrow(/outside the workspace/);
 });
+
+test("file tools refuse a path that a symlink inside the workspace points outside", () => {
+  const root = mkdtempSync(join(tmpdir(), "inside-"));
+  symlinkSync(mkdtempSync(join(tmpdir(), "outside-")), join(root, "docs"));
+  mkdirSync(join(root, "src"));
+  expect(inside(root, "src/new/a.ts")).toBe(join(root, "src/new/a.ts"));
+  expect(() => inside(root, "docs/escaped.txt")).toThrow(/outside the workspace/);
+});
+
+test("a timed-out command is stopped with everything it started", async () => {
+  const started = Date.now();
+  const r = await shell(tmpdir(), "sleep 30 & wait", 1);
+  expect(Date.now() - started).toBeLessThan(5000);
+  expect(r.ok).toBe(false);
+  expect(r.output).toMatch(/timed out after 1s/);
+}, 10000);
+
+test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "claude"), "#!/bin/sh\nsleep 30 & wait\n", { mode: 0o755 });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  const saved = settings.stepTimeoutSeconds;
+  settings.stepTimeoutSeconds = 1;
+  try {
+    const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
+    const started = Date.now();
+    await expect(deps.plan({ spec: "s", feedback: null })).rejects.toThrow(/timed out after 1s on plan/);
+    expect(Date.now() - started).toBeLessThan(5000);
+  } finally {
+    settings.stepTimeoutSeconds = saved;
+    vi.unstubAllEnvs();
+  }
+}, 10000);
 
 test("re-runs every check before the review and repairs one a later task broke", async () => {
   let broken = true;

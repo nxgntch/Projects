@@ -1,24 +1,54 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { lstatSync, realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { tool } from "langchain";
 import * as z from "zod";
 import { repo, settings } from "./config.ts";
 import { slug, today, type Observation } from "./graph.ts";
 
-/** The absolute path of `path`, refusing anything outside `root`. */
+/** `p` with symlinks resolved in the deepest part of it that exists. */
+function real(p: string): string {
+  let e = p;
+  while (!lstatSync(e, { throwIfNoEntry: false })) e = dirname(e);
+  return join(realpathSync(e), relative(e, p));
+}
+
+/** The absolute path of `path`, refusing anything outside `root`, also through a symlink. */
 export function inside(root: string, path: string): string {
   const full = resolve(root, path);
-  const rel = relative(root, full);
-  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`${path} is outside the workspace`);
+  for (const [r, f] of [[root, full], [real(root), real(full)]]) {
+    const rel = relative(r, f);
+    if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`${path} is outside the workspace`);
+  }
   return full;
 }
 
+/**
+ * Kills `child`'s whole process group after `seconds`, or when this process is interrupted: a shell's timeout
+ * alone leaves what it started running and holding the output open. `child` must be spawned with `detached: true`.
+ */
+export function bound(child: ChildProcess, seconds: number): { timedOut: () => boolean } {
+  let fired = false;
+  const kill = () => {
+    try {
+      process.kill(-child.pid!, "SIGKILL");
+    } catch {} // already gone
+  };
+  const timer = setTimeout(() => ((fired = true), kill()), seconds * 1000);
+  const interrupted = () => (kill(), process.exit(130));
+  process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
+  const stop = () => (clearTimeout(timer), process.off("SIGINT", interrupted).off("SIGTERM", interrupted));
+  child.once("close", stop).once("error", stop);
+  return { timedOut: () => fired };
+}
+
 /** Runs a command in `root`, keeping the last settings.outputChars of its output. */
-export function shell(root: string, command: string): Promise<{ ok: boolean; output: string }> {
+export function shell(root: string, command: string, seconds = settings.commandTimeoutSeconds): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {
-    const child = spawn(command, { cwd: root, shell: true, timeout: settings.commandTimeoutSeconds * 1000 });
+    const child = spawn(command, { cwd: root, shell: true, detached: true });
+    const limit = bound(child, seconds);
     let output = "";
     let cut = false;
     const keep = (d: Buffer) => {
@@ -28,7 +58,12 @@ export function shell(root: string, command: string): Promise<{ ok: boolean; out
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     child.on("error", (e) => done({ ok: false, output: String(e) }));
-    child.on("close", (code) => done({ ok: code === 0, output: (cut ? `[cut to the last ${settings.outputChars} characters]\n` : "") + output }));
+    child.on("close", (code) =>
+      done({
+        ok: code === 0,
+        output: (cut ? `[cut to the last ${settings.outputChars} characters]\n` : "") + output + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
+      }),
+    );
   });
 }
 

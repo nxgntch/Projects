@@ -67,8 +67,8 @@ fi
 # three levels above this script (SCRIPT_DIR is physical, so a symlinked
 # Cursor install finds it too).
 HOOKS="${SCRIPT_DIR}/../../../hooks"
-if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
-    OUT="$(bash "${HOOKS}/user-prompt-submit.sh" 2>/dev/null)" || OUT=""
+if [ -f "${HOOKS}/plan-inject.sh" ]; then
+    OUT="$(bash "${HOOKS}/plan-inject.sh" 2>/dev/null)" || OUT=""
     # Classify on the hook's FIRST line, never on substrings of the whole
     # output: the plan body follows the banner verbatim, so a
     # phase line reading "fix the false PLAN TAMPERED warning" would otherwise
@@ -80,7 +80,7 @@ if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
     case "${FIRST}" in
         '')
             if [ -n "${RES}" ] || [ -f task_plan.md ]; then
-                fail "injection: a plan resolves but user-prompt-submit.sh emitted NOTHING — hooks are dark. Known silent causes: pre-v3.6.0 with a Windows-native realpath on PATH; PLANNING_DISABLED=1; a plan dir outside the project root."
+                fail "injection: a plan resolves but plan-inject.sh emitted NOTHING — hooks are dark. Known silent causes: pre-v3.6.0 with a Windows-native realpath on PATH; PLANNING_DISABLED=1; a plan dir outside the project root."
             else
                 ok "injection: silent because no plan exists here (correct behavior)"
             fi
@@ -107,7 +107,7 @@ if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
             warn "injection: PLAN_ID names no plan directory — fix or unset the pin; a set PLAN_ID is a binding and fails closed rather than selecting another plan"
             ;;
         *)
-            warn "injection: user-prompt-submit.sh emitted ${BYTES} bytes but no ACTIVE PLAN banner, so no plan context reached the model. This is a notice this doctor does not recognize; read it directly with: bash ${HOOKS}/user-prompt-submit.sh"
+            warn "injection: plan-inject.sh emitted ${BYTES} bytes but no ACTIVE PLAN banner, so no plan context reached the model. This is a notice this doctor does not recognize; read it directly with: bash ${HOOKS}/plan-inject.sh"
             ;;
     esac
 else
@@ -128,9 +128,9 @@ else
 fi
 
 # --- [6] hook latency --------------------------------------------------------
-if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
+if [ -f "${HOOKS}/plan-inject.sh" ]; then
     T0="$(date +%s%N 2>/dev/null)" || T0=""
-    bash "${HOOKS}/user-prompt-submit.sh" >/dev/null 2>&1
+    bash "${HOOKS}/plan-inject.sh" >/dev/null 2>&1
     T1="$(date +%s%N 2>/dev/null)" || T1=""
     case "${T0}${T1}" in
         ''|*[!0-9]*)
@@ -138,7 +138,7 @@ if [ -f "${HOOKS}/user-prompt-submit.sh" ]; then
             ;;
         *)
             MS=$(( (T1 - T0) / 1000000 ))
-            info "one user-prompt-submit.sh fire: ${MS}ms wall-clock"
+            info "one plan-inject.sh fire: ${MS}ms wall-clock"
             ;;
     esac
 fi

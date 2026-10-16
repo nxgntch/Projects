@@ -141,7 +141,7 @@ python3 -I -c 'import sys; sys.exit(sys.version_info[:2] < tuple(map(int, sys.ar
 
 # The planning folder (paths.planning) is git-ignored and is the one the plan resolver and hooks use.
 grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNING/"
-for f in skills/planning-with-files/scripts/resolve-plan-dir.sh hooks/user-prompt-submit.sh; do
+for f in skills/planning-with-files/scripts/resolve-plan-dir.sh hooks/plan-inject.sh; do
   grep -qF "$PLANNING/" "$f" || fail "$f does not use paths.planning ($PLANNING)"
 done
 # A path renamed in config/config.json leaves no file still using its old name.

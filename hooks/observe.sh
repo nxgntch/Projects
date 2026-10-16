@@ -13,15 +13,7 @@ root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
 d="$root/skill-observations"
 case "$root" in (/*|[A-Za-z]:[/\\]*) ;; (*) d= ;; esac
 
-escape_for_json() {
-  local s="$1"
-  s="${s//\\/\\\\}"
-  s="${s//\"/\\\"}"
-  s="${s//$'\n'/\\n}"
-  s="${s//$'\r'/\\r}"
-  s="${s//$'\t'/\\t}"
-  printf '%s' "$s"
-}
+. "$SCRIPT_DIR/json.sh"
 
 status() {
   local msg= n last days cutoff stopped

@@ -16,23 +16,9 @@
 # created. Write the observation body into the printed path, with the id
 # from its NNNN- prefix in the `id:` field — copied, never retyped.
 #
-# This is the id-derivation snippet behind SKILL.md "How to log", plus a
-# number claim the inline snippet lacks, packaged so that the moment of
-# derivation cannot drift away from the moment of writing: an id derived
-# at session start and carried in memory to a later write is the collision
-# the snippet's rules forbid, and a rule that has failed twice while loaded
-# needs the write path itself to enforce it. Where this script can run, it
-# is the only write path.
-#
-# Steps, in order: archival sweep of stale resolved files (a side effect of
-# deriving the id, never a separate duty; a same-named archived file is
-# never overwritten) → id = max(active prefixes, archive prefixes,
-# .id-floor) + 1, the listing guarded against find's count before the floor
-# enters → number claim (a noclobber marker per id in archive/.id-claims/,
-# so two writers running at once never share one) → PREFIX collision guard
-# across active and archive (two slugs sharing one number is the failure; a
-# path check cannot see it) → noclobber create → floor write (after the
-# create, so a run that creates nothing never moves it) → print the path.
+# Deriving the id and creating the file are one command, so an id can't be
+# carried in memory to a later write; two writers at once never share one.
+# Steps: archive stale resolved files → next id → claim it → create → floor.
 #
 # bash, not sh: the `10#` arithmetic is a bash extension. Runs on bash 3.2
 # (stock macOS): case patterns are parenthesised for that reason.

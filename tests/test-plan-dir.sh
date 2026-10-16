@@ -8,13 +8,13 @@ export XDG_CACHE_HOME="$TMP/cache"  # stop.sh stall-guard state
 T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Demo Task" >/dev/null 2>&1
 [ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null
-bash "$ROOT/hooks/user-prompt-submit.sh" | grep -q "ACTIVE PLAN"
+bash "$ROOT/hooks/plan-inject.sh" | grep -q "ACTIVE PLAN"
 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | grep -q additionalContext
 # No reminder for an edit to a plan file, or while progress.md was just updated.
 [ "$(echo '{"tool_input":{"file_path":"x/progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"src/a.py"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
 # The session-start injection is the compact summary unless PWF_INJECT=full.
-[ "$(bash "$ROOT/hooks/user-prompt-submit.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/user-prompt-submit.sh" | wc -c)" ]
+[ "$(bash "$ROOT/hooks/plan-inject.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/plan-inject.sh" | wc -c)" ]
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
 P="$ROOT/skills/planning-with-files/scripts"
 
@@ -22,7 +22,7 @@ R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > 
 selected() {
   echo '{}' | env "$@" bash "$ROOT/hooks/stop.sh" claude
   env "$@" bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null
-  env "$@" bash "$ROOT/hooks/user-prompt-submit.sh"
+  env "$@" bash "$ROOT/hooks/plan-inject.sh"
 }
 for pin in PLAN_ID=typo PWF_PLAN_ROOT=/nonexistent PWF_PLAN_ROOT=.; do
   out=$(selected "$pin")
@@ -37,7 +37,7 @@ done
 # SessionStart refuses an autonomous plan that is unattested or changed since it was attested.
 A=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$A"; git init -q
 bash "$P/init-session.sh" --autonomous "Auto" >/dev/null 2>&1
-start() { bash "$ROOT/hooks/user-prompt-submit.sh"; }
+start() { bash "$ROOT/hooks/plan-inject.sh"; }
 has() { case "$1" in *"$2"*) ;; *) echo "FAIL: want '$2' in: $1"; exit 1 ;; esac; }
 lacks() { case "$1" in *"$2"*) echo "FAIL: unwanted '$2' in: $1"; exit 1 ;; esac; }
 has "$(start)" "ACTIVE PLAN"

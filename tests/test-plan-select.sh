@@ -15,7 +15,7 @@ T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$INIT" "Alpha Task" >/dev/null 2>&1
 [ -z "$(git status --porcelain)" ]
 grep -q "^# Task Plan: Alpha Task$" .planning/*-alpha-task/task_plan.md
-bash "$H/user-prompt-submit.sh" | grep -q "^Plan file:"
+bash "$H/plan-inject.sh" | grep -q "^Plan file:"
 
 # An in-progress phase blocks once and names the plan; the loop guard then lets it stop.
 echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block".*plan: .planning/'
@@ -27,22 +27,22 @@ echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block"'
 
 # A huge progress line stays capped.
 python3 -I -c 'print("x" * 200000)' >> .planning/*-alpha-task/progress.md
-[ "$(bash "$H/user-prompt-submit.sh" | wc -c)" -lt 40000 ]
+[ "$(bash "$H/plan-inject.sh" | wc -c)" -lt 40000 ]
 
 # A finished plan doesn't compete with a new one.
 finish .planning/*-alpha-task/task_plan.md
 bash "$INIT" "Beta Task" >/dev/null 2>&1
-bash "$H/user-prompt-submit.sh" | grep -q "Task Plan: Beta Task"
+bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task"
 
 # Two open plans and no PLAN_ID: a notice, no injection, no gate, even beside a root plan.
 cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
 bash "$INIT" "One" >/dev/null 2>&1; bash "$INIT" "Two" >/dev/null 2>&1
 cp .planning/*-one/task_plan.md task_plan.md
-OUT="$(bash "$H/user-prompt-submit.sh")"
+OUT="$(bash "$H/plan-inject.sh")"
 echo "$OUT" | grep -q "Multiple plans are available"; ! echo "$OUT" | grep -q "ACTIVE PLAN"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
-PLAN_ID="$(ls .planning | grep -- -one$)" bash "$H/user-prompt-submit.sh" | grep -q "Task Plan: One"
-PLAN_ID=nope bash "$H/user-prompt-submit.sh" | grep -q "PLAN_ID does not name a plan"
+PLAN_ID="$(ls .planning | grep -- -one$)" bash "$H/plan-inject.sh" | grep -q "Task Plan: One"
+PLAN_ID=nope bash "$H/plan-inject.sh" | grep -q "PLAN_ID does not name a plan"
 
 # Only pending phases (not started or abandoned): no block.
 cd "$(mktemp -d "$TMP/XXXXXX")"
@@ -51,5 +51,5 @@ sed 's/in_progress/pending/' "$T"/.planning/*-beta-task/task_plan.md > task_plan
 # A leftover .planning/sessions/ folder does not make the root plan ambiguous.
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Named Task" >/dev/null 2>&1
 mkdir -p .planning/sessions
-bash "$H/user-prompt-submit.sh" | grep -q "Task Plan: Named Task"
+bash "$H/plan-inject.sh" | grep -q "Task Plan: Named Task"
 echo PASS
