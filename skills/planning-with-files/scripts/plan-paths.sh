@@ -5,8 +5,7 @@
 # Plan-id safe-identifier check. Rejects whitespace, path separators, leading
 # dots, and empty strings; accepts the YYYY-MM-DD-<slug> shape from
 # init-session.sh as well as legacy hand-created names like "alpha" or
-# "feature-foo". The intent is to filter garbage content (e.g. a corrupt
-# .active_plan file containing only whitespace or random text) without
+# "feature-foo". The intent is to filter garbage names without
 # enforcing a date prefix that would break backward compatibility.
 # Pure-sh case patterns; semantics match the previous
 # grep -E '^[A-Za-z0-9_][A-Za-z0-9._-]*$' exactly, without a grep fork per
@@ -111,6 +110,69 @@ canonicalize() {
             && [ -n "${out}" ] && { printf "%s\n" "${out}"; return 0; }
     fi
     return 1
+}
+
+# Containment guard (security A1.3): a resolved plan dir must canonicalize to a
+# path under the project root (the CWD the script runs from). A symlink inside
+# a valid slug dir pointing at /etc or outside the workspace would otherwise let
+# the hooks hash and inject an arbitrary file. On any violation we return 1 so
+# the caller treats the candidate as unresolved and falls back safely.
+#
+# The root canonicalizes via the relative token "." rather than the $PWD
+# string. On some Windows/MSYS setups (8.3 short names, the /tmp mount alias)
+# realpath("$PWD") and realpath(relative-candidate) resolve through different
+# code paths and land on differently-spelled-but-equal targets, so the prefix
+# match below fails and resolution silently goes dark. "." resolves through
+# the same physical-cwd path candidates already use (the resolver kept the $PWD
+# form until now). Both sides are backslash-normalized before comparison for
+# Windows-native canonicalizers.
+# The root is computed once per run: the newest-mtime scan calls this guard
+# per plan dir, and each canonicalize costs a process spawn on Windows.
+#
+# With a PWF_PLAN_ROOT pin, containment is checked against THAT
+# root instead of the cwd: candidates arrive ${PWF_PLAN_ROOT}/-prefixed, so
+# both sides canonicalize through the same path spelling. Unpinned keeps the
+# relative "." root — byte-identical to the legacy check.
+ROOT_REAL=""
+ROOT_REAL_SET=0
+is_within_root() {
+    candidate="$1"
+    if [ "${ROOT_REAL_SET}" = "0" ]; then
+        ROOT_REAL="$(canonicalize "${PWF_ROOT_PIN:-.}")" || ROOT_REAL=""
+        norm_slashes "${ROOT_REAL}"
+        ROOT_REAL="${NORM_OUT}"
+        ROOT_REAL_SET=1
+    fi
+    # Canonicalize the candidate through its cwd-RELATIVE form whenever it
+    # lives under ${PWD}. The candidate string is built from ${PWD} (an MSYS
+    # long-form spelling), while the root canonicalizes from "." (the process
+    # cwd, which a caller may have set with an 8.3 short-form string). A
+    # Windows-native realpath does not unify those spellings, so canonicalizing
+    # both sides from the same cwd base is the only spelling-stable comparison.
+    # The emitted result keeps the original absolute candidate — only the
+    # containment check uses the relative form.
+    # Pinned resolution skips the rewrite: candidate and root then share the
+    # ${PWF_PLAN_ROOT} spelling, so both canonicalize directly from it.
+    if [ -n "${PWF_ROOT_PIN:-}" ]; then
+        check_target="${candidate}"
+    else
+        case "${candidate}" in
+            "${PWD}"/*) check_target=".${candidate#"${PWD}"}" ;;
+            *) check_target="${candidate}" ;;
+        esac
+    fi
+    cand_real="$(canonicalize "${check_target}")" || cand_real=""
+    norm_slashes "${cand_real}"
+    cand_real="${NORM_OUT}"
+    if [ -z "${ROOT_REAL}" ] || [ -z "${cand_real}" ]; then
+        # Slug validation blocks textual traversal, but only successful
+        # canonicalization can rule out a symlink/junction escape.
+        return 1
+    fi
+    case "${cand_real}" in
+        "${ROOT_REAL}"|"${ROOT_REAL}"/*) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 # One status per phase for each FILE, in one awk run. Prints

@@ -58,4 +58,4 @@ Run scripts through their interpreter (`sh`; `bash` for `init-session.sh`; `pyth
 - `check-complete.sh`: phase completion check. `plan-doctor.sh`: diagnose plan resolution and hooks.
 - Several agents on one plan: `phase-status.sh <phase> <status>` for status edits; workers log with `ledger-append.sh`.
 - [templates/loop.md](templates/loop.md): planning-aware `/loop` prompt; copy to `.claude/loop.md`.
-- Parallel tasks: pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees; `set-active-plan.sh` only moves the shared default pointer.
+- Parallel tasks: pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees; `list-plans.sh` lists the plans.

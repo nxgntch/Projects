@@ -16,9 +16,8 @@
 #
 # Plan-dir resolution (via resolve-plan-dir.sh):
 #   1. $PLAN_ID env var -> ./.planning/$PLAN_ID/
-#   2. ./.planning/.active_plan
-#   3. Newest ./.planning/<dir>/ by mtime
-#   4. Legacy: project root ./task_plan.md
+#   2. The one open plan, else newest ./.planning/<dir>/ by mtime
+#   3. Legacy: project root ./task_plan.md
 #
 # Usage:
 #   sh scripts/phase-status.sh <phase-number> <pending|in_progress|complete>

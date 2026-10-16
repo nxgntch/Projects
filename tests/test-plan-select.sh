@@ -66,4 +66,12 @@ printf '# T\r\n## Phases\r\n### Phase 1: A [complete]\r\n### Phase 2: B [in_prog
 [ "$(bash "$CC" --counts "$F/crlf.md")" = "3 1 1 1" ]
 sh "$ROOT/skills/planning-with-files/scripts/plan-summary.sh" "$F/crlf.md" | grep -q "phases: 1/3 complete"
 sh "$ROOT/skills/planning-with-files/scripts/plan-summary.sh" "$F/crlf.md" | grep -q "Phase 2: B"
+
+# No shared pointer: list-plans.sh lists every plan and checks the root.
+L="$ROOT/skills/planning-with-files/scripts/list-plans.sh"
+cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
+bash "$INIT" "One" >/dev/null 2>&1; bash "$INIT" "Two" >/dev/null 2>&1
+[ ! -e .planning/.active_plan ]
+out=$(sh "$L"); echo "$out" | grep -q -- "-one - " && echo "$out" | grep -q -- "-two - "
+sh "$L" --verify-root
 echo PASS

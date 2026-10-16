@@ -8,10 +8,9 @@
 # Resolution:
 #   1. --target root or <plan-id> → root or named plan under $PWF_PLAN_ROOT (default: cwd)
 #   2. $PLAN_ID env var → ./.planning/$PLAN_ID/
-#   3. ./.planning/.active_plan
-#   4. Newest ./.planning/<dir>/ by mtime
-#   5. Current directory when it is .planning/<valid-slug>/
-#   6. Legacy ./task_plan.md at project root
+#   3. The one open plan, else newest ./.planning/<dir>/ by mtime
+#   4. Current directory when it is .planning/<valid-slug>/
+#   5. Legacy ./task_plan.md at project root
 #
 # Usage:
 #   sh scripts/attest-plan.sh         # attest the active plan
