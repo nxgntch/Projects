@@ -4,6 +4,7 @@
   python3 scripts/sync-config.py          write the generated files
   python3 scripts/sync-config.py --check  exit 1 if any generated file differs
   python3 scripts/sync-config.py --get a.b  print a value (one line per item)
+  python3 scripts/sync-config.py --dump     print path<TAB>line for every path --get accepts
 """
 import json
 import sys
@@ -140,6 +141,28 @@ def get(cfg, path):
     return value
 
 
+def paths(value, path=""):
+    """Every path get() accepts: dict keys, and keys shared through a list of dicts."""
+    if isinstance(value, dict):
+        keys = value
+    elif isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
+        keys = sorted({k for v in value for k in v})
+    else:
+        return
+    for key in keys:
+        sub = path + "." + key if path else key
+        yield sub
+        for deeper in paths(value[key] if isinstance(value, dict) else [v[key] for v in value if key in v], sub):
+            yield deeper
+
+
+def lines(value):
+    """What --get prints for a value, one line per item."""
+    for item in value if isinstance(value, (list, dict)) else [value]:
+        for line in str(item).split("\n"):
+            yield line
+
+
 def main(argv):
     cfg = load()
     if argv[:1] == ["--get"] and len(argv) == 2:
@@ -147,8 +170,13 @@ def main(argv):
         if value is None:
             print("no such key: " + argv[1], file=sys.stderr)
             return 2
-        for item in value if isinstance(value, (list, dict)) else [value]:
-            print(item)
+        for line in lines(value):
+            print(line)
+        return 0
+    if argv == ["--dump"]:
+        for path in paths(cfg):
+            for line in lines(get(cfg, path)):
+                print(path + "\t" + line)
         return 0
     files = render(cfg)
     if argv == ["--check"]:

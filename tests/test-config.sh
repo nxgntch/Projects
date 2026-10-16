@@ -46,4 +46,7 @@ PY
 
 set +e; out=$(python3 -I scripts/sync-config.py --get nope.key 2>&1); rc=$?; set -e
 [ "$rc" = 2 ] && [ "$out" = "no such key: nope.key" ]
+cd "$ROOT"; . tests/lib.bash
+[ "$(get plugin.version)" = "$(python3 -I scripts/sync-config.py --get plugin.version)" ]
+[ "$(get settings.hooks)" = "$(python3 -I scripts/sync-config.py --get settings.hooks)" ]
 echo PASS

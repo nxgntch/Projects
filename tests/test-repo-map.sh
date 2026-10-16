@@ -4,9 +4,10 @@
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
 # own continuation, and goes quiet once --record stores the new fingerprint.
 set -e
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 cd "$(dirname "$0")/.."
-out="$(mktemp -d)/repo-map.html"
+out="$(mktemp -d "$TMP/XXXXXX")/repo-map.html"
 python3 -I scripts/repo-map.py "$out"
 fp=$(python3 -I scripts/repo-map.py --fingerprint)
 python3 -I - "$out" "$fp" <<'PY'
@@ -44,7 +45,7 @@ print("repo map: built from the repo's sources")
 PY
 
 # The Stop hook runs on a copy, so recording and its once-per-change note never touch this checkout.
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "$TMP/XXXXXX")
 tar -c --exclude=node_modules --exclude=.planning . | tar -x -C "$tmp"
 (cd "$tmp" && rm -f "$(git rev-parse --git-path repo-map-notified)")  # this checkout's own once-per-change note
 hook() { echo "$1" | python3 -I "$tmp/scripts/repo-map.py" --stop-hook; }

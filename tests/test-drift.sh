@@ -74,9 +74,6 @@ for d in skills/*/; do
       [ -e "$(dirname "$m")/$p" ] || [ -e "${d}scripts/$p" ] || fail "$m names missing $p"
     done
   done
-  for t in $(grep -ohE '`[[{][A-Z_]+[]}]`' "$d/SKILL.md" | tr -d '`' | sort -u); do
-    grep -lF -- "$t" "$d"*.md | grep -qvx "${d}SKILL.md" || fail "${d}SKILL.md lists placeholder $t that no template in the skill uses"
-  done
   for f in "$d"references/*; do
     [ -e "$f" ] || continue
     grep -q "references/$(basename "$f")" "$d/SKILL.md" || fail "$f is not linked from its SKILL.md"

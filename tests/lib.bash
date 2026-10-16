@@ -1,2 +1,3 @@
-# Sourced by tests: read config/config.json values (one line per item).
-get() { python3 -I scripts/sync-config.py --get "$1"; }
+# Sourced by tests: read config/config.json values (one line per item), from one config read.
+CONFIG_DUMP="$(python3 -I scripts/sync-config.py --dump)"
+get() { printf '%s\n' "$CONFIG_DUMP" | awk -F'\t' -v k="$1" '$1 == k { sub(/^[^\t]*\t/, ""); print }'; }
