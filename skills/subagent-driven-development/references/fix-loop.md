@@ -21,12 +21,14 @@ implementer fixes, re-runs those tests, appends its fix report to the same
 report file, and returns the short contract. Before the re-review, confirm
 the fix report contains the covering tests, the command run, and the output.
 
-**The re-review is scoped.** Run `bash scripts/review-package PLAN_FILE FIX_BASE HEAD`
-where FIX_BASE is the head the previous review saw, and dispatch
-[re-review-prompt.md](../re-review-prompt.md) with the findings list, the
-brief, the report file, and the printed diff path. New Critical/Important
-breakage in the fix diff joins the open findings. Out-of-scope observations
-go to the ledger as deferred minors — they never extend the loop.
+**The re-review is scoped.**
+1. Run `bash scripts/review-package PLAN_FILE FIX_BASE HEAD`, where FIX_BASE
+   is the head the previous review saw.
+2. Dispatch [re-review-prompt.md](../re-review-prompt.md) with the findings
+   list, the brief, the report file, and the printed diff path.
+3. New Critical/Important breakage in the fix diff joins the open findings.
+   Out-of-scope observations go to the ledger as deferred minors — they
+   never extend the loop.
 
 **After each round,** append to the ledger:
 `Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`

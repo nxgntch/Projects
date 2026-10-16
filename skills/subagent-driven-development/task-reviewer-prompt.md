@@ -49,17 +49,19 @@ The implementer's report file your prompt names.
 
 Read the diff file your prompt names once — it contains the commit
 list, a stat summary, and the full diff with surrounding context, and it
-is your view of the change. The diff's context lines ARE the changed files: do not Read a
-changed file separately unless a hunk you must judge is cut off
-mid-function — and say so in your report. Do not re-run git commands.
-If the diff file is missing, fetch the diff yourself with the base and head
-your prompt gives: `git diff --stat BASE..HEAD` and `git diff BASE..HEAD`.
-Do not crawl the broader codebase. Inspect code outside the diff only
-to evaluate a concrete risk you can name — one focused check per named
-risk, and name both the risk and what you checked in your report.
-Cross-cutting changes are legitimate named risks: if the diff changes
-lock ordering, a function or API contract, or shared mutable state,
-checking the call sites is the right method.
+is your view of the change.
+
+- **The diff is the changed files:** its context lines ARE them. Do not Read
+  a changed file separately unless a hunk you must judge is cut off
+  mid-function — and say so in your report. Do not re-run git commands.
+- **Diff file missing:** fetch the diff yourself with the base and head your
+  prompt gives: `git diff --stat BASE..HEAD` and `git diff BASE..HEAD`.
+- **Outside the diff:** do not crawl the broader codebase. Inspect code
+  outside the diff only to evaluate a concrete risk you can name — one
+  focused check per named risk, and name both the risk and what you checked
+  in your report. Cross-cutting changes are legitimate named risks: if the
+  diff changes lock ordering, a function or API contract, or shared mutable
+  state, checking the call sites is the right method.
 
 Your review is read-only on this checkout. Do not mutate the working
 tree, the index, HEAD, or branch state in any way.
@@ -85,13 +87,16 @@ stated rationale never downgrades a finding's severity.
 ## Tests
 
 The implementer already ran the tests and reported results with TDD
-evidence for exactly this code. Do not re-run the suite to confirm their
-report. Run a test only when reading the code raises a specific doubt
-that no existing run answers — and then a focused test, never a
-package-wide suite, race detector run, or repeated/high-count loop. If
-heavy validation seems warranted, recommend it in your report instead of
-running it. If you cannot run commands in this environment, name the
-test you would run.
+evidence for exactly this code.
+
+- Do not re-run the suite to confirm their report.
+- Run a test only when reading the code raises a specific doubt that no
+  existing run answers — and then a focused test, never a package-wide
+  suite, race detector run, or repeated/high-count loop.
+- If heavy validation seems warranted, recommend it in your report instead
+  of running it.
+- If you cannot run commands in this environment, name the test you would
+  run.
 
 Warnings or other noise in the implementer's reported test output are
 findings — test output should be pristine.
@@ -157,16 +162,18 @@ no closing summary.
 ## Calibration
 
 Categorize issues by actual severity. Not everything is Critical.
-Important means this task cannot be trusted until it is fixed: incorrect
-or fragile behavior, a missed requirement, or maintainability damage you
-would block a merge over — verbatim duplication of a logic block,
-swallowed errors, tests that assert nothing. "Coverage could be broader"
-and polish suggestions are Minor.
-If the plan or brief explicitly mandates something this rubric calls a
-defect (a test that asserts nothing, verbatim duplication of a logic
-block), that IS a finding — report it as Important, labeled
-plan-mandated. The plan's authorship does not grade its own work; the
-human decides.
+
+- **Important** means this task cannot be trusted until it is fixed:
+  incorrect or fragile behavior, a missed requirement, or maintainability
+  damage you would block a merge over — verbatim duplication of a logic
+  block, swallowed errors, tests that assert nothing.
+- **Minor:** "coverage could be broader" and polish suggestions.
+- **Plan-mandated:** if the plan or brief explicitly mandates something this
+  rubric calls a defect (a test that asserts nothing, verbatim duplication
+  of a logic block), that IS a finding — report it as Important, labeled
+  plan-mandated. The plan's authorship does not grade its own work; the
+  human decides.
+
 Acknowledge what was done well before listing issues — accurate praise
 helps the implementer trust the rest of the feedback.
 

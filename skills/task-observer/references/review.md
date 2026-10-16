@@ -4,13 +4,28 @@ Cross-checks every open observation against the skills and turns the approved on
 
 ## Approval policy
 
-**Interactive (user present).** Read the bodies before asking anything: every option you offer (fold in, decline, route to skill X) comes from the bodies, never from titles and `skill:` fields. The order is read → bucket → present counts → ask ("15 → skill A, 25 → skill B, 2 dead"), never ask → read. Settle any premise a body asserts ("this skill is maintained upstream") from local files before it becomes an option. Present the decisions grouped by skill (id, title, one sentence), flag judgement calls as "needs your input", and wait for an explicit go, blanket or per item. A declined or dismissed approval prompt is not approval, and not a request to proceed without asking: stop the gated actions and ask in plain text. "Run the review" starts the review; it approves no change. An approved action the tool layer refuses is not retried in any form: record it with the refusal's words, hand it to the user as a step with exact paths, and carry on.
+**Interactive (user present).**
+- Read the bodies before asking anything: every option you offer (fold in, decline, route to skill X) comes from the bodies, never from titles and `skill:` fields. The order is read → bucket → present counts → ask ("15 → skill A, 25 → skill B, 2 dead"), never ask → read.
+- Settle any premise a body asserts ("this skill is maintained upstream") from local files before it becomes an option.
+- Present the decisions grouped by skill (id, title, one sentence), flag judgement calls as "needs your input", and wait for an explicit go, blanket or per item.
+- A declined or dismissed approval prompt is not approval, and not a request to proceed without asking: stop the gated actions and ask in plain text. "Run the review" starts the review; it approves no change.
+- An approved action the tool layer refuses is not retried in any form: record it with the refusal's words, hand it to the user as a step with exact paths, and carry on.
 
-**Scheduled (user absent).** Apply every item that needs no decision; a run that applies nothing is only a report. Escalate without applying when: (1) it proposes a new skill; (2) the agent, not the user, proposes a removal or a substantial restructure (one the user decided and fully specified is applied, and listed first in the summary); (3) it flags its own uncertainty ("not sure if…"); (4) two observations conflict. Escalate one decision per cluster with its member ids, never the same decision twice. Changes still land only on a branch or a staged copy, so nothing is live until the user merges or installs it.
+**Scheduled (user absent).** Apply every item that needs no decision; a run that applies nothing is only a report. Escalate without applying when:
+1. it proposes a new skill;
+2. the agent, not the user, proposes a removal or a substantial restructure (one the user decided and fully specified is applied, and listed first in the summary);
+3. it flags its own uncertainty ("not sure if…");
+4. two observations conflict.
+
+Escalate one decision per cluster with its member ids, never the same decision twice. Changes still land only on a branch or a staged copy, so nothing is live until the user merges or installs it.
 
 ## Steps
 
-**1. Load.** Run `bash scripts/session-start-scan.sh` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`. The open set is every file in `observation-log/` whose `status` is not `actioned`, `declined`, `superseded` or `parked`, a missing status included; never build it from a grep for `status: open`, which drops statusless files. Save the sorted file list to `skill-observations/review-step1-list.txt` for step 6. Parked entries stay out of the queue but in view: re-check each `parked_until:` against the target itself, reopen any whose condition is met, and list the rest in the summary, one line each.
+**1. Load.**
+- Run `bash scripts/session-start-scan.sh` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
+- The open set is every file in `observation-log/` whose `status` is not `actioned`, `declined`, `superseded` or `parked`, a missing status included; never build it from a grep for `status: open`, which drops statusless files.
+- Save the sorted file list to `skill-observations/review-step1-list.txt` for step 6.
+- Parked entries stay out of the queue but in view: re-check each `parked_until:` against the target itself, reopen any whose condition is met, and list the rest in the summary, one line each.
 
 **2. Inventory targets.** List the installed skills and sort each by where an edit survives:
 - This plugin's skills (`projects:<name>`) are user-owned through the plugin's repository: change them on a branch there, never in the installed copy, which the next update replaces.
@@ -37,11 +52,19 @@ Interactive: in chat, show at most three next steps (problem → change → veri
 
 Before a factual claim from an observation enters a skill ("X is always Y", a schema, a field's behaviour), run the smallest check that could falsify it, wider than the sample the session saw; if you cannot, write it with its provenance ("seen on N cases"), never as fact. Re-run the presence check on the copy before each edit, so nothing is applied twice.
 
-**6. Re-list, then mark.** Before writing any status, list `observation-log/` again and compare it with the step 1 list (`comm -13` on the two sorted lists). Arrivals are open and untriaged: fold one in when its skill's change is still open in this run, otherwise leave it open and list it under "arrived during this run". Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path). A partly applied entry gets a carrier for the rest (SKILL.md). Edit only those fields, in that one file; `new-observation.sh` archives them on a later day.
+**6. Re-list, then mark.**
+- Before writing any status, list `observation-log/` again and compare it with the step 1 list (`comm -13` on the two sorted lists).
+- Arrivals are open and untriaged: fold one in when its skill's change is still open in this run, otherwise leave it open and list it under "arrived during this run".
+- Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path). A partly applied entry gets a carrier for the rest (SKILL.md).
+- Edit only those fields, in that one file; `new-observation.sh` archives them on a later day.
 
 **7. Timestamp.** Write today's date to `skill-observations/last-review-date.txt`, then `completed YYYY-MM-DD` to `skill-observations/review-started.txt`. A write whose outcome is unknown is reported as unconfirmed and checked on the next read, never left for the user to check.
 
-**8. Summarise.** In chat, report what changed and how it was verified, then at most three remaining next steps. Keep proposed, staged and merged changes apart: a branch or a staged copy is not installed until the user merges or installs it, and an observation count is not an outcome. Save the full record to `skill-observations/reviews/<date>/REVIEW.md`: changes per skill with their observation ids, escalated decisions, parked entries, arrivals, log-integrity notes, and skipped items with reasons. Interactive: wait for the user to acknowledge it; scheduled: finish here.
+**8. Summarise.**
+- In chat, report what changed and how it was verified, then at most three remaining next steps.
+- Keep proposed, staged and merged changes apart: a branch or a staged copy is not installed until the user merges or installs it, and an observation count is not an outcome.
+- Save the full record to `skill-observations/reviews/<date>/REVIEW.md`: changes per skill with their observation ids, escalated decisions, parked entries, arrivals, log-integrity notes, and skipped items with reasons.
+- Interactive: wait for the user to acknowledge it; scheduled: finish here.
 
 ## Constraints
 
