@@ -129,6 +129,8 @@ could plan from without going back to your human partner. Cover:
 - the parts of the how they decided, as they decided them
 - what's left to the builder
 
+When the design changes how a UI looks or behaves, generate and persist its design system with projects:ui-ux-pro-max (`--design-system --persist --output-dir <project root>`) and link `design-system/<slug>/MASTER.md` from the written design; an existing MASTER.md is the starting point, not something to regenerate.
+
 **Where it goes:** in a software repo,
 `docs/specs/YYYY-MM-DD-<topic>-design.md`, committed.
 Otherwise, ask. Your human partner's preferences override both.

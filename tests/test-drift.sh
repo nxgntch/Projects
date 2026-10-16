@@ -82,7 +82,7 @@ for d in skills/*/; do
     grep -q "references/$(basename "$f")" "$d/SKILL.md" || fail "$f is not linked from its SKILL.md"
   done
   for f in "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
-    [ -e "$f" ] || continue
+    [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
   done
 done
@@ -199,7 +199,8 @@ while IFS= read -r hit; do
 done <<< "$HITS"
 
 # Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
-HITS=$(git grep -nIE '#[0-9]{3,}([^0-9]|$)|commands/[a-z-]+\.md' -- hooks skills scripts || true)
+# Vendored data and quoted hex colours are not tracker numbers.
+HITS=$(git grep -nIE '(^|[^"'"'"'])#[0-9]{3,}([^0-9A-Fa-f]|$)|commands/[a-z-]+\.md' -- hooks skills scripts ':!skills/*/data/*' || true)
 [ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget

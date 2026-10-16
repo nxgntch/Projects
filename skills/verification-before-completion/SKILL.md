@@ -70,3 +70,5 @@ Skip any step = lying, not verifying
 ## When To Apply
 
 **ALWAYS before** any success, completion or satisfaction wording or positive statement about work state (exact, paraphrased, synonym or implied), any commit or PR, marking a task done, moving to the next task, or delegating to agents.
+
+Native or mobile app UI changes: also run the "Before Delivering App UI" checks in projects:ui-ux-pro-max.

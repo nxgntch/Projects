@@ -58,6 +58,8 @@ independently testable deliverable.
 naming and copy rules, platforms), one line each, exact values verbatim
 from the spec. Part of every task's requirements.]
 
+UI work: name the design system's `design-system/<slug>/MASTER.md` (projects:ui-ux-pro-max) here, plus any `pages/<page>.md` override a task builds.
+
 ## Review Focus
 
 [The five input classes or failure modes the spec implies but no task's
