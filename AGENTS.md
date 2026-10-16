@@ -31,3 +31,10 @@ git config core.hooksPath .githooks
 New config goes into `config/config.json`; if a tool reads it from a file, render that file in `scripts/sync-config.py`.
 
 Found drift that no check catches? Fix it and add the check to `tests/test-drift.sh` in the same change.
+
+## Integrating an upstream repo
+
+1. Read its source directly. REA is for shipped builds without source; its own skill says to skip it for a complete source repository.
+2. Run `tests/test-drift.sh` before choosing what to ship: it enforces all three `checks.budgets` (session start, each `SKILL.md`, total skill descriptions).
+3. Copy in only Markdown, bash or Python that passes the upstream-reach check. Anything with its own runtime, worker or network calls stays a separate plugin, covered by a README section.
+4. Add its owner to `checks.upstreamOwners`, credit the source, and bump `plugin.version` when shipped files change.
