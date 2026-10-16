@@ -26,7 +26,9 @@ bash {folder}/scripts/install-cursor.sh            # all projects (~/.cursor)
 bash {folder}/scripts/install-cursor.sh --project  # only the current project
 ```
 
-Hooks and skills point into the clone, so keep it where it is. Update with
-`git pull` and re-run the script; remove with `--uninstall`. If you move the
-clone, just re-run the script from the new place: it replaces the old hook
-entries and drops broken skill links.
+Hooks and skills point into the clone, so keep it where it is.
+
+- **Update:** `git pull`, then re-run the script.
+- **Remove:** re-run it with `--uninstall`.
+- **Moved the clone:** re-run the script from the new place; it replaces the old
+  hook entries and drops broken skill links.
