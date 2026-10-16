@@ -74,54 +74,7 @@ Write the observation in the same turn or the next, without interrupting the use
 
 ## File format
 
-Frontmatter (what every scan reads), then Issue → Suggested improvement → Principle. Always write `status: open` and a non-empty `siblings_checked:` at creation; a file with no `status` counts as open.
-
-```markdown
----
-id: 0
-title: "Short descriptive title"
-status: open            # open | actioned | declined | superseded | parked
-type: open-source       # open-source | internal
-skill: [skill-a, skill-b]        # existing skills this improves —
-                                 # always a list, first entry primary, may be
-                                 # empty: []; quote an entry holding a colon
-proposes_skill: []               # new skills this argues for, by working
-                                 # name; an observation can fill either
-                                 # list or both
-target_file: []                  # when the right home is not a skill at all:
-                                 # the path the fix will be written to
-siblings_checked: "family-name: a, b — a added; b excluded (b/SKILL.md §2)"
-                                 # MANDATORY, never blank: the family name,
-                                 # each member's verdict — every exclusion
-                                 # names the section read in it, or the
-                                 # literal assumed; none only where the
-                                 # target belongs to no family
-area: "which part of the skill or workflow"
-date: YYYY-MM-DD
-session_context: "what task was being worked on"
-parked_until:           # MANDATORY when status is parked, empty otherwise:
-                        #   one line naming the condition that unparks it
-resolved:               # date resolved; leave empty while OPEN
-resolution:             # what was done — set only when actioned/declined/superseded
-reference:              # optional — path to saved session-local evidence
-commands_verified:      # MANDATORY when the body quotes a command — each
-                        #   `run` with its result, or `NOT RUN` with why; else none
----
-
-**Issue:** [What happened — specific enough to understand weeks later
-without the original conversation.]
-
-**Suggested improvement:** [Concrete change. For existing skills, name the
-section or rule; for new skills, scope and key components.]
-
-**Principle:** [The generalisable takeaway — the most important field.]
-```
-
-- Every prose value is double-quoted (`title`, `siblings_checked`, `area`, `session_context`, `resolution`, `parked_until`, `reference`), and so is a list entry holding a colon (`"plugin:name"`); bare names, dates and status words stay bare.
-- `parked` means decided, not pending: sound but blocked on an outside precondition, out of the queue, never archived; `parked_until:` names a result that can actually occur.
-- `reference:` is a durable path a fresh session can open: save session-local evidence into the workspace first.
-- `open-source` is client-agnostic method; `internal` holds user, client or project specifics. Default to open-source with specifics stripped; when unsure that stripping is enough, internal. An open-source Principle is fully generalised, with no client names, domains or traceable details.
-- To change an entry, re-read that one file and edit only the fields you mean to change (`status`, `parked_until`, `resolved`, `resolution`). Resolving always sets `resolved:`: archival takes only entries resolved before today. Cite entries by id, never by line number.
+Every observation file follows [references/file-format.md](references/file-format.md): read it before writing or editing one.
 
 ## Surfacing and acting
 
