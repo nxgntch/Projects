@@ -19,4 +19,11 @@ before=$(cksum < "$M")
 [ "$(wc -c < skills/ui-ux-pro-max/SKILL.md)" -le 20000 ]
 ! grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md
 ! ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null
+
+for f in brainstorming writing-plans verification-before-completion; do
+  grep -qF 'projects:ui-ux-pro-max' "skills/$f/SKILL.md"
+done
+for f in brainstorming writing-plans; do
+  grep -qF 'MASTER.md' "skills/$f/SKILL.md"
+done
 echo PASS
