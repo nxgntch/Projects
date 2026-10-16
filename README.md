@@ -78,7 +78,10 @@ when a limit in `config/config.json` stops it. Progress is saved after every
 step to `.planning/orchestrator.sqlite` (`orchestrator.checkpointFile`, kept
 out of git), so you can stop and resume. Every command the model wants to run asks
 you first. The check commands run without asking because you approved them
-in the plan. Start from a clean git tree: each task becomes a commit once its
+in the plan. For a UI change the brainstorm step names a design search; the
+orchestrator runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the
+spec approval, writing `design-system/<project>/MASTER.md` into the project (or
+reusing an existing one), which is committed with the first task. Start from a clean git tree: each task becomes a commit once its
 check passes, so you can review or undo it on its own. When a run had friction
 (a spec or plan sent back, a failing check, review findings), it ends with an
 observe step that logs task-observer observations to the same log your coding

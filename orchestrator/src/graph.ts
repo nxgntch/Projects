@@ -1,6 +1,6 @@
 import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { globSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import * as z from "zod";
 import { paths, repo, settings, skillNames, type Step } from "./config.ts";
 
@@ -53,7 +53,7 @@ export interface Deps {
   debug(input: { task: Task; failure: string; tried: string[] }): Promise<string>;
   /** `base` is the commit the run started from; the review sees every change since. */
   review(input: { plan: Plan; base: string }): Promise<Review>;
-  /** Runs a command the user already approved as part of the plan. */
+  /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search. */
   shell(command: string): Promise<{ ok: boolean; output: string }>;
   /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
   observe(input: { request: string; friction: string[] }): Promise<string[]>;
@@ -127,8 +127,12 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       let spec = r.spec;
       const friction = [...s.friction];
       if (r.design) {
-        const found = await deps.shell(`python3 ${quote(repo + "skills/ui-ux-pro-max/scripts/search.py")} ${quote(r.design)} --design-system --persist -p ${quote(name)} --output-dir .`);
-        if (found.ok) spec += `\n\nDesign system: design-system/${name}/MASTER.md\n`;
+        // One design system per project: reuse the first MASTER.md already there, else name a new one after the project.
+        const existing = globSync("design-system/*/MASTER.md", { cwd: deps.root }).sort()[0];
+        const project = slug(basename(deps.root)) || "design";
+        const master = existing ?? `design-system/${project}/MASTER.md`;
+        const found = existing ? { ok: true, output: "" } : await deps.shell(`python3 ${quote(repo + "skills/ui-ux-pro-max/scripts/search.py")} ${quote(r.design)} --design-system --persist -p ${quote(project)} --output-dir .`);
+        if (found.ok) spec += `\n\nDesign system: ${master}\n`;
         else friction.push(tag("brainstorm", "design-system search failed: " + found.output));
       }
       const specFile = save(paths.specs, `${today()}-${name}-design.md`, spec);
@@ -142,6 +146,9 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addNode("approveSpec", (s) => approval(s.friction, s.specFile, "writePlan", "brainstorm", "brainstorm", "spec"), { ends: ["writePlan", "brainstorm"] })
     .addNode("writePlan", async (s) => {
       const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback });
+      // The implementers see only the constraints, so the spec's design-system link must be in them.
+      const design = s.spec!.match(/^Design system: .+$/m)?.[0];
+      if (design && !plan.constraints.split("\n").includes(design)) plan.constraints = [plan.constraints, design].filter(Boolean).join("\n");
       const planFile = save(paths.plans, `${today()}-${slug(plan.title)}.md`, plan.markdown);
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })

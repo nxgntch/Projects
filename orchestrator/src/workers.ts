@@ -10,7 +10,7 @@ const Brainstorm = z.object({
   topic: z.string().nullable().describe("A few words naming the spec, once it is ready"),
   spec: z.string().nullable().describe("The full design spec in markdown, once the answers settle the design"),
   notes: z.string().nullable().describe("All project facts you know so far that a later round needs (files, conventions): your earlier notes plus anything new. The next round gets these instead of re-reading. Null if you have none"),
-  design: z.string().nullable().describe("Once the spec is ready and it changes how a UI looks or behaves: product type, industry and style keywords for a design-system search; else null"),
+  design: z.string().nullable().describe("Once the spec is ready and it changes how a UI looks or behaves: product type, industry and style keywords for a design-system search; else null. The orchestrator runs the search and links the result; do not write the link yourself."),
 });
 
 const system = (step: Step) =>
