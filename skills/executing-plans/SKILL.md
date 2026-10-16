@@ -50,10 +50,12 @@ Four things stop you, and only these — for those, stop and ask:
 When your human partner chooses inline, tell them: a fully specified plan
 runs well on a mid-tier session model; the most capable model is needed
 only for the final review, which this skill dispatches separately.
-Prefer projects:subagent-driven-development when they want a review gate
-on every task, or the plan is long enough that later tasks would run on a
-compacted context (inline still works there — the ledger makes it
-recoverable — but the last tasks get the least of you).
+
+Prefer projects:subagent-driven-development when:
+- they want a review gate on every task, or
+- the plan is long enough that later tasks would run on a compacted
+  context (inline still works there — the ledger makes it recoverable —
+  but the last tasks get the least of you).
 
 ## The Process
 
@@ -75,15 +77,18 @@ before Task 1. It governs every step of every task below; a plan whose
 steps already say "write the failing test first" does not exempt you
 from reading it.
 
-Before Task 1, scan the plan for conflicts between tasks. The plan's
-Interfaces blocks tell you where to look: for every task that consumes
-what an earlier task produces, one ledger row — the two tasks, what one
-produces against what the other consumes, and what you found. Tasks that
-share nothing get no row; a plan whose tasks share nothing gets the single
-line `Pre-flight: no shared interfaces`. Rule on each conflict a row
-surfaces with the spec as the binding authority, record the ruling beside
-its row, and start Task 1. Each task's own text is checked when you read
-its brief, not here.
+Before Task 1, scan the plan for conflicts between tasks, using its
+Interfaces blocks:
+
+1. For every task that consumes what an earlier task produces, write one
+   ledger row: the two tasks, what one produces against what the other
+   consumes, and what you found.
+2. Tasks that share nothing get no row; a plan whose tasks share nothing
+   gets the single line `Pre-flight: no shared interfaces`.
+3. Rule on each conflict a row surfaces, with the spec as the binding
+   authority, record the ruling beside its row, and start Task 1.
+
+Each task's own text is checked when you read its brief, not here.
 
 ## The Task Loop
 
@@ -175,26 +180,30 @@ weaker than a fresh reviewer, and your human partner decides whether that
 is enough before merge.
 
 Sort the findings before you act on any of them. The reviewer's severity
-labels are advice; the gate is yours. Every line in its "Declined to
-judge" list is a ruling you make and ledger — `Final: Ruling: <behavior
-the reviewer set aside> — <what a reasonable person using this software
-gets, and why that stands or why it is now a finding> — <cost if wrong>`.
-Re-grade first, by effect: a finding's grade is what a reasonable person
-using this software gets if it ships, not whether the spec names the
-input that triggers it. Then:
+labels are advice; the gate is yours.
 
-- **Critical and Important** enter the fix pass.
-- **Minor** goes to the ledger as `Final: minor (deferred): <one-liner>`
-  and to your final message under "Deferred minors". Minors never enter
-  the fix pass, and never become rulings.
+1. Every line in its "Declined to judge" list is a ruling you make and
+   ledger — `Final: Ruling: <behavior the reviewer set aside> — <what a
+   reasonable person using this software gets, and why that stands or why
+   it is now a finding> — <cost if wrong>`.
+2. Re-grade by effect: a finding's grade is what a reasonable person using
+   this software gets if it ships, not whether the spec names the input
+   that triggers it.
+3. Then:
+   - **Critical and Important** enter the fix pass.
+   - **Minor** goes to the ledger as `Final: minor (deferred): <one-liner>`
+     and to your final message under "Deferred minors". Minors never enter
+     the fix pass, and never become rulings.
 
-Fix the Critical and Important findings yourself in ONE pass. Each fix is
-verified by TDD: write the test that reproduces the finding, watch it
-fail, make it pass, then run the whole suite. Record each in the ledger as
-`Final: fixed <finding> — <test name> RED→GREEN, suite <N>/<N>`. A fix
-without a test that failed first is not verified; a suite that is not
-green means the pass is not over. Do not dispatch a re-review: the
-failing-first tests and the green suite are the verification.
+Fix the Critical and Important findings yourself in ONE pass:
+
+- **Each fix, by TDD:** write the test that reproduces the finding, watch it
+  fail, make it pass, then run the whole suite.
+- **Ledger it:** `Final: fixed <finding> — <test name> RED→GREEN, suite <N>/<N>`.
+- **Done means:** a fix without a test that failed first is not verified; a
+  suite that is not green means the pass is not over.
+- **No re-review:** the failing-first tests and the green suite are the
+  verification.
 
 A finding you decide not to fix is a ruling — `Final: Ruling: <finding> —
 <why the code stands> — <cost if wrong>` — and reaches your human partner

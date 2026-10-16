@@ -23,7 +23,14 @@ Several apply? Process skills first (they set the approach: "build X" → projec
 
 ## Red Flags
 
-These thoughts mean STOP, you're rationalizing; check for skills first: "just a simple question" (questions are tasks), "I need more context first", "let me explore / gather information first" (skills tell you HOW), "I can check git/files quickly", "this doesn't need a formal skill", "this doesn't count as a task", "the skill is overkill", "I'll just do this one thing first", "this feels productive", "I know what that means" (knowing the concept ≠ using the skill), "I remember this skill" (skills evolve: read the current version).
+These thoughts mean STOP, you're rationalizing; check for skills first:
+- "just a simple question" (questions are tasks)
+- "I need more context first" / "let me explore / gather information first" (skills tell you HOW)
+- "I can check git/files quickly"
+- "this doesn't need a formal skill" / "this doesn't count as a task" / "the skill is overkill"
+- "I'll just do this one thing first" / "this feels productive"
+- "I know what that means" (knowing the concept ≠ using the skill)
+- "I remember this skill" (skills evolve: read the current version)
 
 ## Platform Adaptation
 

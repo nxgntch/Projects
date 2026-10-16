@@ -134,11 +134,13 @@ If you find issues during self-review, fix them now before reporting.
 ## After Review Findings
 
 If the task review finds issues, you will be resumed with the findings.
-Fix them, re-run the tests that cover the amended code, and append a fix
-report to your report file: what you changed, the covering tests you
-ran, the command, and the output. Reviewers will not re-run tests for
-you — your report is the test evidence. Then reply with the same short
-status contract as your first report.
+
+1. Fix them.
+2. Re-run the tests that cover the amended code.
+3. Append a fix report to your report file: what you changed, the covering
+   tests you ran, the command, and the output. Reviewers will not re-run
+   tests for you — your report is the test evidence.
+4. Reply with the same short status contract as your first report.
 
 ## Report Format
 
@@ -163,6 +165,8 @@ report file):
 If BLOCKED or NEEDS_CONTEXT, put the specifics in the final message
 itself — the controller acts on it directly.
 
-Use DONE_WITH_CONCERNS if you completed the work but have doubts about correctness.
-Use BLOCKED if you cannot complete the task. Use NEEDS_CONTEXT if you need
-information that wasn't provided. Never silently produce work you're unsure about.
+- **DONE_WITH_CONCERNS:** you completed the work but have doubts about correctness.
+- **BLOCKED:** you cannot complete the task.
+- **NEEDS_CONTEXT:** you need information that wasn't provided.
+
+Never silently produce work you're unsure about.

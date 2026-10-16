@@ -30,11 +30,13 @@ Before defining tasks, map which files will be created or modified and what each
 ## Task Right-Sizing
 
 A task is the smallest unit that carries its own test cycle and is worth a
-fresh reviewer's gate. When drawing task boundaries: fold setup,
-configuration, scaffolding, and documentation steps into the task whose
-deliverable needs them; split only where a reviewer could meaningfully
-reject one task while approving its neighbor. Each task ends with an
-independently testable deliverable.
+fresh reviewer's gate. When drawing task boundaries:
+
+- Fold setup, configuration, scaffolding, and documentation steps into the
+  task whose deliverable needs them.
+- Split only where a reviewer could meaningfully reject one task while
+  approving its neighbor.
+- Each task ends with an independently testable deliverable.
 
 ## Plan Document Header
 

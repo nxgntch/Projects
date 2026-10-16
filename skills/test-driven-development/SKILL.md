@@ -96,7 +96,9 @@ Confirm:
 
 **Other tests fail?** Fix now.
 
-**"Other tests" means the project's suite, not just your file.** Before calling the change done, run the repo's test command (bare `pytest`, `npm test`, `cargo test`) even if your task named one test file: scope bounds the deliverable, not the verification. Name every failure that run shows in your report, including ones you didn't cause. A red test you saw and didn't mention falsifies the report by omission.
+**"Other tests" means the project's suite, not just your file.**
+- Before calling the change done, run the repo's test command (bare `pytest`, `npm test`, `cargo test`) even if your task named one test file: scope bounds the deliverable, not the verification.
+- Name every failure that run shows in your report, including ones you didn't cause. A red test you saw and didn't mention falsifies the report by omission.
 
 ### REFACTOR - Clean Up
 

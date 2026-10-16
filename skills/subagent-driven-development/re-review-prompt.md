@@ -66,22 +66,27 @@ pass, review it in passes yourself and say so in your report.
 
 ## Scope
 
-Your scope is the findings list and the fix diff. Verdict every finding.
-Inspect the fix diff for new problems the fix itself introduced. Do NOT
-re-review code the fix did not touch: if you notice an issue entirely
-outside the fix diff, report it under Out-of-Scope Observations — it
-does not block this task and does not extend the loop. A broad
-whole-branch review happens after all tasks are complete.
+Your scope is the findings list and the fix diff.
+
+- Verdict every finding.
+- Inspect the fix diff for new problems the fix itself introduced.
+- Do NOT re-review code the fix did not touch: if you notice an issue
+  entirely outside the fix diff, report it under Out-of-Scope Observations —
+  it does not block this task and does not extend the loop. A broad
+  whole-branch review happens after all tasks are complete.
 
 ## Tests
 
 The implementer re-ran the tests covering the amended code and appended
-the results to the report file. Treat the report as unverified claims:
-confirm the fix report names the covering tests and shows their output,
-and verify the claims against the diff. Do not re-run the suite to
-confirm their report. Run a test only when reading the code raises a
-specific doubt that no existing run answers — and then a focused test,
-never a package-wide suite.
+the results to the report file.
+
+- Treat the report as unverified claims: confirm the fix report names the
+  covering tests and shows their output, and verify the claims against the
+  diff.
+- Do not re-run the suite to confirm their report.
+- Run a test only when reading the code raises a specific doubt that no
+  existing run answers — and then a focused test, never a package-wide
+  suite.
 
 ## Output Format
 

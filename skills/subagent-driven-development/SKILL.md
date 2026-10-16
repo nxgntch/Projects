@@ -22,13 +22,14 @@ judgment settles what neither answers. Record every decision in the ledger as
 going. A wrong ruling costs visible, undoable rework; a parked session costs
 your partner's whole day.
 
-Four things stop you, and only these: an irreversible or destructive
-operation; a security-sensitive action; a side effect outside this worktree
-that norms say you ask about first (a merge, a push to a shared branch, a
-publish); and a plan so broken that every path forward is a guess. For those,
-stop and ask. A projects:systematic-debugging escalation (three failed
-fixes for one problem) counts as the last of these: stop and discuss it with
-your human partner.
+Four things stop you, and only these — for those, stop and ask:
+1. an irreversible or destructive operation;
+2. a security-sensitive action;
+3. a side effect outside this worktree that norms say you ask about first
+   (a merge, a push to a shared branch, a publish);
+4. a plan so broken that every path forward is a guess. A
+   projects:systematic-debugging escalation (three failed fixes for one
+   problem) counts as this one: stop and discuss it with your human partner.
 
 ## When to Use
 
@@ -63,18 +64,24 @@ what you checked as you check it:
 - anything the plan explicitly mandates that the review rubric treats as a
   defect (a test that asserts nothing, verbatim duplication of a logic block)
 
-The scan's output is a table, not a verdict. One row for every pair of tasks
-that share a file or an interface: the two tasks, what one produces against
-what the other consumes, and what you found. One row for every task: whether
-its own text agrees with itself — the tests it specifies against the code it
-specifies, the files it creates against the files it later touches. "The scan
-is clean" without those rows is not a scan you ran.
+The scan's output is a table, not a verdict:
 
-Write the table to the ledger. Rule on every finding before execution
-begins — the spec is the binding authority, the plan is its argument — and
-record each ruling beside its row, then dispatch Task 1. If the scan is
-clean, proceed without comment. The review loop remains the net for
-conflicts that only emerge from implementation.
+- **One row per pair of tasks that share a file or an interface:** the two
+  tasks, what one produces against what the other consumes, and what you
+  found.
+- **One row per task:** whether its own text agrees with itself — the tests
+  it specifies against the code it specifies, the files it creates against
+  the files it later touches.
+
+"The scan is clean" without those rows is not a scan you ran.
+
+Then:
+1. Write the table to the ledger.
+2. Rule on every finding before execution begins — the spec is the binding
+   authority, the plan is its argument — and record each ruling beside its
+   row. If the scan is clean, proceed without comment.
+3. Dispatch Task 1. The review loop remains the net for conflicts that only
+   emerge from implementation.
 
 ## Model Selection
 
@@ -111,12 +118,13 @@ back, stays resident in your context and is re-read every turn. That
 includes the prompt templates: send only the short prompt each opens with;
 the subagent reads the rest from the template's path.
 
-**Waiting on dispatched subagents:** never poll with short timeouts, and
-never sit in one silent, open-ended wait. While you have local work (ledger,
-next package, reports), keep working. When genuinely idle, wait in bounded
-stretches (five to ten minutes, where your platform allows); between
-stretches post one line of status and reconcile your live children: list
-them, and chase any that finished without reporting.
+**Waiting on dispatched subagents:**
+- Never poll with short timeouts, and never sit in one silent, open-ended wait.
+- While you have local work (ledger, next package, reports), keep working.
+- When genuinely idle, wait in bounded stretches (five to ten minutes, where
+  your platform allows). Between stretches post one line of status and
+  reconcile your live children: list them, and chase any that finished
+  without reporting.
 
 ### 1. Dispatch the implementer
 
@@ -250,22 +258,25 @@ parked-with-ruling at the cap.
 
 ## Final Review
 
-Run `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` (MERGE_BASE = the
-commit the branch started from, e.g. `git merge-base main HEAD`) and include
-the printed path in the final review dispatch. Dispatch on the most capable
-available model (see Model Selection), using projects:requesting-code-review's
-[code-reviewer.md](../requesting-code-review/code-reviewer.md). Point it at
-the ledger's deferred-minor and parked lines so it can triage which must be
-fixed before merge.
+1. **Package:** run `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD`
+   (MERGE_BASE = the commit the branch started from, e.g.
+   `git merge-base main HEAD`).
+2. **Dispatch:** on the most capable available model (see Model Selection),
+   using projects:requesting-code-review's
+   [code-reviewer.md](../requesting-code-review/code-reviewer.md), with the
+   printed path. Point it at the ledger's deferred-minor and parked lines so
+   it can triage which must be fixed before merge.
+3. **Fix:** if it returns findings, dispatch ONE fix subagent with the
+   complete findings list — not one fixer per finding (each would rebuild
+   context and re-run suites).
+4. **Re-review:** run exactly one scoped re-review of the fix wave
+   (`bash scripts/review-package PLAN_FILE FIX_BASE HEAD` over the fix range,
+   [re-review-prompt.md](re-review-prompt.md)).
+5. **Adjudicate** any residual findings as in the breaker
+   ([references/fix-loop.md](references/fix-loop.md)): park with rulings, or
+   rule on the load-bearing ones and ledger what you decided.
 
-If it returns findings, dispatch ONE fix subagent with the complete findings
-list — not one fixer per finding (each would rebuild context and re-run
-suites). Then run exactly one scoped re-review of the fix wave
-(`bash scripts/review-package PLAN_FILE FIX_BASE HEAD` over the fix range,
-[re-review-prompt.md](re-review-prompt.md)).
-Adjudicate any residual findings as in the breaker ([references/fix-loop.md](references/fix-loop.md)): park with
-rulings, or rule on the load-bearing ones and ledger what you decided. Only
-the four classes above stop you here. There is no second fix wave —
+Only the four classes above stop you here. There is no second fix wave —
 residual load-bearing findings surface to your human partner when
 finishing-a-development-branch presents the options.
 
