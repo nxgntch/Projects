@@ -39,7 +39,7 @@ export const changes = (root: string, base: string) =>
     `git diff ${base}; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base}; git status --short`,
   );
 
-/** A task-observer observation file: the frontmatter and body of SKILL.md's "File format". A JSON string is a valid YAML double-quoted scalar. */
+/** A task-observer observation file: the frontmatter and body of task-observer's references/file-format.md. A JSON string is a valid YAML double-quoted scalar. */
 export function observationFile(o: Observation, id: number, date: string, context: string): string {
   const q = JSON.stringify;
   const skill = o.skill.map((s) => (s.includes(":") ? q(s) : s)).join(", ");
