@@ -1,0 +1,24 @@
+# Orchestrator baseline
+
+Measures what a run costs and whether its code is right, on three fixed sample tasks, so a change to the skills or the orchestrator can be compared against the same work.
+
+```bash
+bash orchestrator/baseline/run.sh /tmp/baseline              # every sample, in parallel
+bash orchestrator/baseline/run.sh /tmp/baseline bugfix-py    # one sample
+```
+
+Each sample in `samples/<name>/` has a `project/` (copied into a fresh git repo under the out-dir) and a `request.txt` (passed to `src/cli.ts --auto`). After the run, `check.py` tests the result with cases the model never saw; `summarize.py` then totals the per-call token lines from each `<name>.log`.
+
+- **Cost:** it runs the orchestrator's default model on your Claude plan, three runs at a time.
+- **Observer log:** each run gets its own `PWF_OBSERVE_ROOT` under the out-dir, initialized first: an empty one changes the session-start hook's text, which got every brainstorm step refused.
+- **One run per sample** is noisy; compare totals across several runs before trusting a small difference.
+
+## 2026-10-16, before refused steps were retried
+
+Default model (`claude-code:claude-sonnet-5-5`), one run per sample. Tokens in include cache reads; refused calls are not in the totals.
+
+| Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bugfix-py | pass | done | 5 | 181,551 | 6,474 | $0.20 | 82 s |
+| feature-js | pass | review refused; done after `--thread` resume | 7 | 251,177 | 10,594 | $0.32 | 131 s |
+| feature-py | pass | review refused; the run crashed | 4 | 207,529 | 8,091 | $0.16 | 117 s |

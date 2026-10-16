@@ -1,0 +1,1 @@
+Add a --version flag to cli.js that prints the version from package.json and exits with status 0. Keep the greeting unchanged and add a test.

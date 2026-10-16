@@ -220,6 +220,9 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 
 - **Tokens:** each model call prints the tokens it used (and, for
   `claude-code:`, what it would cost at API prices).
+- **Baseline:** `bash orchestrator/baseline/run.sh <out-dir>` runs three fixed
+  sample tasks and reports tokens, time and whether hidden checks pass; see
+  [`orchestrator/baseline/README.md`](orchestrator/baseline/README.md).
 - **`--auto`:** runs unattended, e.g. in CI. It answers questions with
   `orchestrator.autoAnswer`, approves the spec and plan, and declines every
   command a model asks to run; the plan's checks still decide.
