@@ -16,8 +16,14 @@ export const Plan = z.object({
   tasks: z.array(Task).min(1),
 });
 export const Review = z.object({
-  approved: z.boolean(),
-  findings: z.array(z.string()).describe("Issues that must be fixed before this is done"),
+  findings: z
+    .array(
+      z.object({
+        severity: z.enum(["critical", "important", "minor"]).describe("critical or important only when the plan requires the fix; style, whitespace and changes the plan does not ask for are minor"),
+        issue: z.string(),
+      }),
+    )
+    .describe("Every issue found; none critical or important approves the change"),
 });
 /** One finding about how a skill worked in a run; each field is what the task-observer template asks for. */
 export const Observation = z.object({
@@ -75,6 +81,7 @@ const State = new StateSchema({
   tried: z.array(z.string()).default([]),
   failure: z.string().nullable().default(null),
   reviewRounds: z.number().default(0),
+  minor: z.array(z.string()).default([]),
   summary: z.string().nullable().default(null),
   outcome: z.enum(["done", "stopped"]).nullable().default(null),
   friction: z.array(z.string()).default([]),
@@ -179,13 +186,15 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("review", async (s) => {
       const review = await deps.review({ plan: s.plan!, base: s.base });
-      if (review.approved) return { outcome: "done" as const };
-      const findings = review.findings.join("\n");
+      // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
+      const minor = review.findings.filter((f) => f.severity === "minor").map((f) => f.issue);
+      const findings = review.findings.filter((f) => f.severity !== "minor").map((f) => f.issue).join("\n");
+      if (!findings) return { outcome: "done" as const, minor };
       const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
-      if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction };
+      if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction, minor };
       // Findings become one more task, checked by every planned task's command.
       const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!) };
-      return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction };
+      return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction, minor };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.

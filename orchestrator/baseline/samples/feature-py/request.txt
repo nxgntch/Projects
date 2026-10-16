@@ -1,0 +1,1 @@
+Add a slugify(text) function to textutil.py: lowercase the text, drop every character that is not a letter, digit or space, and join the remaining words with single hyphens. Cover it with unittest tests.

@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { promisify } from "node:util";
 import { tool } from "langchain";
 import * as z from "zod";
-import { repo, settings } from "./config.ts";
+import { paths, repo, settings } from "./config.ts";
 import { slug, today, type Observation } from "./graph.ts";
 
 /** `p` with symlinks resolved in the deepest part of it that exists. */
@@ -68,10 +68,12 @@ export function shell(root: string, command: string, seconds = settings.commandT
 }
 
 /** What changed since commit `base`, new files included; the per-file stat and git status come last so a cut keeps them. */
+// The workflow's own spec and plan are not the change under review, and the plan is already in the review prompt.
+const notDocs = `-- . ':(exclude)${paths.specs}' ':(exclude)${paths.plans}'`;
 export const changes = (root: string, base: string) =>
   shell(
     root,
-    `git diff ${base}; git ls-files --others --exclude-standard | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base}; git status --short`,
+    `git diff ${base} ${notDocs}; git ls-files --others --exclude-standard ${notDocs} | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base} ${notDocs}; git status --short ${notDocs}`,
   );
 
 /** A task-observer observation file: the frontmatter and body of task-observer's references/file-format.md. A JSON string is a valid YAML double-quoted scalar. */

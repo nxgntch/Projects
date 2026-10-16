@@ -124,8 +124,8 @@ With the orchestrator:
 
 - Its steps have no MCP tools, so it turns off claude-mem's memory instructions
   and file read gate for them (`orchestrator.claudeCodeEnv`).
-- claude-mem still records each step. Its observer model runs on your Claude plan
-  for every tool call, and the orchestrator's token lines don't count that.
+- Its steps run with every hook off, so no plugin's session-start text reaches
+  them and claude-mem doesn't record them.
 
 ## Install
 
@@ -188,8 +188,13 @@ when the check fails), and finish with a review.
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
   when a limit in `config/config.json` stops it.
+- **Review:** only critical or important findings (the plan requires the fix)
+  start another round; minor ones (style, extras the plan doesn't ask for) are
+  listed at the end. The reviewer doesn't see the saved spec and plan files.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
   (`orchestrator.checkpointFile`, kept out of git), so you can stop and resume.
+  A step the model refuses is tried once more; refused again, the run stops and
+  prints the `--thread` command that resumes it.
 - **Commands:** every command the model wants to run asks you first. The check
   commands run without asking because you approved them in the plan.
 - **Commits:** start from a clean git tree. Each task becomes a commit once its
@@ -220,6 +225,9 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 
 - **Tokens:** each model call prints the tokens it used (and, for
   `claude-code:`, what it would cost at API prices).
+- **Baseline:** `bash orchestrator/baseline/run.sh <out-dir>` runs three fixed
+  sample tasks and reports tokens, time and whether hidden checks pass; see
+  [`orchestrator/baseline/README.md`](orchestrator/baseline/README.md).
 - **`--auto`:** runs unattended, e.g. in CI. It answers questions with
   `orchestrator.autoAnswer`, approves the spec and plan, and declines every
   command a model asks to run; the plan's checks still decide.

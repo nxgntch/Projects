@@ -49,19 +49,26 @@ const reply = async (p: Pending) => {
 };
 
 let input: unknown = opts.thread ? null : { request: positionals.join(" ") };
-for (;;) {
-  let pending: Pending | undefined;
-  for await (const chunk of await graph.stream(input as never, { ...config, streamMode: "updates" })) {
-    for (const [node, update] of Object.entries(chunk as Record<string, unknown>)) {
-      if (node === "__interrupt__") pending = (update as { value: Pending }[])[0].value;
-      else console.log(`• ${node}`);
+try {
+  for (;;) {
+    let pending: Pending | undefined;
+    for await (const chunk of await graph.stream(input as never, { ...config, streamMode: "updates" })) {
+      for (const [node, update] of Object.entries(chunk as Record<string, unknown>)) {
+        if (node === "__interrupt__") pending = (update as { value: Pending }[])[0].value;
+        else console.log(`• ${node}`);
+      }
     }
+    if (!pending) break;
+    input = new Command({ resume: await reply(pending) });
   }
-  if (!pending) break;
-  input = new Command({ resume: await reply(pending) });
+} catch (e) {
+  // Every finished step is checkpointed, so a resume re-runs only the one that failed.
+  console.error(`Stopped: ${e instanceof Error ? e.message : String(e)}\nResume with --thread ${thread}`);
+  process.exit(1);
 }
 rl.close();
 
 const { values: end } = await graph.getState(config);
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
+if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${m}`).join("\n")}`);
 if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);
