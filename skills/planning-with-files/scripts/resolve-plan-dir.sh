@@ -170,7 +170,7 @@ resolve_latest_dir() {
 # the fail-closed signal on this channel, exactly as the PWF_PLAN_ROOT guard
 # above already does it; a non-zero status would kill callers running under
 # set -e for a condition that is not an internal error.
-# A shared pointer or mtime is not a per-session binding.
+# The newest mtime is not a per-session binding.
 # Count conservatively, just like injection: slug-valid live plan files.
 # Finished plans (every phase complete) don't compete, so finishing task A and
 # starting task B never turns ambiguous. A plan without phases stays open.

@@ -58,7 +58,7 @@ resolve_plan_file() {
         fi
         slug_is_valid "${target}" || return 1
         # Reuse the binding, project-pin and containment rules. A flag replaces
-        # PLAN_ID for this call only; it does not change the shared pointer.
+        # PLAN_ID for this call only.
         [ -f "${RESOLVER}" ] || return 1
         target_dir="$(PLAN_ID="${target}" sh "${RESOLVER}" 2>/dev/null)" || return 1
         [ -n "${target_dir}" ] || return 1
