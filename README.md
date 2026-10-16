@@ -10,6 +10,7 @@ pointed at Ollama), Codex and Cursor:
 | DietrichGebert/ponytail | Smallest-complete-change implementation rules |
 | rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
 | nextlevelbuilder/ui-ux-pro-max-skill | ui-ux-pro-max: offline UI/UX search and a persisted design system (MIT) |
+| JuliusBrussee/caveman | terse: short replies that keep every technical fact; adapted from Caveman, unofficial (Apache-2.0) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
@@ -38,6 +39,7 @@ ponytail owns _how little code_. The full contract is
 | [ponytail-debt](skills/ponytail-debt/SKILL.md) | List the shortcuts ponytail left behind |
 | [task-observer](skills/task-observer/SKILL.md) | Log friction and corrections, then propose skill fixes |
 | [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md) | Search UI/UX styles, palettes, fonts and rules for interface work |
+| [terse](skills/terse/SKILL.md) | Get short, direct replies that keep every technical detail |
 | [using-superpowers](skills/using-superpowers/SKILL.md) | Pick the right skill when unsure |
 
 ## A first session
@@ -126,6 +128,23 @@ With the orchestrator:
   and file read gate for them (`orchestrator.claudeCodeEnv`).
 - Its steps run with every hook off, so no plugin's session-start text reaches
   them and claude-mem doesn't record them.
+
+## Coming from Caveman
+
+`terse` is adapted from Caveman's reply voice (not the official Caveman).
+
+- **Always on:** add `Use projects:terse for every reply.` to the project's
+  `CLAUDE.md` or `AGENTS.md` (Cursor: a rule). Orchestrator steps read that
+  file too but can't load skills, so there it is at most a hint to be brief.
+- **Saved files stay plain:** specs, plans, commits and other saved files keep
+  normal prose; only chat replies get shorter.
+- **Want compress, stats, cavecrew or the Engine?** Those stay in the Caveman
+  plugin. Its hooks already inject the voice, so with it installed turn ours
+  off in `~/.claude/settings.json`:
+
+```json
+{ "skillOverrides": { "projects:terse": "off" } }
+```
 
 ## Install
 
