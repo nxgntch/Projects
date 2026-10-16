@@ -99,6 +99,7 @@ while IFS='|' read -r _ stage skills out _; do
   done
 done < <(sed -n '/^## Default workflow/,/^## /p' hooks/contract.md | grep -E '^\| [^-|]' | tail -n +2)
 
+# Every README table row whose first cell starts with `code` is read as a Layout path; start other tables' cells with plain text or a link.
 for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`'); do
   [ -e "$p" ] || fail "README layout lists missing $p"
 done
