@@ -18,7 +18,7 @@ description: Use when receiving code review feedback, before implementing sugges
 
 ## No Performative Agreement
 
-**NEVER:** "You're absolutely right!" (an explicit instruction-file violation), "Great point!", "Excellent feedback!", "Thanks for [anything]" or any gratitude, or "Let me implement that now" before verifying. If you catch yourself about to write "Thanks": delete it and state the fix.
+**NEVER:** "You're absolutely right!", "Great point!", "Excellent feedback!", "Thanks for [anything]" or any gratitude, or "Let me implement that now" before verifying. If you catch yourself about to write "Thanks": delete it and state the fix.
 
 **INSTEAD:** restate the technical requirement, ask clarifying questions, push back with technical reasoning if it's wrong, or just start working. When feedback is correct: "Fixed. [what changed]", "Good catch - [issue]. Fixed in [location].", or just fix it and show it in the code.
 

@@ -34,9 +34,12 @@ New config goes into `config/config.json`; if a tool reads it from a file, rende
 
 Found drift that no check catches? Fix it and add the check to `tests/test-drift.sh` in the same change.
 
+Checks can't tell whether a skill's commands work or its claims are true. When you add or change skill text, run each command it gives in a fresh clone and test each claim it makes about git, tools or this repo.
+
 ## Integrating an upstream repo
 
 1. Read its source directly. REA is for shipped builds without source; its own skill says to skip it for a complete source repository.
 2. Run `tests/test-drift.sh` before choosing what to ship: it enforces all three `checks.budgets` (session start, each `SKILL.md`, total skill descriptions).
 3. Copy in only Markdown, bash or Python that passes the upstream-reach check. Anything with its own runtime, worker or network calls stays a separate plugin, covered by a README section.
-4. Add its owner to `checks.upstreamOwners`, credit the source, and bump `plugin.version` when shipped files change.
+4. Run each command the copied skills give and test their claims, as above; fix or cut what fails.
+5. Add its owner to `checks.upstreamOwners`, credit the source, and bump `plugin.version` when shipped files change.
