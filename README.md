@@ -40,19 +40,36 @@ ponytail owns _how little code_. The full contract is
 | [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md) | Search UI/UX styles, palettes, fonts and rules for interface work |
 | [using-superpowers](skills/using-superpowers/SKILL.md) | Pick the right skill when unsure |
 
+## A first session
+
+You don't call skills by hand; the agent picks them. Ask for something like
+"add a dark mode toggle" and expect:
+
+1. Questions, one per message, until the design is agreed; a bigger change
+   ends with a spec in `docs/specs/`.
+2. A plan of small tasks, tracked in `task_plan.md`.
+3. Each task built test-first, as the smallest change that works, and committed.
+4. The checks run and their output shown before the agent says it's done, then
+   a review.
+
+The stages and what each one saves are in [`hooks/contract.md`](hooks/contract.md).
+
 ## Before you install
 
-Turn off the separately installed `ponytail`, `planning-with-files`,
-`task-observer` and `ui-ux-pro-max` plugins (in claude.ai, they sync from your
-organization's plugin settings). This plugin replaces them; leaving them on shows
-every skill twice. The same goes for a `.claude/skills/ui-ux-pro-max` folder you
-copied from upstream: remove it. If you installed them
-into Codex or Cursor before, remove those too: in Codex, uninstall them from
-`/plugins`; in Cursor, delete their folders from `~/.cursor/skills` and their
-entries from `~/.cursor/hooks.json`. If you installed upstream task-observer as a
-skill (the skills CLI, `.claude/skills/`, or a claude.ai upload) with an
-activation block in CLAUDE.md, remove that skill folder and the block; to keep
-its log, set `PWF_OBSERVE_ROOT` to the folder that holds its `skill-observations/`.
+This plugin replaces the separately installed `ponytail`, `planning-with-files`,
+`task-observer` and `ui-ux-pro-max`. Leaving them on shows every skill twice, so
+remove them first:
+
+- **Claude Code:** turn those plugins off (in claude.ai, they sync from your
+  organization's plugin settings), and delete any `.claude/skills/ui-ux-pro-max`
+  folder you copied from upstream.
+- **Codex:** uninstall them from `/plugins`.
+- **Cursor:** delete their folders from `~/.cursor/skills` and their entries from
+  `~/.cursor/hooks.json`.
+- **Upstream task-observer installed as a skill** (the skills CLI,
+  `.claude/skills/`, or a claude.ai upload) with an activation block in
+  CLAUDE.md: remove that skill folder and the block. To keep its log, set
+  `PWF_OBSERVE_ROOT` to the folder that holds its `skill-observations/`.
 
 ## Using it with claude-mem
 
@@ -140,26 +157,41 @@ clone, just re-run the script from the new place: it replaces the old hook
 entries and drops broken skill links.
 <!-- install end -->
 
+## Troubleshooting
+
+- **Every skill shows up twice:** the separate plugins are still on; see
+  [Before you install](#before-you-install).
+- **Hooks don't run in Codex:** trust them in `/hooks`; see the Codex steps in
+  [Install](#install).
+- **Cursor hooks or skills broke after moving the clone:** re-run
+  `install-cursor.sh` from the new place.
+- **Planning hooks are in the way for one session:** set `PLANNING_DISABLED=1`
+  ([settings](docs/settings.md)).
+
 ## Standalone orchestrator (LangGraph.js)
 
 `orchestrator/` runs the same workflow without a coding tool, as a TypeScript
 LangGraph.js graph: brainstorm (one question at a time), approve the spec,
 plan, approve the plan, then implement each task and run its check (debugging
-when the check fails), and finish with a review. Each step's prompt is the
-matching skill from `skills/` (`orchestrator.prompts` in `config/config.json`).
-The graph only finishes when every check passes and the review approves, or
-when a limit in `config/config.json` stops it. Progress is saved after every
-step to `.planning/orchestrator.sqlite` (`orchestrator.checkpointFile`, kept
-out of git), so you can stop and resume. Every command the model wants to run asks
-you first. The check commands run without asking because you approved them
-in the plan. For a UI change the brainstorm step names a design search; the
-orchestrator runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the
-spec approval, writing `design-system/<project>/MASTER.md` into the project (or
-reusing an existing one), which is committed with the first task. Start from a clean git tree: each task becomes a commit once its
-check passes, so you can review or undo it on its own. When a run had friction
-(a spec or plan sent back, a failing check, review findings), it ends with an
-observe step that logs task-observer observations to the same log your coding
-tool uses (`PWF_OBSERVE_ROOT`).
+when the check fails), and finish with a review.
+
+- **Prompts:** each step's prompt is the matching skill from `skills/`
+  (`orchestrator.prompts` in `config/config.json`).
+- **When it stops:** only when every check passes and the review approves, or
+  when a limit in `config/config.json` stops it.
+- **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
+  (`orchestrator.checkpointFile`, kept out of git), so you can stop and resume.
+- **Commands:** every command the model wants to run asks you first. The check
+  commands run without asking because you approved them in the plan.
+- **Commits:** start from a clean git tree. Each task becomes a commit once its
+  check passes, so you can review or undo it on its own.
+- **UI changes:** the brainstorm step names a design search; the orchestrator
+  runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
+  approval, writing `design-system/<project>/MASTER.md` into the project (or
+  reusing an existing one), which is committed with the first task.
+- **Observations:** when a run had friction (a spec or plan sent back, a failing
+  check, review findings), it ends with an observe step that logs task-observer
+  observations to the same log your coding tool uses (`PWF_OBSERVE_ROOT`).
 
 Needs Node 22.18+. The default model, `claude-code:<model>`, runs each step
 through the `claude` CLI signed in with your Claude plan, so no API key is
