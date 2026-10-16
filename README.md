@@ -241,7 +241,7 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/install-cursor.sh` | Cursor installer |
+| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test before a push |
