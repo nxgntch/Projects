@@ -64,8 +64,8 @@ done
 for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hostCommands lists $c, which no doc names"; done
 
 # The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
-python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" skills/*/ <<'PY' || exit 1
-import os, re, sys
+skill_format() { python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" "$@" <<'PY'
+import json, os, re, sys
 allowed = {"name", "description"} | set(sys.argv[1].split(","))
 def bad(f, why):
     print("FAIL: %s: %s" % (f, why)); sys.exit(1)
@@ -81,7 +81,10 @@ for d in sys.argv[2:]:
     if not desc: bad(f, "description missing")
     i = desc[0]; v = fm[i][len("description:"):].strip()
     if not v or v[0] in ">|" or (i + 1 < len(fm) and fm[i + 1][:1] in " \t"): bad(f, "description must be one line")
-    if ": " in v and v[0] not in "\"'": bad(f, "description contains ': ' and must be quoted")
+    if v[0] == '"':
+        try: json.loads(v)
+        except ValueError: bad(f, "description is not a valid double-quoted string")
+    elif ": " in v or " #" in v or v[0] in "[]{}&*!|>'%@`#,?-": bad(f, "description must be plain words, or double-quoted when YAML would read it otherwise (': ', ' #', a leading symbol)")
     fence, heads, titles, red, cur = "", [], [], False, None
     for j, l in enumerate(body):
         m = re.match(r" {0,3}(`{3,}|~{3,})", l)
@@ -101,7 +104,14 @@ for d in sys.argv[2:]:
     if "Red flags" in heads and not red: bad(f, "Red flags needs a '| Thought | Reality |' table")
     if any(n != "SKILL.md" for _, _, ns in os.walk(d) for n in ns) and "Files" not in heads: bad(f, "the folder has other files, so it needs a Files section")
 PY
-
+}
+skill_format skills/*/ || exit 1
+# Descriptions YAML would silently change or break are refused.
+fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
+for v in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
+  mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: %s\n---\n\n# S\n\nP.\n\n## Rules\n\n1. r\n\n## Method\n\nm\n\n## Check\n\nc\n' "$v" > "$fx/s/SKILL.md"
+  ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted description: $v"
+done
 for d in skills/*/; do
   n=$(basename "$d")
   sed -n '2,6p' "$d/SKILL.md" | grep -qx "name: $n" || fail "skills/$n/SKILL.md name is not $n"
