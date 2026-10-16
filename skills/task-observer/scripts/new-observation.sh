@@ -39,7 +39,7 @@ case $slug in
   ([0-9][0-9][0-9][0-9]-*) echo "slug must not start with an id prefix: got '$slug'" >&2; exit 1 ;;
 esac
 case $root in
-  (/*) ;;
+  (/*|[A-Za-z]:[/\\]*) ;;
   (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 1 ;;
 esac
 

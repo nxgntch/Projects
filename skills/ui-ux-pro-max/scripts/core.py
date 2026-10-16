@@ -131,7 +131,6 @@ WEB_STACK_CURRENT_MAJORS = {
     "nuxtjs": 4,
     "nuxt-ui": 4,
 }
-WEB_STACKS = frozenset(WEB_STACK_CURRENT_MAJORS) | {"shadcn"}
 
 STACK_CURRENT_VERSIONS = {
     **{stack: (major,) for stack, major in WEB_STACK_CURRENT_MAJORS.items()},
@@ -146,31 +145,6 @@ STACK_CURRENT_VERSIONS = {
     "laravel": (13,),
 }
 LEGACY_ONLY_STACKS = frozenset({"uwp"})
-STACK_CURRENT_APPLICABILITY = {
-    "react": "react 19.2.x",
-    "nextjs": "nextjs 16.2",
-    "vue": "vue 3.5.x",
-    "svelte": "svelte 5",
-    "astro": "astro 7.1.6",
-    "angular": "angular 22.x",
-    "html-tailwind": "html-tailwind 4.3",
-    "shadcn": "shadcn cli 4",
-    "nuxtjs": "nuxtjs 4.5",
-    "nuxt-ui": "nuxt-ui 4.11.1",
-    "react-native": "react-native 0.86.x",
-    "flutter": "flutter 3.44.x",
-    "swiftui": "swiftui current",
-    "jetpack-compose": "jetpack-compose 1.11.4",
-    "avalonia": "avalonia 12",
-    "uwp": "uwp legacy",
-    "winui": "winui current",
-    "wpf": "wpf current",
-    "uno": "uno current",
-    "javafx": "javafx 26",
-    "threejs": "threejs 0.185.1",
-    "laravel": "laravel 13.x",
-}
-
 _STACK_QUERY_NAMES = {
     "react": r"react",
     "nextjs": r"next(?:\.js|js)?",
@@ -463,11 +437,7 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
     return results, bm25, diagnostic
 
 
-def _search_csv(filepath, search_cols, output_cols, query, max_results):
-    """Backward-compatible internal search tuple used by existing callers/tests."""
-    results, index, _ = _search_csv_detailed(
-        filepath, search_cols, output_cols, query, max_results)
-    return results, index
+
 
 
 def _passes_threshold(index, query, threshold):
@@ -752,7 +722,7 @@ def _style_search_destination(rows, matched):
     return None, None
 
 
-def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False):
+def search(query, domain=None, max_results=MAX_RESULTS):
     """Main search function with auto-domain detection"""
     if not _valid_max_results(max_results):
         return {"error": "max_results must be an integer from 1 to 20", "domain": domain}
@@ -840,8 +810,6 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False):
         else:
             out["suggestions"] = _suggest_terms(
                 bm25, query, threshold=_SEARCH_THRESHOLDS[search_domain])
-    if diagnostics:
-        out["diagnostics"] = diagnostic
     return out
 
 
@@ -948,7 +916,7 @@ def _legacy_successor_guidance(rows, query, stack, row_filter):
     return matches[0] if len(matches) == 1 else None
 
 
-def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
+def search_stack(query, stack, max_results=MAX_RESULTS):
     """Search stack-specific guidelines"""
     if not _valid_max_results(max_results):
         return {"error": "max_results must be an integer from 1 to 20", "stack": stack}
@@ -988,6 +956,4 @@ def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
     if not results:
         out["suggestions"] = _suggest_terms(
             bm25, query, threshold=threshold)
-    if diagnostics:
-        out["diagnostics"] = diagnostic
     return out

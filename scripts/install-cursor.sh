@@ -53,16 +53,21 @@ PY
 for skill in "$ROOT"/skills/*/; do
   skill="${skill%/}"
   link="$BASE/skills/$(basename "$skill")"
+  target="$(readlink "$link" 2>/dev/null)" || target=""
   if [ "$MODE" = uninstall ]; then
-    [ "$(readlink "$link" 2>/dev/null)" = "$skill" ] && rm "$link"
+    [ "$target" = "$skill" ] && rm "$link"
+  elif [ -L "$link" ] && [ -e "$link" ] && [ "$target" != "$skill" ]; then
+    echo "skipped $link: it links to $target; remove it to use this plugin's skill" >&2
   elif [ -e "$link" ] && [ ! -L "$link" ]; then
     echo "skipped $link: a skill folder with that name already exists" >&2
   else
     ln -sfn "$skill" "$link"
   fi
 done
-# Drop broken links: skills deleted from the repo, or links into a moved clone.
+# Drop broken skill links (skills deleted from the repo, or links into a moved
+# clone); another tool's broken link to a differently named folder stays.
 for link in "$BASE"/skills/*; do
-  [ -L "$link" ] && [ ! -e "$link" ] && rm "$link"
+  [ -L "$link" ] && [ ! -e "$link" ] || continue
+  case "$(readlink "$link")" in */skills/"${link##*/}") rm "$link" ;; esac
 done
 echo "Cursor ${MODE} done: $BASE"

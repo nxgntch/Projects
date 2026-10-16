@@ -13,8 +13,8 @@
 #
 # Legacy mode (zero positional args, no --plan-dir) preserves v1.x behavior so
 # upgrades stay non-breaking. Slug mode addresses parallel multi-task isolation
-# by writing each plan under .planning/<date>-<slug>/ and pinning
-# .planning/.active_plan so resolve-plan-dir.sh can find it.
+# by writing each plan under .planning/<date>-<slug>/; set PLAN_ID to pin a
+# session to it.
 #
 # v3 modes (opt-in): --autonomous / --gated write a .mode marker next to the
 # plan, reset the .stop_blocks gate counter, clear any stale gate ledger, write
@@ -266,17 +266,15 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     BASE_ID="${DATE}-${SLUG}"
     PLAN_ID="$BASE_ID"
     PLAN_ROOT="${PWD}/.planning"
-    PLAN_SELECTOR="${SCRIPT_DIR}/set-active-plan.sh"
+    PLAN_SELECTOR="${SCRIPT_DIR}/list-plans.sh"
     if [ ! -f "${PLAN_SELECTOR}" ]; then
-        echo "Error: set-active-plan.sh is required to create a named plan safely." >&2
+        echo "Error: list-plans.sh is required to create a named plan safely." >&2
         exit 1
     fi
     mkdir -p "${PLAN_ROOT}"
-    # Verify the physical planning root and the existing pointer before
-    # creating anything below it. A symlink or junction that escapes the
-    # project must not redirect init writes, and a linked or non-regular
-    # pointer must be refused before a plan directory exists on disk. The
-    # selector's check is constant time; --list would parse every plan.
+    # Verify the physical planning root before creating anything below it. A
+    # symlink or junction that escapes the project must not redirect init
+    # writes. The check is constant time; --list would parse every plan.
     if ! sh "${PLAN_SELECTOR}" --verify-root; then
         exit 1
     fi
@@ -299,16 +297,8 @@ if [ "$SLUG_MODE" -eq 1 ]; then
         { printf '# Task Plan: %s\n' "$PROJECT_NAME"; tail -n +2 "$PLAN_DIR/task_plan.md"; } > "$PLAN_DIR/task_plan.md.tmp" &&
             mv "$PLAN_DIR/task_plan.md.tmp" "$PLAN_DIR/task_plan.md"
     fi
-    # Reuse the selector's contained, atomic pointer replacement. Direct shell
-    # redirection would truncate a pre-existing hardlink and could overwrite a
-    # different file that shares the same inode.
-    if ! sh "${PLAN_SELECTOR}" "${PLAN_ID}" >/dev/null; then
-        echo "Error: could not safely update ${PLAN_ROOT}/.active_plan." >&2
-        exit 1
-    fi
     apply_v3_mode "$PLAN_DIR" "${PLAN_DIR}/task_plan.md"
     echo ""
-    echo "Active plan recorded: ${PLAN_ROOT}/.active_plan"
     echo "Pin this terminal to the plan for parallel sessions:"
     echo "  export PLAN_ID=$PLAN_ID"
     if [ -n "$MODE" ]; then

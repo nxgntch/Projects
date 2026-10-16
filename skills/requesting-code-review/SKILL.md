@@ -7,7 +7,7 @@ description: Use when completing tasks, implementing major features, or before m
 
 Dispatch a code reviewer subagent to catch issues before they cascade. **Core principle:** review early, review often.
 
-**Mandatory:** after each task in subagent-driven development, after completing a major feature, before merge to main. Never skip it because "it's simple". **Optional but valuable:** when stuck (fresh perspective), before refactoring (baseline), after fixing a complex bug.
+**Mandatory:** after completing a major feature, before merge to main. Never skip it because "it's simple". **Optional but valuable:** when stuck (fresh perspective), before refactoring (baseline), after fixing a complex bug.
 
 ## How to Request
 

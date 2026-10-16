@@ -3,14 +3,19 @@
 # installed stop hook finds the project via CURSOR_PROJECT_DIR from any cwd; a moved clone's
 # old entries and broken skill links are cleaned up on re-run.
 set -e
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-export HOME="$(mktemp -d)"
+export HOME="$TMP/home"
 mkdir -p "$HOME/.cursor" "$HOME/other-plugin/hooks"; touch "$HOME/other-plugin/hooks/stop.sh"
 OTHER="bash \"$HOME/other-plugin/hooks/stop.sh\""
 echo '{"version":1,"hooks":{"stop":[{"command":"echo foreign"},{"command":"bash \"'"$HOME"'/other-plugin/hooks/stop.sh\""},{"command":"bash \"/old/clone/hooks/stop.sh\""}]}}' > "$HOME/.cursor/hooks.json"
 mkdir -p "$HOME/.cursor/skills"; ln -s /old/clone/skills/gone "$HOME/.cursor/skills/gone"
+mkdir -p "$HOME/other/brainstorming"; ln -s "$HOME/other/brainstorming" "$HOME/.cursor/skills/brainstorming"
+ln -s /nonexistent/myskill "$HOME/.cursor/skills/myskill"
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
+[ "$(readlink "$HOME/.cursor/skills/brainstorming")" = "$HOME/other/brainstorming" ]
+[ -L "$HOME/.cursor/skills/myskill" ]
 python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" "$OTHER" $(python3 -I "$ROOT/scripts/sync-config.py" --get hooks.cursorRun | cut -d" " -f1) <<'PY'
 import json,sys
 h=json.load(open(sys.argv[1]))["hooks"]; root=sys.argv[2]
@@ -22,14 +27,16 @@ assert not any("/old/clone/" in c for c in cmds), cmds
 PY
 [ ! -L "$HOME/.cursor/skills/gone" ]
 [ "$(readlink -f "$HOME/.cursor/skills/ponytail")" = "$ROOT/skills/ponytail" ]
-P="$(mktemp -d)"; printf '### Phase 1\n**Status:** complete\n### Phase 2\n**Status:** in_progress\n' > "$P/task_plan.md"
+P="$(mktemp -d "$TMP/XXXXXX")"; printf '### Phase 1\n**Status:** complete\n### Phase 2\n**Status:** in_progress\n' > "$P/task_plan.md"
 STOP_CMD=$(python3 -I -c 'import json,sys; print([e["command"] for e in json.load(open(sys.argv[1]))["hooks"]["stop"] if sys.argv[2] + "/hooks/stop.sh" in e["command"]][0])' "$HOME/.cursor/hooks.json" "$ROOT")
 (cd / && CURSOR_PROJECT_DIR="$P" bash -c "$STOP_CMD" </dev/null) | grep -q followup_message
 bash "$ROOT/scripts/install-cursor.sh" --uninstall >/dev/null
+[ "$(readlink "$HOME/.cursor/skills/brainstorming")" = "$HOME/other/brainstorming" ]
+[ -L "$HOME/.cursor/skills/myskill" ]
 python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]; assert [e["command"] for v in h.values() for e in v]==["echo foreign",sys.argv[2]], h' "$HOME/.cursor/hooks.json" "$OTHER"
 [ ! -e "$HOME/.cursor/skills/ponytail" ]
 # A hook dropped from the config but listed in retiredHookScripts is still cleaned up.
-C="$(mktemp -d)"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$C"
+C="$(mktemp -d "$TMP/XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$C"
 python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredHookScripts"]=["old-hook.sh"]; json.dump(c,open(p,"w"))' "$C/config/config.json"
 echo '{"version":1,"hooks":{"stop":[{"command":"bash \"/old/clone/hooks/old-hook.sh\""}]}}' > "$HOME/.cursor/hooks.json"
 bash "$C/scripts/install-cursor.sh" >/dev/null

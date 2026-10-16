@@ -61,7 +61,7 @@ These are frequently overlooked issues that make UI look unprofessional.
 
 ---
 
-## Pre-Delivery Checklist (canonical — the only one)
+## Pre-Delivery Checklist (canonical)
 
 Before delivering app UI code, verify every item below. Start with the process steps, then the per-area checkboxes.
 

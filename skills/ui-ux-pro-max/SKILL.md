@@ -1,6 +1,6 @@
 ---
 name: ui-ux-pro-max
-description: UI/UX design intelligence for web, mobile and desktop. Use when designing, building, reviewing or fixing interfaces: pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts and stack-specific UI. Searches local style, palette, font, UX-rule and stack data.
+description: Use when designing, building, reviewing or fixing interfaces: pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts and stack-specific UI. Searches local style, palette, font, UX-rule and stack data.
 ---
 
 # UI/UX Pro Max - Design Intelligence

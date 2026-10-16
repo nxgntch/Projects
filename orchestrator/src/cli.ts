@@ -29,6 +29,8 @@ mkdirSync(dirname(db), { recursive: true });
 const ignore = resolve(dirname(db), ".gitignore");
 if (dirname(db) !== root && !existsSync(ignore)) writeFileSync(ignore, "*\n");
 const rl = createInterface({ input: process.stdin, output: process.stdout });
+// readline takes Ctrl+C from the terminal; pass it on so the run stops.
+rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));
 const approve = async (command: string) =>
   opts.auto ? (console.log(`Declined \`${command}\` (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());
 const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), SqliteSaver.fromConnString(db));
@@ -38,14 +40,14 @@ const config = { configurable: { thread_id: thread }, recursionLimit: settings.r
 console.log(`Thread ${thread}; stop any time and resume with --thread ${thread}`);
 
 type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string };
-const reply = async (p: Pending) => {
+const reply = async (p: Pending): Promise<string | boolean> => {
   if (opts.auto) {
     console.log(p.kind === "question" ? `\n${p.text}\n> ${settings.autoAnswer}` : `Approved ${p.file} (--auto)`);
     return p.kind === "question" ? settings.autoAnswer : true;
   }
   if (p.kind === "question") return rl.question(`\n${p.text}\n> `);
   const a = (await rl.question(`\nReview ${p.file}. Type y to approve, or what to change: `)).trim();
-  return /^y(es)?$/i.test(a) || a;
+  return /^y(es)?$/i.test(a) || a || reply(p);
 };
 
 let input: unknown = opts.thread ? null : { request: positionals.join(" ") };
@@ -69,6 +71,7 @@ try {
 rl.close();
 
 const { values: end } = await graph.getState(config);
+process.exitCode = end.outcome === "done" ? 0 : 1;
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
 if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${m}`).join("\n")}`);
 if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);

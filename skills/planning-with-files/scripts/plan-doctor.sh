@@ -54,7 +54,7 @@ if [ -f "${SCRIPT_DIR}/resolve-plan-dir.sh" ]; then
     elif [ -f task_plan.md ]; then
         ok "resolver: legacy root plan (./task_plan.md)"
     elif [ -d .planning ]; then
-        fail "resolver: .planning/ exists but nothing resolves — check .planning/.active_plan content and that plan dirs contain task_plan.md"
+        fail "resolver: .planning/ exists but nothing resolves — check that plan dirs contain task_plan.md"
     else
         info "resolver: no plan in this directory (run bash scripts/init-session.sh to create one)"
     fi
@@ -95,7 +95,7 @@ if [ -f "${HOOKS}/plan-inject.sh" ]; then
             warn "injection: autonomous plan without attestation — run sh scripts/attest-plan.sh once to arm injection"
             ;;
         *'Multiple plans'*)
-            warn "injection: several plans are open and none is chosen — set PLAN_ID=<slug> for this session (sh scripts/set-active-plan.sh --list shows them); hooks refuse to guess"
+            warn "injection: several plans are open and none is chosen — set PLAN_ID=<slug> for this session (sh scripts/list-plans.sh shows them); hooks refuse to guess"
             ;;
         *'Ambiguous plan'*)
             warn "injection: nested-plan ambiguity — a project directly below this cwd carries its own plan, so hooks refuse to guess. Pin the thread with PWF_PLAN_ROOT=<absolute project root> or PLAN_ID=<slug>"

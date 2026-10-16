@@ -27,8 +27,7 @@ if [ -f "$PLAN_FILE" ]; then
     # --- Nested-root conflict detection: fail CLOSED on ambiguity.
     # A named plan or a PWF_PLAN_ROOT pin is deliberate; the unpinned legacy
     # root task_plan.md is a cwd GUESS. If a direct child carries its own
-    # competing .planning (an .active_plan pointer, or at least one
-    # <slug>/task_plan.md), this cwd is a shared parent and injecting the root
+    # competing .planning (at least one <slug>/task_plan.md), this cwd is a shared parent and injecting the root
     # plan is the wrong answer for at least one thread — inject NOTHING and
     # say why. Depth 1 only: one shell glob per hook fire is the whole perf
     # budget; `*` does not match dotted names, so the root's own .planning is
@@ -39,12 +38,9 @@ if [ -f "$PLAN_FILE" ]; then
         for nd in */.planning; do
             [ -d "$nd" ] || continue
             COMPETING=0
-            [ -f "${nd}/.active_plan" ] && COMPETING=1
-            if [ "$COMPETING" = "0" ]; then
-                for np in "${nd}"/*/task_plan.md; do
-                    [ -f "$np" ] && { COMPETING=1; break; }
-                done
-            fi
+            for np in "${nd}"/*/task_plan.md; do
+                [ -f "$np" ] && { COMPETING=1; break; }
+            done
             [ "$COMPETING" = "1" ] || continue
             NR="${nd%/.planning}"
             NESTED_N=$((NESTED_N + 1))

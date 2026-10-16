@@ -16,9 +16,8 @@
 #
 # Plan-dir resolution (via resolve-plan-dir.sh):
 #   1. $PLAN_ID env var -> ./.planning/$PLAN_ID/
-#   2. ./.planning/.active_plan
-#   3. Newest ./.planning/<dir>/ by mtime
-#   4. Legacy: project root ./task_plan.md
+#   2. The one open plan, else newest ./.planning/<dir>/ by mtime
+#   3. Legacy: project root ./task_plan.md
 #
 # Usage:
 #   sh scripts/phase-status.sh <phase-number> <pending|in_progress|complete>
@@ -34,26 +33,13 @@ usage() {
     printf "Usage: %s <phase-number> <pending|in_progress|complete>\n" "$0" >&2
 }
 
+# The hooks' plan lookup. This script WRITES a phase status, so a refused
+# selector, several open plans or a missing file write nothing.
 resolve_plan_file() {
-    plan_dir=""
-    if [ -f "${RESOLVER}" ]; then
-        plan_dir="$(sh "${RESOLVER}" 2>/dev/null)"
-    fi
-    if [ -n "${plan_dir}" ] && [ -f "${plan_dir}/task_plan.md" ]; then
-        printf "%s\n" "${plan_dir}/task_plan.md"
-        return 0
-    fi
-    # Explicit selectors are bindings, not hints. This script
-    # WRITES a phase status into the plan it picks, so a cwd fallback after a
-    # rejected selector edits a different plan than the operator named.
-    if [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then
-        return 1
-    fi
-    if [ -f "./task_plan.md" ]; then
-        printf "%s\n" "./task_plan.md"
-        return 0
-    fi
-    return 1
+    [ -f "${RESOLVER}" ] || return 1
+    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+    [ -f "${plan_file}" ] || return 1
+    printf "%s\n" "${plan_file}"
 }
 
 PHASE_NUM="${1:-}"

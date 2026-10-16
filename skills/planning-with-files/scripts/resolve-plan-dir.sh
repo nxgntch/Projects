@@ -5,9 +5,8 @@
 #   1. $PLAN_ID env var → ./.planning/$PLAN_ID/ if exists
 #   2. Several open plans → empty stdout (ambiguous; finished plans don't count)
 #   3. Exactly one open plan → that plan
-#   4. ./.planning/.active_plan content → matching dir if exists
-#   5. Newest ./.planning/<dir>/ by mtime
-#   6. Otherwise empty stdout (caller falls back to legacy ./task_plan.md)
+#   4. Newest ./.planning/<dir>/ by mtime
+#   5. Otherwise empty stdout (caller falls back to legacy ./task_plan.md)
 #
 # Always exits 0. Never errors out the agent loop.
 #
@@ -70,8 +69,6 @@ if [ -n "${PWF_PLAN_ROOT:-}" ] && [ "$PYTHON_MODE" = "0" ]; then
     fi
 fi
 
-ACTIVE_FILE="${PLAN_ROOT}/.active_plan"
-
 # --python: the trusted interpreter, else the first python3/python/py on PATH
 # that actually runs (a Windows Store alias is found but fails). Only for
 # callers that already accept PATH; the resolver itself never falls back to it.
@@ -82,69 +79,6 @@ if [ "$PYTHON_MODE" = "1" ]; then
     done
     exit 1
 fi
-
-# Containment guard (security A1.3): a resolved plan dir must canonicalize to a
-# path under the project root (the CWD the script runs from). A symlink inside
-# a valid slug dir pointing at /etc or outside the workspace would otherwise let
-# the hooks hash and inject an arbitrary file. On any violation we return 1 so
-# the caller treats the candidate as unresolved and falls back safely.
-#
-# The root canonicalizes via the relative token "." rather than the $PWD
-# string. On some Windows/MSYS setups (8.3 short names, the /tmp mount alias)
-# realpath("$PWD") and realpath(relative-candidate) resolve through different
-# code paths and land on differently-spelled-but-equal targets, so the prefix
-# match below fails and resolution silently goes dark. "." resolves through
-# the same physical-cwd path candidates already use (the resolver kept the $PWD
-# form until now). Both sides are backslash-normalized before comparison for
-# Windows-native canonicalizers.
-# The root is computed once per run: the newest-mtime scan calls this guard
-# per plan dir, and each canonicalize costs a process spawn on Windows.
-#
-# With a PWF_PLAN_ROOT pin, containment is checked against THAT
-# root instead of the cwd: candidates arrive ${PWF_PLAN_ROOT}/-prefixed, so
-# both sides canonicalize through the same path spelling. Unpinned keeps the
-# relative "." root — byte-identical to the legacy check.
-ROOT_REAL=""
-ROOT_REAL_SET=0
-is_within_root() {
-    candidate="$1"
-    if [ "${ROOT_REAL_SET}" = "0" ]; then
-        ROOT_REAL="$(canonicalize "${PWF_ROOT_PIN:-.}")" || ROOT_REAL=""
-        norm_slashes "${ROOT_REAL}"
-        ROOT_REAL="${NORM_OUT}"
-        ROOT_REAL_SET=1
-    fi
-    # Canonicalize the candidate through its cwd-RELATIVE form whenever it
-    # lives under ${PWD}. The candidate string is built from ${PWD} (an MSYS
-    # long-form spelling), while the root canonicalizes from "." (the process
-    # cwd, which a caller may have set with an 8.3 short-form string). A
-    # Windows-native realpath does not unify those spellings, so canonicalizing
-    # both sides from the same cwd base is the only spelling-stable comparison.
-    # The emitted result keeps the original absolute candidate — only the
-    # containment check uses the relative form.
-    # Pinned resolution skips the rewrite: candidate and root then share the
-    # ${PWF_PLAN_ROOT} spelling, so both canonicalize directly from it.
-    if [ -n "${PWF_ROOT_PIN}" ]; then
-        check_target="${candidate}"
-    else
-        case "${candidate}" in
-            "${PWD}"/*) check_target=".${candidate#"${PWD}"}" ;;
-            *) check_target="${candidate}" ;;
-        esac
-    fi
-    cand_real="$(canonicalize "${check_target}")" || cand_real=""
-    norm_slashes "${cand_real}"
-    cand_real="${NORM_OUT}"
-    if [ -z "${ROOT_REAL}" ] || [ -z "${cand_real}" ]; then
-        # Slug validation blocks textual traversal, but only successful
-        # canonicalization can rule out a symlink/junction escape.
-        return 1
-    fi
-    case "${cand_real}" in
-        "${ROOT_REAL}"|"${ROOT_REAL}"/*) return 0 ;;
-        *) return 1 ;;
-    esac
-}
 
 # Portable mtime resolver. Tries GNU stat, BSD stat, BSD/macOS date -r,
 # then an explicitly trusted Python interpreter. Returns "0" on a full miss
@@ -166,31 +100,12 @@ mtime_of() {
 }
 
 # A linked plan directory (symlink or junction; `-L` sees both under Git
-# Bash) is never selectable: not by PLAN_ID, not by the pointer, not by the
+# Bash) is never selectable: not by PLAN_ID, not by the
 # newest-mtime scan, and it never counts below. Containment alone let
 # a link that stays inside the root be selected while the counter skipped
 # it, so one real plan plus a newer linked one became an mtime guess again.
 resolve_from_env() {
     plan_id="${PLAN_ID:-}"
-    slug_is_valid "${plan_id}" || return 1
-    candidate="${PLAN_ROOT}/${plan_id}"
-    [ -L "${candidate}" ] && return 1
-    if [ -d "${candidate}" ] && is_within_root "${candidate}"; then
-        printf "%s\n" "${candidate}"
-        return 0
-    fi
-    return 1
-}
-
-resolve_from_active_file() {
-    [ -f "${ACTIVE_FILE}" ] || return 1
-    plan_id="$(tr -d '\r\n[:space:]' < "${ACTIVE_FILE}")"
-    # UTF-8 BOM is not part of the plan id. POSIX printf octal escapes keep
-    # this portable across GNU/BSD sed variants and Git-for-Windows sh.
-    utf8_bom="$(printf '\357\273\277')"
-    case "${plan_id}" in
-        "${utf8_bom}"*) plan_id="${plan_id#"${utf8_bom}"}" ;;
-    esac
     slug_is_valid "${plan_id}" || return 1
     candidate="${PLAN_ROOT}/${plan_id}"
     [ -L "${candidate}" ] && return 1
@@ -235,7 +150,7 @@ resolve_latest_dir() {
 #
 # resolve_from_env returns 1 both when no selector was set and when the
 # selector was rejected, so continuing the chain after it turned a
-# one-character typo into a silent switch: .active_plan or newest-by-mtime
+# one-character typo into a silent switch: newest-by-mtime
 # answered instead, attest-plan.sh locked THAT plan at rc=0, and injection
 # followed the attestation onto it. attest-plan.sh must never fall back to
 # another plan.
@@ -255,28 +170,33 @@ resolve_latest_dir() {
 # the fail-closed signal on this channel, exactly as the PWF_PLAN_ROOT guard
 # above already does it; a non-zero status would kill callers running under
 # set -e for a condition that is not an internal error.
-# A shared pointer or mtime is not a per-session binding.
+# The newest mtime is not a per-session binding.
 # Count conservatively, just like injection: slug-valid live plan files.
 # Finished plans (every phase complete) don't compete, so finishing task A and
 # starting task B never turns ambiguous. A plan without phases stays open.
-plan_is_finished() {
-    grep -q '^### Phase' "$1" &&
-        ! grep -qE '\*\*Status:\*\* (pending|in_progress)|\[(pending|in_progress)\]' "$1"
-}
 PLAN_AMBIGUOUS=0
 OPEN_PLAN=""
 if [ -z "${PLAN_ID:-}" ]; then
     PLAN_COUNT=0
+    set --
     for plan_candidate in "${PLAN_ROOT}"/*/task_plan.md; do
         plan_candidate_dir="${plan_candidate%/task_plan.md}"
         [ -L "$plan_candidate_dir" ] && continue
         [ -f "$plan_candidate" ] || continue
         slug_is_valid "${plan_candidate_dir##*/}" || continue
-        plan_is_finished "$plan_candidate" && continue
-        OPEN_PLAN="$plan_candidate_dir"
-        PLAN_COUNT=$((PLAN_COUNT + 1))
-        if [ "$PLAN_COUNT" -gt 1 ]; then PLAN_AMBIGUOUS=1; break; fi
+        set -- "$@" "$plan_candidate"
     done
+    if [ "$#" -gt 0 ]; then
+        _tab="$(printf '\t')"
+        while IFS="$_tab" read -r _t _c _i _p plan_candidate; do
+            [ "$_t" -gt 0 ] && [ "$_i" -eq 0 ] && [ "$_p" -eq 0 ] && continue
+            OPEN_PLAN="${plan_candidate%/task_plan.md}"
+            PLAN_COUNT=$((PLAN_COUNT + 1))
+        done <<EOF_COUNTS
+$(phase_counts "$@")
+EOF_COUNTS
+        [ "$PLAN_COUNT" -gt 1 ] && PLAN_AMBIGUOUS=1
+    fi
 fi
 # The one open plan, when finished plans are all that compete with it.
 resolve_open_plan() {
@@ -298,7 +218,7 @@ if [ "$PLAN_FILE_MODE" = "1" ]; then
     if [ -n "${PLAN_ID:-}" ]; then
         PLAN_DIR="$(resolve_from_env)" || exit 0
     elif [ "$PLAN_AMBIGUOUS" = "0" ]; then
-        PLAN_DIR="$(resolve_open_plan || resolve_from_active_file || resolve_latest_dir)"
+        PLAN_DIR="$(resolve_open_plan || resolve_latest_dir)"
     else
         exit 0
     fi
@@ -313,6 +233,5 @@ if [ -n "${PLAN_ID:-}" ]; then
     exit 0
 fi
 if resolve_open_plan; then exit 0; fi
-if resolve_from_active_file; then exit 0; fi
 if resolve_latest_dir; then exit 0; fi
 exit 0

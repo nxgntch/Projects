@@ -155,16 +155,13 @@ say so.
 [Architecture problems, missing features, poor error handling, test gaps]
 
 #### Minor (Nice to Have)
-[Code style, optimization opportunities, documentation polish]
+[Optimization opportunities, documentation polish]
 
 For each issue:
 - File:line reference
 - What's wrong
 - Why it matters
 - How to fix (if not obvious)
-
-### Recommendations
-[Improvements for code quality, architecture, or process]
 
 ### Assessment
 
@@ -191,5 +188,5 @@ always give a clear verdict.
 
 Leave out an optional line or section when you have nothing for it.
 
-**Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
+**Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Assessment
 

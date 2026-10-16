@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.10.1",
+    "version": "1.11.0",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -47,7 +47,7 @@
   "settings": {
     "hooks": {
       "PLANNING_DISABLED": "Set to 1 to silence the planning hooks for a session.",
-      "PLAN_ID": "Use the named plan in .planning/<PLAN_ID>/ instead of the active or newest one.",
+      "PLAN_ID": "Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan or the newest one.",
       "PWF_PLAN_ROOT": "Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing.",
       "PWF_TRUSTED_PYTHON": "Absolute path of the Python the planning scripts run; a relative path is ignored. Unset, the plan resolver runs no Python and other scripts use the first python3, python or py on PATH.",
       "PYTHON_BIN": "Older name for PWF_TRUSTED_PYTHON.",

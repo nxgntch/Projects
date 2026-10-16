@@ -26,7 +26,8 @@ Subagent (general-purpose):
     Diff file: [DIFF_FILE]
 
     Findings under verification:
-    [FINDINGS]
+    [FINDINGS — the previous review's Critical/Important findings and spec
+    gaps, copied verbatim, one per bullet]
 ```
 
 ## Instructions
@@ -115,17 +116,3 @@ controller ledgers these for the final review. "None" if none.
 
 **Fix round:** [All findings addressed, no new Critical/Important
 breakage | Findings remain open] — list the open ones.
-
-**Placeholders:**
-- `[MODEL]` — REQUIRED: reviewer model per SKILL.md Model Selection; scoped
-  re-reviews of small fix diffs take a cheap-to-mid tier
-- `[BRIEF_FILE]` — the task brief file (same file the implementer worked from)
-- `[FINDINGS]` — the Critical/Important findings and spec gaps from the
-  previous review, copied verbatim, one per bullet
-- `[REPORT_FILE]` — the implementer's report file (fix reports appended)
-- `[FIX_BASE_SHA]` — the head the previous review saw
-- `[HEAD_SHA]` — current commit
-- `[DIFF_FILE]` — the path `bash scripts/review-package PLAN_FILE FIX_BASE HEAD` printed
-
-**Re-reviewer returns:** per-finding verdicts (ADDRESSED / NOT ADDRESSED),
-new breakage in the fix diff, out-of-scope observations, and a round verdict.

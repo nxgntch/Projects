@@ -8,10 +8,9 @@
 # Resolution:
 #   1. --target root or <plan-id> → root or named plan under $PWF_PLAN_ROOT (default: cwd)
 #   2. $PLAN_ID env var → ./.planning/$PLAN_ID/
-#   3. ./.planning/.active_plan
-#   4. Newest ./.planning/<dir>/ by mtime
-#   5. Current directory when it is .planning/<valid-slug>/
-#   6. Legacy ./task_plan.md at project root
+#   3. The one open plan, else newest ./.planning/<dir>/ by mtime
+#   4. Current directory when it is .planning/<valid-slug>/
+#   5. Legacy ./task_plan.md at project root
 #
 # Usage:
 #   sh scripts/attest-plan.sh         # attest the active plan
@@ -59,7 +58,7 @@ resolve_plan_file() {
         fi
         slug_is_valid "${target}" || return 1
         # Reuse the binding, project-pin and containment rules. A flag replaces
-        # PLAN_ID for this call only; it does not change the shared pointer.
+        # PLAN_ID for this call only.
         [ -f "${RESOLVER}" ] || return 1
         target_dir="$(PLAN_ID="${target}" sh "${RESOLVER}" 2>/dev/null)" || return 1
         [ -n "${target_dir}" ] || return 1
@@ -72,39 +71,21 @@ resolve_plan_file() {
         return 0
     fi
 
-    plan_dir=""
-    if [ -f "${RESOLVER}" ]; then
-        plan_dir="$(sh "${RESOLVER}" 2>/dev/null)"
-        if [ -z "$plan_dir" ] && [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
-            printf "[plan-attest] Multiple plans are available. Set PLAN_ID=<slug>; nothing was attested.\n" >&2
-            return 1
-        fi
-    fi
-    if [ -n "${plan_dir}" ] && [ -f "${plan_dir}/task_plan.md" ]; then
-        printf "%s\n" "${plan_dir}/task_plan.md"
-        return 0
-    fi
-
-    # Explicit selectors are bindings, not hints. If the shared resolver
-    # rejected one, do not attest a different plan through a cwd fallback.
-    if [ -n "${PWF_PLAN_ROOT:-}" ] || [ -n "${PLAN_ID:-}" ]; then
+    # The hooks' plan lookup. A bare task_plan.md means no named plan was
+    # picked; an absolute script path does not change the invoking shell's
+    # cwd, so a slug plan directory as cwd keeps slug-mode storage.
+    [ -f "${RESOLVER}" ] || return 1
+    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+    if [ -z "${plan_file}" ] && [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        printf "[plan-attest] Multiple plans are available. Set PLAN_ID=<slug>; nothing was attested.\n" >&2
         return 1
     fi
-
-    # An absolute script path does not change the invoking shell's cwd. When
-    # that cwd is a slug plan directory, keep slug-mode storage semantics
-    # instead of misclassifying its task_plan.md as a legacy root plan.
-    slug_plan_file="$(resolve_from_slug_cwd)" || slug_plan_file=""
-    if [ -n "${slug_plan_file}" ]; then
-        printf "%s\n" "${slug_plan_file}"
-        return 0
+    if [ "${plan_file}" = "task_plan.md" ]; then
+        resolve_from_slug_cwd && return 0
+        plan_file="./task_plan.md"
     fi
-
-    if [ -f "./task_plan.md" ]; then
-        printf "%s\n" "./task_plan.md"
-        return 0
-    fi
-    return 1
+    [ -f "${plan_file}" ] || return 1
+    printf "%s\n" "${plan_file}"
 }
 
 attestation_path_for() {
@@ -194,92 +175,12 @@ case "${mode}" in
         printf "Attestation: %s\n" "${attestation_file}"
         hash_val="$(compute_hash "${plan_file}")" || exit 1
 
-        # v2.40: protect the write with an advisory flock when available so
-        # concurrent legacy-mode sessions (no PLAN_ID, both at the same project
-        # root) cannot corrupt the .plan-attestation file mid-write. Atomic
-        # rename of a temp file is the real guarantee on POSIX; flock is the
-        # cooperative gate around the rename for slow-disk writes.
-        #
-        # Note: legacy single-file mode is inherently racey across concurrent
-        # sessions because both can edit task_plan.md without coordination. The
-        # canonical parallel-session pattern is slug-mode under
-        # .planning/<slug>/, where each session pins PLAN_ID and gets its own
-        # .attestation file. We surface a hint when concurrent activity is
-        # detected.
-        if [ -f "${attestation_file}" ]; then
-            mtime_now="$(date +%s 2>/dev/null || echo 0)"
-            mtime_prev="$(stat -c '%Y' "${attestation_file}" 2>/dev/null \
-                || stat -f '%m' "${attestation_file}" 2>/dev/null \
-                || echo 0)"
-            age=$((mtime_now - mtime_prev))
-            if [ "${age}" -ge 0 ] && [ "${age}" -lt 30 ] 2>/dev/null; then
-                # If we're in legacy mode (root .plan-attestation) and another
-                # session just wrote, warn. Slug-mode files in .planning/<slug>/
-                # are per-session by construction; no need to warn there.
-                case "${attestation_file}" in
-                    *./.plan-attestation|*/.plan-attestation)
-                        case "${attestation_file}" in
-                            *./.planning/*) : ;;  # slug-mode, ignore
-                            *)
-                                printf "[plan-attest] Note: %s was modified %ss ago by another process.\n" \
-                                    "${attestation_file}" "${age}" >&2
-                                printf "[plan-attest] For parallel sessions, prefer slug-mode (bash scripts/init-session.sh <name>) so each session gets its own .attestation file.\n" >&2
-                                ;;
-                        esac
-                        ;;
-                esac
-            fi
-        fi
-
+        # Atomic rename: a concurrent verifier reads the old hash or the new
+        # one, never a torn write.
         tmp_file="${attestation_file}.tmp.$$"
-        printf "%s\n" "${hash_val}" > "${tmp_file}" 2>/dev/null || {
-            printf "[plan-attest] Failed to write %s\n" "${tmp_file}" >&2
-            exit 1
-        }
-        mv_ok=1
-        if command -v flock >/dev/null 2>&1; then
-            # Advisory lock around the rename. lock_dir is the dir containing
-            # the target file. The {} subshell pattern keeps the lock scoped to
-            # the mv call.
-            lock_dir="$(dirname "${attestation_file}")"
-            (
-                flock -w 5 9 || true
-                mv -f "${tmp_file}" "${attestation_file}"
-            ) 9>"${lock_dir}/.attestation.lock" 2>/dev/null || mv_ok=0
-            # The lock file stays, as in ledger-append.sh: removing it breaks the lock for the next writer.
-        else
-            mv -f "${tmp_file}" "${attestation_file}" 2>/dev/null || mv_ok=0
-        fi
-
-        # Integrity gap fix (security A2.1): a failed atomic rename must not be
-        # allowed to silently leave a stale attestation when the target already
-        # existed. The old fallback only wrote when the file was absent, so a
-        # cross-device or permission-denied mv on an existing attestation left
-        # the OLD hash in place with a success exit. On mv failure we re-write
-        # the intended hash through a second atomic rename (never a bare
-        # redirect onto the live file, which would expose torn reads to
-        # concurrent verifiers), then verify the on-disk content.
-        if [ "${mv_ok}" -eq 0 ] || [ ! -f "${attestation_file}" ]; then
-            fb_tmp="${attestation_file}.fb.$$"
-            printf "%s\n" "${hash_val}" > "${fb_tmp}" 2>/dev/null \
-                && mv -f "${fb_tmp}" "${attestation_file}" 2>/dev/null || {
-                rm -f "${fb_tmp}" "${tmp_file}" 2>/dev/null
-                printf "[plan-attest] Failed to write attestation %s\n" "${attestation_file}" >&2
-                exit 1
-            }
-        fi
-        rm -f "${tmp_file}" 2>/dev/null
-
-        # Read-back verification. Both write paths above are atomic renames, so
-        # a concurrent verifier always reads a complete 64-hex hash — either our
-        # own or an identical one from a peer attesting the same plan content.
-        # A mismatch here therefore means our intended hash genuinely did not
-        # land (stale content, failed write); fail loudly with a nonzero exit so
-        # callers never trust a stale attestation.
-        stored_hash="$(tr -d '\r\n[:space:]' < "${attestation_file}" 2>/dev/null)"
-        if [ "${stored_hash}" != "${hash_val}" ]; then
-            printf "[plan-attest] Attestation write verification FAILED for %s\n" "${attestation_file}" >&2
-            printf "[plan-attest] Expected %s, found %s. The plan is NOT attested.\n" "${hash_val}" "${stored_hash}" >&2
+        if ! { printf "%s\n" "${hash_val}" > "${tmp_file}" && mv -f "${tmp_file}" "${attestation_file}"; } 2>/dev/null; then
+            rm -f "${tmp_file}" 2>/dev/null
+            printf "[plan-attest] Failed to write attestation %s\n" "${attestation_file}" >&2
             exit 1
         fi
 

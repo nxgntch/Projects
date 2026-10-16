@@ -47,7 +47,7 @@ export function bound(child: ChildProcess, seconds: number): { timedOut: () => b
 /** Runs a command in `root`, keeping the last settings.outputChars of its output. */
 export function shell(root: string, command: string, seconds = settings.commandTimeoutSeconds): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {
-    const child = spawn(command, { cwd: root, shell: true, detached: true });
+    const child = spawn(command, { cwd: root, shell: true, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     const limit = bound(child, seconds);
     let output = "";
     let cut = false;
