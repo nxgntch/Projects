@@ -9,27 +9,7 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 
 Subagents never inherit your session's context or history: you construct exactly what each one needs, which also keeps your own context free for coordination.
 
-**Narration:** between tool calls, narrate at most one short line — the
-ledger and the tool results carry the record.
-
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are the four named below, or all tasks complete. No "Should I continue?" prompts, no progress summaries — they asked you to execute the plan.
-
-**Rulings, not stalls.** A running plan does not wait on a human. Conflicts,
-ambiguities, plan defects, a cap you would have asked to exceed — decide
-them. The spec is the binding authority, the plan is its argument, and your
-judgment settles what neither answers. Record every decision in the ledger as
-`Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
-going. A wrong ruling costs visible, undoable rework; a parked session costs
-your partner's whole day.
-
-Four things stop you, and only these — for those, stop and ask:
-1. an irreversible or destructive operation;
-2. a security-sensitive action;
-3. a side effect outside this worktree that norms say you ask about first
-   (a merge, a push to a shared branch, a publish);
-4. a plan so broken that every path forward is a guess. A
-   projects:systematic-debugging escalation (three failed fixes for one
-   problem) counts as this one: stop and discuss it with your human partner.
+Running rules (narration, continuous execution, rulings, the four stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
 
 ## When to Use
 

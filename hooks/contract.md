@@ -24,14 +24,7 @@ first, then implementation; unsure which applies, use `using-superpowers`.
 
 ## Planning on disk
 
-For multi-step work (`planning-with-files` skill):
-
-1. Resolve or create the plan files (`task_plan.md`, `findings.md`, `progress.md`
-   in `.planning/<id>/`). This `progress.md` is the session log, not the SDD ledger.
-2. Re-read the plan before major decisions.
-3. Update phase status and `## Next Step` after each phase.
-4. Log errors; never repeat the same failed action.
-5. Write discoveries to `findings.md` promptly.
+For multi-step work, use `planning-with-files`: its `.planning/<id>/` files hold the plan, and that `progress.md` is the session log, not the SDD ledger.
 
 ## Implementation (ponytail)
 
