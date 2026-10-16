@@ -259,24 +259,29 @@ resolve_latest_dir() {
 # Count conservatively, just like injection: slug-valid live plan files.
 # Finished plans (every phase complete) don't compete, so finishing task A and
 # starting task B never turns ambiguous. A plan without phases stays open.
-plan_is_finished() {
-    grep -q '^### Phase' "$1" &&
-        ! grep -qE '\*\*Status:\*\* (pending|in_progress)|\[(pending|in_progress)\]' "$1"
-}
 PLAN_AMBIGUOUS=0
 OPEN_PLAN=""
 if [ -z "${PLAN_ID:-}" ]; then
     PLAN_COUNT=0
+    set --
     for plan_candidate in "${PLAN_ROOT}"/*/task_plan.md; do
         plan_candidate_dir="${plan_candidate%/task_plan.md}"
         [ -L "$plan_candidate_dir" ] && continue
         [ -f "$plan_candidate" ] || continue
         slug_is_valid "${plan_candidate_dir##*/}" || continue
-        plan_is_finished "$plan_candidate" && continue
-        OPEN_PLAN="$plan_candidate_dir"
-        PLAN_COUNT=$((PLAN_COUNT + 1))
-        if [ "$PLAN_COUNT" -gt 1 ]; then PLAN_AMBIGUOUS=1; break; fi
+        set -- "$@" "$plan_candidate"
     done
+    if [ "$#" -gt 0 ]; then
+        _tab="$(printf '\t')"
+        while IFS="$_tab" read -r _t _c _i _p plan_candidate; do
+            [ "$_t" -gt 0 ] && [ "$_i" -eq 0 ] && [ "$_p" -eq 0 ] && continue
+            OPEN_PLAN="${plan_candidate%/task_plan.md}"
+            PLAN_COUNT=$((PLAN_COUNT + 1))
+        done <<EOF_COUNTS
+$(phase_counts "$@")
+EOF_COUNTS
+        [ "$PLAN_COUNT" -gt 1 ] && PLAN_AMBIGUOUS=1
+    fi
 fi
 # The one open plan, when finished plans are all that compete with it.
 resolve_open_plan() {

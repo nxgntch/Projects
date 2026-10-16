@@ -52,4 +52,18 @@ sed 's/in_progress/pending/' "$T"/.planning/*-beta-task/task_plan.md > task_plan
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Named Task" >/dev/null 2>&1
 mkdir -p .planning/sessions
 bash "$H/plan-inject.sh" | grep -q "Task Plan: Named Task"
+
+CC="$ROOT/skills/planning-with-files/scripts/check-complete.sh"
+# A finished plan with a fenced status example is finished: no block, and a new plan is injected.
+F=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$F"; git init -q
+bash "$INIT" "Done" >/dev/null 2>&1; finish .planning/*-done/task_plan.md
+printf '```\n**Status:** in_progress\n```\n' >> .planning/*-done/task_plan.md
+set -- $(bash "$CC" --counts .planning/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ]
+[ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
+bash "$INIT" "Next" >/dev/null 2>&1; bash "$H/plan-inject.sh" | grep -q "Task Plan: Next"
+# Heading statuses, CRLF and a non-English heading count once per phase.
+printf '# T\r\n## Phases\r\n### Phase 1: A [complete]\r\n### Phase 2: B [in_progress]\r\n### Fase 3: C\r\n- **Status:** pending\r\n' > "$F/crlf.md"
+[ "$(bash "$CC" --counts "$F/crlf.md")" = "3 1 1 1" ]
+sh "$ROOT/skills/planning-with-files/scripts/plan-summary.sh" "$F/crlf.md" | grep -q "phases: 1/3 complete"
+sh "$ROOT/skills/planning-with-files/scripts/plan-summary.sh" "$F/crlf.md" | grep -q "Phase 2: B"
 echo PASS

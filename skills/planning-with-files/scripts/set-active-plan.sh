@@ -73,53 +73,6 @@ is_within_root() {
     esac
 }
 
-# Each phase contributes at most one status. An explicit Status line wins
-# over an inline heading marker. Fenced examples and unrelated sections are
-# not phases. Keep this parser aligned with the PowerShell helper.
-phase_status() {
-    awk '
-        function finish() {
-            if (phase) {
-                status = primary != "" ? primary : inline_status
-                if (status == "complete") complete++
-                else if (status == "in_progress") in_progress++
-                else if (status == "pending") pending++
-            }
-            phase = 0; primary = ""; inline_status = ""
-        }
-        {
-            line = $0
-            sub(/\r$/, "", line)
-            trimmed = line
-            sub(/^ */, "", trimmed)
-            if (line ~ /^ ? ? ?```/ || line ~ /^ ? ? ?~~~/) {
-                marker = substr(trimmed, 1, 1)
-                run = 0
-                while (substr(trimmed, run + 1, 1) == marker) run++
-                if (fence == "") { fence = marker; fence_length = run }
-                else if (marker == fence && run >= fence_length && substr(trimmed, run + 1) ~ /^[ \t]*$/) fence = ""
-                next
-            }
-            if (fence != "") next
-            if (line ~ /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+([^0-9A-Za-z_]|$)/) {
-                finish(); phase = 1; total++
-                if (match(line, /\[(complete|in_progress|pending)\]/))
-                    inline_status = substr(line, RSTART + 1, RLENGTH - 2)
-            } else if (line ~ /^ ? ? ?(###|##|#)([ \t]|$)/) {
-                finish()
-            } else if (phase && primary == "" && line ~ /^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+(complete|in_progress|pending)([ \t]|$)/) {
-                sub(/^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+/, "", line)
-                sub(/[ \t].*$/, "", line)
-                primary = line
-            }
-        }
-        END {
-            finish()
-            printf "%d/%d complete, %d in_progress, %d pending", complete, total, in_progress, pending
-        }
-    ' < "$1"
-}
-
 # A pre-existing pointer must be a contained regular file before it is
 # replaced: a link would be followed or its shared inode overwritten.
 pointer_is_unsafe() {
@@ -181,7 +134,7 @@ list_plans() {
         _plan_file="${_dir}/task_plan.md"
         [ -f "${_plan_file}" ] && [ -r "${_plan_file}" ] || continue
         is_within_root "${_plan_file}" || continue
-        _status="$(phase_status "${_plan_file}")" || continue
+        _status="$(phase_counts "${_plan_file}" | awk -F '\t' '{ printf "%d/%d complete, %d in_progress, %d pending", $2, $1, $3, $4 }')" || continue
         _marker=''
         if [ "${_id}" = "${_active}" ]; then _marker=' [active]'; fi
         printf '%s\n' "- ${_id}${_marker} - ${_status}"

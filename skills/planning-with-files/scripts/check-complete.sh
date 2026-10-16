@@ -36,6 +36,7 @@
 # Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI
 # sessions that share a cwd with a plan but never opted into it.
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
+. "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 
 GATE=0
 COUNTS=0
@@ -91,35 +92,11 @@ if [ ! -f "$PLAN_FILE" ]; then
     exit 0
 fi
 
-# Count total phases
-TOTAL=$(grep -c "^### Phase" "$PLAN_FILE" || true)
-
-# Count both formats per field and keep the larger of the two. A plan may mix
-# '**Status:** pending' on one phase with '[in_progress]' on another; counting
-# only the primary format (and falling back to inline ONLY when all three
-# primaries are zero) lost the inline count and let an in_progress plan slip
-# past the gate. Per-field max preserves the legacy single-format result
-# (the other format contributes 0) while catching mixed plans.
-COMPLETE_PRIMARY=$(grep -cF "**Status:** complete" "$PLAN_FILE" || true)
-IN_PROGRESS_PRIMARY=$(grep -cF "**Status:** in_progress" "$PLAN_FILE" || true)
-PENDING_PRIMARY=$(grep -cF "**Status:** pending" "$PLAN_FILE" || true)
-
-COMPLETE_INLINE=$(grep -c "\[complete\]" "$PLAN_FILE" || true)
-IN_PROGRESS_INLINE=$(grep -c "\[in_progress\]" "$PLAN_FILE" || true)
-PENDING_INLINE=$(grep -c "\[pending\]" "$PLAN_FILE" || true)
-
-: "${COMPLETE_PRIMARY:=0}"; : "${IN_PROGRESS_PRIMARY:=0}"; : "${PENDING_PRIMARY:=0}"
-: "${COMPLETE_INLINE:=0}";  : "${IN_PROGRESS_INLINE:=0}";  : "${PENDING_INLINE:=0}"
-
-if [ "$COMPLETE_INLINE" -gt "$COMPLETE_PRIMARY" ]; then COMPLETE="$COMPLETE_INLINE"; else COMPLETE="$COMPLETE_PRIMARY"; fi
-if [ "$IN_PROGRESS_INLINE" -gt "$IN_PROGRESS_PRIMARY" ]; then IN_PROGRESS="$IN_PROGRESS_INLINE"; else IN_PROGRESS="$IN_PROGRESS_PRIMARY"; fi
-if [ "$PENDING_INLINE" -gt "$PENDING_PRIMARY" ]; then PENDING="$PENDING_INLINE"; else PENDING="$PENDING_PRIMARY"; fi
-
-# Default to 0 if empty
-: "${TOTAL:=0}"
-: "${COMPLETE:=0}"
-: "${IN_PROGRESS:=0}"
-: "${PENDING:=0}"
+# One status per phase, the same count every planning script uses.
+IFS="$(printf '\t')" read -r TOTAL COMPLETE IN_PROGRESS PENDING _ <<EOF_COUNTS
+$(phase_counts "$PLAN_FILE")
+EOF_COUNTS
+: "${TOTAL:=0}" "${COMPLETE:=0}" "${IN_PROGRESS:=0}" "${PENDING:=0}"
 
 if [ "$COUNTS" -eq 1 ]; then
     echo "$TOTAL $COMPLETE $IN_PROGRESS $PENDING"

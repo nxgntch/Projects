@@ -112,3 +112,54 @@ canonicalize() {
     fi
     return 1
 }
+
+# One status per phase for each FILE, in one awk run. Prints
+# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>FILE per file. An explicit
+# Status line wins over a heading [status]; fenced examples and unrelated
+# sections are not phases.
+phase_counts() {
+    awk '
+        function finish() {
+            if (phase) {
+                status = primary != "" ? primary : inline_status
+                if (status == "complete") complete++
+                else if (status == "in_progress") in_progress++
+                else if (status == "pending") pending++
+            }
+            phase = 0; primary = ""; inline_status = ""
+        }
+        function flush() {
+            finish()
+            printf "%d\t%d\t%d\t%d\t%s\n", total, complete, in_progress, pending, file
+            total = complete = in_progress = pending = 0; fence = ""
+        }
+        FNR == 1 { if (NR > 1) flush(); file = FILENAME }
+        {
+            line = $0
+            sub(/\r$/, "", line)
+            trimmed = line
+            sub(/^ */, "", trimmed)
+            if (line ~ /^ ? ? ?```/ || line ~ /^ ? ? ?~~~/) {
+                marker = substr(trimmed, 1, 1)
+                run = 0
+                while (substr(trimmed, run + 1, 1) == marker) run++
+                if (fence == "") { fence = marker; fence_length = run }
+                else if (marker == fence && run >= fence_length && substr(trimmed, run + 1) ~ /^[ \t]*$/) fence = ""
+                next
+            }
+            if (fence != "") next
+            if (line ~ /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+([^0-9A-Za-z_]|$)/) {
+                finish(); phase = 1; total++
+                if (match(line, /\[(complete|in_progress|pending)\]/))
+                    inline_status = substr(line, RSTART + 1, RLENGTH - 2)
+            } else if (line ~ /^ ? ? ?(###|##|#)([ \t]|$)/) {
+                finish()
+            } else if (phase && primary == "" && line ~ /^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+(complete|in_progress|pending)([ \t]|$)/) {
+                sub(/^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+/, "", line)
+                sub(/[ \t].*$/, "", line)
+                primary = line
+            }
+        }
+        END { if (NR > 0) flush() }
+    ' "$@"
+}

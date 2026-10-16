@@ -4,7 +4,9 @@
 # Exits 9 with no output when the plan has no "### Phase" headings, so callers
 # fall back to its first lines. POSIX awk only.
 # Usage: sh scripts/plan-summary.sh <task_plan.md>
-awk '
+. "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
+COUNTS="$(phase_counts "$1" 2>/dev/null)"
+awk -v counts="$COUNTS" '
     function close_phase() {
         if (inphase && curprog && act == "") act = curbuf
         inphase = 0; curprog = 0; curbuf = ""
@@ -18,13 +20,14 @@ awk '
     /^## Decisions Made/ { insec = "dec"; next }
     title == "" && /^# / { title = $0; next }
     insec == "keep" { keep = keep $0 "\n"; next }
-    insec == "phases" && /^### Phase/ {
-        close_phase(); inphase = 1; total++; curbuf = $0 "\n"; next
+    insec == "phases" && /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+([^0-9A-Za-z_]|$)/ {
+        close_phase(); inphase = 1; curbuf = $0 "\n"
+        if ($0 ~ /\[in_progress\]/) curprog = 1
+        next
     }
     insec == "phases" && inphase {
         curbuf = curbuf $0 "\n"
         if ($0 ~ /\*\*Status:\*\* in_progress/ || $0 ~ /\[in_progress\]/) curprog = 1
-        if ($0 ~ /\*\*Status:\*\* complete/ || $0 ~ /\[complete\]/) done++
         next
     }
     insec == "dec" && /^\|/ {
@@ -34,10 +37,11 @@ awk '
     }
     END {
         close_phase()
-        if (total == 0) exit 9
+        split(counts, c, "\t")
+        if (c[1] + 0 == 0) exit 9
         if (title != "") print title
         printf "%s", keep
-        print "phases: " done+0 "/" total " complete"
+        print "phases: " c[2] + 0 "/" c[1] " complete"
         if (act != "") { print ""; printf "%s", act }
         if (dhdr != "" && dn > 0) {
             print ""
