@@ -20,7 +20,7 @@ table); each phase is then implemented with **ponytail** below.
 2. If an explicit selector is rejected, or several open named plans exist without `PLAN_ID` (finished plans don't count), stop recovery and fix the pin.
 3. Run `git diff --stat` for code changes not yet recorded.
 
-Recovery stops at the planning files. Only when the user explicitly asks to consult local session history: `python3 scripts/session-catchup.py --metadata` or `--replay`.
+Recovery stops at the planning files.
 
 ## Setup
 
