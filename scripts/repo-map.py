@@ -68,7 +68,8 @@ def frontmatter(md):
         m = re.match(r"^([a-z_-]+):\s*(.*)$", line)
         if m:
             key, value = m.group(1), m.group(2).strip()
-            out[key] = "" if value in (">", "|", ">-", "|-") else value.strip('"')
+            # A double-quoted value uses JSON-style escapes (\"), so decode it as one.
+            out[key] = "" if value in (">", "|", ">-", "|-") else json.loads(value) if value[:1] == '"' else value
         elif key and line.strip():
             out[key] = (out[key] + " " + line.strip()).strip()
     return out

@@ -64,10 +64,7 @@ done
 for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hostCommands lists $c, which no doc names"; done
 
 # The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
-# FORMAT_PENDING lists skills not yet migrated; the check skips them until they are.
-FORMAT_PENDING=""
-formatted=$(for d in skills/*/; do n=$(basename "$d"); case " $FORMAT_PENDING " in *" $n "*) ;; *) echo "$d" ;; esac; done)
-[ -z "$formatted" ] || python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" $formatted <<'PY' || exit 1
+python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" skills/*/ <<'PY' || exit 1
 import os, re, sys
 allowed = {"name", "description"} | set(sys.argv[1].split(","))
 def bad(f, why):
