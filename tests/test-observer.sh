@@ -120,4 +120,15 @@ bash "$O" status | grep -q '^\[task-observer\] 2 open observations;' || fail "st
 export PWF_OBSERVE_ROOT=rel
 [ -z "$(bash "$O" status)" ] || fail "status printed for a relative root"
 [ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup for a relative root is not {}"
+out=$(cd "$T" && PWF_OBSERVE_ROOT='C:/obs' bash "$S/new-observation.sh" x 2>&1) || true
+case $out in *ABSOLUTE*) fail "new-observation.sh refused a drive-letter root" ;; esac
+# Entries resolved before today move to archive/; one resolved today stays.
+export PWF_OBSERVE_ROOT="$T/obs root"
+log="$d/observation-log"
+p3=$(bash "$S/new-observation.sh" old-done)
+printf -- '---\nid: %s\ntitle: old\nstatus: actioned\nresolved: 2020-01-01\nsiblings_checked: "none"\n---\n' "$(basename "$p3" | cut -c1-4)" > "$p3"
+p4=$(bash "$S/new-observation.sh" done-today)
+printf -- '---\nid: %s\ntitle: today\nstatus: actioned\nresolved: %s\nsiblings_checked: "none"\n---\n' "$(basename "$p4" | cut -c1-4)" "$(date +%F)" > "$p4"
+bash "$S/new-observation.sh" after-sweep >/dev/null
+[ -f "$log/archive/$(basename "$p3")" ] && [ ! -e "$p3" ] && [ -f "$p4" ] || fail "archive sweep"
 echo PASS
