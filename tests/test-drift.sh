@@ -44,7 +44,7 @@ for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
 done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
-         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' | sed "s/^$NAME://"); do
+         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ':!docs/specs' ':!docs/plans' | sed "s/^$NAME://"); do
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
 done
 # A plugin-prefixed skill mention uses this plugin's name.
@@ -111,8 +111,8 @@ for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/READ
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done
 
-# Every orchestrator setting a doc names exists (specs record their own date).
-for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ':!docs/specs' | cut -d. -f2 | sort -u); do
+# Every orchestrator setting a doc names exists (specs and plans record their own date).
+for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ':!docs/specs' ':!docs/plans' | cut -d. -f2 | sort -u); do
   get "orchestrator.$k" >/dev/null || fail "a doc names orchestrator.$k, which config/config.json lacks"
 done
 
