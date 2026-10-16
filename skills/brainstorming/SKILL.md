@@ -15,6 +15,8 @@ they never mention the way they would.
 
 Before you reply, ask: what do I know about what they want, and why?
 
+If a `mem_search` tool (claude-mem) is available, search it for the topic first: earlier decisions and rejected options count as what you know.
+
 - **Everything that matters is in the request** ("make the icon cornflower
   blue"): a quick, clear task. Do it, and say what you did.
 - **Something non-trivial is missing:** start the conversation.

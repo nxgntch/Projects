@@ -8,7 +8,7 @@ import * as z from "zod";
 import { parseSettings, paths, repo, settings } from "../src/config.ts";
 import { buildGraph, slug, type Deps, type Observation } from "../src/graph.ts";
 import { changes, inside, observationFile, writeObservation } from "../src/tools.ts";
-import { claudeCodeArgs, usage } from "../src/workers.ts";
+import { claudeCodeArgs, claudeCodeEnv, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
 
@@ -210,6 +210,13 @@ test("claude-code steps get no shell, and edits only when the step changes files
   const edit = claudeCodeArgs("sonnet", "implement", true);
   expect(edit).toEqual(expect.arrayContaining(["--tools", "Read,Glob,Grep,Edit,Write", "--permission-mode", "acceptEdits"]));
   expect(edit).not.toContain("--json-schema");
+});
+
+test("claude-code steps get claude-mem's step overrides on top of the parent environment", () => {
+  const env = claudeCodeEnv();
+  expect(env.CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED).toBe("false");
+  expect(env.CLAUDE_MEM_FILE_READ_GATE_ENABLED).toBe("false");
+  expect(env.PATH).toBe(process.env.PATH);
 });
 
 test("commits each task once its check passes, and reviews everything since the starting commit", async () => {
