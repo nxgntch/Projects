@@ -73,13 +73,16 @@ remove them first:
 
 ## Using it with claude-mem
 
-claude-mem (thedotmack/claude-mem) is a separate memory plugin. This plugin does
-not install or run it; if you want it, use its own installer:
-`npx claude-mem install --provider claude` (no hosted sign-in; compression uses
-your Claude plan). claude-mem sends anonymous telemetry by default; to opt out,
-answer No at the installer's prompt, run `npx claude-mem telemetry disable`
-afterwards, or export `DO_NOT_TRACK=1` in your shell before installing. Three
-memories, one job each:
+claude-mem (thedotmack/claude-mem) is a separate memory plugin; this plugin
+doesn't install or run it.
+
+- **Install:** `npx claude-mem install --provider claude` (no hosted sign-in;
+  compression uses your Claude plan).
+- **Telemetry:** on by default. To opt out, answer No at the installer's prompt,
+  run `npx claude-mem telemetry disable` afterwards, or export `DO_NOT_TRACK=1`
+  before installing.
+
+Three memories, one job each:
 
 - Planning files hold this task's state.
 - The task-observer log holds how a skill worked.
@@ -93,11 +96,14 @@ planning files:
 { "CLAUDE_MEM_WORK_STATE_ENABLED": "false" }
 ```
 
-In Claude Code, in `~/.claude/settings.json`, turn off the five claude-mem skills
-that overlap this plugin's: make-plan (writing-plans), do (executing-plans,
-subagent-driven-development), handoff (planning-with-files), design-is
-(ui-ux-pro-max; it hands off to make-plan) and learn-codebase (reads every source
-file in full, against ponytail):
+In Claude Code, turn off the five claude-mem skills that overlap this plugin's,
+in `~/.claude/settings.json`:
+
+- make-plan: overlaps writing-plans
+- do: overlaps executing-plans and subagent-driven-development
+- handoff: overlaps planning-with-files
+- design-is: overlaps ui-ux-pro-max (and hands off to make-plan)
+- learn-codebase: reads every source file in full, against ponytail
 
 ```json
 {
@@ -112,13 +118,14 @@ file in full, against ponytail):
 ```
 
 `skillOverrides` is a Claude Code setting. claude-mem's Codex plugin includes
-these skills too; its Cursor install does not ship them.
+these skills too; its Cursor install doesn't ship them.
 
-The orchestrator's steps have no MCP tools, so it turns off claude-mem's memory
-instructions and file read gate for them (`orchestrator.claudeCodeEnv`).
-claude-mem still records each step, and its observer model runs on your Claude
-plan for every tool call a step makes; the orchestrator's token lines don't count
-that.
+With the orchestrator:
+
+- Its steps have no MCP tools, so it turns off claude-mem's memory instructions
+  and file read gate for them (`orchestrator.claudeCodeEnv`).
+- claude-mem still records each step. Its observer model runs on your Claude plan
+  for every tool call, and the orchestrator's token lines don't count that.
 
 ## Install
 
@@ -151,10 +158,12 @@ bash Projects/scripts/install-cursor.sh            # all projects (~/.cursor)
 bash Projects/scripts/install-cursor.sh --project  # only the current project
 ```
 
-Hooks and skills point into the clone, so keep it where it is. Update with
-`git pull` and re-run the script; remove with `--uninstall`. If you move the
-clone, just re-run the script from the new place: it replaces the old hook
-entries and drops broken skill links.
+Hooks and skills point into the clone, so keep it where it is.
+
+- **Update:** `git pull`, then re-run the script.
+- **Remove:** re-run it with `--uninstall`.
+- **Moved the clone:** re-run the script from the new place; it replaces the old
+  hook entries and drops broken skill links.
 <!-- install end -->
 
 ## Troubleshooting
@@ -193,12 +202,15 @@ when the check fails), and finish with a review.
   check, review findings), it ends with an observe step that logs task-observer
   observations to the same log your coding tool uses (`PWF_OBSERVE_ROOT`).
 
-Needs Node 22.18+. The default model, `claude-code:<model>`, runs each step
-through the `claude` CLI signed in with your Claude plan, so no API key is
-needed; those steps can read and edit files but run no commands (the
-orchestrator runs every check itself). Or pass `--model anthropic:<name>`
-(needs `ANTHROPIC_API_KEY`) or `--model ollama:<name>`. Run it from the
-project you want to change, or point at it with `--root <dir>`:
+Needs Node 22.18+. Models:
+
+- `claude-code:<model>` (default): runs each step through the `claude` CLI
+  signed in with your Claude plan, so no API key is needed. Those steps can read
+  and edit files but run no commands; the orchestrator runs every check itself.
+- `--model anthropic:<name>`: needs `ANTHROPIC_API_KEY`.
+- `--model ollama:<name>`.
+
+Run it from the project you want to change, or point at it with `--root <dir>`:
 
 ```bash
 npm ci --prefix Projects/orchestrator                         # once per clone
@@ -206,10 +218,11 @@ node Projects/orchestrator/src/cli.ts "add a dark mode toggle"
 node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 ```
 
-Each model call prints the tokens it used (and, for `claude-code:`, what it
-would cost at API prices). `--auto` runs unattended, e.g. in CI: it answers
-questions with `orchestrator.autoAnswer`, approves the spec and plan, and
-declines every command a model asks to run; the plan's checks still decide.
+- **Tokens:** each model call prints the tokens it used (and, for
+  `claude-code:`, what it would cost at API prices).
+- **`--auto`:** runs unattended, e.g. in CI. It answers questions with
+  `orchestrator.autoAnswer`, approves the spec and plan, and declines every
+  command a model asks to run; the plan's checks still decide.
 
 ## Layout
 
