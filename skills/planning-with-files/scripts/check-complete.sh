@@ -239,17 +239,6 @@ if [ "${BLOCKS}" -gt 0 ] && [ "${LEDGER_NOW}" -eq "${LEDGER_PREV}" ]; then
 fi
 
 # All guards passed: block the stop.
-# json_escape: escape a string for safe inclusion in a JSON string literal.
-# Escapes backslash and double-quote, then neutralizes every bare control
-# character JSON forbids (0x01-0x1F) by mapping it to a space. A phase heading
-# may carry a literal tab or other control byte; left raw it produces invalid
-# JSON ("Bad control character in string literal") that the Stop hook rejects.
-json_escape() {
-    printf "%s" "$1" \
-        | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
-        | tr '\001-\037' ' '
-}
-
 # first_in_progress_phase: heading text of the first phase whose Status is
 # in_progress. Reads the plan top-to-bottom, remembers the most recent
 # "### " heading, and prints it (with the "### " prefix stripped) at the first

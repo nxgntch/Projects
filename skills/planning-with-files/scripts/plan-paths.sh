@@ -225,3 +225,12 @@ phase_counts() {
         END { if (NR > 0) flush() }
     ' "$@"
 }
+
+# Escape a string for a JSON string literal: backslash, double quote, and every
+# bare control character JSON forbids (0x01-0x1F becomes a space), so a tab in
+# a phase heading or a newline in a ledger summary stays valid JSON.
+json_escape() {
+    printf '%s' "$1" \
+        | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
+        | tr '\001-\037' ' '
+}

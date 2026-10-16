@@ -79,4 +79,23 @@ E=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$E"; git init -q
 bash "$P/init-session.sh" --autonomous "Auto" >/dev/null 2>&1
 echo "edit" >> .planning/*/task_plan.md
 has "$(sh "$P/plan-doctor.sh")" "re-approve"
+cd "$(mktemp -d "$TMP/XXXXXX")"
+PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete
+grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md"
+PWF_PLAN_ROOT="$R" sh "$P/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ]
+python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
+PWF_PLAN_ROOT="$R" sh "$P/attest-plan.sh" >/dev/null && [ -f "$R/.attestation" ]
+# phase-status edits only the named phase, and refuses bad input and ambiguity.
+# (`! cmd` never trips set -e, so refusals use this helper.)
+refuses() { if "$@" 2>/dev/null; then echo "FAIL: accepted: $*"; exit 1; fi; }
+S=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$S"; git init -q
+bash "$P/init-session.sh" "Edit" >/dev/null 2>&1
+sh "$P/phase-status.sh" 2 in_progress
+[ "$(grep -c '\*\*Status:\*\* in_progress' .planning/*/task_plan.md)" = 2 ]
+refuses sh "$P/phase-status.sh" 9 complete
+refuses sh "$P/phase-status.sh" 1 done
+bash "$P/init-session.sh" "Other" >/dev/null 2>&1
+printf '### Phase 1\n**Status:** pending\n' > task_plan.md
+refuses sh "$P/phase-status.sh" 1 complete
+grep -q 'pending' task_plan.md
 echo PASS

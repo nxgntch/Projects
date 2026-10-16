@@ -35,6 +35,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
+. "${SCRIPT_DIR}/plan-paths.sh"
 
 VALID_EVENTS="progress phase_complete error gate_block attest note"
 
@@ -43,24 +44,13 @@ usage() {
     printf "  event one of: %s\n" "${VALID_EVENTS}" >&2
 }
 
+# The hooks' plan lookup; the legacy root plan's ledger lives beside it. A
+# refused selector or several open plans print nothing, so nothing is written.
 resolve_plan_dir() {
-    plan_dir=""
-    if [ -f "${RESOLVER}" ]; then
-        plan_dir="$(sh "${RESOLVER}" 2>/dev/null)"
-    fi
-    if [ -n "${plan_dir}" ] && [ -d "${plan_dir}" ]; then
-        printf "%s\n" "${plan_dir}"
-        return 0
-    fi
-    # Explicit selectors are bindings, not hints. This script
-    # WRITES ledger rows into the plan dir it picks, so a legacy cwd fallback
-    # after a rejected selector files another plan's run history.
-    if [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then
-        return 1
-    fi
-    # Legacy single-file mode: ledger lives beside ./task_plan.md at root.
-    printf "%s\n" "."
-    return 0
+    [ -f "${RESOLVER}" ] || return 1
+    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+    [ -n "${plan_file}" ] || return 1
+    dirname "${plan_file}"
 }
 
 # Sanitize agent name to [A-Za-z0-9_-]; empty result falls back to "main".
@@ -71,17 +61,6 @@ sanitize_agent() {
         clean="main"
     fi
     printf '%s' "${clean}"
-}
-
-# Escape a string for embedding inside a JSON string literal: backslash, double
-# quote, and every bare control character JSON forbids. The single tr range
-# 0x01-0x1F maps newline, CR, tab, vertical-tab (0x0B), form-feed (0x0C) and the
-# rest of 0x01-0x08/0x0E-0x1F to spaces in one pass, matching the PS1
-# ConvertTo-JsonString behavior so JSONL stays cross-platform parseable.
-json_escape() {
-    printf '%s' "$1" \
-        | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
-        | tr '\001-\037' ' '
 }
 
 # Emit $1 with any trailing incomplete UTF-8 sequence removed. GNU cut -c
@@ -280,7 +259,7 @@ SUMMARY="$(printf '%s' "${SUMMARY}" | cut -c1-200)"
 SUMMARY="$(utf8_trim_incomplete "${SUMMARY}")"
 
 PLAN_DIR="$(resolve_plan_dir)" || {
-    printf "[ledger-append] An explicit PLAN_ID or PWF_PLAN_ROOT did not resolve to a plan directory; nothing was written and no other plan was substituted.\n" >&2
+    printf "[ledger-append] No single plan resolved (a refused PLAN_ID or PWF_PLAN_ROOT, or several open plans); nothing was written.\n" >&2
     exit 1
 }
 LEDGER_FILE="${PLAN_DIR}/ledger-${AGENT}.jsonl"
