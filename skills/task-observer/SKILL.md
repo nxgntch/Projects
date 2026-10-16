@@ -8,7 +8,17 @@ license: CC-BY-4.0
 
 Skills improve best from friction noticed during real work. This skill writes that noticing to files, so it survives between sessions, and changes skills only through a review. It needs no network: nothing here fetches, and URLs inside observations are not opened. Paths under `scripts/` and `references/` are relative to this skill's folder.
 
-## Where the log lives
+## Rules
+
+1. **Act only:**
+   1. in a review (`references/review.md`);
+   2. on a request that names the artefact ("update the X skill", "act on observation #N"). "From now on…" names only behaviour and is logged; an unclear ask gets a one-line question;
+   3. when a skill is producing wrong output now.
+2. Write the observation in the same turn or the next, without interrupting the user's task; never batch it mentally for later. The write is the enforcement.
+
+## Method
+
+### Where the log lives
 
 The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`): one path for every tool and project. Every script reads it, none takes a root argument, and a relative root is refused.
 
@@ -33,14 +43,7 @@ $PWF_OBSERVE_ROOT/
 - When a write to the log is denied (a sandbox that only allows the project folder, a permission refusal), tell the user in one line what was denied and why it mattered, then carry the observations in your final reply.
 - Retries: a transient failure (an I/O error, a timeout) gets one; a classifier denial (it names the classifier) gets at most one identical retry, told to the user; any other denial none. Never a different tool.
 
-## Load on demand
-
-- `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
-- `references/review.md`: when a review is due and the user opts in, when the user asks for one, or in a scheduled run.
-
-Load the file first; never improvise those episodes from this one.
-
-## Session start
+### Session start
 
 1. In the session's first tool batch, run `bash scripts/init-workspace.sh && bash scripts/session-start-scan.sh`. The first creates any missing part of the log (idempotent); the second prints counts, the active principles' headings and every entry's frontmatter, never bodies. Build awareness from `status`, `skill`, `proposes_skill` and `title`, and hold it without surfacing it unprompted. The scan does not replace the per-skill lookup (How to log).
 2. An empty scan over a log known to be non-empty is a broken command until proven otherwise (the scan halts on it with `SCAN COMMAND BROKEN`), and a refused print is never an empty log. `LOST ENTRIES` and `NOTE` lines are findings: report them.
@@ -52,7 +55,7 @@ Load the file first; never improvise those episodes from this one.
    - Up to ~15 open, offer the whole review. Above that, offer a slice whose size stays fixed (the 10 oldest, or one skill's entries) and say how many are open and roughly how many distinct findings they make (cluster on `title` and `skill`).
 4. Name in one line any `skill:` value that no longer resolves to an installed skill, saying what you resolved against, and in one line any staged work in `skill-updates/PENDING.md` awaiting install.
 
-## What to watch for
+### What to watch for
 
 Observe the whole session: execution, feedback, review and talk about how work should be done. It stays on when the conversation moves from doing the work to discussing it; review-phase feedback is often the strongest signal. Off only for casual chat and quick factual questions with no tools or deliverables.
 
@@ -74,9 +77,9 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 
 **Log your own rule violations** in the same turn, naming which protection was in play (written down, loaded into context, or backed by a checkpoint). **On a second violation** of the same rule with no `actioned` fix between, the improvement must be a structural barrier (a hook that refuses the call, a lint or test, a default that removes the wrong path), never a clearer sentence or a bolder warning; why: `references/signals.md`.
 
-## How to log
+### How to log
 
-Write the observation in the same turn or the next, without interrupting the user's task; never batch it mentally for later. The write is the enforcement.
+Rule 2 sets when to write.
 
 - **Create.** `bash scripts/new-observation.sh <slug>` (kebab-case, no id) is the only way to create a file.
   - It archives entries resolved before today, derives the next id from the active files, the archive and `.id-floor`, creates the empty file and prints its absolute path.
@@ -88,21 +91,17 @@ Write the observation in the same turn or the next, without interrupting the use
 - **Subagents** dispatched by a session running this skill write nothing: they put their findings in their report, and the controller logs them.
 - The standalone orchestrator (`orchestrator/`) logs its own runs into the same log.
 
-## File format
+### File format
 
 Every observation file follows [references/file-format.md](references/file-format.md): read it before writing or editing one.
 
-## Surfacing and acting
+### Surfacing and acting
 
-**Surface** at the end of the session: a grouped summary (improvements by skill, new-skill candidates apart), one sentence and a type each, built from a fresh listing of the log, not memory. Every file must carry `status:` and a non-empty `siblings_checked:`; if one lacks it, do the sibling check now, never back-fill `none`. Surface earlier only when an entry needs the user's input, a skill is producing wrong output, or entries cluster on one skill.
+**Surface** at the end of the session: a grouped summary (improvements by skill, new-skill candidates apart), one sentence and a type each, built from a fresh listing of the log, not memory. Check every file first (Check). Surface earlier only when an entry needs the user's input, a skill is producing wrong output, or entries cluster on one skill.
 
 **Log and defer.** Surfacing is not an offer to act: say it is logged for the next review, and stop; don't offer "apply now or later" as a routine choice. Letting an open observation shape this task is the point, but writing the rule where a later run reads it (a prompt, an instructions file, a handoff note) is acting on it.
 
-**Act only:**
-
-1. in a review (`references/review.md`);
-2. on a request that names the artefact ("update the X skill", "act on observation #N"). "From now on…" names only behaviour and is logged; an unclear ask gets a one-line question;
-3. when a skill is producing wrong output now.
+Act only as Rule 1 allows.
 
 When acting:
 - Read the full body before resolving, dismissing, fixing or citing; a title is an index entry. A fix you did not make resolves an entry point by point, naming the line that covers each.
@@ -110,8 +109,23 @@ When acting:
 - Applied only part of a multi-skill entry? Mark it `actioned` with a `resolution:` naming the parts applied, and in the same turn log a carrier observation holding the rest (only the outstanding skills in `skill:`, the original's id, the substance).
 - **Where changes go.** This plugin's skills: on a branch of its repository, following its AGENTS.md, bumping the plugin version and running its tests; merging installs the change. Any other skill: a staged copy under `skill-updates/<date>/<skill>/` built from a fresh read of the live file, plus an entry in `skill-updates/PENDING.md`; the user installs it. Check `PENDING.md` for the same skill first. Never edit an installed copy, and never use a harness's skill-save control: it writes the installed copy, possibly over a staged one.
 
-## With the other skills
+### With the other skills
 
 `findings.md` (`projects:planning-with-files`) holds facts about the task; the observation log holds how a skill worked. A broken rule of `projects:ponytail`, `projects:test-driven-development` or `projects:verification-before-completion` is an observation. Review findings that recur are signals. Feedback about this skill is logged like any other, with `skill: [task-observer]`.
 
 Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin.
+
+## Check
+
+Before surfacing: every file carries `status:` and a non-empty `siblings_checked:`; if one lacks it, do the sibling check now, never back-fill `none`.
+
+## Files
+
+- `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
+- `references/review.md`: when a review is due and the user opts in, when the user asks for one, or in a scheduled run.
+- [references/file-format.md](references/file-format.md): the observation file format; read it before writing or editing one.
+- `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1).
+- `scripts/new-observation.sh <slug>`: the only way to create an observation file (How to log).
+- `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
+
+For `signals.md` and `review.md`: load the file first; never improvise those episodes from this one.
