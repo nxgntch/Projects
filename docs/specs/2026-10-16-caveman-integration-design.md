@@ -28,6 +28,9 @@ for REA to be used for the analysis.
 - **License:** Apache-2.0 since 3.0.0; files that were MIT before then stay
   available under MIT (`LICENSE-MIT`, `NOTICE`). Apache-2.0 §4 requires the
   license text, the relevant NOTICE lines and a statement of changes.
+- **Trademark:** `TRADEMARKS.md` says naming your own product "Caveman", or
+  implying a changed copy is official, needs permission; saying a project is
+  adapted from or works with Caveman does not.
 - **REA's part:** REA's own skill and this repo's AGENTS.md both say to skip
   REA for a complete source repository, and caveman is one. REA was used where
   it applies, on the JavaScript hook payload the plugin ships:
@@ -43,14 +46,12 @@ for REA to be used for the analysis.
 - Copy in only Markdown, bash or Python that passes the upstream-reach check;
   anything with its own runtime or network calls stays a separate plugin.
 - Budgets now: session start 3,243 / 3,300 chars, descriptions 3,529 / 4,100.
-  The contract can't grow; one more description (225 chars) fits.
+  The contract can't grow; one more description (about 225 chars) fits.
 - A bare `/command` in a doc must be a skill of this plugin or a host built-in.
-- A `<plugin>:<skill>` mention whose skill name exists here must use this
-  plugin's name, so docs can't write caveman's own `caveman:caveman`.
 
 ## Goals
 
-1. Ship caveman's voice as `projects:caveman`, on demand in Claude Code, Codex
+1. Ship caveman's voice as `projects:terse`, on demand in Claude Code, Codex
    and Cursor, with no hook and no change to the session-start injection.
 2. Let it work with the other skills: it shortens only chat prose; any format
    another loaded skill requires (verification output, review findings,
@@ -68,43 +69,57 @@ for REA to be used for the analysis.
 
 ## Anti-goals
 
-- Caveman text in specs, plans, planning files, observations, commits or code
-  comments.
+- Terse-voice text in specs, plans, planning files, observations, commits or
+  code comments.
 - A second copy of a rule another skill owns, or a skill that competes with
   ponytail, systematic-debugging or verification-before-completion.
+- Anything that reads as the official Caveman.
 - Orchestrator changes that pass on cost but fail a hidden check.
 
 ## Design
 
-1. **`skills/caveman/`**: caveman 4.0.1's `SKILL.md`, changed only where it
-   names things this plugin doesn't ship:
-   - the description says `/projects:caveman`;
+1. **`skills/terse/`**: caveman 4.0.1's `SKILL.md`, changed only where it
+   names itself or things this plugin doesn't ship:
+   - `name: terse`, heading `# terse`; the description triggers are
+     `/projects:terse`, "be brief", "terse mode" and "less tokens", and it stays
+     on until "stop terse" or "normal mode";
+   - the body keeps "caveman" only as the description of the style;
    - the `/caveman ultra`, `/caveman wenyan` and hook-based status lines become
-     one line: asked for status, say whether caveman is on and change nothing;
+     one line: asked for status, say whether the voice is on and change nothing;
    - rule 5 drops its `/caveman-compress` exemption;
    - one added line: another loaded skill's required output format wins, and
-     caveman shortens only the prose around it;
-   - a credit line, like the other adapted skills, naming `LICENSE` (the
+     the voice shortens only the prose around it;
+   - a credit line, like the other adapted skills, that says it is adapted
+     from caveman, renamed, and not the official Caveman, naming `LICENSE` (the
      Apache-2.0 text) and `NOTICE` (caveman's copyright line and the MIT
-     notice), both copied into the skill folder.
+     notice), both in the skill folder.
 2. **Config:** add `JuliusBrussee` to `checks.upstreamOwners`, the credit line
-   to `checks.authorizedUpstream`, caveman to the plugin descriptions, bump
-   `plugin.version` to 1.10.0, then run `scripts/sync-config.py`.
-3. **README:** a Source row, a Skills row, and a short "Using it with caveman"
-   section: for the voice in every session, add one line to the project's
-   `CLAUDE.md` / `AGENTS.md` asking for `projects:caveman` (works in all three
-   tools, no code); for compress, stats, cavecrew or the Engine, install the
-   caveman plugin instead and turn `projects:caveman` off in `skillOverrides`,
-   since that plugin's hooks already inject the voice.
+   to `checks.authorizedUpstream`, "terse replies" to the plugin descriptions,
+   bump `plugin.version` to 1.10.0, then run `scripts/sync-config.py`.
+3. **README:** a Source row (adapted from Caveman, unofficial), a Skills row,
+   and a short "Coming from Caveman" section: for the voice in every session,
+   add one line to the project's `CLAUDE.md` / `AGENTS.md` asking for
+   `projects:terse` (works in all three tools, no code); for compress, stats,
+   cavecrew or the Engine, install the Caveman plugin instead and turn
+   `projects:terse` off in `skillOverrides`, since that plugin's hooks already
+   inject the voice.
 4. **Repo map:** run `scripts/repo-map.py`, republish, commit
    `docs/repo-map.json`.
-5. **Orchestrator experiment:** add `caveman/SKILL.md` to the `implement`,
+5. **Orchestrator experiment:** add `terse/SKILL.md` to the `implement`,
    `debug` and `review` prompts in `orchestrator.prompts`; leave brainstorm
    (questions to the owner), plan (a persisted file) and observe (persisted
-   files) alone. Run `orchestrator/baseline/run.sh` at least twice, compare
-   with the "every hook off" table, and keep the change only if every hidden
-   check passes and total cost at API prices drops. Record the result in the
-   baseline README either way.
+   files) alone. Baseline runs are noisy (feature-py alone has cost $0.16 to
+   $0.43), so compare against fresh controls, not the old table: two runs
+   without the change, then two with it, same day and model. Keep the change
+   only if all six runs with it pass their hidden checks and each "with" run
+   costs less at API prices than its paired control. Record the result in
+   the baseline README either way.
+
+## Decided by the owner
+
+- The skill gets a neutral name, `terse`, credited as adapted from Caveman,
+  so it needs no trademark permission.
+- The orchestrator experiment runs, as a separate PR after the skill ships.
 
 ## Decided on the owner's behalf
 
@@ -113,8 +128,10 @@ for REA to be used for the analysis.
 - "Always on" is a documented `CLAUDE.md` / `AGENTS.md` line, not a hook or a
   new setting: session start has 57 chars of budget left, and the line works
   in Claude Code, Codex and Cursor alike.
-- Steps 1–4 ship as one change; step 5 is a separate change because it spends
-  the owner's Claude plan and may be reverted.
+- Orchestrator steps run `claude -p` in the user's project, so they read its
+  `CLAUDE.md` too, but they have no Skill tool and can't load the skill; at
+  most they take the line as a hint to be brief. The README's always-on
+  bullet says so; whether the orchestrator gets the voice is step 5's call.
 
 ## Left to the builder
 
