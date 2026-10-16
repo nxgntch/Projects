@@ -17,5 +17,18 @@
     "anthropic-skills:import-memory": "off",
     "anthropic-skills:deep-research": "off",
     "dataviz": "off"
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/repo-map.py\" --stop-hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

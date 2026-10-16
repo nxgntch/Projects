@@ -3,6 +3,8 @@
 
   python3 scripts/repo-map.py <out.html>       write the page
   python3 scripts/repo-map.py --fingerprint    print the hash that changes whenever the page would
+  python3 scripts/repo-map.py --record         after publishing: store that hash in docs/repo-map.json
+  python3 scripts/repo-map.py --stop-hook      Claude Code Stop hook: ask once per change for a republish
 
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
@@ -22,6 +24,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
+# Where the map is published and the fingerprint of the version there.
+PUBLISHED = ROOT / "docs" / "repo-map.json"
 
 
 def text(rel):
@@ -138,9 +142,10 @@ def data():
     settings = [{"name": k, "does": v, "script": ""} for k, v in cfg["settings"]["hooks"].items()]
     settings += [{"name": k, "does": v["does"], "script": v["script"]} for k, v in cfg["settings"]["scripts"].items()]
     commit, date = git("log", "-1", "--format=%h %cs").split()
+    branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
     return {
         "plugin": {k: cfg["plugin"][k] for k in ("displayName", "version", "repo", "description")},
-        "built": {"commit": commit, "date": date},
+        "built": {"commit": commit, "date": date, "branch": branch},
         "counts": {"files": len(tracked)},
         "folders": folders,
         "workflow": [{"stage": s, "skill": k, "output": o} for s, k, o in table(text("hooks/contract.md"), "## Default workflow")],
@@ -160,8 +165,26 @@ def fingerprint(d, template):
     return hashlib.sha256((template + json.dumps(shown, sort_keys=True)).encode("utf-8")).hexdigest()[:16]
 
 
+def stop_hook(current):
+    """Ask the session to republish when the map's sources changed since the last publish, once per change."""
+    if json.load(sys.stdin).get("stop_hook_active"):
+        return 0
+    published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
+    note = Path(git("rev-parse", "--git-path", "repo-map-notified").strip())
+    note = note if note.is_absolute() else ROOT / note
+    if current in (published["fingerprint"], note.read_text().strip() if note.exists() else None):
+        return 0
+    note.write_text(current + "\n")
+    print(json.dumps({"decision": "block", "reason": (
+        "The repo map's sources changed since it was last published. Build it with "
+        "`python3 scripts/repo-map.py <file>.html`, publish that file with the Artifact tool to %s "
+        "(read the artifact first if this session has not), then run `python3 scripts/repo-map.py --record` "
+        "and commit docs/repo-map.json with the change." % published["url"])}))
+    return 0
+
+
 def main(argv):
-    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] != "--fingerprint"):
+    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     d = data()
@@ -170,6 +193,16 @@ def main(argv):
     if argv[0] == "--fingerprint":
         print(d["fingerprint"])
         return 0
+    if argv[0] == "--record":
+        published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
+        published["fingerprint"] = d["fingerprint"]
+        PUBLISHED.write_text(json.dumps(published, indent=2) + "\n", encoding="utf-8")
+        return 0
+    if argv[0] == "--stop-hook":
+        try:
+            return stop_hook(d["fingerprint"])
+        except Exception:  # a hook must never stop a session
+            return 0
     page = page.replace("{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))

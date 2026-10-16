@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # The repo map page is built from the repo's own sources: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
-# the fingerprint the republish check compares.
+# the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
+# own continuation, and goes quiet once --record stores the new fingerprint.
 set -e
+fail() { echo "FAIL: $*"; exit 1; }
 cd "$(dirname "$0")/.."
 out="$(mktemp -d)/repo-map.html"
 python3 -I scripts/repo-map.py "$out"
@@ -40,3 +42,20 @@ if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 print("repo map: built from the repo's sources")
 PY
+
+# The Stop hook runs on a copy, so recording and its once-per-change note never touch this checkout.
+tmp=$(mktemp -d)
+tar -c --exclude=node_modules --exclude=.planning . | tar -x -C "$tmp"
+(cd "$tmp" && rm -f "$(git rev-parse --git-path repo-map-notified)")  # this checkout's own once-per-change note
+hook() { echo "$1" | python3 -I "$tmp/scripts/repo-map.py" --stop-hook; }
+python3 -I "$tmp/scripts/repo-map.py" --record
+[ -z "$(hook '{}')" ] || fail "the hook asked for a republish although the published map is current"
+python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerprint"]="stale"; json.dump(d, open(p,"w"))' "$tmp/docs/repo-map.json"
+[ -z "$(hook '{"stop_hook_active": true}')" ] || fail "the hook asked again inside its own continuation"
+out=$(hook '{}')
+url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$tmp/docs/repo-map.json")
+case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac
+[ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
+python3 -I "$tmp/scripts/repo-map.py" --record
+python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["fingerprint"] == "stale")' "$tmp/docs/repo-map.json" || fail "--record did not store the new fingerprint"
+echo "repo map: the Stop hook asks once per change"

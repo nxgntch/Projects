@@ -246,7 +246,7 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test before a push |
 | `.github/` | CI runs every test on each push and pull request |
-| `.claude/` | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here |
+| `.claude/` | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update

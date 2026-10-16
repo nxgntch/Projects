@@ -217,5 +217,5 @@ $("prompts").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, file
 $("tests").innerHTML = D.tests.map((t) => `<tr><td class="key"><code>${esc(t.name)}</code></td><td>${md(t.about)}</td></tr>`).join("");
 $("rules").innerHTML = D.rules.map((r) => `<tr><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
 $("settings").innerHTML = D.settings.map((s) => `<tr><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
-$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} (${esc(D.built.date)}), fingerprint <code>${esc(D.fingerprint)}</code>. Nothing on this page is typed in by hand; it is republished when the fingerprint changes.`;
+$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}), fingerprint <code>${esc(D.fingerprint)}</code>. Nothing on this page is typed in by hand; it is republished when the fingerprint changes.`;
 </script>
