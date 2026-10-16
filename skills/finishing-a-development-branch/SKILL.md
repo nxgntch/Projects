@@ -5,17 +5,27 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 # Finishing a Development Branch
 
-## Overview
-
 **Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+
+## Rules
+
+1. **If tests fail**, report the failures and stop — the menu comes after a green suite.
+2. Confirm the base branch before merging: merging into the wrong base is expensive to undo.
+3. Present exactly the menu in Step 4; never add options or offer discard (discard happens only on explicit request — see below). Wait for the answer; the integration decision is your human partner's.
+4. A rejected push means the remote moved: investigate; force-push only on your human partner's explicit request.
+5. Discard only on an explicit request to throw the work away, and only after the typed confirmation `discard`.
+6. Clean up only a worktree projects:using-git-worktrees created (Step 6). Never clean up any other worktree, however stale it looks.
+7. If worktree removal is refused, never `--force` on your own initiative.
+
+## Method
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
-## Step 1: Verify Tests
+### Step 1: Verify tests
 
 Run the project's full test suite (`npm test` / `cargo test` / `pytest` / `go test ./...`) on the tree you are about to integrate — an earlier green run only proves the tree it ran on.
 
-**If tests fail**, report the failures and stop — the menu comes after a green suite:
+**If tests fail**, report:
 
 ```
 Tests failing (<N> failures). Must fix before completing:
@@ -25,7 +35,7 @@ Tests failing (<N> failures). Must fix before completing:
 
 **If tests pass:** continue to Step 2.
 
-## Step 2: Detect Environment
+### Step 2: Detect environment
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
@@ -42,14 +52,14 @@ This determines which menu to show and how cleanup works:
 | `GIT_DIR != GIT_COMMON`, named branch | Standard 3 options | Provenance-based (see Step 6) |
 | `GIT_DIR != GIT_COMMON`, detached HEAD | Reduced 2 options (no merge) | Externally managed — leave in place |
 
-## Step 3: Determine Base Branch
+### Step 3: Determine base branch
 
 The base branch is whatever this work forked from — usually named in the
 plan, the conversation, or the branch's upstream. If it is not already
 known, ask: "This branch split from <your best guess> - is that correct?"
-Confirm before merging: merging into the wrong base is expensive to undo.
+Confirm before merging (Rule 2).
 
-## Step 4: Present Options
+### Step 4: Present options
 
 **Normal repo and named-branch worktree — present exactly these 3 options:**
 
@@ -74,13 +84,11 @@ Implementation complete. You're on a detached HEAD (externally managed workspace
 Which option?
 ```
 
-Present exactly this menu; never add options or offer discard (discard
-happens only on explicit request — see below). Wait for the answer; the
-integration decision is your human partner's.
+Present exactly this menu and wait (Rule 3).
 
-## Step 5: Execute Choice
+### Step 5: Execute choice
 
-### Option 1: Merge Locally
+**Option 1: Merge locally**
 
 ```bash
 MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
@@ -104,7 +112,7 @@ delete the branch:
 git branch -d <feature-branch>
 ```
 
-### Option 2: Push and Create PR
+**Option 2: Push and create PR**
 
 ```bash
 git push -u origin <feature-branch>
@@ -117,16 +125,15 @@ tooling — its CLI if one is available, or the creation URL most forges
 print when you push — following the repo's PR template and conventions if
 present, and report the URL to your human partner.
 
-A rejected push means the remote moved: investigate; force-push only on
-your human partner's explicit request.
+A rejected push: see Rule 4.
 
 Keep the worktree — your human partner iterates on PR feedback there.
 
-### Option 3: Keep As-Is
+**Option 3: Keep as-is**
 
 Report: "Keeping branch <name>. Worktree preserved at <path>."
 
-### If your human partner asks to discard the work
+**If your human partner asks to discard the work**
 
 This path exists only as a response to an explicit request to throw the
 work away. Confirm first:
@@ -153,7 +160,7 @@ Then clean up the worktree (Step 6) and force-delete the branch:
 git branch -D <feature-branch>
 ```
 
-## Step 6: Cleanup Workspace
+### Step 6: Clean up the workspace
 
 **Runs for Option 1 and confirmed discards** (Options 2 and 3 always
 preserve the worktree), from the main repo root, using the
@@ -163,8 +170,7 @@ preserve the worktree), from the main repo root, using the
 
 **If `WORKTREE_PATH` is under `.worktrees/`, `worktrees/`, or the worktree
 directory your instructions declare:** projects:using-git-worktrees
-created this worktree — we own cleanup. Never clean up any other worktree,
-however stale it looks:
+created this worktree — we own cleanup (Rule 6):
 
 ```bash
 git worktree remove "$WORKTREE_PATH"
@@ -173,8 +179,7 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 **If removal is refused** (`contains modified or untracked files`): the
 worktree holds files that exist nowhere else — uncommitted plans, notes,
-or scratch work. Never `--force` on your own initiative. Show your human
-partner what is at stake and ask:
+or scratch work. Show your human partner what is at stake and ask (Rule 7):
 
 ```bash
 git -C "$WORKTREE_PATH" status --porcelain -uall
@@ -197,10 +202,14 @@ Carry out the choice, then remove the worktree.
 **Otherwise:** The host environment owns this workspace — leave it in
 place. If your platform provides a workspace-exit tool, use it.
 
-## Common Rationalizations
+## Check
 
-| Excuse | Reality |
-|--------|---------|
+The suite ran green on the tree you integrated; your human partner chose from the exact menu; the chosen option ran to its end (a merged result green before branch deletion, a PR URL reported, or the keep report), and cleanup ran only where Step 6 says it runs.
+
+## Red flags
+
+| Thought | Reality |
+|---------|---------|
 | "They obviously want it merged" / "The base is obviously main" | Integration and base are your human partner's call. Confirm the base, present the menu, wait. |
 | "They seem done — I'll offer to discard it" | Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |

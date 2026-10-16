@@ -5,46 +5,34 @@ description: Use when implementing any feature or bugfix, before writing impleme
 
 # Test-Driven Development (TDD)
 
-## Overview
-
 Write the test first. Watch it fail. Write minimal code to pass.
 
-**Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
+## Rules
 
-**Violating the letter of the rules is violating the spirit of the rules.**
+1. The Iron Law:
 
-## When to Use
+   ```
+   NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+   ```
 
-**Always:**
-- New features
-- Bug fixes
-- Refactoring
-- Behavior changes
+   Write code before the test? Delete it. Start over.
 
-**Exceptions (ask your human partner):**
-- Throwaway prototypes
-- Generated code
-- Configuration files
+   **No exceptions:**
+   - Don't keep it as "reference"
+   - Don't "adapt" it while writing tests
+   - Don't look at it
+   - Delete means delete
 
-Thinking "skip TDD just this once"? Stop. That's rationalization.
+   Implement fresh from tests. Period.
+2. **Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
+3. **Violating the letter of the rules is violating the spirit of the rules.**
+4. **Always:** new features, bug fixes, refactoring, behavior changes. **Exceptions (ask your human partner):** throwaway prototypes, generated code, configuration files. Thinking "skip TDD just this once"? Stop. That's rationalization.
+5. Bug found? Never fix bugs without a test.
+6. Production code without a test that failed first is not TDD. No exceptions without your human partner's permission.
 
-## The Iron Law
+## Method
 
-```
-NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
-```
-
-Write code before the test? Delete it. Start over.
-
-**No exceptions:**
-- Don't keep it as "reference"
-- Don't "adapt" it while writing tests
-- Don't look at it
-- Delete means delete
-
-Implement fresh from tests. Period.
-
-## Red-Green-Refactor
+### Red-Green-Refactor
 
 1. RED: write one failing test.
 2. Verify RED: it fails correctly? Go to 3. Wrong failure? Back to 1.
@@ -52,7 +40,7 @@ Implement fresh from tests. Period.
 4. Verify GREEN: all green? Go to 5. Not green? Back to 3.
 5. REFACTOR, staying green (re-run step 4), then next: back to 1.
 
-### RED - Write Failing Test
+### RED - Write failing test
 
 Write one minimal test showing what should happen.
 
@@ -64,7 +52,7 @@ Write one minimal test showing what should happen.
 
 Bad: `test('retry works')` asserting a mock's call count. Vague name, tests the mock, not the code.
 
-### Verify RED - Watch It Fail
+### Verify RED - Watch it fail
 
 **MANDATORY. Never skip.** Run it (e.g. `npm test path/to/test.test.ts`).
 
@@ -77,13 +65,13 @@ Confirm:
 
 **Test errors?** Fix error, re-run until it fails correctly.
 
-### GREEN - Minimal Code
+### GREEN - Minimal code
 
 Write simplest code to pass the test. No options, backoff or hooks the test doesn't demand (YAGNI).
 
 Don't add features, refactor other code, or "improve" beyond the test.
 
-### Verify GREEN - Watch It Pass
+### Verify GREEN - Watch it pass
 
 **MANDATORY.** Run it.
 
@@ -100,7 +88,7 @@ Confirm:
 - Before calling the change done, run the repo's test command (bare `pytest`, `npm test`, `cargo test`) even if your task named one test file: scope bounds the deliverable, not the verification.
 - Name every failure that run shows in your report, including ones you didn't cause. A red test you saw and didn't mention falsifies the report by omission.
 
-### REFACTOR - Clean Up
+### REFACTOR - Clean up
 
 After green only:
 - Remove duplication
@@ -113,7 +101,7 @@ Keep tests green. Don't add behavior.
 
 Next failing test for next feature.
 
-## Good Tests
+### Good tests
 
 When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) for the rules that keep tests honest:
 - Name the production change that would make the test fail — before writing it
@@ -121,34 +109,20 @@ When writing or changing any test, read [writing-good-tests.md](writing-good-tes
 - Keep test-only code in test utilities, out of production classes
 - Understand a dependency's side effects before mocking it
 
-## Common Rationalizations
+### When stuck
 
-| Excuse | Reality |
-|--------|---------|
-| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
-| "I'll test after" / "Tests added later" | Tests written after pass immediately, proving nothing: never watched fail, they may test the wrong thing (or the implementation) or miss the case you forgot. |
-| "Tests after achieve same goals" / "It's about spirit not ritual" | Tests-after ask "what does this do?", biased by your code. Tests-first ask "what should it do?" Coverage without proof the tests work. |
-| "Already manually tested" | Manual testing is ad hoc: no record, not re-runnable, misses cases under pressure. "Worked when I tried it" ≠ comprehensive. |
-| "Already spent X hours, deleting is wasteful" | Sunk cost. The choice is rewrite with TDD (trust) or bolt tests on (no trust). Keeping code you can't trust is the waste. |
-| "Keep as reference" / "adapt existing code" | You'll adapt it. That's testing after. Delete means delete. |
-| "Need to explore first" | Fine. Throw away exploration, start with TDD. |
-| "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
-| "TDD will slow me down" / "TDD is dogmatic, I'm being pragmatic" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
-| "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
-| "Existing code has no tests" | You're improving it. Add tests for existing code. |
+| Problem | Solution |
+|---------|----------|
+| Don't know how to test | Write wished-for API or the assertion first. Ask your human partner. |
+| Test too complicated | Design too complicated. Simplify interface. |
+| Must mock everything | Code too coupled. Use dependency injection. |
+| Test setup huge | Extract helpers. Still complex? Simplify design. |
 
-## Red Flags - STOP and Start Over
+### Debugging integration
 
-- Code before test
-- Test passes immediately
-- Can't explain why test failed
-- Rationalizing "just this once"
-- "This is different because..."
-- Any excuse from the table above
+Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.
 
-**All of these mean: Delete code. Start over with TDD.**
-
-## Verification Checklist
+## Check
 
 Before marking work complete:
 
@@ -163,21 +137,30 @@ Before marking work complete:
 
 Can't check all boxes? You skipped TDD. Start over.
 
-## When Stuck
+## Red flags
 
-| Problem | Solution |
-|---------|----------|
-| Don't know how to test | Write wished-for API or the assertion first. Ask your human partner. |
-| Test too complicated | Design too complicated. Simplify interface. |
-| Must mock everything | Code too coupled. Use dependency injection. |
-| Test setup huge | Extract helpers. Still complex? Simplify design. |
+**STOP and start over. All of these mean: Delete code. Start over with TDD.**
 
-## Debugging Integration
+| Thought | Reality |
+|---------|---------|
+| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
+| "I'll test after" / "Tests added later" | Tests written after pass immediately, proving nothing: never watched fail, they may test the wrong thing (or the implementation) or miss the case you forgot. |
+| "Tests after achieve same goals" / "It's about spirit not ritual" | Tests-after ask "what does this do?", biased by your code. Tests-first ask "what should it do?" Coverage without proof the tests work. |
+| "Already manually tested" | Manual testing is ad hoc: no record, not re-runnable, misses cases under pressure. "Worked when I tried it" ≠ comprehensive. |
+| "Already spent X hours, deleting is wasteful" | Sunk cost. The choice is rewrite with TDD (trust) or bolt tests on (no trust). Keeping code you can't trust is the waste. |
+| "Keep as reference" / "adapt existing code" | You'll adapt it. That's testing after. Delete means delete. |
+| "Need to explore first" | Fine. Throw away exploration, start with TDD. |
+| "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
+| "TDD will slow me down" / "TDD is dogmatic, I'm being pragmatic" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
+| "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
+| "Existing code has no tests" | You're improving it. Add tests for existing code. |
+| Code before test | Delete code. Start over with TDD. |
+| Test passes immediately | Delete code. Start over with TDD. |
+| Can't explain why test failed | Delete code. Start over with TDD. |
+| Rationalizing "just this once" | Delete code. Start over with TDD. |
+| "This is different because..." | Delete code. Start over with TDD. |
+| Any excuse in the rows above | Delete code. Start over with TDD. |
 
-Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.
+## Files
 
-Never fix bugs without a test.
-
-## Final Rule
-
-Production code without a test that failed first is not TDD. No exceptions without your human partner's permission.
+- [writing-good-tests.md](writing-good-tests.md): read when writing or changing any test.
