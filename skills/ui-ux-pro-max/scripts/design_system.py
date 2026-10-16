@@ -15,7 +15,6 @@ Usage:
     result = generate_design_system("SaaS dashboard", "My Project", persist=True, page="dashboard", output_dir="/path/to/project")
 """
 
-import csv
 import json
 import os
 import re
@@ -24,7 +23,7 @@ import io
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from core import search, DATA_DIR
+from core import search, DATA_DIR, _load_csv
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -38,12 +37,25 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
 REASONING_FILE = "ui-reasoning.csv"
 
 SEARCH_CONFIG = {
-    "product": {"max_results": 1},
     "style": {"max_results": 3},
     "color": {"max_results": 5},
     "landing": {"max_results": 2},
     "typography": {"max_results": 2}
 }
+
+# The one pre-delivery checklist: the ASCII box, the markdown output and MASTER.md render it.
+PRE_DELIVERY_CHECKLIST = (
+    "No emojis used as icons (use SVG instead)",
+    "All icons from consistent icon set (Heroicons/Lucide)",
+    "`cursor-pointer` on all clickable elements",
+    "Hover states with smooth transitions (150-300ms)",
+    "Light mode: text contrast 4.5:1 minimum",
+    "Focus states visible for keyboard navigation",
+    "`prefers-reduced-motion` respected",
+    "Responsive: 375px, 768px, 1024px, 1440px",
+    "No content hidden behind fixed navbars",
+    "No horizontal scroll on mobile",
+)
 
 SEMANTIC_COLOR_ENTRIES = (
     ("Primary", "primary", "--color-primary"),
@@ -294,29 +306,26 @@ class DesignSystemGenerator:
         filepath = DATA_DIR / REASONING_FILE
         if not filepath.exists():
             return []
-        with open(filepath, 'r', encoding='utf-8') as f:
-            return list(csv.DictReader(f))
+        return list(_load_csv(filepath))
 
     def _load_styles(self) -> list:
         filepath = DATA_DIR / "styles.csv"
         if not filepath.exists():
             return []
-        with open(filepath, 'r', encoding='utf-8') as f:
-            return list(csv.DictReader(f))
+        return list(_load_csv(filepath))
 
     def _load_landing_patterns(self) -> dict:
         filepath = DATA_DIR / "landing.csv"
         if not filepath.exists():
             return {}
-        with open(filepath, 'r', encoding='utf-8') as f:
-            lookup = {}
-            for row in csv.DictReader(f):
-                identities = [row.get("Pattern ID", ""), row.get("Pattern Name", "")]
-                identities.extend(row.get("Aliases", "").split("|"))
-                for identity in identities:
-                    if identity.strip():
-                        lookup[identity.strip().casefold()] = row
-            return lookup
+        lookup = {}
+        for row in _load_csv(filepath):
+            identities = [row.get("Pattern ID", ""), row.get("Pattern Name", "")]
+            identities.extend(row.get("Aliases", "").split("|"))
+            for identity in identities:
+                if identity.strip():
+                    lookup[identity.strip().casefold()] = row
+        return lookup
 
     @staticmethod
     def _build_style_lookup(styles: list) -> dict:
@@ -446,26 +455,7 @@ class DesignSystemGenerator:
             if resolved and resolved.get("Status", "active") != "deprecated":
                 return dict(resolved)
 
-        # Second: score by keyword match in all fields
-        scored = []
-        for result in results:
-            result_str = str(result).lower()
-            score = 0
-            for kw in priority_keywords:
-                kw_tokens = set(re.findall(r"[a-z0-9]+", kw.lower()))
-                name_tokens = set(re.findall(
-                    r"[a-z0-9]+", result.get("Style Category", "").lower()))
-                if kw_tokens and kw_tokens <= name_tokens:
-                    score += 10
-                elif kw_tokens & set(re.findall(
-                        r"[a-z0-9]+", result.get("Keywords", "").lower())):
-                    score += 3
-                elif any(token in result_str for token in kw_tokens):
-                    score += 1
-            scored.append((score, result))
-
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return scored[0][1] if scored and scored[0][0] > 0 else results[0]
+        return results[0]
 
     def _extract_results(self, search_result: dict) -> list:
         """Extract results list from search result dict."""
@@ -797,17 +787,8 @@ def format_ascii_box(design_system: dict) -> str:
 
     # Pre-Delivery Checklist section
     lines.append(section_header("PRE-DELIVERY CHECKLIST", BOX_WIDTH))
-    checklist_items = [
-        "[ ] No emojis as icons (use SVG: Heroicons/Lucide)",
-        "[ ] cursor-pointer on all clickable elements",
-        "[ ] Hover states with smooth transitions (150-300ms)",
-        "[ ] Light mode: text contrast 4.5:1 minimum",
-        "[ ] Focus states visible for keyboard nav",
-        "[ ] prefers-reduced-motion respected",
-        "[ ] Responsive: 375px, 768px, 1024px, 1440px"
-    ]
-    for item in checklist_items:
-        lines.append(f"│     {item}".ljust(BOX_WIDTH) + "│")
+    for item in PRE_DELIVERY_CHECKLIST:
+        lines.append(f"│     [ ] {item}".ljust(BOX_WIDTH) + "│")
 
     lines.append("└" + "─" * w + "┘")
 
@@ -928,13 +909,7 @@ def format_markdown(design_system: dict) -> str:
 
     # Pre-Delivery Checklist section
     lines.append("### Pre-Delivery Checklist")
-    lines.append("- [ ] No emojis as icons (use SVG: Heroicons/Lucide)")
-    lines.append("- [ ] cursor-pointer on all clickable elements")
-    lines.append("- [ ] Hover states with smooth transitions (150-300ms)")
-    lines.append("- [ ] Light mode: text contrast 4.5:1 minimum")
-    lines.append("- [ ] Focus states visible for keyboard nav")
-    lines.append("- [ ] prefers-reduced-motion respected")
-    lines.append("- [ ] Responsive: 375px, 768px, 1024px, 1440px")
+    lines.extend(f"- [ ] {item}" for item in PRE_DELIVERY_CHECKLIST)
     lines.append("")
 
     return "\n".join(lines)
@@ -1388,16 +1363,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("")
     lines.append("Before delivering any UI code, verify:")
     lines.append("")
-    lines.append("- [ ] No emojis used as icons (use SVG instead)")
-    lines.append("- [ ] All icons from consistent icon set (Heroicons/Lucide)")
-    lines.append("- [ ] `cursor-pointer` on all clickable elements")
-    lines.append("- [ ] Hover states with smooth transitions (150-300ms)")
-    lines.append("- [ ] Light mode: text contrast 4.5:1 minimum")
-    lines.append("- [ ] Focus states visible for keyboard navigation")
-    lines.append("- [ ] `prefers-reduced-motion` respected")
-    lines.append("- [ ] Responsive: 375px, 768px, 1024px, 1440px")
-    lines.append("- [ ] No content hidden behind fixed navbars")
-    lines.append("- [ ] No horizontal scroll on mobile")
+    lines.extend(f"- [ ] {item}" for item in PRE_DELIVERY_CHECKLIST)
     lines.append("")
     
     return "\n".join(lines)
@@ -1651,18 +1617,3 @@ def _detect_page_type(context: str, style_results: list) -> str:
             return "Landing / Marketing"
     
     return "General"
-
-
-# ============ CLI SUPPORT ============
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Generate Design System")
-    parser.add_argument("query", help="Search query (e.g., 'SaaS dashboard')")
-    parser.add_argument("--project-name", "-p", type=str, default=None, help="Project name")
-    parser.add_argument("--format", "-f", choices=["ascii", "markdown"], default="ascii", help="Output format")
-
-    args = parser.parse_args()
-
-    result = generate_design_system(args.query, args.project_name, args.format)
-    print(result["text"])
