@@ -161,7 +161,8 @@ preserve the worktree), from the main repo root, using the
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
 
-**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** Superpowers
+**If `WORKTREE_PATH` is under `.worktrees/`, `worktrees/`, or the worktree
+directory your instructions declare:** projects:using-git-worktrees
 created this worktree — we own cleanup. Never clean up any other worktree,
 however stale it looks:
 

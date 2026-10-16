@@ -44,8 +44,8 @@ Four things stop you, and only these — for those, stop and ask:
 - Your harness has no subagent tool (see the per-platform references in
   `../using-superpowers/references/`). Never fabricate a dispatch; run
   the plan here.
-- Tasks are mostly independent — the same precondition as
-  projects:subagent-driven-development.
+- Tasks are tightly coupled: inline runs them in order in one context,
+  so each task sees what the earlier ones built.
 
 When your human partner chooses inline, tell them: a fully specified plan
 runs well on a mid-tier session model; the most capable model is needed

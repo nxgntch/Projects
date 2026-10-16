@@ -71,4 +71,6 @@ Skip any step = lying, not verifying
 
 **ALWAYS before** any success, completion or satisfaction wording or positive statement about work state (exact, paraphrased, synonym or implied), any commit or PR, marking a task done, moving to the next task, or delegating to agents.
 
+**Also before** reporting a fact about how code, a tool or a repo behaves as a finding ("X never does Y", "this command fails", "the docs are wrong"): run the command or read every caller first, or label the claim untested and say what you did test (for example, which version). A finding is a claim too.
+
 Native or mobile app UI changes: also run the "Before Delivering App UI" checks in projects:ui-ux-pro-max.

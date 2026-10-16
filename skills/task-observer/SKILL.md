@@ -27,7 +27,11 @@ $PWF_OBSERVE_ROOT/
 
 "The observation log" means `observation-log/`. Never derive the root from the current directory (a worktree or temporary clone is torn down with everything in it), and never put it inside a skills folder. Paths routinely contain a space: keep every expansion quoted, and run the scripts with bash.
 
-**Report-back mode.** When the session-start note says this container is discarded at the end, put each observation in full (frontmatter and body) in your final reply as well. When a write to the log is denied (a sandbox that only allows the project folder, a permission refusal), tell the user in one line what was denied and why it mattered, then carry the observations in your final reply. A transient failure (an I/O error, a timeout) gets one retry; a classifier denial (it names the classifier) gets at most one identical retry, told to the user; any other denial none; never a different tool.
+**Report-back mode.**
+
+- When the session-start note says this container is discarded at the end, put each observation in full (frontmatter and body) in your final reply as well.
+- When a write to the log is denied (a sandbox that only allows the project folder, a permission refusal), tell the user in one line what was denied and why it mattered, then carry the observations in your final reply.
+- Retries: a transient failure (an I/O error, a timeout) gets one; a classifier denial (it names the classifier) gets at most one identical retry, told to the user; any other denial none. Never a different tool.
 
 ## Load on demand
 
@@ -40,7 +44,12 @@ Load the file first; never improvise those episodes from this one.
 
 1. In the session's first tool batch, run `bash scripts/init-workspace.sh && bash scripts/session-start-scan.sh`. The first creates any missing part of the log (idempotent); the second prints counts, the active principles' headings and every entry's frontmatter, never bodies. Build awareness from `status`, `skill`, `proposes_skill` and `title`, and hold it without surfacing it unprompted. The scan does not replace the per-skill lookup (How to log).
 2. An empty scan over a log known to be non-empty is a broken command until proven otherwise (the scan halts on it with `SCAN COMMAND BROKEN`), and a refused print is never an empty log. `LOST ENTRIES` and `NOTE` lines are findings: report them.
-3. Review state. In Claude Code the plugin's session-start hook shows it in one line, which includes "Offer the review." when one is due. Without that line, read `skill-observations/last-review-date.txt` yourself: a date is when a review last ran, `never` means none has, and a review is due when that is `never` or `PWF_REVIEW_DAYS` (default 7) or more days old and open observations exist. An existing `skill-observations/review-started.txt` not reading `completed` is a review that stopped: say "started YYYY-MM-DD, no review recorded" and treat it as due. When due, offer it in one line and carry on with the user's task unless they opt in; never gate their work on it. Up to ~15 open, offer the whole review; above that, offer a slice whose size stays fixed (the 10 oldest, or one skill's entries) and say how many are open and roughly how many distinct findings they make (cluster on `title` and `skill`).
+3. Review state.
+   - In Claude Code the plugin's session-start hook shows it in one line, which includes "Offer the review." when one is due.
+   - Without that line, read `skill-observations/last-review-date.txt` yourself: a date is when a review last ran, `never` means none has. A review is due when that is `never` or `PWF_REVIEW_DAYS` (default 7) or more days old, and open observations exist.
+   - An existing `skill-observations/review-started.txt` not reading `completed` is a review that stopped: say "started YYYY-MM-DD, no review recorded" and treat it as due.
+   - When due, offer it in one line and carry on with the user's task unless they opt in; never gate their work on it.
+   - Up to ~15 open, offer the whole review. Above that, offer a slice whose size stays fixed (the 10 oldest, or one skill's entries) and say how many are open and roughly how many distinct findings they make (cluster on `title` and `skill`).
 4. Name in one line any `skill:` value that no longer resolves to an installed skill, saying what you resolved against, and in one line any staged work in `skill-updates/PENDING.md` awaiting install.
 
 ## What to watch for
@@ -58,7 +67,10 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 **Before writing:**
 - *Restatement check.* List the open entries for the same target (the scan holds their titles) and read them. The same finding with a new example extends that entry (append the instance, add the session to `session_context`, widen `title:`) instead of making a new file. Before minting a `proposes_skill` name, reuse a fitting one.
 - *Validate the target.* `skill:` names a skill that exists now and performs the operation the Issue describes, by its bare name (`plugin:name` only when two share it). A home that is not a skill (an instructions file, a memory note) goes in `target_file:`; a skill not yet built in `proposes_skill:`.
-- *Sibling check.* Resolve the target against `skill-observations/skill-families.md`, or without one against installed skills sharing a prefix, suffix or subject. Add each sibling to `skill:` or say in the body why it does not apply. Test: would the sentence survive removing the tool's or subject's name? Then it belongs to every sibling. Always record the verdict in `siblings_checked:`, "checked, instance-specific, no propagation" included; every exclusion names the section read in that sibling, or says `assumed`.
+- *Sibling check.*
+  1. Find the siblings in `skill-observations/skill-families.md`, or without one among installed skills sharing a prefix, suffix or subject.
+  2. Add each sibling to `skill:` or say in the body why it does not apply. Test: would the sentence survive removing the tool's or subject's name? Then it belongs to every sibling.
+  3. Always record the verdict in `siblings_checked:`, "checked, instance-specific, no propagation" included; every exclusion names the section read in that sibling, or says `assumed`.
 
 **Log your own rule violations** in the same turn, naming which protection was in play (written down, loaded into context, or backed by a checkpoint). **On a second violation** of the same rule with no `actioned` fix between, the improvement must be a structural barrier (a hook that refuses the call, a lint or test, a default that removes the wrong path), never a clearer sentence or a bolder warning; why: `references/signals.md`.
 
@@ -66,7 +78,11 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 
 Write the observation in the same turn or the next, without interrupting the user's task; never batch it mentally for later. The write is the enforcement.
 
-- **Create.** `bash scripts/new-observation.sh <slug>` (kebab-case, no id) is the only way to create a file. It archives entries resolved before today, derives the next id from the active files, the archive and `.id-floor`, creates the empty file and prints its absolute path. Write the body into that path, copying the id from its `NNNN-` prefix into `id:`. Run it before each file; never reuse an id from the scan or plan a range. A non-zero exit is a stop signal: read its message and re-probe; never create the file another way.
+- **Create.** `bash scripts/new-observation.sh <slug>` (kebab-case, no id) is the only way to create a file.
+  - It archives entries resolved before today, derives the next id from the active files, the archive and `.id-floor`, creates the empty file and prints its absolute path.
+  - Write the body into that path, copying the id from its `NNNN-` prefix into `id:`.
+  - Run it before each file; never reuse an id from the scan or plan a range.
+  - A non-zero exit is a stop signal: read its message and re-probe; never create the file another way.
 - **Checkpoints are writes.** After every 3rd completed todo, every deliverable handed over (a file, a report, a finished batch), and every failed write to an external system (`permission denied`, an interrupt), write the pending observations or append a `no observations` line to `skill-observations/checkpoints.log`; after a failed write, do it first, before even deciding what to do. Asking yourself whether anything is pending does not count.
 - **Per-skill lookup.** In Claude Code the plugin's hook runs it after each Skill call. In other tools, or when a slash command started the skill (no Skill call), run `bash scripts/skill-load.sh <skill-name>` yourself in the same batch as loading the skill. It prints `<skill-name>: N open observations` and their files: read those bodies and apply what they say to this task only; changing the skill is the review's job.
 - **Subagents** dispatched by a session running this skill write nothing: they put their findings in their report, and the controller logs them.
@@ -82,7 +98,13 @@ Every observation file follows [references/file-format.md](references/file-forma
 
 **Log and defer.** Surfacing is not an offer to act: say it is logged for the next review, and stop; don't offer "apply now or later" as a routine choice. Letting an open observation shape this task is the point, but writing the rule where a later run reads it (a prompt, an instructions file, a handoff note) is acting on it.
 
-**Act only** (1) in a review (`references/review.md`); (2) on a request that names the artefact ("update the X skill", "act on observation #N"), whereas "from now on…" names only behaviour and is logged, and an unclear ask gets a one-line question; (3) when a skill is producing wrong output now. When acting:
+**Act only:**
+
+1. in a review (`references/review.md`);
+2. on a request that names the artefact ("update the X skill", "act on observation #N"). "From now on…" names only behaviour and is logged; an unclear ask gets a one-line question;
+3. when a skill is producing wrong output now.
+
+When acting:
 - Read the full body before resolving, dismissing, fixing or citing; a title is an index entry. A fix you did not make resolves an entry point by point, naming the line that covers each.
 - Set `status: actioned`, `resolved:` and `resolution:` (what was done, where it now lives) in the same turn. A fix that lands as ordinary work, or is found already in place, closes the entry the same way.
 - Applied only part of a multi-skill entry? Mark it `actioned` with a `resolution:` naming the parts applied, and in the same turn log a carrier observation holding the rest (only the outstanding skills in `skill:`, the original's id, the substance).

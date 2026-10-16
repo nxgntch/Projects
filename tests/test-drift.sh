@@ -87,6 +87,19 @@ for d in skills/*/; do
   done
 done
 
+# A heading followed by one of the same or a higher level has no content (code blocks skipped).
+empty=$(awk 'FNR==1{h=0;c=0} /^```/{c=!c} c{next} /^#+ /{l=index($0," "); if (h && l<=hl) print FILENAME": "t; h=1; hl=l; t=$0; next} /[^[:space:]]/{h=0}' skills/*/SKILL.md hooks/contract.md)
+[ -z "$empty" ] || fail "section with no content: $empty"
+
+# Each planning file the contract's workflow table says a stage writes is named by one of that stage's skills.
+while IFS='|' read -r _ stage skills out _; do
+  for f in $(echo "$out" | grep -oE '[a-z_]+\.md`' | tr -d '`' | sort -u); do
+    found=; for s in $(echo "$skills" | grep -oE '`[a-z-]+`' | tr -d '`'); do grep -rqF "$f" "skills/$s" 2>/dev/null && found=1; done
+    [ -n "$found" ] || fail "hooks/contract.md: the$(echo "$stage" | sed 's/ *$//') stage writes $f, but no skill in its row names it"
+  done
+done < <(sed -n '/^## Default workflow/,/^## /p' hooks/contract.md | grep -E '^\| [^-|]' | tail -n +2)
+
+# Every README table row whose first cell starts with `code` is read as a Layout path; start other tables' cells with plain text or a link.
 for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`'); do
   [ -e "$p" ] || fail "README layout lists missing $p"
 done

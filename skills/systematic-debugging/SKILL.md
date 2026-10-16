@@ -144,6 +144,6 @@ If investigation shows the issue is truly environmental, timing-dependent, or ex
 
 Part of systematic debugging, in this directory:
 
-- **`root-cause-tracing.md`** - bad value deep in the call stack, or a test polluting state: trace backward to the original trigger (includes `scripts/find-polluter.sh` bisection)
+- **`root-cause-tracing.md`** - bad value deep in the call stack, or a test polluting state: trace backward to the original trigger (includes `scripts/find-polluter.sh`, which finds the polluting test)
 - **`defense-in-depth.md`** - after fixing a bug caused by invalid data: add validation at multiple layers
 - **`condition-based-waiting.md`** - flaky or timing tests with sleeps: replace arbitrary timeouts with condition polling

@@ -13,6 +13,7 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
 
 **Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
+- With a planning-with-files plan, set its `task_plan.md` `Plan file:` line to this path
 
 ## Scope Check
 
