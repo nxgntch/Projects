@@ -22,3 +22,13 @@ Default model (`claude-code:claude-sonnet-5-5`), one run per sample. Tokens in i
 | bugfix-py | pass | done | 5 | 181,551 | 6,474 | $0.20 | 82 s |
 | feature-js | pass | review refused; done after `--thread` resume | 7 | 251,177 | 10,594 | $0.32 | 131 s |
 | feature-py | pass | review refused; the run crashed | 4 | 207,529 | 8,091 | $0.16 | 117 s |
+
+## 2026-10-16, after refused steps are retried once
+
+Same samples and model, one run per sample.
+
+| Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bugfix-py | pass | done | 5 | 163,449 | 6,280 | $0.16 | 77 s |
+| feature-js | pass | done | 8 | 296,584 | 11,613 | $0.31 | 134 s |
+| feature-py | pass | review refused twice, both retries passed; stopped at the review-round limit over one removed blank line | 9 | 489,463 | 21,807 | $0.43 | 262 s |
