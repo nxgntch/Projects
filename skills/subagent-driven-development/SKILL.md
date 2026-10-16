@@ -50,40 +50,10 @@ session, share the same plan workspace and ledger, and never pause between tasks
 
 ## Setup
 
-Ensure the work happens in an isolated workspace: use
-projects:using-git-worktrees to create one or verify the existing one.
-Never start implementation on a main/master branch without your human
-partner's explicit consent.
-
-Conversation memory does not survive compaction, and re-dispatching
-completed tasks is the most expensive failure observed. Track progress in
-a ledger file, not only in todos.
-
-- Each plan owns a workspace: at skill start, run this skill's
-  `bash scripts/sdd-workspace PLAN_FILE` — it prints the plan's git-ignored
-  directory (under `<repo-root>/.superpowers/sdd/`), home to
-  every artifact for THIS plan: ledger, briefs, reports, review packages.
-  Another plan's directory is never yours to read or write.
-- Check for this plan's ledger, the SDD ledger
-  (`.superpowers/sdd/<plan>/progress.md`, not planning-with-files'
-  `progress.md`). If its first line names your plan file, tasks with a
-  `Task <N>: complete` line are DONE — do not re-dispatch them; resume at
-  the first task without one. A task whose last line is a fix round is
-  mid-loop: resume the loop at the next round. A ledger whose first line
-  names a different plan file — or a stray ledger at the old flat path
-  `.superpowers/sdd/progress.md` — is another plan's progress: leave it in
-  place and start your own, fresh.
-- Create the ledger with its identity as the first line:
-  `# SDD ledger — plan: <plan file path>`.
-- After compaction, trust the ledger and `git log` over your own
-  recollection: the commits it names exist even when you don't remember them.
-- `git clean -fdx` will destroy the workspace (it's git-ignored scratch); if
-  that happens, recover from `git log`.
-
-Read the plan once, note its context and Global Constraints, and create a
-todo per task. If the plan names a Spec, read that too: conflicts inside the
-plan resolve against it. A plan with no reachable spec gets a ledger note
-saying so — rulings made without one are provisional.
+Read [references/run-ledger.md](references/run-ledger.md) now and follow its
+Setup: worktree, plan workspace, ledger, plan and spec. One SDD-only resume
+rule: a task whose last ledger line is a fix round is mid-loop; resume the
+loop at the next round.
 
 Before dispatching Task 1, scan the plan once for conflicts, writing down
 what you checked as you check it:
@@ -300,19 +270,9 @@ finishing-a-development-branch presents the options.
 
 ## Finish
 
-Before you delete anything, collect every ledger line containing `Ruling:` —
-preflight rulings, parked findings, breaker adjudications, all of them — into
-your final message under "Rulings I made", in the order you made them, each
-with what it costs if wrong. The list is exhaustive: if the ledger holds a
-ruling, the list holds it. It is the only place your partner sees the
-decisions you took on their behalf.
-
-When the final whole-branch review is clean and its fixes are merged,
-delete this plan's workspace (`rm -rf <workspace>`) — the git history is
-the record now. Sibling directories belong to other plans; leave them
-alone.
-
-Use projects:finishing-a-development-branch.
+Follow the Finish in [references/run-ledger.md](references/run-ledger.md):
+"Rulings I made", delete this plan's workspace, then
+projects:finishing-a-development-branch.
 
 Worked transcript (one clean task, one fix round, final review):
 `references/example-workflow.md` — read it only if unsure how the loop looks end to end.

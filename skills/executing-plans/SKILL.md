@@ -67,40 +67,8 @@ recoverable — but the last tasks get the least of you).
 
 ## Setup
 
-Ensure the work happens in an isolated workspace: use
-projects:using-git-worktrees to create one or verify the existing one.
-Never start implementation on a main/master branch without your human
-partner's explicit consent.
-
-Conversation memory does not survive compaction, so track progress in a
-ledger file, not only in todos: todos are a live view; the ledger is the
-record. The workspace and ledger are shared with
-projects:subagent-driven-development — same directory, same format — so
-a plan can change executors mid-flight.
-
-- Each plan owns a workspace: at skill start, run
-  `bash ../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` — it
-  prints the plan's git-ignored directory
-  (`<repo-root>/.superpowers/sdd/<plan-basename>/`), home to every
-  artifact for THIS plan: ledger, briefs, review packages. Another plan's
-  directory is never yours to read or write.
-- Check for this plan's ledger, the SDD ledger
-  (`.superpowers/sdd/<plan>/progress.md`, not planning-with-files'
-  `progress.md`). If its first line names your plan file, tasks with a
-  `Task <N>: complete` line are DONE — do not redo them; resume at the
-  first task without one. After compaction, trust the ledger and
-  `git log` over your own recollection. A ledger whose first line names a
-  different plan file is another plan's progress: leave it and start your
-  own, fresh.
-- Create the ledger with its identity as the first line:
-  `# SDD ledger — plan: <plan file path>`.
-- `git clean -fdx` will destroy the workspace (it's git-ignored scratch);
-  if that happens, recover from `git log`.
-
-Read the plan once, note its context and Global Constraints, and create a
-todo per task. If the plan names a Spec, read that too: conflicts inside
-the plan resolve against it. A plan with no reachable spec gets a ledger
-note saying so — rulings made without one are provisional.
+Read [run-ledger.md](../subagent-driven-development/references/run-ledger.md)
+now and follow its Setup: worktree, plan workspace, ledger, plan and spec.
 
 **REQUIRED SUB-SKILL:** load projects:test-driven-development now,
 before Task 1. It governs every step of every task below; a plan whose
@@ -234,17 +202,10 @@ in the rulings list. There is no second fix pass.
 
 ## Finish
 
-Before you delete anything, collect every ledger line containing
-`Ruling:` into your final message under "Rulings I made", in the order you
-made them, each with what it costs if wrong, and every `minor (deferred)`
-line under "Deferred minors". Both lists are exhaustive: your final
-message is the only place these reach your human partner.
-
-When the final review is clean and its fixes are committed, delete this
-plan's workspace directory — the git history is the record now. Sibling
-directories belong to other plans; leave them alone.
-
-Use projects:finishing-a-development-branch.
+Follow the Finish in
+[run-ledger.md](../subagent-driven-development/references/run-ledger.md),
+and also list every `minor (deferred)` ledger line under "Deferred minors"
+in your final message — like the rulings, it is exhaustive.
 
 A full worked run (pre-flight, a ruling, completion lines, final-review
 fix, final message) — read when unsure of the output shape:
