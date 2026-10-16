@@ -94,8 +94,8 @@ test("turns review findings into a fix task checked by every planned task's comm
   });
   await toApprovedPlan();
   expect((await outcome()).outcome).toBe("done");
-  // The fix task's own check, then the re-run of every check before the next review.
-  expect(calls.slice(-3)).toEqual(["implement Address review findings", `shell ${J}`, `shell ${J}`]);
+  // Every check before the first review, the fix task, then its check: the same command, so it runs once.
+  expect(calls.slice(-3)).toEqual([`shell ${J}`, "implement Address review findings", `shell ${J}`]);
 });
 
 test("stops when review keeps finding problems", async () => {
@@ -246,14 +246,7 @@ test("re-runs every check before the review and repairs one a later task broke",
   });
   await toApprovedPlan();
   expect((await outcome()).outcome).toBe("done");
-  expect(calls.slice(-6)).toEqual([
-    "shell check-2",
-    `shell ${J}`,
-    "implement Fix checks that a later task broke",
-    `shell ${J}`,
-    `shell ${J}`,
-    "review",
-  ]);
+  expect(calls.slice(-5)).toEqual(["shell check-2", `shell ${J}`, "implement Fix checks that a later task broke", `shell ${J}`, "review"]);
   expect(calls.filter((c) => c === "review")).toHaveLength(1);
 });
 
@@ -599,4 +592,9 @@ test("the saved plan lists every task's check command", async () => {
   const text = readFileSync(join(deps.root, paths.plans, file), "utf8");
   expect(text).toContain("1. t1: `check-1`");
   expect(text).toContain("2. t2: `check-2`");
+});
+
+test("a check gets no stdin", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "stdin-"));
+  expect(await shell(dir, "read x; echo got", 3)).toEqual({ ok: true, output: "got\n" });
 });

@@ -82,7 +82,6 @@ const State = new StateSchema({
   failure: z.string().nullable().default(null),
   reviewRounds: z.number().default(0),
   minor: z.array(z.string()).default([]),
-  summary: z.string().nullable().default(null),
   outcome: z.enum(["done", "stopped"]).nullable().default(null),
   friction: z.array(z.string()).default([]),
   observations: z.array(z.string()).default([]),
@@ -163,7 +162,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
-    .addNode("implement", async (s) => ({ summary: await deps.implement({ plan: s.plan!, task: current(s) }) }))
+    .addNode("implement", async (s) => (await deps.implement({ plan: s.plan!, task: current(s) }), {}))
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const r = await deps.shell(current(s).verify);
@@ -177,11 +176,14 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried });
-      return { summary, tried: [...s.tried, summary] };
+      return { tried: [...s.tried, summary] };
     })
     // A later task can break an earlier one, so every check runs again before the review.
     .addNode("checkAll", async (s) => {
       const verify = allChecks(s.plan!);
+      // The task that just passed already ran exactly this command.
+      const last = s.plan!.tasks.at(-1)!;
+      if (last.verify === verify || allChecks({ ...s.plan!, tasks: [last] }) === verify) return {};
       const r = await deps.shell(verify);
       if (r.ok) return {};
       const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
