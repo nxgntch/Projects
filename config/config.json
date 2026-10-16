@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.9.6",
+    "version": "1.9.8",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max",
@@ -15,13 +15,13 @@
     "codexPolicy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" }
   },
   "hooks": [
-    { "event": "SessionStart", "run": "user-prompt-submit.sh", "cursorRun": "session-start.sh", "timeout": 5 },
+    { "event": "SessionStart", "run": "plan-inject.sh", "cursorRun": "session-start.sh", "timeout": 5 },
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
     { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
     { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
-  "retiredHookScripts": [],
+  "retiredHookScripts": ["user-prompt-submit.sh"],
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd" },
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",
@@ -32,6 +32,7 @@
     "maxReviewRounds": 2,
     "recursionLimit": 200,
     "commandTimeoutSeconds": 600,
+    "stepTimeoutSeconds": 3600,
     "outputChars": 8000,
     "autoAnswer": "Decide this yourself, keeping it minimal, and write the spec now without more questions.",
     "prompts": {

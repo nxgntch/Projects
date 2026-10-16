@@ -22,6 +22,8 @@ const Settings = z.strictObject({
   maxReviewRounds: z.number().int().nonnegative(),
   recursionLimit: z.number().int().positive(),
   commandTimeoutSeconds: z.number().positive(),
+  /** How long one claude-code step may run before it is stopped. */
+  stepTimeoutSeconds: z.number().positive(),
   outputChars: z.number().int().positive(),
   /** --auto's reply to every brainstorm question. */
   autoAnswer: z.string(),

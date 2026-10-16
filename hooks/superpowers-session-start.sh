@@ -20,15 +20,7 @@ fi
 observe_status="$(bash "$SCRIPT_DIR/observe.sh" status 2>/dev/null)"
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
-escape_for_json() {
-  local s="$1"
-  s="${s//\\/\\\\}"
-  s="${s//\"/\\\"}"
-  s="${s//$'\n'/\\n}"
-  s="${s//$'\r'/\\r}"
-  s="${s//$'\t'/\\t}"
-  printf '%s' "$s"
-}
+. "$SCRIPT_DIR/json.sh"
 
 contract_escaped=$(escape_for_json "$contract_content")
 session_context="<EXTREMELY_IMPORTANT>\n${contract_escaped}\n</EXTREMELY_IMPORTANT>"

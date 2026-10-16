@@ -5,14 +5,9 @@
 
 DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
-# --- PLAN_ID / PWF_PLAN_ROOT bindings. ---
-# The skill's resolver picks the plan file for every hook: a named plan in
-# .planning/<slug>/, else the legacy root task_plan.md (under PWF_PLAN_ROOT, an
-# absolute project root a thread in a shared PARENT cwd can be pinned to). A
-# set selector the resolver refuses fails CLOSED: one notice, nothing
-# injected, never a silent fall back to the ambiguous cwd plan the caller was
-# escaping. Unpinned, the prefix is EMPTY so every path string stays
-# byte-identical to the legacy shape.
+# The skill's resolver picks the plan (a .planning/<slug>/ plan, else the root
+# task_plan.md). A PLAN_ID or PWF_PLAN_ROOT it refuses fails closed: one
+# notice, nothing injected. Unpinned, PLAN_PREFIX is empty (root plan paths).
 RESOLVER="$SKILL_SCRIPTS/resolve-plan-dir.sh"
 PLAN_FILE="$(sh "$RESOLVER" --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then

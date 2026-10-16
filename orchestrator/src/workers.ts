@@ -3,7 +3,7 @@ import { anthropicPromptCachingMiddleware, createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Observation, Plan, Review, type Deps } from "./graph.ts";
-import { changes, makeTools, shell, writeObservation } from "./tools.ts";
+import { bound, changes, makeTools, shell, writeObservation } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -18,9 +18,9 @@ const system = (step: Step) =>
   "and plans, and runs each task's verify command; skip instructions below about host tools, slash commands, " +
   `subagents, or files you are not asked to produce.\n\n${skillPrompt(step)}`;
 
-/** Runs one step: `edits` allows file changes; with `schema` the answer is structured, else it is the final text. */
 const sum = (xs: (number | undefined)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
 
+/** Runs one step: `edits` allows file changes; with `schema` the answer is structured, else it is the final text. */
 type Ask = (step: Step, edits: boolean, prompt: string, schema?: z.ZodType) => Promise<any>;
 
 /** One line per model call on stderr, so a run shows what each step used. */
@@ -64,7 +64,8 @@ export const claudeCodeEnv = (): NodeJS.ProcessEnv => ({ ...process.env, ...sett
 function claudeCode(model: string, root: string): Ask {
   return (step, edits, prompt, schema) =>
     new Promise((done, fail) => {
-      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root, env: claudeCodeEnv() });
+      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root, env: claudeCodeEnv(), detached: true });
+      const limit = bound(child, settings.stepTimeoutSeconds);
       let out = "";
       let err = "";
       child.stdout.on("data", (d) => (out += d));
@@ -79,7 +80,8 @@ function claudeCode(model: string, root: string): Ask {
           console.error(usage(step, input, sum([u.output_tokens]), r.total_cost_usd));
           done(schema ? r.structured_output : r.result);
         } catch (e) {
-          fail(new Error(`claude exited ${code} on ${step}: ${err || out || e}`));
+          const why = limit.timedOut() ? `timed out after ${settings.stepTimeoutSeconds}s` : `exited ${code}`;
+          fail(new Error(`claude ${why} on ${step}: ${err || out || e}`));
         }
       });
       child.stdin.end(prompt);
