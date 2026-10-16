@@ -7,7 +7,7 @@ import { paths, repo, settings, skillNames, type Step } from "./config.ts";
 export const Task = z.object({
   title: z.string(),
   brief: z.string().describe("What to change and why, naming the files and the exact values to use; its implementer sees only this task"),
-  verify: z.string().describe("Shell command that exits 0 only when this task works, e.g. one test file"),
+  verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file"),
 });
 export const Plan = z.object({
   title: z.string(),
@@ -90,8 +90,9 @@ const State = new StateSchema({
 
 const FIX = "Address review findings";
 const REPAIR = "Fix checks that a later task broke";
-/** Every planned task's command, so a fix can't break earlier work. */
-const allChecks = (plan: Plan) => [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))].join(" && ");
+/** Every planned task's command, so a fix can't break earlier work; each in its own subshell, so a `cd` or `#` stays put. */
+export const allChecks = (plan: Plan) =>
+  [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))].map((v) => `(${v}\n)`).join(" && ");
 export const today = () => new Date().toISOString().slice(0, 10);
 /** A friction entry, prefixed with the step and the skills that step ran on. */
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
@@ -156,7 +157,9 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       // The implementers see only the constraints, so the spec's design-system link must be in them.
       const design = s.spec!.match(/^Design system: .+$/m)?.[0];
       if (design && !plan.constraints.split("\n").includes(design)) plan.constraints = [plan.constraints, design].filter(Boolean).join("\n");
-      const planFile = save(paths.plans, `${today()}-${slug(plan.title) || "plan"}.md`, plan.markdown);
+      const checks = plan.tasks.map((t, i) => `${i + 1}. ${t.title}: \`${t.verify}\``).join("\n");
+      const text = `${plan.markdown}\n\n## Checks this plan runs\n\nEach task is committed only when its command exits 0:\n\n${checks}\n`;
+      const planFile = save(paths.plans, `${today()}-${slug(plan.title) || "plan"}.md`, text);
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })

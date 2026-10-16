@@ -1,16 +1,18 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync, execSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, paths, repo, settings } from "../src/config.ts";
-import { buildGraph, slug, type Deps, type Observation } from "../src/graph.ts";
+import { allChecks, buildGraph, slug, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
+/** check-1 and check-2 joined the way every task's check runs before the review. */
+const J = "(check-1\n) && (check-2\n)";
 
 /** The file-name format docs/README.md gives a folder, e.g. `YYYY-MM-DD-<topic>-design.md`, as a regex. */
 function documentedName(folder: "specs" | "plans") {
@@ -72,7 +74,7 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
 
   expect((await outcome()).outcome).toBe("done");
   expect((await outcome()).spec).toBe("spec cover settings too");
-  expect(calls).toEqual(["brainstorm", "brainstorm", "brainstorm", "plan", "implement t1", "shell check-1", "implement t2", "shell check-2", "shell check-1 && check-2", "review"]);
+  expect(calls).toEqual(["brainstorm", "brainstorm", "brainstorm", "plan", "implement t1", "shell check-1", "implement t2", "shell check-2", `shell ${J}`, "review"]);
   expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(documentedName("specs"))]);
   expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringMatching(documentedName("plans"))]);
 });
@@ -93,7 +95,7 @@ test("turns review findings into a fix task checked by every planned task's comm
   await toApprovedPlan();
   expect((await outcome()).outcome).toBe("done");
   // The fix task's own check, then the re-run of every check before the next review.
-  expect(calls.slice(-3)).toEqual(["implement Address review findings", "shell check-1 && check-2", "shell check-1 && check-2"]);
+  expect(calls.slice(-3)).toEqual(["implement Address review findings", `shell ${J}`, `shell ${J}`]);
 });
 
 test("stops when review keeps finding problems", async () => {
@@ -151,10 +153,10 @@ test("the cli creates the planning folder's .gitignore and keeps an existing one
   const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo, so the run stops at its first step
   mkdirSync(join(root, paths.planning));
   writeFileSync(join(root, paths.planning, ".gitignore"), "*\n!keep.md\n");
-  execFileSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], { stdio: "ignore" });
+  expect(spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"]).status).toBe(1);
   expect(readFileSync(join(root, paths.planning, ".gitignore"), "utf8")).toBe("*\n!keep.md\n");
   const fresh = mkdtempSync(join(tmpdir(), "cli-"));
-  execFileSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", fresh, "--auto", "x"], { stdio: "ignore" });
+  expect(spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", fresh, "--auto", "x"]).status).toBe(1);
   expect(readFileSync(join(fresh, paths.planning, ".gitignore"), "utf8")).toBe("*\n");
 });
 
@@ -238,7 +240,7 @@ test("re-runs every check before the review and repairs one a later task broke",
     shell: async (command) => {
       calls.push(`shell ${command}`);
       // check-1 passed in its own task, then fails once every check runs together.
-      if (command === "check-1 && check-2" && broken) return (broken = false), { ok: false, output: "check-1 failed" };
+      if (command === J && broken) return (broken = false), { ok: false, output: "check-1 failed" };
       return { ok: true, output: "" };
     },
   });
@@ -246,10 +248,10 @@ test("re-runs every check before the review and repairs one a later task broke",
   expect((await outcome()).outcome).toBe("done");
   expect(calls.slice(-6)).toEqual([
     "shell check-2",
-    "shell check-1 && check-2",
+    `shell ${J}`,
     "implement Fix checks that a later task broke",
-    "shell check-1 && check-2",
-    "shell check-1 && check-2",
+    `shell ${J}`,
+    `shell ${J}`,
     "review",
   ]);
   expect(calls.filter((c) => c === "review")).toHaveLength(1);
@@ -415,7 +417,7 @@ test("friction from feedback, failed checks and review findings reaches the obse
 test("a plan sent back and a check a later task broke are friction too", async () => {
   let broken = true;
   const { step, observed } = setup({
-    shell: async (command) => (command === "check-1 && check-2" && broken ? ((broken = false), { ok: false, output: "check-1 failed" }) : { ok: true, output: "" }),
+    shell: async (command) => (command === J && broken ? ((broken = false), { ok: false, output: "check-1 failed" }) : { ok: true, output: "" }),
   });
   await step({ request: "add dark mode" });
   await step(new Command({ resume: "all" }));
@@ -424,7 +426,7 @@ test("a plan sent back and a check a later task broke are friction too", async (
   await step(new Command({ resume: true }));
   const friction = observed[0].friction;
   expect(friction.find((f) => f.startsWith("[plan: writing-plans] "))).toContain("The user sent the plan back: split t2");
-  expect(friction.find((f) => f.startsWith("[implement: "))).toContain("A later task broke `check-1 && check-2`: check-1 failed");
+  expect(friction.find((f) => f.startsWith("[implement: "))).toContain(`A later task broke \`${J}\`: check-1 failed`);
 });
 
 test("a failing observe step logs one line and still ends the run with its outcome", async () => {
@@ -552,4 +554,49 @@ test("a failed design-system search is friction, not a stop", async () => {
   expect(await step({ request: "ops console" })).toMatchObject({ kind: "approve" });
   expect(specText(deps.root)).not.toContain("Design system:");
   expect((await outcome()).friction.find((f: string) => f.startsWith("[brainstorm: "))).toContain("boom");
+});
+
+test("joined checks keep each command's cd and comment to itself", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "checks-"));
+  mkdirSync(join(dir, "sub"));
+  writeFileSync(join(dir, "top.txt"), "");
+  const plan = (...v: string[]) => ({ title: "p", markdown: "", constraints: "", tasks: v.map((verify) => ({ title: verify, brief: "", verify })) });
+  expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why", "false")))).ok).toBe(false);
+  expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why")))).ok).toBe(true);
+});
+
+test("a failed commit stops the run", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git add") ? { ok: false, output: "hook rejected" } : cleanRepo(c)));
+  await toApprovedPlan();
+  const end = await outcome();
+  expect(end.outcome).toBe("stopped");
+  expect(end.failure).toContain("Could not commit: hook rejected");
+  expect(calls).not.toContain("review");
+});
+
+test("a step that throws resumes at that step", async () => {
+  let thrown = false;
+  const { calls, step, toApprovedPlan, outcome } = setup({
+    implement: async ({ task }) => {
+      if (!thrown) throw ((thrown = true), new Error("boom"));
+      return calls.push(`implement ${task.title}`), "ok";
+    },
+  });
+  await expect(toApprovedPlan()).rejects.toThrow("boom");
+  await step(null);
+  expect((await outcome()).outcome).toBe("done");
+  expect(calls.filter((c) => c === "plan")).toHaveLength(1);
+});
+
+test("a blank check fails plan validation", () => {
+  expect(Task.safeParse({ title: "t", brief: "b", verify: "  " }).success).toBe(false);
+});
+
+test("the saved plan lists every task's check command", async () => {
+  const { deps, toApprovedPlan } = setup();
+  await toApprovedPlan();
+  const [file] = readdirSync(join(deps.root, paths.plans));
+  const text = readFileSync(join(deps.root, paths.plans, file), "utf8");
+  expect(text).toContain("1. t1: `check-1`");
+  expect(text).toContain("2. t2: `check-2`");
 });
