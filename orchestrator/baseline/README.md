@@ -42,3 +42,13 @@ Only critical or important review findings start a fix round, and the review dif
 | bugfix-py | pass | done, 1 review round | 5 | 149,809 | 5,902 | $0.17 | 72 s |
 | feature-js | pass | done, 1 review round | 4 | 153,922 | 6,306 | $0.13 | 92 s |
 | feature-py | pass | done, 1 review round | 7 | 307,615 | 11,767 | $0.28 | 134 s |
+
+## 2026-10-16, with every hook off in steps
+
+Steps now start `claude` with `disableAllHooks`. No call was refused.
+
+| Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bugfix-py | pass | done | 5 | 113,129 | 4,858 | $0.11 | 55 s |
+| feature-js | pass | done | 4 | 140,584 | 6,069 | $0.13 | 63 s |
+| feature-py | pass | done | 6 | 210,253 | 8,162 | $0.19 | 82 s |
