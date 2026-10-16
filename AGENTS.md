@@ -6,6 +6,8 @@ CI (`.github/workflows/tests.yml`) runs `tests/*.sh` on every push and PR. Run o
 git config core.hooksPath .githooks
 ```
 
+To run them yourself: `for t in tests/*.sh; do bash "$t"; done`.
+
 ## When you change X, also update Y
 
 | You change | Also update | Checked by |
