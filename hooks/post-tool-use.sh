@@ -11,7 +11,13 @@ PLAN_FILE="$(sh "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
 # themselves, or while progress.md changed in the last PWF_REMIND_MINUTES (default 10).
 if [ -f "$PLAN_FILE" ]; then
     [ -t 0 ] || INPUT="$(cat)"
-    case "${INPUT:-}" in *task_plan.md*|*progress.md*|*findings.md*) echo '{}'; exit 0 ;; esac
+    # Match the edited file's name; without a file_path, the whole input.
+    FILE="$(printf '%s' "${INPUT:-}" | sed -n 's/.*"file_path" *: *"\([^"]*\)".*/\1/p' | head -n 1)"
+    if [ -n "$FILE" ]; then
+        case "${FILE##*/}" in task_plan.md|progress.md|findings.md) echo '{}'; exit 0 ;; esac
+    else
+        case "${INPUT:-}" in *task_plan.md*|*progress.md*|*findings.md*) echo '{}'; exit 0 ;; esac
+    fi
     if [ -n "$(find "$(dirname "$PLAN_FILE")/progress.md" -mmin "-${PWF_REMIND_MINUTES:-10}" 2>/dev/null)" ]; then
         echo '{}'; exit 0
     fi

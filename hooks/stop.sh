@@ -53,9 +53,9 @@ STALL="$STALL_DIR/$(cd "$(dirname "$PLAN_FILE")" && pwd | cksum | cut -d' ' -f1)
 SUM="$(cksum < "$PLAN_FILE")"
 [ "$SUM" = "$(cat "$STALL" 2>/dev/null)" ] && exit 0
 { mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
-# The plan path relative to the project, JSON-escaped.
-SHOWN="${PLAN_FILE#"$PWD"/}"; SHOWN="${SHOWN//\\/\\\\}"; SHOWN="${SHOWN//\"/\\\"}"
-MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: $SHOWN). Update progress.md, then read task_plan.md and continue working on the in-progress phase."
+. "$(dirname "$0")/json.sh"
+MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}). Update progress.md, then read task_plan.md and continue working on the in-progress phase."
+MSG="$(escape_for_json "$MSG")"
 if [ "${1:-}" = "claude" ]; then
     echo "{\"decision\": \"block\", \"reason\": \"$MSG\"}"
 else
