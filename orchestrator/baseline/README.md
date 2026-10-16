@@ -52,3 +52,23 @@ Steps now start `claude` with `disableAllHooks`. No call was refused.
 | bugfix-py | pass | done | 5 | 113,129 | 4,858 | $0.11 | 55 s |
 | feature-js | pass | done | 4 | 140,584 | 6,069 | $0.13 | 63 s |
 | feature-py | pass | done | 6 | 210,253 | 8,162 | $0.19 | 82 s |
+
+## 2026-10-16, terse in implement, debug and review
+
+`skills/terse/SKILL.md` added to the implement, debug and review prompts, against fresh controls run the same day without it. Python had no pytest in this environment, so some runs stopped when a planned `pytest` check could not start; the hidden checks still passed.
+
+Controls (without terse):
+
+| Run | bugfix-py | feature-js | feature-py | Total |
+| --- | --- | --- | --- | --- |
+| 1 | pass, done, 4 calls, $0.27 | pass, done, 4 calls, $0.17 | pass, done, 10 calls, $0.43 | $0.87 |
+| 2 | pass, stopped (no pytest), 7 calls, $0.17 | pass, done, 5 calls, $0.13 | pass, done, 4 calls, $0.13 | $0.43 |
+
+With terse:
+
+| Run | bugfix-py | feature-js | feature-py | Total |
+| --- | --- | --- | --- | --- |
+| 1 | pass, stopped (no pytest), 7 calls, $0.19 | pass, done, 8 calls, $0.23 | pass, done, 6 calls, $0.20 | $0.62 |
+| 2 | pass, stopped (no pytest), 7 calls, $0.16 | pass, done, 5 calls, $0.14 | pass, done, 8 calls, $0.25 | $0.55 |
+
+Reverted: every hidden check passed, but the second pair cost more with terse ($0.55 against $0.43), so it fails the keep rule (each run with it cheaper than its control). Run-to-run noise ($0.43 to $0.87 for the same controls) is larger than any effect seen.
