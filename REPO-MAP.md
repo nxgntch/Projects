@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.0. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+242 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.0. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -20,7 +20,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `evals/` | 25 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the `gate` evals on pull requests that touch skills, hooks or evals; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
-| `graphify-out/` | 5 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; the skill is in `.agents/skills/graphify/` |
+| `graphify-out/` | 6 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; the skill is in `.agents/skills/graphify/` |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 | `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `repo-map.html` | 6 | Files at the repo root |
 
@@ -178,4 +178,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `0780ded738f9c16c`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `b6ea8747177f7942`; do not edit by hand.
