@@ -72,7 +72,7 @@
       "skillChars": 20000,
       "descriptionChars": 4100,
       "fileChars": [
-        { "path": "skills/task-observer/SKILL.md", "chars": 16000 },
+        { "path": "skills/task-observer/SKILL.md", "chars": 12500 },
         { "path": "skills/task-observer/references/review.md", "chars": 9000 }
       ]
     },

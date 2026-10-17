@@ -66,7 +66,7 @@ cd "$R"
 
 # The skill text names every script and reference, keeps the upstream template, fits its budget and points at nothing left upstream.
 k=skills/task-observer
-for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md references/file-format.md; do
+for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
   grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
 done
 grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/references/file-format.md" || fail "references/file-format.md lacks the upstream status line"
