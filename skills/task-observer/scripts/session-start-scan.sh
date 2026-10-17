@@ -10,9 +10,9 @@
 # resolved from the cwd, and may contain spaces.
 #
 # Prints, on stdout, in this order: any NOTE / LOST ENTRIES lines; the counts
-# line (files, parsed, suspect, archive-suspect); the logs found under the
-# root's parent; the active principles' headings; and LAST one line per
-# numbered entry whose header opens on line 1 (after a BOM), in glob order:
+# line (files, parsed, suspect, archive-suspect); the active principles'
+# headings; and LAST one line per numbered entry whose header opens on line 1
+# (after a BOM), in glob order:
 #   <file> | status: <v> | skill: <v> | proposes_skill: <v> | title: <v>
 # A value is the text after `key:`, minus a trailing `\r` and, unless it opens
 # with a quote, a ` # comment`; an empty or absent one reads `(none)`. --full
@@ -25,8 +25,8 @@
 #   0  the scan ran (NOTE lines are findings, not failures)
 #   1  SCAN COMMAND BROKEN — numbered files exist but no header parsed; the
 #      scan halts there, before the checkpoint line and the content print
-#   2  refused: a PWF_OBSERVE_ROOT that is not an absolute path, or an
-#      argument other than --full
+#   2  refused: a PWF_OBSERVE_ROOT that is not an absolute path or has no
+#      skill-observations/, or an argument other than --full
 #   any other non-zero status is the content print's own (the counts and the
 #   checkpoint line above it already ran) — a refused or failed print is
 #   never an empty log
@@ -65,6 +65,9 @@ esac
 # Every expansion of $root, $d and $p stays double-quoted: the pinned path
 # routinely contains a space.
 d="$root/skill-observations/observation-log"
+if [ ! -d "$d" ]; then
+  echo "no observation log at '$d' — run scripts/init-workspace.sh first" >&2; exit 2
+fi
 
 # --- counts -------------------------------------------------------------------
 # n: numbered, non-empty files — what the parse can read. Counted from the
@@ -142,10 +145,6 @@ printf 'files: %s  parsed: %s  suspect (awk, a floor): %s  archive-suspect: %s\n
 # --- the trace: one line per session, with date, time and source -------------
 printf '%s [%s] session-start scan: files=%s parsed=%s principles=%s\n' "$(date '+%F %H:%M')" "${PWD##*/}" "$n" "$parsed" "$pr" \
   >> "$root/skill-observations/checkpoints.log"
-
-# --- sibling logs: every observation log up to three levels under the parent -
-# A report, never a reason to consolidate from here.
-find "$(dirname "$root")" -maxdepth 3 -type d -path '*/skill-observations/observation-log' 2>/dev/null | LC_ALL=C sort | while IFS= read -r o; do printf '%s=%s\n' "${o%/skill-observations/observation-log}" "$(find "$o" -maxdepth 1 -name '[0-9]*.md' | wc -l | tr -d ' ')"; done | awk '{s = s "  " $0} END {print "logs under the parent (report; never consolidate from here):" s}'
 
 # --- content: printed with the headers below ---------------------------------
 # The active principles' headings.

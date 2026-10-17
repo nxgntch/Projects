@@ -15,6 +15,11 @@ PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | gre
 [ "$(echo '{"tool_input":{"file_path":"src/a.py"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"README.md","new_string":"see progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"docs/old-progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ]
+# A Windows path (backslashes, as JSON escapes them) to the plan file is still the plan file; to old-progress.md it is not.
+out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\proj\\progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)
+[ "$out" = "{}" ] || { echo "FAIL: edit to a Windows-path progress.md still reminds: $out"; exit 1; }
+out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\old-progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)
+[ "$out" != "{}" ] || { echo "FAIL: edit to a Windows-path old-progress.md was treated as the plan file"; exit 1; }
 # The session-start injection is the compact summary unless PWF_INJECT=full.
 [ "$(bash "$ROOT/hooks/plan-inject.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/plan-inject.sh" | wc -c)" ]
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'

@@ -14,7 +14,7 @@ if [ -f "$PLAN_FILE" ]; then
     # Match the edited file's name; without a file_path, the whole input.
     FILE="$(printf '%s' "${INPUT:-}" | sed -n 's/.*"file_path" *: *"\([^"]*\)".*/\1/p' | head -n 1)"
     if [ -n "$FILE" ]; then
-        case "${FILE##*/}" in task_plan.md|progress.md|findings.md) echo '{}'; exit 0 ;; esac
+        case "${FILE##*[/\\]}" in task_plan.md|progress.md|findings.md) echo '{}'; exit 0 ;; esac
     else
         case "${INPUT:-}" in *task_plan.md*|*progress.md*|*findings.md*) echo '{}'; exit 0 ;; esac
     fi

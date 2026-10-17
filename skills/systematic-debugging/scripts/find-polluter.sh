@@ -41,13 +41,14 @@ if [ -e "$POLLUTION_CHECK" ]; then
 fi
 
 COUNT=0
-for TEST_FILE in $TEST_FILES; do
+while IFS= read -r TEST_FILE; do
+  [ -n "$TEST_FILE" ] || continue   # no test files leaves one empty line
   COUNT=$((COUNT + 1))
 
   echo "[$COUNT/$TOTAL] Testing: $TEST_FILE"
 
   # Run the test
-  npm test "$TEST_FILE" > /dev/null 2>&1 || true
+  npm test "$TEST_FILE" > /dev/null 2>&1 < /dev/null || true
 
   # Check if pollution appeared
   if [ -e "$POLLUTION_CHECK" ]; then
@@ -64,7 +65,9 @@ for TEST_FILE in $TEST_FILES; do
     echo "  cat $TEST_FILE         # Review test code"
     exit 1
   fi
-done
+done <<EOF
+$TEST_FILES
+EOF
 
 echo ""
 echo "✅ No polluter found - all tests clean!"
