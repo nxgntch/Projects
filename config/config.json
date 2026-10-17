@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.14.12",
+    "version": "1.14.13",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -60,7 +60,7 @@
     "scripts": {
       "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." }
     },
-    "internal": ["PWF_ROOT_PIN"]
+    "internal": ["PWF_ROOT_PIN", "PWF_OBSERVE_REMOTE"]
   },
   "evals": {
     "claudeCode": "2.1.302",
@@ -89,6 +89,9 @@
     },
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee"],
     "authorizedUpstream": [
+      "git -C \"$root\" pull -q --rebase >/dev/null 2>&1 || warn \"could not pull $remote; working from the local copy\"",
+      "git clone -q \"$remote\" \"$root\" >/dev/null 2>&1 || { rm -rf \"$root\"; warn \"could not clone $remote; observations stay local this session\"; }",
+      "git -C \"$root\" pull -q --rebase >/dev/null 2>&1 && git -C \"$root\" push -q -u origin HEAD >/dev/null 2>&1 \\",
       "  s.src = \"https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js\";",
       "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin.",
       "Adapted from ui-ux-pro-max 2.15.0 by Next Level Builder (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT licensed (see LICENSE); search paths and description changed for this plugin.",
