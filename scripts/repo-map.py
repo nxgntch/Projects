@@ -3,6 +3,7 @@
 
   python3 scripts/repo-map.py <out.html>       write the page
   python3 scripts/repo-map.py <out.md>         write the same map as Markdown, which GitHub renders in the repo
+  python3 scripts/repo-map.py --build          rebuild both committed copies: repo-map.html and REPO-MAP.md
   python3 scripts/repo-map.py --fingerprint    print the hash that changes whenever the page would
   python3 scripts/repo-map.py --record         after publishing: store that hash in docs/repo-map.json
   python3 scripts/repo-map.py --stop-hook      Claude Code Stop hook: ask once per change for a republish
@@ -204,15 +205,17 @@ def stop_hook(current):
         return 0
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
-        "The repo map's sources changed since it was last published. Build it with "
-        "`python3 scripts/repo-map.py repo-map.html`, publish that file with the Artifact tool to %s "
-        "(read the artifact first if this session has not), then run `python3 scripts/repo-map.py --record` "
-        "rebuild REPO-MAP.md with `python3 scripts/repo-map.py REPO-MAP.md`, and commit both files and docs/repo-map.json with the change." % published["url"])}))
+        "The repo map's sources changed since it was last published. Run `python3 scripts/repo-map.py --build`, "
+        "publish repo-map.html with the Artifact tool to %s (read the artifact first if this session has not), "
+        "then run `python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md and "
+        "docs/repo-map.json with the change." % published["url"])}))
     return 0
 
 
 def main(argv):
-    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook")):
+    if argv == ["--build"]:
+        return main([str(ROOT / "repo-map.html")]) or main([str(ROOT / "REPO-MAP.md")])
+    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook", "--build")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     d = data()

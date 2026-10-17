@@ -61,6 +61,11 @@ tmp=$(mktemp -d "$TMP/XXXXXX")
 tar -c --exclude=node_modules --exclude=.planning . | tar -x -C "$tmp"
 (cd "$tmp" && rm -f "$(git rev-parse --git-path repo-map-notified)")  # this checkout's own once-per-change note
 hook() { echo "$1" | python3 -I "$tmp/scripts/repo-map.py" --stop-hook; }
+# One command rebuilds both committed copies; then --record quiets the hook.
+rm -f "$tmp/repo-map.html" "$tmp/REPO-MAP.md"
+python3 -I "$tmp/scripts/repo-map.py" --build
+fp2=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
+grep -q "\"fingerprint\": \"$fp2\"" "$tmp/repo-map.html" && grep -q "fingerprint \`$fp2\`" "$tmp/REPO-MAP.md" || fail "--build did not write current repo-map.html and REPO-MAP.md"
 python3 -I "$tmp/scripts/repo-map.py" --record
 [ -z "$(hook '{}')" ] || fail "the hook asked for a republish although the published map is current"
 python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerprint"]="stale"; json.dump(d, open(p,"w"))' "$tmp/docs/repo-map.json"
