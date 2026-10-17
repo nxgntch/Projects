@@ -321,4 +321,9 @@ grep -q '"projects:terse": "off"' README.md || fail "README must tell Caveman pl
 # graphify's local cache and a hosted MCP config never get committed; the graph and report do.
 grep -qx '/graphify-out/cache/' .gitignore || fail ".gitignore must ignore /graphify-out/cache/ (graphify's local extraction cache)"
 [ -z "$(git ls-files .mcp.json)" ] || fail ".mcp.json at the plugin root would ship its MCP servers to every install"
+# graphify is optional: any shipped file giving a graphify command also names its guard.
+grep -q 'graphify-out/graph.json' hooks/contract.md || fail "hooks/contract.md lost the code-graph rule"
+for f in $(git grep -lE '`graphify (query|explain|affected|path|update)\b' -- skills hooks); do
+  grep -q 'graphify-out/graph.json' "$f" || fail "$f gives a graphify command without the graphify-out/graph.json guard"
+done
 echo PASS

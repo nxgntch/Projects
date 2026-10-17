@@ -26,6 +26,14 @@ first, then implementation; unsure which applies, use `using-superpowers`.
 
 For multi-step work, use `planning-with-files`: its `.planning/<id>/` files hold the plan, and that `progress.md` is the session log, not the SDD ledger.
 
+## Code graph (optional)
+
+When `graphify-out/graph.json` exists, ask it before searching files:
+`graphify explain "X"` (links), `graphify affected "X"` (what X breaks),
+`graphify path "A" "B"` (`--undirected` if none); exit 3 (ambiguous) means
+retry as `"file::name()"`. Open only the files it names. It can be stale: after code changes run
+`graphify update .`, and grep before claiming nothing else uses X.
+
 ## Implementation (ponytail)
 
 Before you write or change any code, load the `ponytail` skill and follow all
