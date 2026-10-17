@@ -2,13 +2,13 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-223 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.11. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+224 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.12. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
 | Folder | Files | What |
 | --- | --- | --- |
-| `skills/` | 114 | Every skill, one copy |
+| `skills/` | 115 | Every skill, one copy |
 | `hooks/` | 10 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
@@ -57,8 +57,8 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `ponytail-review` | Review one change for over-engineering | 99 | 0 |
 | `ponytail-audit` | Rank bloat across the whole repo | 99 | 0 |
 | `ponytail-debt` | List the shortcuts ponytail left behind | 40 | 0 |
-| `task-observer` | Log friction and corrections, then propose skill fixes | 126 | 8 |
-| `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 183 | 43 |
+| `task-observer` | Log friction and corrections, then propose skill fixes | 109 | 8 |
+| `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 131 | 44 |
 | `terse` | Get short, direct replies that keep every technical detail | 97 | 2 |
 | `using-superpowers` | Pick the right skill when unsure | 49 | 2 |
 
@@ -176,4 +176,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `5f0b201a3879b553`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `82cccd220c452ee5`; do not edit by hand.

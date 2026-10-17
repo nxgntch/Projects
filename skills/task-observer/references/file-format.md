@@ -48,3 +48,32 @@ section or rule; for new skills, scope and key components.]
 - `reference:` is a durable path a fresh session can open: save session-local evidence into the workspace first.
 - `open-source` is client-agnostic method; `internal` holds user, client or project specifics. Default to open-source with specifics stripped; when unsure that stripping is enough, internal. An open-source Principle is fully generalised, with no client names, domains or traceable details.
 - To change an entry, re-read that one file and edit only the fields you mean to change (`status`, `parked_until`, `resolved`, `resolution`). Resolving always sets `resolved:`: archival takes only entries resolved before today. Cite entries by id, never by line number.
+
+## Where the files live
+
+Moved verbatim from `SKILL.md`.
+
+```
+$PWF_OBSERVE_ROOT/
+  skill-observations/
+    observation-log/      one NNNN-slug.md per observation
+      archive/            resolved entries; .id-floor holds the highest id issued
+    cross-cutting-principles.md
+    skill-families.md     sibling groups for the sibling check, if you keep one
+    last-review-date.txt  a date, or never
+    checkpoints.log
+  skill-updates/          staged copies of skills this plugin does not own
+    PENDING.md            one entry per staged copy
+```
+
+## Before writing
+
+Moved verbatim from `SKILL.md`.
+
+**Before writing:**
+- *Restatement check.* List the open entries for the same target (the scan holds their titles) and read them. The same finding with a new example extends that entry (append the instance, add the session to `session_context`, widen `title:`), not a new file. Reuse a fitting `proposes_skill` name before minting one.
+- *Validate the target.* `skill:` names a skill that exists now and performs the operation the Issue describes, by its bare name (`plugin:name` only when two share it). A home that is not a skill (an instructions file, a memory note) goes in `target_file:`; a skill not yet built in `proposes_skill:`.
+- *Sibling check.*
+  1. Find the siblings in `skill-observations/skill-families.md`, or without one among installed skills sharing a prefix, suffix or subject.
+  2. Add each sibling to `skill:` or say in the body why it does not apply. Test: would the sentence survive removing the tool's or subject's name? Then it belongs to every sibling.
+  3. Always record the verdict in `siblings_checked:`, "checked, instance-specific, no propagation" included; every exclusion names the section read in that sibling, or says `assumed`.

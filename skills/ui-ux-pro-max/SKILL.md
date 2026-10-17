@@ -56,9 +56,7 @@ Choose the smallest search mode that fits the request:
 
 Build each query around **one dominant intent**, using **2–5 meaningful terms** and one useful constraint such as product, platform, or interaction. Verify the returned domain/category, top result identity, and fit for the user's product and platform before applying it. **Retry once** with a narrower rewrite or explicit domain/stack when output is empty or off-topic. If that retry fails, state that no verified match was found and label any general guidance as a fallback. **Do not persist unverified output.**
 
-For accessibility work, search one observable outcome at a time and use explicit accessibility outcome terms. Query the semantic outcome first (`"error summary validation" --domain ux`), then a component-specific domain if needed (`"decorative icon aria hidden" --domain icons` or `"icon button accessible label" --domain icons`), and only then the implementation stack. Other useful outcome queries include `"focus not obscured" --domain ux`, `"dragging movements" --domain ux`, and `"accessible authentication" --domain ux`. Do not accept a generic accessibility result for a specific interaction or WCAG criterion.
-
-For text-layout and compact-component bugs, search the **semantic UX outcome first, then the detected stack** for implementation details. Useful outcome queries include `"orphan heading line balance" --domain ux`, `"badge chip label wraps" --domain ux`, `"live badge count screen reader" --domain ux`, and `"rapid chip animation interrupted" --domain ux`. After choosing the applicable UX guidance, use a separate stack query such as `"chip badge overflow nowrap" --stack html-tailwind`; do not replace the outcome search with a framework keyword.
+For accessibility and text-layout bugs, follow the outcome-first query patterns in [references/search-guide.md](references/search-guide.md).
 
 ### Workflow
 
@@ -95,22 +93,7 @@ To save the design system across sessions (`design-system/<project-slug>/MASTER.
 python3 scripts/search.py "<keyword>" --domain <domain> [-n <max_results>]
 ```
 
-| Need | Domain | Example |
-|------|--------|---------|
-| Product type patterns | `product` | `"entertainment social" --domain product` |
-| More style options | `style` | `"glassmorphism dark" --domain style` |
-| Color palettes | `color` | `"entertainment vibrant" --domain color` |
-| Font pairings | `typography` | `"playful modern" --domain typography` |
-| Individual Google Fonts | `google-fonts` | `"sans serif popular variable" --domain google-fonts` |
-| Chart recommendations | `chart` | `"real-time dashboard" --domain chart` |
-| UX best practices | `ux` | `"error summary validation" --domain ux` |
-| Landing page structure | `landing` | `"hero social-proof" --domain landing` |
-| Icon recommendations | `icons` | `"decorative icon aria hidden" --domain icons` |
-| GSAP animation presets | `gsap` | `"scroll reveal stagger" --domain gsap` |
-| React/Next.js performance | `react` | `"rerender memo list" --domain react` |
-| App/native interface guidelines | `web` | `"accessibilityLabel touch safe-areas" --domain web` |
-
-Domain is auto-detected from the query if `--domain` is omitted — but auto-detection can misroute overlapping terms (e.g. "font" matches both `typography` and `google-fonts`). If results look off-topic, pass `--domain` explicitly.
+Domains, an example query for each, and when to pass `--domain` explicitly: [references/search-guide.md](references/search-guide.md).
 
 #### Step 4: Stack Guidelines
 
@@ -127,43 +110,7 @@ Do not fabricate output. Instead:
 2. If still empty, fall back to the priority table above and say explicitly to the user that this recommendation came from the built-in defaults, not a database match (e.g. "no palette match for X, using general SaaS defaults").
 3. Never present a 0-result search as if it returned data.
 
-### Example workflow
-
-**User request:** "Make an AI search homepage." (stack detected as Next.js from `package.json`)
-
-```bash
-# Step 2: design system
-python3 scripts/search.py "AI search tool modern minimal" --design-system -p "AI Search"
-
-# Step 3: supplement
-python3 scripts/search.py "keyboard focus modal" --domain ux
-
-# Step 4: stack guidelines
-python3 scripts/search.py "suspense streaming bundle" --stack nextjs
-```
-
-Then synthesize the design system + detailed searches and implement.
-
-### Output formats
-
-`--design-system` supports `-f ascii` (default, terminal display), `-f markdown` (documentation), and `--json` (machine-readable, includes the raw design system dict plus persistence status).
-
-### Tips for better results
-
-- Keep one dominant intent and 2–5 meaningful terms per query: `"keyboard focus modal"`, not a full audit checklist
-- Retry once with a narrower phrase or explicit domain/stack; do not cycle through unrelated keywords
-- Use `--design-system` for a new project/page and `--domain` for a focused concern
-- Pass the detected stack explicitly for implementation-specific guidance
-
-| Problem | What to Do |
-|---------|------------|
-| Can't decide on style/color | Re-run `--design-system` with different keywords |
-| Dark mode contrast issues | `references/quick-reference.md` §6: `color-dark-mode` + `color-accessible-pairs` |
-| Animations feel unnatural | `references/quick-reference.md` §7: `spring-physics` + `easing` + `exit-faster-than-enter` |
-| Form UX is poor | `references/quick-reference.md` §8: `inline-validation` + `error-clarity` + `focus-management` |
-| Navigation feels confusing | `references/quick-reference.md` §9: `nav-hierarchy` + `bottom-nav-limit` + `back-behavior` |
-| Layout breaks on small screens | `references/quick-reference.md` §5: `mobile-first` + `breakpoint-consistency` |
-| Performance / jank | `references/quick-reference.md` §3: `virtualize-lists` + `main-thread-budget` + `debounce-throttle` |
+A worked example, `--design-system` output formats, and fixes for common problems: [references/search-guide.md](references/search-guide.md).
 
 ## Check
 
@@ -176,6 +123,7 @@ Read `references/pro-rules.md` and run through its canonical Pre-Delivery Checkl
 - [references/quick-reference.md](references/quick-reference.md): the full rule list per category (all 119 UX guidelines with rationale); read on demand.
 - [references/pro-rules.md](references/pro-rules.md): app-specific polish rules and the canonical pre-delivery checklist; read before delivering app UI.
 - [references/design-system-options.md](references/design-system-options.md): persisting and tuning the design system; read before Step 2b/2c.
+- [references/search-guide.md](references/search-guide.md): outcome-first query patterns, the domain table, a worked example, output formats and problem fixes; read before searching.
 - `scripts/search.py`: the search tool; it imports `scripts/core.py`, `scripts/design_system.py` and `scripts/reasoning_contract.py`.
 - `data/`: the CSV data the search reads, including `data/stacks/` for `--stack`.
 - `LICENSE`: the upstream MIT license.
