@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-216 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.8. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+216 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.9. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -176,4 +176,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `897a9ab9ea749c94`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `973b54d2b2ab96f2`; do not edit by hand.
