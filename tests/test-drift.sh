@@ -238,7 +238,7 @@ for f in $SCRIPTS; do
   head -c2 "$f" | grep -q '#!' || continue
   [ -x "$f" ] && [ "$(git ls-files -s "$f" | cut -c1-6)" != 100644 ] || fail "$f has a shebang but is not executable (chmod +x)"
 done
-python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f).read(), f, feature_version=v) for f in sys.argv[2:]]' \
+python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f, encoding="utf-8").read(), f, feature_version=v) for f in sys.argv[2:]]' \
   "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
 # The parser accepts these newer names and f"{x=}" under feature_version (3.7+; revisit this line if checks.python.scripts is raised).
 ! grep -nE 'capture_output|text=True|removeprefix|removesuffix|from __future__ import|\{[A-Za-z_.]+=\}' $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script uses a name or syntax newer than Python $PY_SCRIPTS (lines above)"
@@ -319,14 +319,16 @@ fi
 # The Caveman plugin injects the same voice by hook, so the README must say to turn ours off alongside it.
 grep -q '"projects:terse": "off"' README.md || fail "README must tell Caveman plugin users to turn projects:terse off"
 # graphify's local cache and a hosted MCP config never get committed; the graph and report do.
-grep -qx '/graphify-out/cache/' .gitignore || fail ".gitignore must ignore /graphify-out/cache/ (graphify's local extraction cache)"
+for l in '/graphify-out/cache/' '/graphify-out/.graphify_*' '!/graphify-out/.graphify_labels.json'; do
+  grep -qxF "$l" .gitignore || fail ".gitignore must keep the line $l (graphify's cache and sidecars stay local, its labels are committed)"
+done
 [ -z "$(git ls-files .mcp.json)" ] || fail ".mcp.json at the plugin root would ship its MCP servers to every install"
 # A committed graph needs its curated community names, or the next update renames every community.
 [ -z "$(git ls-files graphify-out/graph.json)" ] || [ -n "$(git ls-files graphify-out/.graphify_labels.json)" ] \
   || fail "graphify-out/.graphify_labels.json (curated community names) must be committed with the graph"
-# graphify is optional: any shipped file giving a graphify command also names its guard.
+# graphify is optional: any shipped file naming graphify (beyond its graphify-out/ folder) also names its guard.
 grep -q 'graphify-out/graph.json' hooks/contract.md || fail "hooks/contract.md lost the code-graph rule"
-for f in $(git grep -lE '`graphify (query|explain|affected|path|update)\b' -- skills hooks); do
-  grep -q 'graphify-out/graph.json' "$f" || fail "$f gives a graphify command without the graphify-out/graph.json guard"
+for f in $(git grep -lE 'graphify([^-]|$)' -- skills hooks); do
+  grep -q 'graphify-out/graph.json' "$f" || fail "$f names graphify without the graphify-out/graph.json guard"
 done
 echo PASS

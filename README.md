@@ -147,9 +147,9 @@ graphify's skill (`.agents/skills/graphify/`).
   repo bypasses with `core.hooksPath .githooks`.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
-query the graph before searching files. writing-plans, systematic-debugging,
-ponytail-review and ponytail-audit each name the command for their step, and
-brainstorming reads `GRAPH_REPORT.md`. Without a graph, nothing changes.
+query the graph before searching files. writing-plans, systematic-debugging
+and ponytail-review each name the command for their step; brainstorming and
+ponytail-audit read `GRAPH_REPORT.md`. Without a graph, nothing changes.
 
 ## Coming from Caveman
 
