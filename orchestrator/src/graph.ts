@@ -1,5 +1,5 @@
 import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
-import { globSync, mkdirSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import * as z from "zod";
 import { paths, repo, settings, skillNames, type Step } from "./config.ts";
@@ -44,8 +44,8 @@ export type Answer = { question: string; answer: string };
 /** What the graph calls out to; workers.ts backs these with models, tests with fakes. */
 export interface Deps {
   root: string;
-  /** `notes` are the project facts the previous round wrote down, so this round doesn't re-read them. */
-  brainstorm(input: { request: string; answers: Answer[]; feedback: string | null; notes: string | null }): Promise<{
+  /** `notes` are the project facts the previous round wrote down, so this round doesn't re-read them; `last` is the spec `feedback` is about. */
+  brainstorm(input: { request: string; answers: Answer[]; feedback: string | null; notes: string | null; last?: string | null }): Promise<{
     question: string | null;
     topic: string | null;
     spec: string | null;
@@ -53,14 +53,15 @@ export interface Deps {
     /** Design-system search keywords when the spec changes a UI, else null. */
     design: string | null;
   }>;
-  plan(input: { spec: string; feedback: string | null }): Promise<Plan>;
+  /** `last` is the plan `feedback` is about. */
+  plan(input: { spec: string; feedback: string | null; last?: string }): Promise<Plan>;
   implement(input: { plan: Plan; task: Task }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[] }): Promise<string>;
   /** `base` is the commit the run started from; the review sees every change since. */
   review(input: { plan: Plan; base: string }): Promise<Review>;
-  /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search. */
-  shell(command: string): Promise<{ ok: boolean; output: string }>;
+  /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
+  shell(command: string, seconds?: number): Promise<{ ok: boolean; output: string }>;
   /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
   observe(input: { request: string; friction: string[] }): Promise<string[]>;
 }
@@ -90,8 +91,10 @@ const State = new StateSchema({
 const FIX = "Address review findings";
 const REPAIR = "Fix checks that a later task broke";
 /** Every planned task's command, so a fix can't break earlier work; each in its own subshell, so a `cd` or `#` stays put. */
-export const allChecks = (plan: Plan) =>
-  [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))].map((v) => `(${v}\n)`).join(" && ");
+const planned = (plan: Plan) => [...new Set(plan.tasks.filter((t) => t.title !== FIX && t.title !== REPAIR).map((t) => t.verify))];
+export const allChecks = (plan: Plan) => planned(plan).map((v) => `(${v}\n)`).join(" && ");
+/** Every check run together (check-all, fix and repair tasks) gets commandTimeoutSeconds per check; any other command the default. */
+const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? settings.commandTimeoutSeconds * planned(plan).length : undefined);
 export const today = () => new Date().toISOString().slice(0, 10);
 /** A friction entry, prefixed with the step and the skills that step ran on. */
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
@@ -105,9 +108,11 @@ export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").r
  * friction (feedback, failed checks, review findings) then goes through observe, which logs what the skills got wrong.
  */
 export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
-  const save = (dir: string, name: string, text: string) => {
+  // A spec or plan sent back under a new name replaces `old`, so the first task's commit doesn't pick it up.
+  const save = (dir: string, name: string, text: string, old: string | null) => {
     mkdirSync(join(deps.root, dir), { recursive: true });
     writeFileSync(join(deps.root, dir, name), text);
+    if (old && old !== join(dir, name)) rmSync(join(deps.root, old), { force: true });
     return join(dir, name);
   };
   // Resume with true to go on, or with text to send the step back with it as feedback.
@@ -128,8 +133,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return head.ok ? { base: head.output.trim() } : { failure: `The project needs at least one commit.\n${head.output}` };
     })
     .addNode("brainstorm", async (s) => {
-      const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes });
-      if (!r.spec) return { question: r.question ?? "What should this change do?", notes: r.notes ?? s.notes };
+      const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes, last: s.spec });
+      if (!r.spec) return { question: r.question || "What should this change do?", notes: r.notes ?? s.notes };
       const name = slug(r.topic ?? s.request) || "spec"; // a title with no Latin letters slugs to ""
       let spec = r.spec;
       const friction = [...s.friction];
@@ -142,7 +147,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         if (found.ok) spec += `\n\nDesign system: ${master}\n`;
         else friction.push(tag("brainstorm", "design-system search failed: " + found.output));
       }
-      const specFile = save(paths.specs, `${today()}-${name}-design.md`, spec);
+      const specFile = save(paths.specs, `${today()}-${name}-design.md`, spec, s.specFile);
       return { question: null, feedback: null, notes: r.notes ?? s.notes, spec, specFile, friction };
     })
     // Asking lives in its own node: a resumed node re-runs from its start, and this one has no model call to repeat.
@@ -152,20 +157,20 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("approveSpec", (s) => approval(s.friction, s.specFile, "writePlan", "brainstorm", "brainstorm", "spec"), { ends: ["writePlan", "brainstorm"] })
     .addNode("writePlan", async (s) => {
-      const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback });
+      const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback, last: s.plan?.markdown });
       // The implementers see only the constraints, so the spec's design-system link must be in them.
       const design = s.spec!.match(/^Design system: .+$/m)?.[0];
       if (design && !plan.constraints.split("\n").includes(design)) plan.constraints = [plan.constraints, design].filter(Boolean).join("\n");
       const checks = plan.tasks.map((t, i) => `${i + 1}. ${t.title}: \`${t.verify}\``).join("\n");
       const text = `${plan.markdown}\n\n## Checks this plan runs\n\nEach task is committed only when its command exits 0:\n\n${checks}\n`;
-      const planFile = save(paths.plans, `${today()}-${slug(plan.title) || "plan"}.md`, text);
+      const planFile = save(paths.plans, `${today()}-${slug(plan.title) || "plan"}.md`, text, s.planFile);
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
     .addNode("implement", async (s) => (await deps.implement({ plan: s.plan!, task: current(s) }), {}))
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
-      const r = await deps.shell(current(s).verify);
+      const r = await deps.shell(current(s).verify, seconds(s.plan!, current(s).verify));
       if (!r.ok) {
         const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${r.output}`);
         return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
@@ -184,7 +189,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       // The task that just passed already ran exactly this command.
       const last = s.plan!.tasks.at(-1)!;
       if (last.verify === verify || allChecks({ ...s.plan!, tasks: [last] }) === verify) return {};
-      const r = await deps.shell(verify);
+      const r = await deps.shell(verify, seconds(s.plan!, verify));
       if (r.ok) return {};
       const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
       return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${r.output}`)] };

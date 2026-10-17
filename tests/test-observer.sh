@@ -31,6 +31,10 @@ bash "$S/session-start-scan.sh" | grep -q 'parsed: 2' || fail "scan did not pars
 export PWF_OBSERVE_ROOT="$T/scan root"; bash "$S/init-workspace.sh" >/dev/null
 L="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 ! bash "$S/session-start-scan.sh" | grep -q ' | status: ' || fail "an empty log printed an entry line"
+# The scan reports this log alone: another project's log under the root's parent is not listed.
+mkdir -p "$T/other/skill-observations/observation-log"
+out=$(bash "$S/session-start-scan.sh")
+case $out in *"$T/other"*) fail "the scan listed another project's log: $out" ;; esac
 printf -- '---\nid: 1\ntitle: "a # kept"\nstatus: open            # open | actioned\nskill: [ponytail]        # first entry primary\nproposes_skill: []\nsiblings_checked: "none"\n---\nbody\n' > "$L/0001-a.md"
 printf -- '---\r\nid: 2\r\ntitle: b\r\nskill: [x]\r\n---\r\nstatus: actioned\r\n' > "$L/0002-b.md"
 printf -- '---\nid: 3\ntitle: c\nskill:   # none yet\nstatus: parked\n' > "$L/0003-c.md"
@@ -47,11 +51,22 @@ must_fail bash "$S/session-start-scan.sh" --bogus
 export PWF_OBSERVE_ROOT="$T/block root"; bash "$S/init-workspace.sh" >/dev/null
 printf -- '---\nid: 1\ntitle: b\nstatus: open\nskill:   # first entry primary\n  - ponytail\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-b.md"
 [ "$(bash "$S/skill-load.sh" ponytail)" = "$(printf 'ponytail: 1 open observations\n0001-b.md')" ] || fail "a comment-only skill: line hid its block list"
+# A README.md in the log is no entry: the lookup reads [0-9]*.md only, as the scan and new-observation.sh do.
+export PWF_OBSERVE_ROOT="$T/readme root"; bash "$S/init-workspace.sh" >/dev/null
+for body in '# Notes\n' '---\nskill: [x]\n---\n'; do
+  printf -- "$body" > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/README.md"
+  st=0; out=$(bash "$S/skill-load.sh" x 2>&1) || st=$?
+  [ "$st:$out" = "0:x: 0 open observations" ] || fail "a README.md in the log changed the lookup (exit $st): $out"
+done
 export PWF_OBSERVE_ROOT="$T/obs root"
 
 # A missing log is exit 2 and names the script that creates it.
 out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/skill-load.sh" x 2>&1) && fail "skill-load.sh ran without a log"
 case $out in *init-workspace.sh*) ;; *) fail "missing-log message: $out" ;; esac
+# The scan refuses a missing log the same way, not a "files: 0" report over find errors.
+st=0; out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/session-start-scan.sh" 2>&1) || st=$?
+[ "$st" = 2 ] || fail "session-start-scan.sh without a log exited $st, not 2: $out"
+case $out in *init-workspace.sh*) ;; *) fail "scan missing-log message: $out" ;; esac
 
 # A relative root is refused by every script and creates nothing in the cwd.
 cd "$T"
@@ -134,6 +149,11 @@ printf -- '---\nid: 0001\ntitle: x\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_RO
 due || fail "an all-statusless log was not offered the review"
 printf -- '---\nid: 0002\ntitle: y\nstatus: "open"\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-y.md"
 bash "$O" status | grep -q '^\[task-observer\] 2 open observations;' || fail "status did not count a statusless and a quoted open entry: $(bash "$O" status)"
+
+# A non-entry .md in the log (a README with a status header) is not an open observation.
+export PWF_OBSERVE_ROOT="$T/h readme"; mklog "$(date +%F)"
+printf -- '---\nstatus: open\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/README.md"
+bash "$O" status | grep -q '^\[task-observer\] 1 open observations;' || fail "status counted README.md as an observation: $(bash "$O" status)"
 
 # A relative root is no log.
 export PWF_OBSERVE_ROOT=rel

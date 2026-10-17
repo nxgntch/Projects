@@ -1,19 +1,35 @@
 #!/usr/bin/env bash
-# ledger-append.sh gives every entry a unique tick when several agents append to one plan at once.
+# ledger-append.sh keeps one whole JSON line per entry when several agents append to one ledger at once, and caps each summary at 200 characters.
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-command -v flock >/dev/null || { echo "SKIP: no flock (ledger-append.sh appends without a lock there)"; exit 0; }
+L="$ROOT/skills/planning-with-files/scripts/ledger-append.sh"
 cd "$TMP"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Ledger Task" >/dev/null 2>&1
 export PLAN_ID; PLAN_ID="$(ls .planning)"
-for i in $(seq 1 40); do sh "$ROOT/skills/planning-with-files/scripts/ledger-append.sh" progress "entry $i" --agent "a$i" >/dev/null 2>&1 & done
+files=$(printf 'src/file%04d.py,' $(seq 1 100))
+for i in $(seq 1 40); do sh "$L" progress "entry $i" --files "$files" >/dev/null 2>&1 & done
 wait
-cat ".planning/$PLAN_ID"/ledger-*.jsonl | python3 -I -c '
-import collections, json, sys
-ticks = [json.loads(line)["tick"] for line in sys.stdin]
-dup = sorted(t for t, n in collections.Counter(ticks).items() if n > 1)
-assert len(ticks) == 40, f"{len(ticks)} entries, not 40"
-assert not dup, f"duplicate ticks: {dup}"
-' || { echo "FAIL: concurrent appends did not get unique ticks"; exit 1; }
+python3 -I -c '
+import json, sys
+entries = [json.loads(line) for line in open(sys.argv[1])]
+assert len(entries) == 40, f"{len(entries)} entries, not 40"
+assert not [e for e in entries if "tick" in e], "entries still carry a tick nothing reads"
+' ".planning/$PLAN_ID/ledger-main.jsonl" || { echo "FAIL: concurrent appends to one ledger"; exit 1; }
+# An entry stays within one 4 KB write however many files it names, so concurrent appends never interleave.
+many=$(printf 'src/some/deeper/path/file%04d.py,' $(seq 1 600))
+for i in $(seq 1 40); do sh "$L" progress "big $i" --files "$many" --agent big >/dev/null 2>&1 & done
+wait
+python3 -I -c '
+import json, sys
+lines = open(sys.argv[1], "rb").read().split(b"\n")[:-1]
+assert len(lines) == 40, f"{len(lines)} lines, not 40"
+assert max(map(len, lines)) <= 4096, f"an entry is {max(map(len, lines))} bytes"
+e = json.loads(lines[0])
+assert e["files"][-1].startswith("+") and e["files"][-1].endswith(" more"), e["files"][-3:]
+' ".planning/$PLAN_ID/ledger-big.jsonl" || { echo "FAIL: a large --files entry is not kept within one 4 KB write"; exit 1; }
+# The 200-character cap is for the whole summary, not each of its lines.
+x=$(printf '%0100d' 0); sh "$L" note "$(printf '%s\n' "$x" "$x" "$x" "$x" "$x")" --agent cap >/dev/null
+python3 -I -c 'import json,sys; n = len(json.load(open(sys.argv[1]))["summary"]); assert n <= 200, f"{n} chars"' ".planning/$PLAN_ID/ledger-cap.jsonl" ||
+  { echo "FAIL: a multi-line summary is not capped at 200 characters"; exit 1; }
 echo PASS

@@ -4,7 +4,7 @@
 # old entries and broken skill links are cleaned up on re-run.
 set -e
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"; . tests/lib.bash
 export HOME="$TMP/home"
 mkdir -p "$HOME/.cursor" "$HOME/other-plugin/hooks"; touch "$HOME/other-plugin/hooks/stop.sh"
 OTHER="bash \"$HOME/other-plugin/hooks/stop.sh\""
@@ -16,7 +16,7 @@ bash "$ROOT/scripts/install-cursor.sh" >/dev/null
 bash "$ROOT/scripts/install-cursor.sh" >/dev/null
 [ "$(readlink "$HOME/.cursor/skills/brainstorming")" = "$HOME/other/brainstorming" ]
 [ -L "$HOME/.cursor/skills/myskill" ]
-python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" "$OTHER" $(python3 -I "$ROOT/scripts/sync-config.py" --get hooks.cursorRun | cut -d" " -f1) <<'PY'
+python3 -I - "$HOME/.cursor/hooks.json" "$ROOT" "$OTHER" $(get hooks.cursorRun | cut -d" " -f1) <<'PY'
 import json,sys
 h=json.load(open(sys.argv[1]))["hooks"]; root=sys.argv[2]
 cmds=[e["command"] for v in h.values() for e in v]

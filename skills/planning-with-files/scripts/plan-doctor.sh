@@ -19,6 +19,7 @@
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P 2>/dev/null)" || SCRIPT_DIR="."
+. "${SCRIPT_DIR}/plan-paths.sh"
 
 ok()   { printf 'PASS  %s\n' "$1"; }
 warn() { printf 'WARN  %s\n' "$1"; }
@@ -115,13 +116,8 @@ else
 fi
 
 # --- [4] attestation ---------------------------------------------------------
-ATT=""
-if [ -n "${RES}" ] && [ -f "${RES}/.attestation" ]; then
-    ATT="${RES}/.attestation"
-elif [ -f .plan-attestation ]; then
-    ATT=".plan-attestation"
-fi
-if [ -n "${ATT}" ]; then
+ATT="$(attestation_path "$(sh "${SCRIPT_DIR}/resolve-plan-dir.sh" --plan-file 2>/dev/null)")"
+if [ -f "${ATT}" ]; then
     info "attestation present: ${ATT}"
 else
     info "attestation: none (opt-in in legacy mode; default-on in v3 modes; run sh scripts/attest-plan.sh after approving the plan)"

@@ -1,6 +1,8 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
-import { execFileSync, execSync, spawnSync } from "node:child_process";
+import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -47,7 +49,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     ...overrides,
   };
   const checks = deps.shell;
-  deps.shell = (c) => (c.startsWith("git ") ? (gits.push(c), git(c)) : checks(c));
+  deps.shell = (c, seconds) => (c.startsWith("git ") ? (gits.push(c), git(c)) : checks(c, seconds));
   const graph = buildGraph(deps, new MemorySaver());
   const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
   type Paused = { __interrupt__?: { value: unknown }[] };
@@ -199,25 +201,27 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
   }
 }, 10000);
 
-/** A fake `claude` on PATH: refuses the first `refusals` calls the way the safety filter does, then answers `{ title: "T" }`. */
-function fakeClaude(refusals: number) {
+const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
+/** A fake `claude` on PATH: refuses the first `refusals` calls the way the safety filter does, then answers `answer`; `prompt` is the last one it got. */
+function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const refused = { is_error: true, stop_reason: "refusal", result: "API Error: safeguards flagged this message", usage: {} };
-  const ok = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { title: "T" }, usage: {}, total_cost_usd: 0 };
+  const ok = { is_error: false, stop_reason: "end_turn", result: "", structured_output: answer, usage: {}, total_cost_usd: 0 };
   writeFileSync(
     join(bin, "claude"),
-    `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
+    `#!/bin/sh\ncat > "$0.prompt"\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
     { mode: 0o755 },
   );
   vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
   const calls = () => readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
-  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls };
+  const prompt = () => readFileSync(join(bin, "claude.prompt"), "utf8");
+  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt };
 }
 
 test("a claude-code step the model refuses is tried once more", async () => {
   try {
     const { deps, calls } = fakeClaude(1);
-    await expect(deps.plan({ spec: "s", feedback: null })).resolves.toEqual({ title: "T" });
+    await expect(deps.plan({ spec: "s", feedback: null })).resolves.toEqual(validPlan);
     expect(calls()).toBe(2);
   } finally {
     vi.unstubAllEnvs();
@@ -597,4 +601,149 @@ test("the saved plan lists every task's check command", async () => {
 test("a check gets no stdin", async () => {
   const dir = mkdtempSync(join(tmpdir(), "stdin-"));
   expect(await shell(dir, "read x; echo got", 3)).toEqual({ ok: true, output: "got\n" });
+});
+
+test("a provider:name step may make more tool calls than LangGraph's default 25 steps allow", async () => {
+  let requests = 0;
+  // A fake Anthropic API: 15 list_dir calls, then a text answer.
+  const server = createServer((req, res) => {
+    req.resume().on("end", () => {
+      const tool = ++requests <= 15;
+      const content = tool ? [{ type: "tool_use", id: `toolu_${requests}`, name: "list_dir", input: { path: "." } }] : [{ type: "text", text: "done" }];
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ id: `msg_${requests}`, type: "message", role: "assistant", model: "fake", content, stop_reason: tool ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+    });
+  });
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
+  vi.stubEnv("ANTHROPIC_BASE_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const deps = modelDeps({ root: tmpdir(), model: "anthropic:fake", approve: async () => false });
+    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v" }, failure: "f", tried: [] })).resolves.toBe("done");
+    expect(requests).toBe(16);
+  } finally {
+    error.mockRestore();
+    vi.unstubAllEnvs();
+    server.close();
+  }
+}, 20000);
+
+test("--auto stops a run whose questions never end once recursionLimit steps have passed", () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    timeout: 30000,
+    maxBuffer: 1 << 28,
+  });
+  const rounds = readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
+  expect(r.signal, `the --auto loop was still running after ${rounds} brainstorm rounds`).toBeNull();
+  expect(r.status).toBe(1);
+  expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
+  expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
+}, 40000);
+
+test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const want = settings.recursionLimit / 2 + 10; // rounds past the point the cap would stop a --auto run
+  const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  let asked = 0, stderr = "";
+  child.stderr.on("data", (d) => (stderr += d));
+  await new Promise<void>((done) => {
+    child.stdout.on("data", (d) => {
+      asked += (String(d).match(/Which pages\?/g) ?? []).length;
+      if (asked >= want) { child.kill(); return; }
+      if (String(d).includes("> ")) child.stdin.write("all of them\n");
+    });
+    child.on("exit", () => done());
+  });
+  expect(stderr).not.toContain("across replies");
+  expect(asked).toBeGreaterThanOrEqual(want);
+}, 90000);
+
+test("an empty question with no spec asks the default question instead of asking to approve no spec", async () => {
+  const { step } = setup({
+    brainstorm: async ({ answers }) =>
+      answers.length ? { question: null, topic: "T", spec: "spec", notes: null, design: null } : { question: "", topic: null, spec: null, notes: null, design: null },
+  });
+  expect(await step({ request: "add dark mode" })).toEqual({ kind: "question", text: "What should this change do?" });
+});
+
+test("a claude-code step's structured answer must pass the step's schema", async () => {
+  try {
+    const { deps } = fakeClaude(0, { ...validPlan, tasks: [{ title: "t", brief: "b", verify: "  " }] });
+    await expect(deps.plan({ spec: "s", feedback: null }), "a plan with a blank check was accepted").rejects.toThrow(/on plan/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("a spec or plan sent back goes to its next round with the text it replaces", async () => {
+  const last: Record<"brainstorm" | "plan", unknown[]> = { brainstorm: [], plan: [] };
+  const { step } = setup({
+    brainstorm: async (i) => (last.brainstorm.push(i.last), { question: null, topic: "Dark mode", spec: `spec ${i.feedback ?? 1}`, notes: null, design: null }),
+    plan: async (i) => (last.plan.push(i.last), { title: "Dark mode", markdown: `plan ${i.feedback ?? 1}`, constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+  });
+  await step({ request: "add dark mode" });
+  await step(new Command({ resume: "cover settings" }));
+  await step(new Command({ resume: true }));
+  await step(new Command({ resume: "split t1" }));
+  expect(last.brainstorm.at(-1)).toBe("spec 1");
+  expect(last.plan.at(-1)).toBe("plan 1");
+});
+
+test("a claude-code brainstorm or plan sent back sees its previous text in the prompt", async () => {
+  try {
+    const plan = fakeClaude(0);
+    await plan.deps.plan({ spec: "s", feedback: "split t1", last: "THE OLD PLAN" });
+    expect(plan.prompt()).toContain("THE OLD PLAN");
+    const spec = fakeClaude(0, { question: null, topic: "T", spec: "s", notes: null, design: null });
+    await spec.deps.brainstorm({ request: "r", answers: [], feedback: "cover settings", notes: null, last: "THE OLD SPEC" });
+    expect(spec.prompt()).toContain("THE OLD SPEC");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("every check run together gets each check's time limit", async () => {
+  const saved = settings.commandTimeoutSeconds;
+  settings.commandTimeoutSeconds = 1;
+  try {
+    const root = mkdtempSync(join(tmpdir(), "orchestrator-"));
+    let reviews = 0;
+    const { toApprovedPlan, outcome } = setup({
+      root,
+      // Each check takes 0.6s, under the 1s limit; the three together take 1.8s.
+      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b", "c"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}` })) }),
+      shell: (c, seconds) => shell(root, c, seconds),
+      // One finding, so the fix task runs every check together too.
+      review: async () => (reviews++ ? { findings: [] } : { findings: [{ severity: "important", issue: "rename x" }] }),
+    });
+    await toApprovedPlan();
+    const end = await outcome();
+    expect(end.outcome, String(end.failure)).toBe("done");
+  } finally {
+    settings.commandTimeoutSeconds = saved;
+  }
+}, 30000);
+
+test("a spec or plan sent back under a new name leaves only the new file", async () => {
+  const { deps, step } = setup({
+    brainstorm: async ({ feedback }) => ({ question: null, topic: feedback ? "Night mode" : "Dark mode", spec: "spec", notes: null, design: null }),
+    plan: async ({ feedback }) => ({ title: feedback ? "Night mode" : "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+  });
+  await step({ request: "add dark mode" });
+  await step(new Command({ resume: "call it night mode" }));
+  await step(new Command({ resume: true }));
+  await step(new Command({ resume: "call it night mode" }));
+  expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringContaining("-night-mode-design.md")]);
+  expect(readdirSync(join(deps.root, paths.plans))).toEqual([expect.stringContaining("-night-mode.md")]);
 });

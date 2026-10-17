@@ -25,7 +25,7 @@ After reading:
 1. If no entry was appended to `progress.md` since the last loop tick, append one summarizing what changed (commits, files modified, errors).
 2. If a phase finished since the last tick, set its `**Status:**` in `task_plan.md` to `complete` with the installed `sh scripts/phase-status.sh <phase> complete`.
 3. If `check-complete` reports remaining phases, advance the next pending phase to `in_progress` and continue work.
-4. If `check-complete` reports `ALL PHASES COMPLETE`, do nothing. The work is done; follow the host's loop cancellation controls or the configured goal termination.
+4. If `check-complete` reports `ALL PHASES COMPLETE` or no active planning session, do nothing. The work is done; follow the host's loop cancellation controls or the configured goal termination.
 
 Notes:
 

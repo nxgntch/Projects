@@ -51,6 +51,8 @@ const reply = async (p: Pending): Promise<string | boolean> => {
 };
 
 let input: unknown = opts.thread ? null : { request: positionals.join(" ") };
+// LangGraph counts recursionLimit per stream, and every reply starts a new one; an unattended (--auto) run counts its steps across them.
+const first = (await graph.getState(config)).metadata?.step ?? -1;
 try {
   for (;;) {
     let pending: Pending | undefined;
@@ -61,6 +63,7 @@ try {
       }
     }
     if (!pending) break;
+    if (opts.auto && (await graph.getState(config)).metadata!.step - first > settings.recursionLimit) throw new Error(`Recursion limit of ${settings.recursionLimit} reached across replies`);
     input = new Command({ resume: await reply(pending) });
   }
 } catch (e) {

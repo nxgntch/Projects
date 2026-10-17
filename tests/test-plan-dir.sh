@@ -7,7 +7,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 export XDG_CACHE_HOME="$TMP/cache"  # stop.sh stall-guard state
 T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Demo Task" >/dev/null 2>&1
-[ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null
+[ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null || { echo "FAIL: a named plan must live only in .planning/<slug>/, not at the root"; exit 1; }
 bash "$ROOT/hooks/plan-inject.sh" | grep -q "ACTIVE PLAN"
 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | grep -q additionalContext
 # No reminder for an edit to a plan file, or while progress.md was just updated.
@@ -15,6 +15,11 @@ PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | gre
 [ "$(echo '{"tool_input":{"file_path":"src/a.py"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"README.md","new_string":"see progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"docs/old-progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ]
+# A Windows path (backslashes, as JSON escapes them) to the plan file is still the plan file; to old-progress.md it is not.
+out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\proj\\progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)
+[ "$out" = "{}" ] || { echo "FAIL: edit to a Windows-path progress.md still reminds: $out"; exit 1; }
+out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\old-progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)
+[ "$out" != "{}" ] || { echo "FAIL: edit to a Windows-path old-progress.md was treated as the plan file"; exit 1; }
 # The session-start injection is the compact summary unless PWF_INJECT=full.
 [ "$(bash "$ROOT/hooks/plan-inject.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/plan-inject.sh" | wc -c)" ]
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
@@ -86,7 +91,11 @@ PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete
 grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md"
 PWF_PLAN_ROOT="$R" sh "$P/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ]
 python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
-PWF_PLAN_ROOT="$R" sh "$P/attest-plan.sh" >/dev/null && [ -f "$R/.attestation" ]
+PWF_PLAN_ROOT="$R" sh "$P/attest-plan.sh" >/dev/null && [ -f "$R/.plan-attestation" ] || { echo "FAIL: a pinned root plan is not attested in .plan-attestation"; exit 1; }
+# A root plan has one attestation, pinned or not: re-attesting from its folder unlocks the pinned session.
+echo autonomous > "$R/.mode"; echo "edit" >> "$R/task_plan.md"; (cd "$R" && sh "$P/attest-plan.sh" >/dev/null)
+has "$(PWF_PLAN_ROOT="$R" bash "$ROOT/hooks/plan-inject.sh")" "ACTIVE PLAN"
+has "$(PWF_PLAN_ROOT="$R" sh "$P/plan-doctor.sh")" "attestation present: $R/.plan-attestation"
 # phase-status edits only the named phase, and refuses bad input and ambiguity.
 # (`! cmd` never trips set -e, so refusals use this helper.)
 refuses() { if "$@" 2>/dev/null; then echo "FAIL: accepted: $*"; exit 1; fi; }

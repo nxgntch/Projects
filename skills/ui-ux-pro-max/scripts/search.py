@@ -28,15 +28,8 @@ Persistence (Master + Overrides pattern):
 import argparse
 import json as json_module
 import sys
-import io
 from core import CSV_CONFIG, AVAILABLE_STACKS, MAX_RESULTS, UNTRUNCATED_COLS, search, search_stack
 from design_system import generate_design_system
-
-# Force UTF-8 for stdout/stderr to handle emojis on Windows (cp1252 default)
-if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
-    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 TRUNCATE_AT = 300
 
@@ -117,6 +110,14 @@ if __name__ == "__main__":
     parser.add_argument("--density", type=int, choices=range(1, 11), metavar="1-10", help="VISUAL_DENSITY dial: 1=spacious, 10=dense/dashboard; overrides the spacing scale (only with --design-system)")
 
     args = parser.parse_args()
+
+    # An option its mode never reads is an error, not a silent no-op (persisting also needs --design-system).
+    for need, opts in (("design_system", ("persist", "page", "output_dir", "force", "variance", "motion", "density")),
+                       ("persist", ("page", "output_dir", "force"))):
+        stray = ["--" + o.replace("_", "-") for o in opts if getattr(args, o) not in (None, False)]
+        if stray and not getattr(args, need):
+            flag = "--" + need.replace("_", "-")
+            parser.error("%s can't be used without %s" % (", ".join(stray), flag))
 
     # Design system takes priority
     if args.design_system:

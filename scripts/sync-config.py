@@ -3,8 +3,7 @@
 
   python3 scripts/sync-config.py          write the generated files
   python3 scripts/sync-config.py --check  exit 1 if any generated file differs
-  python3 scripts/sync-config.py --get a.b  print a value (one line per item)
-  python3 scripts/sync-config.py --dump     print path<TAB>line for every path --get accepts
+  python3 scripts/sync-config.py --dump   print path<TAB>line for every config path (tests/lib.bash reads it)
 """
 import json
 import sys
@@ -157,7 +156,7 @@ def paths(value, path=""):
 
 
 def lines(value):
-    """What --get prints for a value, one line per item."""
+    """What --dump prints for a value, one line per item."""
     for item in value if isinstance(value, (list, dict)) else [value]:
         for line in str(item).split("\n"):
             yield line
@@ -165,14 +164,6 @@ def lines(value):
 
 def main(argv):
     cfg = load()
-    if argv[:1] == ["--get"] and len(argv) == 2:
-        value = get(cfg, argv[1])
-        if value is None:
-            print("no such key: " + argv[1], file=sys.stderr)
-            return 2
-        for line in lines(value):
-            print(line)
-        return 0
     if argv == ["--dump"]:
         for path in paths(cfg):
             for line in lines(get(cfg, path)):

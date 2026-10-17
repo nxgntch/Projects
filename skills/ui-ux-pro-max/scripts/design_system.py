@@ -15,7 +15,6 @@ Usage:
     result = generate_design_system("SaaS dashboard", "My Project", persist=True, page="dashboard", output_dir="/path/to/project")
 """
 
-import json
 import os
 import re
 import sys
