@@ -97,7 +97,7 @@ Every observation file follows [references/file-format.md](references/file-forma
 
 **Log and defer.** Surfacing is not an offer to act: say it is logged for the next review, and stop; don't offer "apply now or later" as a routine choice. Letting an open observation shape this task is the point, but writing the rule where a later run reads it (a prompt, an instructions file, a handoff note) is acting on it.
 
-Act only as Rule 1 allows. When Rule 1 allows acting, read `references/acting.md` first and follow it.
+Act only as Rule 1 allows. When Rule 1 allows acting, or before closing only part of a multi-skill entry, read `references/acting.md` first and follow it.
 
 When acting:
 - Read the full body before resolving, dismissing, fixing or citing; a title is an index entry. A fix you did not make resolves an entry point by point, naming the line that covers each.
@@ -118,7 +118,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
 - `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run.
 - [references/file-format.md](references/file-format.md): the observation file format (File format).
-- `references/acting.md`: before an action Rule 1 allows: partly applied entries and carriers, where changes go.
+- `references/acting.md`: before an action Rule 1 allows, or before closing only part of a multi-skill entry: partly applied entries and carriers, where changes go.
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
 - `scripts/new-observation.sh <slug>`: the only way to create an observation file (How to log).
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).

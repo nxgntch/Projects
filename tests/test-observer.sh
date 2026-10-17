@@ -33,7 +33,7 @@ L="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 ! bash "$S/session-start-scan.sh" | grep -q ' | status: ' || fail "an empty log printed an entry line"
 printf -- '---\nid: 1\ntitle: "a # kept"\nstatus: open            # open | actioned\nskill: [ponytail]        # first entry primary\nproposes_skill: []\nsiblings_checked: "none"\n---\nbody\n' > "$L/0001-a.md"
 printf -- '---\r\nid: 2\r\ntitle: b\r\nskill: [x]\r\n---\r\nstatus: actioned\r\n' > "$L/0002-b.md"
-printf -- '---\nid: 3\ntitle: c\nstatus: parked\n' > "$L/0003-c.md"
+printf -- '---\nid: 3\ntitle: c\nskill:   # none yet\nstatus: parked\n' > "$L/0003-c.md"
 printf -- 'no header\n' > "$L/0004-d.md"
 want='0001-a.md | status: open | skill: [ponytail] | proposes_skill: [] | title: "a # kept"
 0002-b.md | status: (none) | skill: [x] | proposes_skill: (none) | title: b
@@ -64,7 +64,7 @@ PWF_OBSERVE_ROOT=rel must_fail bash "$S/skill-load.sh" x
 [ ! -e rel/skill-observations/checkpoints.log ] || fail "a relative root wrote a checkpoint"
 cd "$R"
 
-# The skill text names every script and reference, keeps the upstream template, fits its budget and points at nothing left upstream.
+# The skill text names every script and reference, keeps the upstream template and points at nothing left upstream.
 k=skills/task-observer
 for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
   grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"

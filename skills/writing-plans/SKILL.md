@@ -157,8 +157,10 @@ review and choose a method before implementation.
 If the plan's path is git-ignored (`git check-ignore -q <path>` exits 0) and
 the workspace is discarded when the session ends (a cloud session:
 `CLAUDE_CODE_REMOTE` is set, or the session-start note says the container is
-discarded), say so when you link the plan, and offer to commit it on the work
-branch (`git add -f <path>`) or to put it in full in your reply.
+discarded), say so when you link the plan, and offer to put it in full in your
+reply. Offer to commit it on the work branch (`git add -f -- <path>`) only as
+a second choice: it then merges with the branch, and a repository may refuse
+committed ignored files (check its tests or hooks first).
 
 **When no execution method has already been supplied:**
 

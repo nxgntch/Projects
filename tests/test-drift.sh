@@ -267,6 +267,7 @@ HITS=$(git grep -nIE '(^|[^"'"'"'])#[0-9]{3,}([^0-9A-Fa-f]|$)|commands/[a-z-]+\.
 # in config/config.json only on purpose; growth should be a decision, not drift.
 # Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container.
 o="$fx/obs"; PWF_OBSERVE_ROOT="$o" bash skills/task-observer/scripts/init-workspace.sh >/dev/null
+echo 2020-01-01 > "$o/skill-observations/last-review-date.txt"
 printf -- '---\nid: 1\ntitle: x\nstatus: open\n---\n' > "$o/skill-observations/observation-log/0001-x.md"
 n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c; print(len(c))') || fail "the session-start budget did not measure the largest injection"
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
@@ -279,13 +280,14 @@ n=$(for f in skills/*/SKILL.md; do
   awk '/^---$/ { if (++fm == 2) exit; next } /^description:/ { on = 1; print; next } on && /^[[:space:]]/ { print; next } { on = 0 }' "$f"
 done | wc -c)
 [ "$n" -le "$(get checks.budgets.descriptionChars)" ] || fail "skill descriptions total $n chars, over checks.budgets.descriptionChars"
+[ -n "$(get checks.budgets.fileChars.path)" ] || fail "checks.budgets.fileChars is missing or empty; the per-file budgets would silently stop"
 [ "$(get checks.budgets.fileChars.path | wc -l)" = "$(get checks.budgets.fileChars.chars | wc -l)" ] || fail "every checks.budgets.fileChars entry needs a path and chars"
 while IFS=$'\t' read -r f max; do
   [ -f "$f" ] || fail "checks.budgets.fileChars names $f, which does not exist"
   [ "$(wc -c < "$f")" -le "$max" ] || fail "$f is $(wc -c < "$f") chars, over its checks.budgets.fileChars entry"
 done < <(paste <(get checks.budgets.fileChars.path) <(get checks.budgets.fileChars.chars))
 # Size limits live in checks.budgets; a test that checks a skill file or the session-start context against its own number drifts from them.
-HITS=$(git grep -nE '(SKILL\.md|/references/|additional_?[Cc]ontext).*(-l[et] *|<=? *)[0-9]{4,}' -- tests ':!tests/test-drift.sh' || true)
+HITS=$(git grep -nE '(SKILL\.md|/references/|additional_?[Cc]ontext).*(-[lg][te] *|[<>]=? *)[0-9]{4,}' -- tests ':!tests/test-drift.sh' || true)
 [ -z "$HITS" ] || fail "tests hard-code a size limit checks.budgets should hold: $HITS"
 
 # Claude Code only delivers an update when the version changes.

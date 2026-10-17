@@ -170,7 +170,7 @@ find "$(dirname "$root")" -maxdepth 3 -type d -path '*/skill-observations/observ
       k=$0; sub(/:.*/, "", k)
       if (!(k in v)) {
         x=$0; sub(/^[a-z_]+:[ ]*/, "", x); sub(/\r$/, "", x)
-        if (x !~ /^["\047]/) sub(/[[:space:]]+#.*/, "", x)
+        if (x !~ /^["\047]/) {sub(/^#.*/, "", x); sub(/[[:space:]]+#.*/, "", x)}
         sub(/[[:space:]]+$/, "", x); v[k] = (x == "" ? "(none)" : x)
       }
     }
