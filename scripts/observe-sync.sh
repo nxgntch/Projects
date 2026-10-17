@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Keep the task-observer log in a git repo so it outlives a cloud container (tests/test-observe-sync.sh).
+#   observe-sync.sh start   clone PWF_OBSERVE_REMOTE into the log root, or pull it if already there
+#   observe-sync.sh stop    commit new observations and push them
+# Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session.
+remote="${PWF_OBSERVE_REMOTE:-}"
+root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+[ -n "$remote" ] || exit 0
+warn() { echo "observe-sync: $*" >&2; exit 0; }
+case "$1" in
+  start)
+    if [ -d "$root/.git" ]; then
+      git -C "$root" pull -q --rebase >/dev/null 2>&1 || warn "could not pull $remote; working from the local copy"
+    elif [ -e "$root" ] && [ -n "$(ls -A "$root" 2>/dev/null)" ]; then
+      warn "$root exists and is not a clone of $remote; leaving it alone"
+    else
+      git clone -q "$remote" "$root" >/dev/null 2>&1 || { rm -rf "$root"; warn "could not clone $remote; observations stay local this session"; }
+    fi ;;
+  stop)
+    [ -d "$root/.git" ] || exit 0
+    [ -n "$(git -C "$root" status --porcelain)" ] || exit 0
+    git -C "$root" add -A && git -C "$root" commit -q -m "observations $(date -u +%F)" || warn "could not commit in $root"
+    git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 && exit 0
+    git -C "$root" pull -q --rebase >/dev/null 2>&1 && git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 \
+      || warn "could not push to $remote; the commit stays in $root" ;;
+esac
+exit 0

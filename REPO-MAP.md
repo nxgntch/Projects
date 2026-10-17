@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-224 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.12. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+226 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.14.13. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -13,13 +13,13 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
 | `config/` | 2 | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | 4 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template |
+| `scripts/` | 5 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template; `observe-sync.sh`: keeps the task-observer log in a git repo across sessions |
 | `orchestrator/` | 29 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
-| `tests/` | 15 | `for t in tests/*.sh; do bash "$t"; done` |
+| `tests/` | 16 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
 | `evals/` | 25 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the `gate` evals on pull requests that touch skills, hooks or evals; each push to main builds the repo map and publishes it as the GitHub Pages site |
-| `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed |
+| `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 | `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `repo-map.html` | 6 | Files at the repo root |
 
@@ -124,6 +124,7 @@ flowchart LR
 | `test-find-polluter.sh` | find-polluter.sh refuses to run when the path it watches for already exists, instead of reporting every test clean. |
 | `test-install-cursor.sh` | Cursor installer: merges our hooks once, keeps foreign hooks (even another plugin's stop.sh), links skills, uninstalls cleanly; installed stop hook finds the project via CURSOR_PROJECT_DIR from any cwd; a moved clone's old entries and broken skill links are cleaned up on re-run. |
 | `test-ledger.sh` | ledger-append.sh keeps one whole JSON line per entry when several agents append to one ledger at once, and caps each summary at 200 characters. |
+| `test-observe-sync.sh` | scripts/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it, stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable one it does nothing and never fails a session. |
 | `test-observer.sh` | The task-observer scripts resolve one log root (PWF_OBSERVE_ROOT), create and read the observation log, and refuse a relative root. |
 | `test-orchestrator.sh` | The LangGraph.js orchestrator typechecks and its graph tests pass; needs the Node in orchestrator/package.json engines. |
 | `test-plan-dir.sh` | Hooks find a plan created the skill's default way: .planning/<date>-<slug>/ via init-session.sh. All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan. |
@@ -176,4 +177,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `82cccd220c452ee5`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `6b4a3fca640ce703`; do not edit by hand.

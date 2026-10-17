@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# scripts/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it,
+# stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable
+# one it does nothing and never fails a session.
+set -e
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
+cd "$(dirname "$0")/.."
+S=scripts/observe-sync.sh
+git init -q --bare "$TMP/remote.git"
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"
+
+# Session 1: start clones the (empty) remote into the log root; stop pushes a new observation.
+export PWF_OBSERVE_ROOT="$TMP/one"
+bash "$S" start || fail "start exited non-zero"
+[ -d "$TMP/one/.git" ] || fail "start did not clone the remote into PWF_OBSERVE_ROOT"
+mkdir -p "$TMP/one/skill-observations/observation-log"
+echo "status: open" > "$TMP/one/skill-observations/observation-log/0001-x.md"
+bash "$S" stop || fail "stop exited non-zero"
+git -C "$TMP/remote.git" log --oneline -- skill-observations/observation-log/0001-x.md | grep -q . || fail "stop did not push the new observation"
+
+# Session 2: a fresh container sees session 1's observation; a stop with nothing new pushes nothing.
+export PWF_OBSERVE_ROOT="$TMP/two"
+bash "$S" start
+[ -f "$TMP/two/skill-observations/observation-log/0001-x.md" ] || fail "a new session did not get earlier observations"
+n=$(git -C "$TMP/remote.git" rev-list --count HEAD); bash "$S" stop
+[ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop committed with nothing new"
+
+# Two sessions writing at once: the second stop pulls the first one's push and still lands its own.
+echo a > "$TMP/one/skill-observations/observation-log/0002-a.md"; PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop
+echo b > "$TMP/two/skill-observations/observation-log/0003-b.md"; PWF_OBSERVE_ROOT="$TMP/two" bash "$S" stop
+for f in 0002-a 0003-b; do git -C "$TMP/remote.git" show "HEAD:skill-observations/observation-log/$f.md" >/dev/null 2>&1 || fail "$f.md missing from the remote after concurrent stops"; done
+
+# No remote configured: nothing happens. An unreachable remote: one warning, exit 0, no partial clone.
+out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/three" bash "$S" start 2>&1) || fail "start without a remote exited non-zero"
+[ -z "$out" ] && [ ! -e "$TMP/three" ] || fail "start without a remote did something: $out"
+out=$(PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/four" bash "$S" start 2>&1) || fail "an unreachable remote failed the session"
+[ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && [ ! -d "$TMP/four/.git" ] || fail "an unreachable remote did not give exactly one warning: $out"
+echo "observe-sync: the log round-trips through its git remote"
