@@ -62,7 +62,7 @@ Write in the imperative. The description holds the triggers, so the body has no 
 ## Integrating an upstream repo
 
 1. Read its source directly. REA is for shipped builds without source; its own skill says to skip it for a complete source repository. If the owner asks for REA anyway, run it only on the JavaScript the upstream ships to users (hooks, CLI entry points), to show its imports for step 3's runtime check; read only `normalized_result.graph`.
-2. Run `tests/test-drift.sh` before choosing what to ship: it enforces all three `checks.budgets` (session start, each `SKILL.md`, total skill descriptions).
+2. Run `tests/test-drift.sh` before choosing what to ship: it enforces every `checks.budgets` entry (session start, each `SKILL.md`, total skill descriptions, each `fileChars` file).
 3. Copy in only Markdown, bash or Python that passes the upstream-reach check. Anything with its own runtime, worker or network calls stays a separate plugin, covered by a README section.
 4. Run each command the copied skills give and test their claims, as above; fix or cut what fails.
 5. Rewrite each imported `SKILL.md` into the Skill format above, with its inventory and compare.

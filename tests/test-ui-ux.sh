@@ -18,7 +18,6 @@ before=$(cksum < "$M")
 (cd / && python3 "$S" "fintech" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "second persist run"
 [ "$(cksum < "$M")" = "$before" ] || fail "second persist changed MASTER.md"
 
-[ "$(wc -c < skills/ui-ux-pro-max/SKILL.md)" -le 20000 ] || fail "SKILL.md is over 20000 bytes"
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
 if ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json >/dev/null 2>&1; then fail "validate_data.py or data/*.json is shipped"; fi
 

@@ -71,8 +71,6 @@ for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-st
 done
 grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/references/file-format.md" || fail "references/file-format.md lacks the upstream status line"
 grep -q '^siblings_checked:' "$k/references/file-format.md" || fail "references/file-format.md lacks siblings_checked:"
-[ "$(wc -c < "$k/SKILL.md")" -le 16000 ] || fail "SKILL.md is over 16000 chars"
-[ "$(wc -c < "$k/references/review.md")" -le 9000 ] || fail "references/review.md is over 9000 chars"
 if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
 # hooks/observe.sh: the review state at session start and the per-skill lookup after each Skill call.
 O=hooks/observe.sh

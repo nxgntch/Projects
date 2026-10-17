@@ -67,7 +67,15 @@
     "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
     "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree"],
     "python": { "scripts": "3.6", "tests": "3.8" },
-    "budgets": { "sessionStartChars": 3300, "skillChars": 20000, "descriptionChars": 4100 },
+    "budgets": {
+      "sessionStartChars": 3300,
+      "skillChars": 20000,
+      "descriptionChars": 4100,
+      "fileChars": [
+        { "path": "skills/task-observer/SKILL.md", "chars": 16000 },
+        { "path": "skills/task-observer/references/review.md", "chars": 9000 }
+      ]
+    },
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee"],
     "authorizedUpstream": [
       "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin.",
