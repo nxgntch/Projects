@@ -134,6 +134,23 @@ With the orchestrator:
 - Its steps run with every hook off, so no plugin's session-start text reaches
   them and claude-mem doesn't record them.
 
+## Using it with graphify
+
+graphify (Graphify-Labs/graphify) is a separate tool; this plugin doesn't
+install or run it. This repo commits its own graph (`graphify-out/`) and
+graphify's skill (`.agents/skills/graphify/`).
+
+- **Install:** `uv tool install graphifyy`
+- **Build or refresh:** `graphify update .` reads code only, with no LLM; docs
+  and other files need graphify's own skill.
+- **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
+  repo bypasses with `core.hooksPath .githooks`.
+
+When `graphify-out/graph.json` exists, the workflow contract tells agents to
+query the graph before searching files. writing-plans, systematic-debugging,
+ponytail-review and ponytail-audit each name the command for their step, and
+brainstorming reads `GRAPH_REPORT.md`. Without a graph, nothing changes.
+
 ## Coming from Caveman
 
 `terse` is adapted from Caveman's reply voice (not the official Caveman).
