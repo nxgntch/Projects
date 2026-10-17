@@ -272,7 +272,8 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test before a push |
-| `.github/` | CI runs every test on each push and pull request; each push to main builds the repo map and publishes it as the GitHub Pages site |
+| `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `.github/` | CI runs every test on each push and pull request, and the `gate` evals on pull requests that touch skills, hooks or evals; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 

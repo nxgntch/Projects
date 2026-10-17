@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-196 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.7. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+216 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.8. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -17,7 +17,8 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `orchestrator/` | 29 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 15 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
-| `.github/` | 2 | CI runs every test on each push and pull request; each push to main builds the repo map and publishes it as the GitHub Pages site |
+| `evals/` | 19 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `.github/` | 3 | CI runs every test on each push and pull request, and the `gate` evals on pull requests that touch skills, hooks or evals; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 | `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `repo-map.html` | 6 | Files at the repo root |
@@ -153,6 +154,7 @@ flowchart LR
 | The orchestrator's model, tools, limits, or which skill files each step uses | Only `orchestrator` in `config/config.json` (`prompts` name files under `skills/`), plus its schema in `orchestrator/src/config.ts` for a new key; needs no plugin version bump; dependencies via `npm install` in `orchestrator/`, committing `package-lock.json` | `test-drift.sh`, `test-orchestrator.sh` |
 | The task-observer observation file format | `orchestrator/src/tools.ts` `observationFile` (it writes the same format) | `test-orchestrator.sh` |
 | What the repo map shows | Nothing by hand: `scripts/repo-map.py` builds it from `config/config.json`, the README's Layout and Skills tables, `hooks/contract.md`, this table, each `SKILL.md` and each hook's and test's header comment; a new kind of map data goes into the script, never into the page. When the map's sources change, rebuild `repo-map.html` and `REPO-MAP.md` at the repo root (`python3 scripts/repo-map.py --build`), republish the page (the Stop hook in `.claude/settings.json` asks) and commit both with `docs/repo-map.json`; `.github/workflows/repo-map.yml` deploys the page to GitHub Pages on each push to main | `test-repo-map.sh` |
+| A skill's triggers or behaviour | Its case in `evals/` (or a new one: a request that never names the skill, a `tool_used: Skill` grader and an `llm` grader); eval settings only in `evals` in `config/config.json` | `.github/workflows/evals.yml` |
 | Install steps for a tool | `config/install.md`, then sync (it writes them into `README.md` with the repo and plugin name from config) | `test-config.sh`, `test-drift.sh` |
 | A skill's `SKILL.md` | Follow the Skill format section below; inventory and compare before reshaping | `test-drift.sh` |
 
@@ -174,4 +176,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `756c15dae70f3dfd`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `897a9ab9ea749c94`; do not edit by hand.

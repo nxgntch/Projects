@@ -265,6 +265,15 @@ done <<< "$HITS"
 HITS=$(git grep -nIE '(^|[^"'"'"'])#[0-9]{3,}([^0-9A-Fa-f]|$)|commands/[a-z-]+\.md' -- hooks skills scripts ':!skills/*/data/*' || true)
 [ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
 
+# Each eval case names an existing skill in its skill-fired grader and is tagged gate or known-gap (evals/README.md);
+# evals.tag in config/config.json picks the cases CI gates on.
+for d in evals/*/; do
+  n=$(sed -n "s/.*)?\([a-z-]*\)\"'\$/\1/p" "$d/graders/skill-fired.md" 2>/dev/null)
+  { [ -n "$n" ] && [ -f "skills/$n/SKILL.md" ]; } || fail "$d: graders/skill-fired.md names no existing skill"
+  grep -qE "^tags: \[$n, (gate|known-gap)\]$" "$d/prompt.md" || fail "$d: prompt.md tags must be [$n, gate] or [$n, known-gap]"
+done
+grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case carries evals.tag ($(get evals.tag))"
+
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
 # Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container.

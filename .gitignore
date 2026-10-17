@@ -8,3 +8,5 @@
 __pycache__/
 # Orchestrator dependencies (orchestrator/package-lock.json pins them)
 node_modules/
+# claude plugin eval results (evals/README.md)
+/evals/results/
