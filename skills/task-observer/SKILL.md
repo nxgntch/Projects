@@ -68,7 +68,7 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 **Do not log:** one-off corrections that don't generalise; preferences a skill already captures; tool bugs unrelated to method; anything that needs proprietary client information to be useful in an open-source skill. Unsure: the generalisability test in `references/signals.md`.
 
 **Before writing:**
-- *Restatement check.* Read the open entries for the same target (the scan lists their titles). The same finding with a new example extends that entry (append the instance, add the session to `session_context`, widen `title:`), not a new file. Reuse a fitting `proposes_skill` name before minting one.
+- *Restatement check.* List the open entries for the same target (the scan holds their titles) and read them. The same finding with a new example extends that entry (append the instance, add the session to `session_context`, widen `title:`), not a new file. Reuse a fitting `proposes_skill` name before minting one.
 - *Validate the target.* `skill:` names a skill that exists now and performs the operation the Issue describes, by its bare name (`plugin:name` only when two share it). A home that is not a skill (an instructions file, a memory note) goes in `target_file:`; a skill not yet built in `proposes_skill:`.
 - *Sibling check.*
   1. Find the siblings in `skill-observations/skill-families.md`, or without one among installed skills sharing a prefix, suffix or subject.
@@ -99,6 +99,10 @@ Every observation file follows [references/file-format.md](references/file-forma
 
 Act only as Rule 1 allows. When Rule 1 allows acting, read `references/acting.md` first and follow it.
 
+When acting:
+- Read the full body before resolving, dismissing, fixing or citing; a title is an index entry. A fix you did not make resolves an entry point by point, naming the line that covers each.
+- Set `status: actioned`, `resolved:` and `resolution:` (what was done, where it now lives) in the same turn. A fix that lands as ordinary work, or is found already in place, closes the entry the same way.
+
 ### With the other skills
 
 `findings.md` (`projects:planning-with-files`) holds facts about the task; the observation log holds how a skill worked. A broken rule of `projects:ponytail`, `projects:test-driven-development` or `projects:verification-before-completion` is an observation. Review findings that recur are signals. Feedback about this skill is logged like any other, with `skill: [task-observer]`.
@@ -114,7 +118,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
 - `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run.
 - [references/file-format.md](references/file-format.md): the observation file format (File format).
-- `references/acting.md`: before acting on an observation (Rule 1): resolving or citing one, carriers, where changes go.
+- `references/acting.md`: before an action Rule 1 allows: partly applied entries and carriers, where changes go.
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
 - `scripts/new-observation.sh <slug>`: the only way to create an observation file (How to log).
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
