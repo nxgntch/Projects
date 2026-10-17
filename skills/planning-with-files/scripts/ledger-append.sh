@@ -21,7 +21,8 @@
 # Options:
 #   --agent NAME      ledger owner (default "main"); sanitized to [A-Za-z0-9_-]
 #   --phase N         phase number/name this entry concerns (default "")
-#   --files f1,f2     comma-separated file list recorded as a JSON array
+#   --files f1,f2     comma-separated file list recorded as a JSON array;
+#                     past ~3 KB of names the rest become one "+N more" item
 #
 # Writes ONE JSON line to <plan-dir>/ledger-<agent>.jsonl:
 #   {"ts":"ISO8601Z","agent":"...","phase":"...",
@@ -147,10 +148,15 @@ if [ -n "${FILES_CSV}" ]; then
     # Word-split on commas only.
     OLD_IFS="$IFS"
     IFS=','
+    more=0
     for item in ${FILES_CSV}; do
         IFS="$OLD_IFS"
         [ -z "${item}" ] && { IFS=','; continue; }
         esc="$(json_escape "${item}")"
+        # Keep the entry within one 4 KB write: past ~3 KB of names, count the rest.
+        if [ "${more}" -gt 0 ] || [ "$(( ${#FILES_JSON} + ${#esc} ))" -gt 3000 ]; then
+            more=$((more + 1)); IFS=','; continue
+        fi
         if [ "${first}" -eq 1 ]; then
             FILES_JSON="${FILES_JSON}\"${esc}\""
             first=0
@@ -160,6 +166,10 @@ if [ -n "${FILES_CSV}" ]; then
         IFS=','
     done
     IFS="$OLD_IFS"
+    if [ "${more}" -gt 0 ]; then
+        [ "${first}" -eq 1 ] || FILES_JSON="${FILES_JSON},"
+        FILES_JSON="${FILES_JSON}\"+${more} more\""
+    fi
     FILES_JSON="${FILES_JSON}]"
 fi
 

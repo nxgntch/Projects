@@ -1,5 +1,5 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
-import { execFileSync, execSync, spawnSync } from "node:child_process";
+import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -646,6 +646,28 @@ test("--auto stops a run whose questions never end once recursionLimit steps hav
   expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
   expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
 }, 40000);
+
+test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const want = settings.recursionLimit / 2 + 10; // rounds past the point the cap would stop a --auto run
+  const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  let asked = 0, stderr = "";
+  child.stderr.on("data", (d) => (stderr += d));
+  await new Promise<void>((done) => {
+    child.stdout.on("data", (d) => {
+      asked += (String(d).match(/Which pages\?/g) ?? []).length;
+      if (asked >= want) { child.kill(); return; }
+      if (String(d).includes("> ")) child.stdin.write("all of them\n");
+    });
+    child.on("exit", () => done());
+  });
+  expect(stderr).not.toContain("across replies");
+  expect(asked).toBeGreaterThanOrEqual(want);
+}, 90000);
 
 test("an empty question with no spec asks the default question instead of asking to approve no spec", async () => {
   const { step } = setup({
