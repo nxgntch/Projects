@@ -5,20 +5,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
-/* Layout: a transit map of the repo; the sticky route nav is the line, each section a station in its line colour. */
+/* Layout: a transit map of the repo in earth tones (sand ground, moss accent, clay and ochre lines); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
 :root {
-  --bg: rgb(243 245 248); --surface: rgb(255 255 255); --ink: rgb(20 30 42); --muted: rgb(84 98 115); --rule: rgb(214 221 230); --accent: rgb(0 94 184);
-  --c1: rgb(47 111 222); --c2: rgb(201 122 18); --c3: rgb(35 137 91); --c4: rgb(168 64 143); --c5: rgb(106 79 208); --c6: rgb(120 132 148);
+  --bg: rgb(240 235 226); --surface: rgb(250 247 241); --ink: rgb(42 35 28); --muted: rgb(107 95 82); --rule: rgb(219 210 196); --accent: rgb(84 104 64);
+  --c1: rgb(176 90 58); --c2: rgb(176 128 36); --c3: rgb(96 118 70); --c4: rgb(150 82 82); --c5: rgb(64 108 110); --c6: rgb(124 100 78);
   --f-display: "Overpass", "Segoe UI", system-ui, sans-serif;
   --f-body: "Overpass", "Segoe UI", system-ui, sans-serif;
   --f-mono: "Overpass Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: rgb(14 20 27); --surface: rgb(22 32 42); --ink: rgb(228 234 241); --muted: rgb(147 162 178); --rule: rgb(42 55 69); --accent: rgb(121 168 242);
-  --c1: rgb(108 156 240); --c2: rgb(231 162 74); --c3: rgb(79 192 139); --c4: rgb(215 124 193); --c5: rgb(161 140 240); --c6: rgb(125 138 153); color-scheme: dark } }
+  --bg: rgb(28 24 20); --surface: rgb(38 33 28); --ink: rgb(236 229 216); --muted: rgb(174 162 146); --rule: rgb(62 54 46); --accent: rgb(160 184 128);
+  --c1: rgb(222 136 102); --c2: rgb(222 178 92); --c3: rgb(150 176 116); --c4: rgb(208 136 134); --c5: rgb(120 170 170); --c6: rgb(184 158 132); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: rgb(14 20 27); --surface: rgb(22 32 42); --ink: rgb(228 234 241); --muted: rgb(147 162 178); --rule: rgb(42 55 69); --accent: rgb(121 168 242);
-  --c1: rgb(108 156 240); --c2: rgb(231 162 74); --c3: rgb(79 192 139); --c4: rgb(215 124 193); --c5: rgb(161 140 240); --c6: rgb(125 138 153); color-scheme: dark }
+  --bg: rgb(28 24 20); --surface: rgb(38 33 28); --ink: rgb(236 229 216); --muted: rgb(174 162 146); --rule: rgb(62 54 46); --accent: rgb(160 184 128);
+  --c1: rgb(222 136 102); --c2: rgb(222 178 92); --c3: rgb(150 176 116); --c4: rgb(208 136 134); --c5: rgb(120 170 170); --c6: rgb(184 158 132); color-scheme: dark }
 
 body { background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
@@ -57,13 +57,20 @@ nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; backgrou
 .route .c { font-weight: 400; font-variant-numeric: tabular-nums; }
 #q { font: 14px var(--f-body); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); flex: 1 1 200px; max-width: 280px; }
 
-section { display: grid; gap: 16px; min-width: 0; scroll-margin-top: 130px; }
+section { min-width: 0; scroll-margin-top: 130px; }
+section > details > summary { list-style: none; cursor: pointer; display: grid; gap: 8px; }
+section > details > summary::-webkit-details-marker { display: none; }
+section > details > summary h2::after { content: ""; display: inline-block; vertical-align: middle; margin-left: 12px; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-3px) rotate(45deg); }
+section > details:not([open]) > summary h2::after { transform: rotate(-45deg); }
+section > details > summary:hover h2::after { border-color: var(--ink); }
+.body { display: grid; gap: 16px; margin-top: 16px; min-width: 0; }
 
 .strip { display: flex; height: 10px; border-radius: 5px; overflow: hidden; }
 .strip div { min-width: 3px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .grid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.cell { background: var(--surface); padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+/* Each cell's outline draws the 1px divider, so a short last row leaves plain surface, not a filled gap. */
+.cell { background: var(--surface); outline: 1px solid var(--rule); padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .cell .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .cell .name { font: 600 14px var(--f-mono); overflow-wrap: anywhere; display: flex; align-items: baseline; gap: 8px; }
 .n { font: 400 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -98,7 +105,7 @@ td.key { white-space: nowrap; }
 .mermaid-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; }
 pre.mermaid { margin: 0; min-width: 640px; }
 footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } section > details > summary h2::after { transition: transform 0.2s; } }
 </style>
 
 <div class="wrap">
@@ -127,49 +134,60 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
 <main>
 <p class="lead" id="none" hidden>Nothing on the map matches that filter.</p>
 
-<section id="folders" style="--line:var(--c1)">
-  <span class="eyebrow"><i class="stop"></i>Territory</span>
-  <h2>Top-level folders</h2>
+<section id="folders" style="--line:var(--c1)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Territory</span>
+  <h2>Top-level folders</h2></summary>
+  <div class="body">
   <p class="lead">From the Layout table in <code>README.md</code>. Bar width is each folder's share of the tracked files.</p>
   <div class="strip" id="strip" role="img" aria-label="Share of tracked files by folder"></div>
   <div class="grid" id="folderList"></div>
-</section>
+  </div>
+</details></section>
 
-<section id="workflow" style="--line:var(--c2)">
-  <span class="eyebrow"><i class="stop"></i>Main line</span>
-  <h2>The workflow a session follows</h2>
+<section id="workflow" style="--line:var(--c2)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Main line</span>
+  <h2>The workflow a session follows</h2></summary>
+  <div class="body">
   <p class="lead">From the Default workflow table in <code>hooks/contract.md</code>, which is injected at every session start.</p>
   <div class="grid" id="workflowList"></div>
-</section>
+  </div>
+</details></section>
 
-<section id="skills" style="--line:var(--c3)">
-  <span class="eyebrow"><i class="stop"></i>Stations</span>
-  <h2>Skills</h2>
+<section id="skills" style="--line:var(--c3)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Stations</span>
+  <h2>Skills</h2></summary>
+  <div class="body">
   <p class="lead">One line each from the README's Skills table; open an entry for its <code>SKILL.md</code> description and supporting files.</p>
   <div class="grid wide" id="skillList"></div>
-</section>
+  </div>
+</details></section>
 
-<section id="hooks" style="--line:var(--c4)">
-  <span class="eyebrow"><i class="stop"></i>Signals</span>
-  <h2>Hooks: what runs when</h2>
+<section id="hooks" style="--line:var(--c4)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Signals</span>
+  <h2>Hooks: what runs when</h2></summary>
+  <div class="body">
   <p class="lead">From the hooks rows in <code>config/config.json</code>, with each script's header comment.</p>
   <div class="events" id="hookList"></div>
-</section>
+  </div>
+</details></section>
 
-<section id="config" style="--line:var(--c5)">
-  <span class="eyebrow"><i class="stop"></i>Source of truth</span>
-  <h2>One config folder writes the rest</h2>
+<section id="config" style="--line:var(--c5)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Source of truth</span>
+  <h2>One config folder writes the rest</h2></summary>
+  <div class="body">
   <p class="lead">Edit only the files on the left, then run <code>python3 scripts/sync-config.py</code>; the list on the right is what that script writes.</p>
   <div class="flow">
     <div class="box" id="sources"><span class="eyebrow">Edit these</span></div>
     <div class="arrow"><code>sync-config.py</code><svg viewBox="0 0 60 14" aria-hidden="true"><path d="M0 7h52" stroke="currentColor" stroke-width="2" fill="none"/><path d="M50 2l8 5-8 5z" fill="currentColor"/></svg></div>
     <div class="outs" id="outputs"></div>
   </div>
-</section>
+  </div>
+</details></section>
 
-<section id="orchestrator" style="--line:var(--c6)">
-  <span class="eyebrow"><i class="stop"></i>Branch line</span>
-  <h2>Standalone orchestrator</h2>
+<section id="orchestrator" style="--line:var(--c6)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Branch line</span>
+  <h2>Standalone orchestrator</h2></summary>
+  <div class="body">
   <p class="lead">Steps and links read from <code>orchestrator/src/graph.ts</code>; each step's prompt files from the orchestrator settings in <code>config/config.json</code>.</p>
   <div class="mermaid-wrap">
 <pre class="mermaid">
@@ -177,28 +195,35 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
 </pre>
   </div>
   <div class="tbl"><table><thead><tr><th>Step</th><th>Prompt files</th></tr></thead><tbody id="promptRows"></tbody></table></div>
-</section>
+  </div>
+</details></section>
 
-<section id="tests" style="--line:var(--c1)">
-  <span class="eyebrow"><i class="stop"></i>Inspection</span>
-  <h2>Tests and what they guard</h2>
+<section id="tests" style="--line:var(--c1)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Inspection</span>
+  <h2>Tests and what they guard</h2></summary>
+  <div class="body">
   <p class="lead">Each test's header comment. CI and the pre-push hook run every one.</p>
   <div class="tbl"><table><thead><tr><th>Test</th><th>Checks that</th></tr></thead><tbody id="testRows"></tbody></table></div>
-</section>
+  </div>
+</details></section>
 
-<section id="rules" style="--line:var(--c2)">
-  <span class="eyebrow"><i class="stop"></i>Change rules</span>
-  <h2>When you change X, also update Y</h2>
+<section id="rules" style="--line:var(--c2)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Change rules</span>
+  <h2>When you change X, also update Y</h2></summary>
+  <div class="body">
   <p class="lead">The table in <code>AGENTS.md</code>.</p>
   <div class="tbl"><table><thead><tr><th>You change</th><th>Also update</th><th>Checked by</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
-</section>
+  </div>
+</details></section>
 
-<section id="settings" style="--line:var(--c3)">
-  <span class="eyebrow"><i class="stop"></i>Knobs</span>
-  <h2>Settings</h2>
+<section id="settings" style="--line:var(--c3)"><details open>
+  <summary><span class="eyebrow"><i class="stop"></i>Knobs</span>
+  <h2>Settings</h2></summary>
+  <div class="body">
   <p class="lead">Environment variables, from the settings section of <code>config/config.json</code>.</p>
   <div class="tbl"><table><thead><tr><th>Variable</th><th>What it does</th></tr></thead><tbody id="settingRows"></tbody></table></div>
-</section>
+  </div>
+</details></section>
 </main>
 
 <footer id="footer"></footer>
@@ -257,6 +282,7 @@ function filter() {
       if (!el.hidden) n++;
     }
     s.hidden = !!q && n === 0;
+    if (q && n) s.querySelector("details").open = true;
     const stop = document.querySelector(`.route a[href="#${s.id}"]`);
     stop.classList.toggle("off", s.hidden);
     stop.querySelector(".c").textContent = q ? n : "";
@@ -266,5 +292,7 @@ function filter() {
 }
 try { $("q").value = localStorage.getItem("repo-map-q") || ""; } catch (e) {}
 $("q").addEventListener("input", filter);
+// A nav stop opens its section if it was folded.
+for (const a of document.querySelectorAll(".route a")) a.addEventListener("click", () => { document.querySelector(a.getAttribute("href") + " > details").open = true; });
 filter();
 </script>
