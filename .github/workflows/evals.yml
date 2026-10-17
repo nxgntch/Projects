@@ -1,0 +1,27 @@
+name: skill evals
+# Runs the eval cases in evals/ tagged with config.json evals.tag against the plugin; settings come from
+# config.json evals. Needs the ANTHROPIC_API_KEY repository secret, and skips with a notice without it.
+on:
+  pull_request:
+    paths: [skills/**, hooks/**, evals/**, config/config.json]
+  workflow_dispatch: {}
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice::ANTHROPIC_API_KEY is not set; skill evals skipped."
+      - if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/checkout@v4
+      - if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: orchestrator/package.json
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          read -r cc model judge tag runs threshold cost < <(python3 -c 'import json; e = json.load(open("config/config.json"))["evals"]; print(e["claudeCode"], e["model"], e["judgeModel"], e["tag"], e["runs"], e["threshold"], e["maxCostUsd"])')
+          npm install -g "@anthropic-ai/claude-code@$cc"
+          claude plugin eval . --trust-plugin --no-publish --ablation none --tag "$tag" --runs "$runs" \
+            --threshold "$threshold" --model "$model" --judge-model "$judge" --max-cost-usd "$cost" -j 4 --json eval-results.json
