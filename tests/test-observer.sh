@@ -43,6 +43,10 @@ got=$(bash "$S/session-start-scan.sh" | grep -E '^[0-9]{4}-[^ ]* \| status: ' ||
 ! bash "$S/session-start-scan.sh" | grep -q siblings_checked || fail "the scan printed a field session start does not read"
 bash "$S/session-start-scan.sh" --full | grep -qxF 'siblings_checked: "none"' || fail "--full lacks the whole header"
 must_fail bash "$S/session-start-scan.sh" --bogus
+# A skill: line holding only a comment still reads the block list below it.
+export PWF_OBSERVE_ROOT="$T/block root"; bash "$S/init-workspace.sh" >/dev/null
+printf -- '---\nid: 1\ntitle: b\nstatus: open\nskill:   # first entry primary\n  - ponytail\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-b.md"
+[ "$(bash "$S/skill-load.sh" ponytail)" = "$(printf 'ponytail: 1 open observations\n0001-b.md')" ] || fail "a comment-only skill: line hid its block list"
 export PWF_OBSERVE_ROOT="$T/obs root"
 
 # A missing log is exit 2 and names the script that creates it.
