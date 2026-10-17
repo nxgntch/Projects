@@ -268,7 +268,7 @@ HITS=$(git grep -nIE '(^|[^"'"'"'])#[0-9]{3,}([^0-9A-Fa-f]|$)|commands/[a-z-]+\.
 # Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container.
 o="$fx/obs"; PWF_OBSERVE_ROOT="$o" bash skills/task-observer/scripts/init-workspace.sh >/dev/null
 printf -- '---\nid: 1\ntitle: x\nstatus: open\n---\n' > "$o/skill-observations/observation-log/0001-x.md"
-n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "final reply." in c; print(len(c))') || fail "the session-start budget did not measure the largest injection"
+n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c; print(len(c))') || fail "the session-start budget did not measure the largest injection"
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
 SKILL_CHARS=$(get checks.budgets.skillChars)
 for f in skills/*/SKILL.md; do
