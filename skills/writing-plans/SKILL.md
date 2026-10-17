@@ -142,6 +142,11 @@ from it: unambiguous, not complete. Each kind carries only that:
   the signature and tests do not determine (say which library call or data
   structure in one line if that is the only choice), or exact copy the spec fixes.
 - **A verification step:** the command and the output that means it passed.
+- **A step only the executor takes:** dispatching a subagent (a reviewer
+  included), writing the observation log, or an outward action (publish,
+  push, open a PR). Mark it `(controller)`: implementers never dispatch
+  subagents or write the observation log, and outward actions are the
+  executor's to ask about.
 - **A reference to another task:** point at that task's Interfaces block;
   never repeat its code.
 
@@ -194,5 +199,7 @@ After writing the complete plan, check it against the spec with fresh eyes. This
 **4. Review Focus:** Does a task's test exercise each input class or failure mode the spec implies? The top five uncovered go in Review Focus, each with its test in the owning task. An empty section means you checked and found none.
 
 **5. Proportion:** If the plan is several times the spec's length or mostly code blocks, replace bodies with signatures, test names and assertions, then recheck each step is unambiguous.
+
+**6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code: it must fail with the message the plan expects, not exit silently (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line).
 
 Fix issues inline; no re-review. A spec requirement with no task gets a task.
