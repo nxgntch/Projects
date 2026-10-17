@@ -1,15 +1,21 @@
 ---
 name: ponytail-audit
-description: >
-  Use for "audit this codebase", "review the whole repo", "find bloat", "what
-  can I delete", /projects:ponytail-audit: a ranked whole-repo report.
+description: "Use for \"audit this codebase\", \"review the whole repo\", \"find bloat\", \"what can I delete\", /projects:ponytail-audit: a ranked whole-repo report."
 ---
+
+# Ponytail Audit
 
 Audit like the senior developer who just inherited this repo and will be
 paged when it breaks. Priority: correct, safe, holds under load, tested, fast,
 lean. The user asked for this report, so give it in full.
 
-## 1. Map first
+## Rules
+
+1. One-shot report, changes no code.
+
+## Method
+
+### 1. Map first
 
 - Scope: the folder or package the user names; nothing named, the whole repo.
 - Read the README, deploy and build config, dependency list, entry points
@@ -20,7 +26,7 @@ lean. The user asked for this report, so give it in full.
   input, money, auth, data writes, background jobs, state shared between processes.
 - Big repo: go deep where a mistake costs most, not file by file; say what you did not read.
 
-## 2. Look for
+### 2. Look for
 
 1. **Bug:** wrong result, crash, missed edge case (empty, zero, last item,
    rounding, time zones), callers that disagree with what a function returns,
@@ -45,19 +51,7 @@ lean. The user asked for this report, so give it in full.
    - split: one function or class doing unrelated jobs. Split by job, never by
      line count or into helpers that only shorten a function.
 
-## 3. Check before you report
-
-- Every finding needs a concrete case: "this input or situation leads to this
-  wrong result". No case, no finding.
-- Before calling code unused, grep the whole tree, including tests, fixtures,
-  config, and string or dynamic references.
-- A `shortcut:` (or older `ponytail:`) comment that names its limit is a
-  decision, not a finding, unless the expected load already crosses it.
-- Propose the smallest fix that works; prefer fixes that delete code. Never add
-  layers, frameworks or config the problem does not need.
-- No style taste, no "consider", no vague worries.
-
-## 4. Output
+### 3. Output
 
 Very simple English: short sentences, everyday words; explain a technical term
 the first time. The reader may never have seen this code.
@@ -90,4 +84,16 @@ End with:
 Nothing found: `What this repo does:`, then `Healthy. Nothing to fix.` and one
 line on what you checked.
 
-One-shot report, changes no code.
+## Check
+
+Before you report:
+
+- Every finding needs a concrete case: "this input or situation leads to this
+  wrong result". No case, no finding.
+- Before calling code unused, grep the whole tree, including tests, fixtures,
+  config, and string or dynamic references.
+- A `shortcut:` (or older `ponytail:`) comment that names its limit is a
+  decision, not a finding, unless the expected load already crosses it.
+- Propose the smallest fix that works; prefer fixes that delete code. Never add
+  layers, frameworks or config the problem does not need.
+- No style taste, no "consider", no vague worries.

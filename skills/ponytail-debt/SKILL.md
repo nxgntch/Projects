@@ -1,15 +1,22 @@
 ---
 name: ponytail-debt
-description: >
-  Use for "ponytail debt", "what did ponytail defer", "list the shortcuts",
-  /projects:ponytail-debt: lists `shortcut:` comments, changes nothing.
+description: "Use for \"ponytail debt\", \"what did ponytail defer\", \"list the shortcuts\", /projects:ponytail-debt: lists `shortcut:` comments, changes nothing."
 ---
+
+# Ponytail Debt
 
 Each deliberate ponytail shortcut carries a `shortcut: <ceiling>, <upgrade path>`
 comment (older code: `ponytail:`). Collect them into one ledger so a deferral
 can't quietly become permanent.
 
-## Scan
+## Rules
+
+1. Reads and reports only, changes nothing. On request, write the ledger to a file
+   (e.g. `PONYTAIL-DEBT.md`).
+
+## Method
+
+### Scan
 
 Grep comment markers, skipping `.git` and everything `.gitignore` ignores:
 
@@ -19,7 +26,7 @@ A marker word the user names (`/projects:ponytail-debt TODO`) replaces `shortcut
 The prefix keeps prose mentions out.
 Each hit is one row. Skip hits that are not a deferral, like a note about a keyboard shortcut.
 
-## Output
+### Output
 
 One row per marker, grouped by file, ceiling and trigger taken from the comment:
 
@@ -28,7 +35,6 @@ One row per marker, grouped by file, ceiling and trigger taken from the comment:
 Owner per row on request: `git blame -L<line>,<line>`. A marker with no upgrade
 path or trigger gets a `no-trigger` tag: those silently rot.
 
-End with `<N> markers, <M> with no trigger.` Nothing found: `No shortcut debt. Clean ledger.`
+## Check
 
-Reads and reports only, changes nothing. On request, write the ledger to a file
-(e.g. `PONYTAIL-DEBT.md`).
+End with `<N> markers, <M> with no trigger.` Nothing found: `No shortcut debt. Clean ledger.`

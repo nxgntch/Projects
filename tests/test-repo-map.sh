@@ -21,6 +21,9 @@ def same(what, got, want):
     if set(got) != set(want):
         fails.append("%s: map has %s, repo has %s" % (what, sorted(set(got) - set(want)), sorted(set(want) - set(got))))
 same("skills", [s["name"] for s in d["skills"]], [os.path.basename(os.path.dirname(p)) for p in glob.glob("skills/*/SKILL.md")])
+for s in d["skills"]:
+    if "\\" in s["description"] or s["description"][:1] == '"':
+        fails.append("skill %s description keeps YAML quoting: %s" % (s["name"], s["description"][:60]))
 cfg = json.load(open("config/config.json", encoding="utf-8"))
 same("hook scripts", [h["script"] for h in d["hooks"]], [r["run"].split()[0] for r in cfg["hooks"]])
 same("tests", [t["name"] for t in d["tests"]], [os.path.basename(p) for p in glob.glob("tests/*.sh")])

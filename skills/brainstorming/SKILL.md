@@ -11,7 +11,27 @@ anything gets built: people often haven't finished working it out, good
 questions help them think, and the why lets you make the hundred decisions
 they never mention the way they would.
 
-## First: What Do You Actually Know?
+## Rules
+
+1. <HARD-GATE>
+   Nothing gets built until your human partner approves the full
+   description: in chat for a small change, the document for a project.
+   Building includes writing product code, scaffolding, installing
+   dependencies, creating projects, and invoking an implementation skill.
+   Reading and exploring are fine.
+   
+   Two exceptions. If they opted out of the questions, the skill is done
+   and the gate goes with it. A spike they said yes to may be built; it
+   stays labeled throwaway, and keeping what it produced is a new request
+   that comes back through this gate.
+   
+   After a project's document is approved, the next step is the plan. For
+   software, invoke projects:writing-plans and no other skill.
+   </HARD-GATE>
+
+## Method
+
+### First: what do you actually know?
 
 Before you reply, ask: what do I know about what they want, and why?
 
@@ -21,7 +41,7 @@ If a `mem_search` tool (claude-mem) is available, search it for the topic first:
   blue"): a quick, clear task. Do it, and say what you did.
 - **Something non-trivial is missing:** start the conversation.
 
-## Your First Message
+### Your first message
 
 Two things, in this order:
 
@@ -35,7 +55,7 @@ Two things, in this order:
 
 That's the whole message.
 
-## The Conversation
+### The conversation
 
 Each message ends with one question: a single sentence, no list of example
 answers. Plain language, just a little above theirs; match their
@@ -91,7 +111,7 @@ to spike, get out of the way. Spikes get no or minimal tests, aren't
 bulletproof, and skip the plan, implementation and review process. Bring
 what the spike taught you back into the conversation.
 
-## Play It Back
+### Play it back
 
 As soon as you understand one part well enough (what it's for and who it
 serves, or how one piece behaves), describe it back in about 200-300
@@ -105,7 +125,7 @@ haven't offered a visual yet, send the offer instead (its own message) and
 hold the chunk for the next one. Once they've accepted, put a mockup next
 to the description.
 
-## Size the Work
+### Size the work
 
 Once you understand what they want, pick a size and say it plainly. They
 can override it.
@@ -120,7 +140,7 @@ If it grows mid-task, stop, say so, and step up a size. If it's really
 several independent projects, say so, agree on an order, and brainstorm
 them one at a time.
 
-## The Written Design
+### The written design
 
 For a project, write a plain document a talented builder in the domain
 could plan from without going back to your human partner. Cover:
@@ -144,23 +164,11 @@ this directory, and sort its questions as that file says. Without a
 subagent tool, read that file and the document as that builder yourself.
 Don't hand over the document until the check is back.
 
-<HARD-GATE>
-Nothing gets built until your human partner approves the full
-description: in chat for a small change, the document for a project.
-Building includes writing product code, scaffolding, installing
-dependencies, creating projects, and invoking an implementation skill.
-Reading and exploring are fine.
+## Check
 
-Two exceptions. If they opted out of the questions, the skill is done
-and the gate goes with it. A spike they said yes to may be built; it
-stays labeled throwaway, and keeping what it produced is a new request
-that comes back through this gate.
+Nothing got built before your human partner approved the full description (in chat for a small change, the document for a project), except under the gate's two exceptions; a project's document went through the builder check before you handed it over.
 
-After a project's document is approved, the next step is the plan. For
-software, invoke projects:writing-plans and no other skill.
-</HARD-GATE>
-
-## Red Flags
+## Red flags
 
 | Thought | Reality |
 | --- | --- |
@@ -169,3 +177,7 @@ software, invoke projects:writing-plans and no other skill.
 | "I should explain the process first" | Ask your question. The process shows itself. |
 | "They said 'sounds good' to the idea" | Approval covers what you showed them. A description you haven't written isn't approved. |
 | "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |
+
+## Files
+
+- [builder-check-prompt.md](builder-check-prompt.md): the builder check; dispatch it once the written design exists, then sort its questions as it says.

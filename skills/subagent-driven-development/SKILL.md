@@ -7,12 +7,11 @@ description: Use when executing implementation plans with independent tasks in t
 
 Execute plan by dispatching a fresh implementer subagent per task, a task review (spec compliance + code quality) after each, and a broad whole-branch review at the end.
 
-Subagents never inherit your session's context or history: you construct exactly what each one needs, which also keeps your own context free for coordination.
+## Rules
 
-Running rules (narration, continuous execution, rulings, the four stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
-
-## When to Use
-
+1. Running rules (narration, continuous execution, rulings, the four stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
+2. Subagents never inherit your session's context or history: you construct exactly what each one needs, which also keeps your own context free for coordination.
+3. Choose this skill only when it fits:
 - No implementation plan → brainstorm first.
 - Tasks tightly coupled → `executing-plans`.
 - Partner chose inline execution, or no subagent tool → `executing-plans`.
@@ -22,7 +21,9 @@ Versus inline `executing-plans`: a fresh context per task and a review after
 each task, at the cost of a context per task and per review. Both run in this
 session, share the same plan workspace and ledger, and never pause between tasks.
 
-## The Process
+## Method
+
+### The process
 
 1. Setup: worktree, workspace and ledger check, read plan (and spec), pre-flight table.
 2. Per task: BASE → `task-brief` → implementer (answer its questions) → review package → task review → fix loop (≤5 rounds, breaker at the cap) → completion line in the ledger.
@@ -30,7 +31,7 @@ session, share the same plan workspace and ledger, and never pause between tasks
 4. Final message lists "Rulings I made"; delete this plan's workspace.
 5. Use projects:finishing-a-development-branch.
 
-## Setup
+### Setup
 
 Read [references/run-ledger.md](references/run-ledger.md) now and follow its
 Setup: worktree, plan workspace, ledger, plan and spec. One SDD-only resume
@@ -63,7 +64,7 @@ Then:
 3. Dispatch Task 1. The review loop remains the net for conflicts that only
    emerge from implementation.
 
-## Model Selection
+### Model selection
 
 Use the least powerful model that can handle each role. **Always specify the
 model explicitly when dispatching a subagent** — an omitted model inherits
@@ -84,7 +85,7 @@ for reviewers and for implementers working from prose descriptions. Use
 the cheapest tier when the plan text contains the complete code to write
 (transcription plus testing), and for single-file mechanical fixes.
 
-## The Task Loop
+### The task loop
 
 **Batch small same-shape work.** When several tasks are each a small,
 independent edit of the same kind — the same one-line fix, constant change,
@@ -106,7 +107,7 @@ the subagent reads the rest from the template's path.
   reconcile your live children: list them, and chase any that finished
   without reporting.
 
-### 1. Dispatch the implementer
+#### 1. Dispatch the implementer
 
 Record BASE (`git rev-parse HEAD`) before dispatching — the review package
 and fix-round diffs need it.
@@ -141,7 +142,7 @@ and fix-round diffs need it.
 
 Template: [implementer-prompt.md](implementer-prompt.md)
 
-### 2. Handle the report
+#### 2. Handle the report
 
 **DONE:** generate the review package and dispatch the task reviewer (step 3).
 
@@ -160,7 +161,7 @@ Template: [implementer-prompt.md](implementer-prompt.md)
 If the implementer asks questions — before starting or mid-task — answer
 clearly and completely, and don't rush it into implementation.
 
-### 3. Review the task
+#### 3. Review the task
 
 Per-task reviews are task-scoped gates; the broad review happens once, at
 the end. Never skip the task review, and never accept a report missing
@@ -200,7 +201,7 @@ failed spec review and enters the fix loop.
 
 Template: [task-reviewer-prompt.md](task-reviewer-prompt.md)
 
-### 4. The fix loop
+#### 4. The fix loop
 
 The loop triggers when the review reports spec ❌, any Critical or Important
 finding, or a ⚠️ item you confirmed as a real gap. There are only two exits:
@@ -222,7 +223,7 @@ Everything else enters the loop: read [references/fix-loop.md](references/fix-lo
 and follow it — five rounds at most, each a fix plus a scoped re-review, then
 the breaker. Skip it when nothing enters the loop.
 
-### 5. Complete the task
+#### 5. Complete the task
 
 When the review comes back clean — or every open finding is parked with a
 ruling at the cap — append the completion line to the ledger in the same
@@ -236,7 +237,7 @@ Then mark the todo complete and move on. Never move to the next task while
 the review has open Critical/Important issues that are neither fixed nor
 parked-with-ruling at the cap.
 
-## Final Review
+### Final review
 
 1. **Package:** run `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD`
    (MERGE_BASE = the commit the branch started from, e.g.
@@ -260,11 +261,24 @@ Only the four classes above stop you here. There is no second fix wave —
 residual load-bearing findings surface to your human partner when
 finishing-a-development-branch presents the options.
 
-## Finish
+### Finish
 
 Follow the Finish in [references/run-ledger.md](references/run-ledger.md):
 "Rulings I made", delete this plan's workspace, then
 projects:finishing-a-development-branch.
 
-Worked transcript (one clean task, one fix round, final review):
-`references/example-workflow.md` — read it only if unsure how the loop looks end to end.
+## Check
+
+Every task has its completion line in the ledger (review clean, or parked with rulings at the cap), and no task moved on with open Critical/Important issues that were neither fixed nor parked-with-ruling. The final whole-branch review ran on the most capable available model, with at most one fix wave, followed by exactly one scoped re-review when there was one. The final message lists "Rulings I made", and this plan's workspace is deleted.
+
+## Files
+
+- [implementer-prompt.md](implementer-prompt.md): the implementer's template; send only its short prompt.
+- [task-reviewer-prompt.md](task-reviewer-prompt.md): the task reviewer's template (step 3).
+- [re-review-prompt.md](re-review-prompt.md): the scoped re-review template (fix loop, final review).
+- [references/run-ledger.md](references/run-ledger.md): running rules, Setup and Finish; read before the first task.
+- [references/fix-loop.md](references/fix-loop.md): the fix loop and breaker; read when a finding enters the loop.
+- [references/example-workflow.md](references/example-workflow.md): worked transcript (one clean task, one fix round, final review); read it only if unsure how the loop looks end to end.
+- `scripts/sdd-workspace PLAN_FILE`: prints this plan's workspace directory.
+- `scripts/task-brief PLAN_FILE N`: extracts task N's brief to a file and prints its path.
+- `scripts/review-package PLAN_FILE BASE HEAD`: writes the review package for a range and prints its path.

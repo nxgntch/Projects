@@ -11,14 +11,14 @@ whole branch at the end. Inline pays for one context plus one final
 reviewer; the brief is the spec, the ledger is your memory, TDD is the
 per-task gate, and the final reviewer is the second pair of eyes.
 
-**Core principle:** The plan already did the thinking. Execute it exactly,
+## Rules
+
+1. **Core principle:** The plan already did the thinking. Execute it exactly,
 prove each step with a test you watched fail and then pass, and leave a
 record that survives your own forgetting.
 
-Running rules (narration, continuous execution, rulings, the four stops): [run-ledger.md](../subagent-driven-development/references/run-ledger.md) — read it before the first task.
-
-## When to Use
-
+2. Running rules (narration, continuous execution, rulings, the four stops): [run-ledger.md](../subagent-driven-development/references/run-ledger.md) — read it before the first task.
+3. Choose this skill when:
 - You have a plan from projects:writing-plans and your human partner
   chose inline execution at the handoff.
 - Your harness has no subagent tool (see the per-platform references in
@@ -37,7 +37,9 @@ Prefer projects:subagent-driven-development when:
   context (inline still works there — the ledger makes it recoverable —
   but the last tasks get the least of you).
 
-## The Process
+## Method
+
+### The process
 
 1. Setup: worktree, workspace + ledger, read plan + spec, load TDD, pre-flight scan.
 2. Per task: `task-start`, read the brief, work the steps under TDD.
@@ -47,7 +49,7 @@ Prefer projects:subagent-driven-development when:
 6. All tasks done → final whole-branch review; re-grade; Critical/Important → ONE fix pass; Minor → ledger.
 7. Review clean → final message, delete this plan's workspace, use projects:finishing-a-development-branch.
 
-## Setup
+### Setup
 
 Read [run-ledger.md](../subagent-driven-development/references/run-ledger.md)
 now and follow its Setup: worktree, plan workspace, ledger, plan and spec.
@@ -70,13 +72,13 @@ Interfaces blocks:
 
 Each task's own text is checked when you read its brief, not here.
 
-## The Task Loop
+### The task loop
 
 Everything you print stays resident in your context. Redirect long test
 output to a file in the workspace and read its tail; read a brief, not
 the whole plan.
 
-### 1. Take the task
+#### 1. Take the task
 
 - Run this skill's `bash scripts/task-start PLAN_FILE N`. It prints the brief
   path and BASE (the commit the task's range is cut from) in one call.
@@ -87,7 +89,7 @@ the whole plan.
 Bookkeeping rides along with work — a ledger append in the same call as
 the commit, never in a call of its own.
 
-### 2. Work the steps
+#### 2. Work the steps
 
 The plan's steps are already in RED-GREEN order; follow them in that
 order under projects:test-driven-development. A test step's code is
@@ -110,7 +112,7 @@ read its output, and compare. Three outcomes:
 Commit as the plan's commit steps say. A task that spans several commits
 is fine; BASE is what the review range is cut from, never `HEAD~1`.
 
-### 3. The completion contract
+#### 3. The completion contract
 
 Before a task's ledger line, all of the following are true, with evidence
 in this session — not inferred from the diff looking right:
@@ -125,7 +127,7 @@ in this session — not inferred from the diff looking right:
 **REQUIRED SUB-SKILL:** projects:verification-before-completion governs
 the claim. If any item is missing, the task is not complete: finish it.
 
-### 4. Complete the task
+#### 4. Complete the task
 
 Run this skill's `bash scripts/task-done PLAN_FILE N BASE -- <test command>`
 with the test command the brief names for the whole task. It runs the
@@ -137,7 +139,7 @@ if they pass — appends the completion line to the ledger:
 A failing run records nothing; the task is not complete. When it records,
 mark the todo complete and take the next task.
 
-## Final Review
+### Final review
 
 Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
 (MERGE_BASE = the commit the branch started from, e.g.
@@ -189,7 +191,7 @@ A finding you decide not to fix is a ruling — `Final: Ruling: <finding> —
 <why the code stands> — <cost if wrong>` — and reaches your human partner
 in the rulings list. There is no second fix pass.
 
-## Finish
+### Finish
 
 Follow the Finish in
 [run-ledger.md](../subagent-driven-development/references/run-ledger.md),
@@ -200,9 +202,13 @@ A full worked run (pre-flight, a ruling, completion lines, final-review
 fix, final message) — read when unsure of the output shape:
 [references/example-workflow.md](references/example-workflow.md).
 
-## Common Rationalizations
+## Check
 
-| Excuse | Reality |
+Every task has its `task-done` completion line in the ledger, written only after its completion contract was met. The final whole-branch review ran (a fresh reviewer; a self-review only when there is no subagent tool, said so in the final message); Critical and Important findings were fixed in ONE pass by TDD or ruled on; the final message lists every ruling and every deferred minor.
+
+## Red flags
+
+| Thought | Reality |
 |--------|---------|
 | "I remember what Task N says" | You remember a summary. Read the brief. |
 | "The plan's code is right, skip watching the test fail" | A test you never saw fail proves nothing. |
@@ -216,3 +222,9 @@ fix, final message) — read when unsure of the output shape:
 | "The reviewer said Minor, so it's Minor" | Grade what the person gets. Re-grade, then gate. |
 | "The fix is obvious, no need for a failing test first" | Without it you have a diff and a hope. |
 | "I'll fix the minors too while I'm in there" | Ledger them; your partner decides. |
+
+## Files
+
+- [references/example-workflow.md](references/example-workflow.md): a full worked run; read when unsure of the output shape.
+- `scripts/task-start PLAN_FILE N`: prints task N's brief path and BASE.
+- `scripts/task-done PLAN_FILE N BASE -- <test command>`: runs the task's tests and, only if they pass, appends its completion line to the ledger.

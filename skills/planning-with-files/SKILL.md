@@ -1,9 +1,6 @@
 ---
 name: planning-with-files
-description: >
-  Use for multi-step work (5+ tool calls or research) or when the user asks to
-  plan or organize: keeps task_plan.md, findings.md and progress.md on disk
-  across sessions.
+description: "Use for multi-step work (5+ tool calls or research) or when the user asks to plan or organize: keeps task_plan.md, findings.md and progress.md on disk across sessions."
 user-invocable: true
 allowed-tools: "Read Write Edit Bash Glob Grep"
 ---
@@ -14,7 +11,19 @@ Context is RAM, the filesystem is disk: important state goes to disk. Superpower
 process skills run first (their outputs: the contract's "Default workflow"
 table); each phase is then implemented with **ponytail** below.
 
-## FIRST: Restore Project State
+## Rules
+
+1. Never start a complex task without `task_plan.md`.
+2. **2-Action Rule:** after every 2 view/browser/search operations, save key findings to file.
+3. Re-read the plan before major decisions.
+4. After each phase: status `in_progress` → `complete`, refresh `## Next Step`, log errors, note files touched.
+5. Log ALL errors in the plan; never repeat a failed action unchanged. 3 strikes: diagnose & fix → different approach → rethink and update the plan → escalate to the user.
+6. More work after all phases complete: add phases, keep planning.
+7. Use for multi-step work, research, long tool-call runs. Skip for simple questions, single-file edits, quick lookups.
+
+## Method
+
+### FIRST: Restore project state
 
 1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). Read `task_plan.md`, `progress.md`, `findings.md` from that one directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
 2. If an explicit selector is rejected, or several open named plans exist without `PLAN_ID` (finished plans don't count), stop recovery and fix the pin.
@@ -22,7 +31,7 @@ table); each phase is then implemented with **ponytail** below.
 
 Recovery stops at the planning files.
 
-## Setup
+### Setup
 
 1. Reuse the selected plan when resuming. New task: `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID`.
 2. Create only missing files, from [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md); preserve existing work. They go in the selected task directory (project root in legacy mode); templates and scripts stay in this skill's folder.
@@ -33,23 +42,15 @@ Recovery stops at the planning files.
 | `findings.md` | Research, discoveries | After ANY discovery |
 | `progress.md` | Session log, test results | Throughout |
 
-## Rules
-
-1. Never start a complex task without `task_plan.md`.
-2. **2-Action Rule:** after every 2 view/browser/search operations, save key findings to file.
-3. Re-read the plan before major decisions.
-4. After each phase: status `in_progress` → `complete`, refresh `## Next Step`, log errors, note files touched.
-5. Log ALL errors in the plan; never repeat a failed action unchanged. 3 strikes: diagnose & fix → different approach → rethink and update the plan → escalate to the user.
-6. More work after all phases complete: add phases, keep planning.
-7. Reboot test: the files must answer where am I (current phase), where am I going (remaining phases), the goal, what I learned (`findings.md`), what I did (`progress.md`), what's next (`## Next Step`), what I'm not building (`## Skipped (ponytail)`).
-
-Use for multi-step work, research, long tool-call runs. Skip for simple questions, single-file edits, quick lookups.
-
-## Ponytail: how to implement each phase
+### Ponytail: how to implement each phase
 
 Load the `ponytail` skill and follow all of it. Inside a plan: scope is the **current phase** only, no optional architecture nobody asked for; record extras you did not build under `## Skipped (ponytail)`. `stop ponytail` / `normal mode` drops ponytail but keeps the planning files. Companions: `ponytail-review`, `ponytail-audit`, `ponytail-debt`.
 
-## Scripts and templates
+## Check
+
+Reboot test: the files must answer where am I (current phase), where am I going (remaining phases), the goal, what I learned (`findings.md`), what I did (`progress.md`), what's next (`## Next Step`), what I'm not building (`## Skipped (ponytail)`).
+
+## Files
 
 Run scripts through their interpreter (`sh`; `bash` for `init-session.sh`; `python3` for `.py`); unpackers may drop the executable bit.
 
@@ -59,3 +60,7 @@ Run scripts through their interpreter (`sh`; `bash` for `init-session.sh`; `pyth
 - Several agents on one plan: `phase-status.sh <phase> <status>` for status edits; workers log with `ledger-append.sh`.
 - [templates/loop.md](templates/loop.md): planning-aware `/loop` prompt; copy to `.claude/loop.md`.
 - Parallel tasks: pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees; `list-plans.sh` lists the plans.
+- `resolve-plan-dir.sh`: resolves this task's plan directory (Restore step 1).
+- `plan-summary.sh`: prints a compact plan summary (the hooks inject it).
+- `plan-paths.sh`: path helpers the other scripts source; not run directly.
+- [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md): the three planning files (Setup step 2).

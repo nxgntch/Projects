@@ -5,23 +5,20 @@ description: Use when encountering any bug, test failure, or unexpected behavior
 
 # Systematic Debugging
 
-## Overview
-
 **Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
 
-**Violating the letter of this process is violating the spirit of debugging.**
+## Rules
 
-## The Iron Law
+1. The Iron Law:
 
-```
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
-```
+   ```
+   NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
+   ```
 
-If you haven't completed Phase 1, you cannot propose fixes.
-
-## When to Use
-
-Any technical issue: test failures, production bugs, unexpected behavior, performance, build failures, integration issues.
+   If you haven't completed Phase 1, you cannot propose fixes.
+2. **Violating the letter of this process is violating the spirit of debugging.**
+3. You MUST complete each phase before proceeding to the next.
+4. Applies to any technical issue: test failures, production bugs, unexpected behavior, performance, build failures, integration issues.
 
 **Use this ESPECIALLY when:**
 - Under time pressure (emergencies make guessing tempting)
@@ -34,9 +31,7 @@ Any technical issue: test failures, production bugs, unexpected behavior, perfor
 - You're in a hurry (rushing guarantees rework)
 - Manager wants it fixed NOW (systematic is faster than thrashing)
 
-## The Four Phases
-
-You MUST complete each phase before proceeding to the next.
+## Method
 
 ### Phase 1: Root Cause Investigation
 
@@ -100,36 +95,7 @@ You MUST complete each phase before proceeding to the next.
 
    This is NOT a failed hypothesis - this is a wrong architecture.
 
-## Red Flags - STOP and Follow Process
-
-If you catch yourself thinking:
-- "Quick fix for now, investigate later" / "Just try this first" - the first fix sets the pattern. Do it right from the start.
-- "Just try changing X and see if it works"
-- "Add multiple changes, run tests" - you can't isolate what worked, and it causes new bugs.
-- "Skip the test, I'll manually verify" / "I'll write the test after the fix works" - untested fixes don't stick. Test first proves it.
-- "It's probably X, let me fix that" / "I see the problem" - seeing symptoms ≠ understanding root cause.
-- "I don't fully understand but this might work"
-- "Pattern says X but I'll adapt it differently" / "Reference too long" - partial understanding guarantees bugs. Read it completely.
-- "Here are the main problems: [lists fixes without investigation]"
-- Proposing solutions before tracing data flow
-- **"One more fix attempt" (when already tried 2+)** - 3+ failures = architectural problem. Question the pattern, don't fix again.
-- **Each fix reveals new problem in different place**
-
-**ALL of these mean: STOP. Return to Phase 1.**
-
-**If 3+ fixes failed:** Question the architecture (see Phase 4, step 5)
-
-## Your Human Partner's Signals You're Doing It Wrong
-
-- "Is that not happening?" - You assumed without verifying
-- "Will it show us...?" - You should have added evidence gathering
-- "Stop guessing" - You're proposing fixes without understanding
-- "Ultra-think this" - Question fundamentals, not just symptoms
-- "We're stuck?" (frustrated) - Your approach isn't working
-
-**When you see these:** STOP. Return to Phase 1.
-
-## When Process Reveals "No Root Cause"
+### When process reveals "no root cause"
 
 If investigation shows the issue is truly environmental, timing-dependent, or external:
 
@@ -140,10 +106,39 @@ If investigation shows the issue is truly environmental, timing-dependent, or ex
 
 **But:** 95% of "no root cause" cases are incomplete investigation.
 
-## Supporting Techniques
+## Check
 
-Part of systematic debugging, in this directory:
+Phase 1 was complete before any fix was proposed; the fix had a failing test case before it, was a single change for the root cause, and was verified (test passes, no other tests broken, issue actually resolved). After 3+ failed fixes, the architecture was discussed with your human partner before any further fix.
 
-- **`root-cause-tracing.md`** - bad value deep in the call stack, or a test polluting state: trace backward to the original trigger (includes `scripts/find-polluter.sh`, which finds the polluting test)
-- **`defense-in-depth.md`** - after fixing a bug caused by invalid data: add validation at multiple layers
-- **`condition-based-waiting.md`** - flaky or timing tests with sleeps: replace arbitrary timeouts with condition polling
+## Red flags
+
+If you catch yourself thinking any of these, or your human partner says any of the last five: STOP. Return to Phase 1. **If 3+ fixes failed:** Question the architecture (see Phase 4, step 5).
+
+| Thought | Reality |
+|---------|---------|
+| "Quick fix for now, investigate later" / "Just try this first" | The first fix sets the pattern. Do it right from the start. |
+| "Just try changing X and see if it works" | STOP. Return to Phase 1. |
+| "Add multiple changes, run tests" | You can't isolate what worked, and it causes new bugs. |
+| "Skip the test, I'll manually verify" / "I'll write the test after the fix works" | Untested fixes don't stick. Test first proves it. |
+| "It's probably X, let me fix that" / "I see the problem" | Seeing symptoms ≠ understanding root cause. |
+| "I don't fully understand but this might work" | STOP. Return to Phase 1. |
+| "Pattern says X but I'll adapt it differently" / "Reference too long" | Partial understanding guarantees bugs. Read it completely. |
+| "Here are the main problems: [lists fixes without investigation]" | STOP. Return to Phase 1. |
+| Proposing solutions before tracing data flow | STOP. Return to Phase 1. |
+| **"One more fix attempt" (when already tried 2+)** | 3+ failures = architectural problem. Question the pattern, don't fix again. |
+| **Each fix reveals new problem in different place** | STOP. Return to Phase 1. |
+| Partner: "Is that not happening?" | You assumed without verifying |
+| Partner: "Will it show us...?" | You should have added evidence gathering |
+| Partner: "Stop guessing" | You're proposing fixes without understanding |
+| Partner: "Ultra-think this" | Question fundamentals, not just symptoms |
+| Partner: "We're stuck?" (frustrated) | Your approach isn't working |
+
+## Files
+
+Supporting techniques, part of systematic debugging:
+
+- [root-cause-tracing.md](root-cause-tracing.md) - bad value deep in the call stack, or a test polluting state: trace backward to the original trigger (includes `scripts/find-polluter.sh`, which finds the polluting test)
+- [defense-in-depth.md](defense-in-depth.md) - after fixing a bug caused by invalid data: add validation at multiple layers
+- [condition-based-waiting.md](condition-based-waiting.md) - flaky or timing tests with sleeps: replace arbitrary timeouts with condition polling
+- [references/multi-component-example.md](references/multi-component-example.md) - worked example (CI → build → signing), read when instrumenting layers in Phase 1
+- [scripts/find-polluter.sh](scripts/find-polluter.sh) - finds the test that pollutes state; see root-cause-tracing.md

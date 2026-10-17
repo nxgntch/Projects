@@ -5,24 +5,41 @@ description: Use when facing 2+ independent tasks that can be worked on without 
 
 # Dispatching Parallel Agents
 
-## Overview
+**Core principle:** Dispatch one agent per independent problem domain and let them work concurrently.
 
-**Core principle:** Dispatch one agent per independent problem domain and let them work concurrently. Each agent gets exactly the context you construct for it, never your session's context or history; this keeps them focused and preserves your own context for coordination.
+## Rules
 
-## When to Use
+1. Each agent gets exactly the context you construct for it, never your session's context or history; this keeps them focused and preserves your own context for coordination.
+2. Are the problems related (fixing one might fix others)? Have a single agent (or yourself) investigate them together first.
+3. Independent, but they share state (edit the same files, use the same resources) and would interfere? Dispatch sequential agents.
+4. Independent and parallel-safe? Dispatch in parallel. Good fits: 3+ test files failing with different root causes; subsystems broken independently; each problem understandable without the others.
+5. Don't dispatch in parallel for exploratory debugging (you don't know what's broken yet) or when understanding requires seeing the full system state.
 
-1. Are the problems related (fixing one might fix others)? Have a single agent (or yourself) investigate them together first.
-2. Independent, but they share state (edit the same files, use the same resources) and would interfere? Dispatch sequential agents.
-3. Independent and parallel-safe? Dispatch in parallel.
-
-Good fits: 3+ test files failing with different root causes; subsystems broken independently; each problem understandable without the others.
-
-Don't dispatch in parallel for exploratory debugging (you don't know what's broken yet) or when understanding requires seeing the full system state.
-
-## The Pattern
+## Method
 
 1. **Identify independent domains.** Group failures by what's broken (e.g. tool approval flow, batch completion, abort), so fixing one can't affect another.
-2. **Write focused agent tasks.** Each gets a specific scope (one test file or subsystem), a clear goal (make these tests pass), constraints (don't change other code), and expected output (summary of what it found and fixed).
+2. **Write focused agent tasks.** Each gets a specific scope (one test file or subsystem), a clear goal (make these tests pass), constraints (don't change other code), and expected output (summary of what it found and fixed). A good prompt is:
+   - **Focused:** one problem domain ("Fix agent-tool-abort.test.ts", not "Fix all the tests").
+   - **Self-contained:** paste the error messages and test names; the agent doesn't know where to look.
+   - **Constrained:** e.g. "Do NOT change production code" or "Fix tests only", or it may refactor everything.
+   - **Specific about output:** ask for the root cause and the changes, not just "fix it".
+
+   ```markdown
+   Fix the 3 failing tests in src/agents/agent-tool-abort.test.ts:
+
+   1. "should abort tool with partial output capture" - expects 'interrupted at' in message
+   2. "should handle mixed completed and aborted tools" - fast tool aborted instead of completed
+   3. "should properly track pendingToolCount" - expects 3 results but gets 0
+
+   These are timing/race condition issues. Read the test file, identify the root cause
+   (timing issue or actual bug), then fix by replacing arbitrary timeouts with event-based
+   waiting, fixing bugs in the abort implementation, or adjusting expectations if behavior changed.
+
+   Do NOT just increase timeouts - find the real issue.
+
+   Return: Summary of what you found and what you fixed.
+   ```
+
 3. **Dispatch in parallel.** Issue all dispatches in the same response; multiple calls in one response run in parallel, one per response runs sequentially.
 
    ```text
@@ -33,26 +50,6 @@ Don't dispatch in parallel for exploratory debugging (you don't know what's brok
 
 4. **Review and integrate.** Read each summary; check whether agents edited the same code; run the full suite; spot-check, since agents can make systematic errors; then integrate.
 
-## Agent Prompts
+## Check
 
-A good prompt is:
-- **Focused:** one problem domain ("Fix agent-tool-abort.test.ts", not "Fix all the tests").
-- **Self-contained:** paste the error messages and test names; the agent doesn't know where to look.
-- **Constrained:** e.g. "Do NOT change production code" or "Fix tests only", or it may refactor everything.
-- **Specific about output:** ask for the root cause and the changes, not just "fix it".
-
-```markdown
-Fix the 3 failing tests in src/agents/agent-tool-abort.test.ts:
-
-1. "should abort tool with partial output capture" - expects 'interrupted at' in message
-2. "should handle mixed completed and aborted tools" - fast tool aborted instead of completed
-3. "should properly track pendingToolCount" - expects 3 results but gets 0
-
-These are timing/race condition issues. Read the test file, identify the root cause
-(timing issue or actual bug), then fix by replacing arbitrary timeouts with event-based
-waiting, fixing bugs in the abort implementation, or adjusting expectations if behavior changed.
-
-Do NOT just increase timeouts - find the real issue.
-
-Return: Summary of what you found and what you fixed.
-```
+Before you integrate: you read each summary, checked whether agents edited the same code, ran the full suite, and spot-checked for systematic errors.

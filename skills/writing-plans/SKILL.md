@@ -5,9 +5,17 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 # Writing Plans
 
-## Overview
-
 Plan for an engineer who knows the language but not this codebase or spec, and who makes a reasonable choice wherever the plan leaves one open. Write down what they can't decide: which files, names and signatures, the spec's values, the tests that prove each task. Bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+## Rules
+
+1. **Every plan MUST start with the header in "Plan document header" below.**
+2. A plan longer than the code it describes has written the code instead.
+   Lines that decide nothing ("TBD", "handle edge cases", "add appropriate
+   validation", "write tests for the above", a type or function no task
+   defines) are the opposite failure. The self-review catches both.
+
+## Method
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
@@ -15,11 +23,11 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
 - (User preferences for plan location override this default)
 - With a planning-with-files plan, set its `task_plan.md` `Plan file:` line to this path
 
-## Scope Check
+### Scope check
 
 If the spec covers multiple independent subsystems (brainstorming should have split it), suggest separate plans, one per subsystem, each producing working, testable software on its own.
 
-## File Structure
+### File structure
 
 Before defining tasks, map which files will be created or modified and what each is responsible for; tasks follow from this map.
 
@@ -27,7 +35,7 @@ Before defining tasks, map which files will be created or modified and what each
 - Files that change together live together: split by responsibility, not by technical layer.
 - In existing codebases, follow established patterns and don't unilaterally restructure; splitting a file you modify that has grown unwieldy is reasonable.
 
-## Task Right-Sizing
+### Task right-sizing
 
 A task is the smallest unit that carries its own test cycle and is worth a
 fresh reviewer's gate. When drawing task boundaries:
@@ -38,9 +46,9 @@ fresh reviewer's gate. When drawing task boundaries:
   approving its neighbor.
 - Each task ends with an independently testable deliverable.
 
-## Plan Document Header
+### Plan document header
 
-**Every plan MUST start with this header:**
+The header (Rule 1):
 
 ```markdown
 # [Feature Name] Implementation Plan
@@ -75,7 +83,7 @@ task that owns the code, in that task's step style.]
 ---
 ```
 
-## Task Structure
+### Task structure
 
 Each step is one action with a checkable result, as below.
 
@@ -122,7 +130,7 @@ git commit -m "feat: add specific feature"
 ```
 ````
 
-## What a Step Contains
+### What a step contains
 
 A step is done when the implementer can write exactly one reasonable thing
 from it: unambiguous, not complete. Each kind carries only that:
@@ -137,28 +145,9 @@ from it: unambiguous, not complete. Each kind carries only that:
 - **A reference to another task:** point at that task's Interfaces block;
   never repeat its code.
 
-A plan longer than the code it describes has written the code instead.
-Lines that decide nothing ("TBD", "handle edge cases", "add appropriate
-validation", "write tests for the above", a type or function no task
-defines) are the opposite failure. The self-review catches both.
+Rule 2 names both ways a step goes wrong.
 
-## Self-Review
-
-After writing the complete plan, check it against the spec with fresh eyes. This is a checklist you run yourself — not a subagent dispatch.
-
-**1. Spec coverage:** Can you point to a task for each spec requirement? List any gaps.
-
-**2. Step scan:** Per What a Step Contains, fix gaps (lines that decide nothing) and transcripts (bodies the signature and tests already determine).
-
-**3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
-
-**4. Review Focus:** Does a task's test exercise each input class or failure mode the spec implies? The top five uncovered go in Review Focus, each with its test in the owning task. An empty section means you checked and found none.
-
-**5. Proportion:** If the plan is several times the spec's length or mostly code blocks, replace bodies with signatures, test names and assertions, then recheck each step is unambiguous.
-
-Fix issues inline; no re-review. A spec requirement with no task gets a task.
-
-## Execution Handoff
+### Execution handoff
 
 After saving and self-reviewing, link the plan for your human partner. If
 they already explicitly chose an execution method, ask only for review, wait
@@ -183,3 +172,19 @@ review and choose a method before implementation.
 
 **If Inline chosen:**
 - **REQUIRED SUB-SKILL:** Use projects:executing-plans
+
+## Check
+
+After writing the complete plan, check it against the spec with fresh eyes. This is a checklist you run yourself — not a subagent dispatch.
+
+**1. Spec coverage:** Can you point to a task for each spec requirement? List any gaps.
+
+**2. Step scan:** Per What a Step Contains, fix gaps (lines that decide nothing) and transcripts (bodies the signature and tests already determine).
+
+**3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
+
+**4. Review Focus:** Does a task's test exercise each input class or failure mode the spec implies? The top five uncovered go in Review Focus, each with its test in the owning task. An empty section means you checked and found none.
+
+**5. Proportion:** If the plan is several times the spec's length or mostly code blocks, replace bodies with signatures, test names and assertions, then recheck each step is unambiguous.
+
+Fix issues inline; no re-review. A spec requirement with no task gets a task.
