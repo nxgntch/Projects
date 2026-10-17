@@ -10,6 +10,11 @@ S="$PWD/skills/ui-ux-pro-max/scripts/search.py"
 fail() { echo "FAIL: $1"; exit 1; }
 
 (cd "$T" && python3 "$S" "modal focus" --domain ux -n 1) | grep -qF '**Source:** ux-guidelines.csv' || fail "domain search finds no ux-guidelines.csv result"
+# Every data file the scripts name ships, and a stack search reads one.
+for f in $(grep -ohE '"[A-Za-z/-]+\.csv"' skills/ui-ux-pro-max/scripts/*.py | tr -d '"' | sort -u); do
+  [ -s "skills/ui-ux-pro-max/data/$f" ] || fail "data/$f is named in the scripts but missing or empty"
+done
+(cd "$T" && python3 "$S" "hooks" --stack react -n 1) | grep -q 'Found:\*\* [1-9]' || fail "--stack react finds no result"
 
 (cd / && python3 "$S" "saas dashboard" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "persist run from / with a space in --output-dir"
 M="$T/my proj/design-system/demo-app/MASTER.md"
@@ -19,7 +24,7 @@ before=$(cksum < "$M")
 [ "$(cksum < "$M")" = "$before" ] || fail "second persist changed MASTER.md"
 
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
-if ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json >/dev/null 2>&1; then fail "validate_data.py or data/*.json is shipped"; fi
+[ -z "$(ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null)" ] || fail "validate_data.py or data/*.json is shipped"
 
 for f in brainstorming writing-plans verification-before-completion; do
   grep -qF 'projects:ui-ux-pro-max' "skills/$f/SKILL.md" || fail "skills/$f/SKILL.md does not name projects:ui-ux-pro-max"

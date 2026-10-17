@@ -7,7 +7,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 export XDG_CACHE_HOME="$TMP/cache"  # stop.sh stall-guard state
 T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
 bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Demo Task" >/dev/null 2>&1
-[ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null
+[ ! -f task_plan.md ] && ls .planning/*/task_plan.md >/dev/null || { echo "FAIL: a named plan must live only in .planning/<slug>/, not at the root"; exit 1; }
 bash "$ROOT/hooks/plan-inject.sh" | grep -q "ACTIVE PLAN"
 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | grep -q additionalContext
 # No reminder for an edit to a plan file, or while progress.md was just updated.

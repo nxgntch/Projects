@@ -9,6 +9,7 @@ H="$ROOT/hooks"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 export XDG_CACHE_HOME="$TMP/cache"
 finish() { sed 's/\*\*Status:\*\* [a-z_]*/**Status:** complete/' "$1" > "$1.new" && mv "$1.new" "$1"; }
+fail() { echo "FAIL: $*"; exit 1; }
 
 # New plans are git-ignored, titled with the task name, and link the writing-plans doc.
 T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"; git init -q
@@ -39,7 +40,7 @@ cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
 bash "$INIT" "One" >/dev/null 2>&1; bash "$INIT" "Two" >/dev/null 2>&1
 cp .planning/*-one/task_plan.md task_plan.md
 OUT="$(bash "$H/plan-inject.sh")"
-echo "$OUT" | grep -q "Multiple plans are available"; ! echo "$OUT" | grep -q "ACTIVE PLAN"
+echo "$OUT" | grep -q "Multiple plans are available"; [[ $OUT != *"ACTIVE PLAN"* ]] || fail "ACTIVE PLAN injected while several plans are open: $OUT"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 PLAN_ID="$(ls .planning | grep -- -one$)" bash "$H/plan-inject.sh" | grep -q "Task Plan: One"
 PLAN_ID=nope bash "$H/plan-inject.sh" | grep -q "PLAN_ID does not name a plan"
@@ -58,7 +59,7 @@ CC="$ROOT/skills/planning-with-files/scripts/check-complete.sh"
 F=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$F"; git init -q
 bash "$INIT" "Done" >/dev/null 2>&1; finish .planning/*-done/task_plan.md
 printf '```\n**Status:** in_progress\n```\n' >> .planning/*-done/task_plan.md
-set -- $(bash "$CC" --counts .planning/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ]
+set -- $(bash "$CC" --counts .planning/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ] || fail "a finished plan with a fenced status example counts as unfinished: $*"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 bash "$INIT" "Next" >/dev/null 2>&1; bash "$H/plan-inject.sh" | grep -q "Task Plan: Next"
 # Heading statuses, CRLF and a non-English heading count once per phase.
@@ -72,6 +73,6 @@ L="$ROOT/skills/planning-with-files/scripts/list-plans.sh"
 cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
 bash "$INIT" "One" >/dev/null 2>&1; bash "$INIT" "Two" >/dev/null 2>&1
 [ ! -e .planning/.active_plan ]
-out=$(sh "$L"); echo "$out" | grep -q -- "-one - " && echo "$out" | grep -q -- "-two - "
+out=$(sh "$L"); echo "$out" | grep -q -- "-one - " && echo "$out" | grep -q -- "-two - " || fail "list-plans.sh does not list both plans: $out"
 sh "$L" --verify-root
 echo PASS

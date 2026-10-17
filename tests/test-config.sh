@@ -19,7 +19,7 @@ sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' config/config.json && rm c
 if python3 -I scripts/sync-config.py --check >/dev/null; then echo "FAIL: config edit not caught"; exit 1; fi
 python3 -I scripts/sync-config.py >/dev/null
 python3 -I scripts/sync-config.py --check
-[ "$(python3 -I scripts/sync-config.py --get plugin.version)" = "9.9.9" ]
+( . tests/lib.bash; [ "$(get plugin.version)" = "9.9.9" ] )
 grep -q '"version": "9.9.9"' .claude-plugin/plugin.json
 grep -q '"version": "9.9.9"' .codex-plugin/plugin.json
 
@@ -44,9 +44,7 @@ dead = sorted(k for k in keys if not re.search(r"[\s\"'.]%s\b" % re.escape(k), s
 assert not dead, "config keys nothing reads: %s" % dead
 PY
 
-set +e; out=$(python3 -I scripts/sync-config.py --get nope.key 2>&1); rc=$?; set -e
-[ "$rc" = 2 ] && [ "$out" = "no such key: nope.key" ]
 cd "$ROOT"; . tests/lib.bash
-[ "$(get plugin.version)" = "$(python3 -I scripts/sync-config.py --get plugin.version)" ]
-[ "$(get settings.hooks)" = "$(python3 -I scripts/sync-config.py --get settings.hooks)" ]
+if get nope.key >/dev/null; then echo "FAIL: get returns 0 for a missing key (nope.key)"; exit 1; fi
+grep -q "\"version\": \"$(get plugin.version)\"" .claude-plugin/plugin.json
 echo PASS

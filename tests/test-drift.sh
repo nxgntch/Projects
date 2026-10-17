@@ -13,8 +13,8 @@ CURSOR_RUNS=$(get hooks.cursorRun)
 SPECS=$(get paths.specs)
 PLANS=$(get paths.plans)
 SHIPPED=$(get checks.shipped)
-HOST_COMMANDS=$(get checks.hostCommands)
-AUTHORIZED=$(get checks.authorizedUpstream)
+HOST_COMMANDS=$(get checks.hostCommands || true)
+AUTHORIZED=$(get checks.authorizedUpstream || true)
 UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
 BRANCH=$(get plugin.branch)
 RETIRED=$(get retiredHookScripts || true)
@@ -108,9 +108,9 @@ PY
 skill_format skills/*/ || exit 1
 # Descriptions YAML would silently change or break are refused.
 fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
-for v in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
-  mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: %s\n---\n\n# S\n\nP.\n\n## Rules\n\n1. r\n\n## Method\n\nm\n\n## Check\n\nc\n' "$v" > "$fx/s/SKILL.md"
-  ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted description: $v"
+for desc in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
+  mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: %s\n---\n\n# S\n\nP.\n\n## Rules\n\n1. r\n\n## Method\n\nm\n\n## Check\n\nc\n' "$desc" > "$fx/s/SKILL.md"
+  ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted description: $desc"
 done
 for d in skills/*/; do
   n=$(basename "$d")
@@ -240,6 +240,8 @@ for f in $SCRIPTS; do
 done
 python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f).read(), f, feature_version=v) for f in sys.argv[2:]]' \
   "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
+# The parser accepts these newer names and f"{x=}" under feature_version (3.7+; revisit this line if checks.python.scripts is raised).
+! grep -nE 'capture_output|text=True|removeprefix|removesuffix|from __future__ import|\{[A-Za-z_.]+=\}' $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script uses a name or syntax newer than Python $PY_SCRIPTS (lines above)"
 for p in $(grep -ohE '\b(hooks|tests)/[A-Za-z0-9_-]+\.(sh|py)\b' $SCRIPTS | sort -u); do
   [ -e "$p" ] || fail "a script names missing $p"
 done
