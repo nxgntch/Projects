@@ -33,7 +33,7 @@ h3 { font-size: 16px; font-weight: 600; }
 p { margin: 0; max-width: 68ch; }
 code { font-family: var(--f-mono); font-size: 0.86em; overflow-wrap: anywhere; }
 a { color: var(--accent); }
-a:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a:focus-visible, summary:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .lead { color: var(--muted); }
 /* A station: the ring every section and nav stop carries in its line colour. */
@@ -55,6 +55,8 @@ nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; backgrou
 .route a:hover, .route a:focus-visible { color: var(--ink); }
 .route a.off { opacity: 0.35; }
 .route .c { font-weight: 400; font-variant-numeric: tabular-nums; }
+#all { font: 600 13px var(--f-body); padding: 7px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+#all:hover { border-color: var(--muted); }
 #q { font: 14px var(--f-body); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); flex: 1 1 200px; max-width: 280px; }
 
 section { min-width: 0; scroll-margin-top: 130px; }
@@ -129,12 +131,13 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
     <a href="#settings" style="--line:var(--c3)"><i class="stop"></i>Settings <span class="c"></span></a>
   </div>
   <input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings">
+  <button id="all" type="button">Expand all</button>
 </nav>
 
 <main>
 <p class="lead" id="none" hidden>Nothing on the map matches that filter.</p>
 
-<section id="folders" style="--line:var(--c1)"><details open>
+<section id="folders" style="--line:var(--c1)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Territory</span>
   <h2>Top-level folders</h2></summary>
   <div class="body">
@@ -144,7 +147,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="workflow" style="--line:var(--c2)"><details open>
+<section id="workflow" style="--line:var(--c2)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Main line</span>
   <h2>The workflow a session follows</h2></summary>
   <div class="body">
@@ -153,7 +156,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="skills" style="--line:var(--c3)"><details open>
+<section id="skills" style="--line:var(--c3)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Stations</span>
   <h2>Skills</h2></summary>
   <div class="body">
@@ -162,7 +165,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="hooks" style="--line:var(--c4)"><details open>
+<section id="hooks" style="--line:var(--c4)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Signals</span>
   <h2>Hooks: what runs when</h2></summary>
   <div class="body">
@@ -171,7 +174,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="config" style="--line:var(--c5)"><details open>
+<section id="config" style="--line:var(--c5)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Source of truth</span>
   <h2>One config folder writes the rest</h2></summary>
   <div class="body">
@@ -184,7 +187,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="orchestrator" style="--line:var(--c6)"><details open>
+<section id="orchestrator" style="--line:var(--c6)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Branch line</span>
   <h2>Standalone orchestrator</h2></summary>
   <div class="body">
@@ -198,7 +201,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="tests" style="--line:var(--c1)"><details open>
+<section id="tests" style="--line:var(--c1)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Inspection</span>
   <h2>Tests and what they guard</h2></summary>
   <div class="body">
@@ -207,7 +210,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="rules" style="--line:var(--c2)"><details open>
+<section id="rules" style="--line:var(--c2)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Change rules</span>
   <h2>When you change X, also update Y</h2></summary>
   <div class="body">
@@ -216,7 +219,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   </div>
 </details></section>
 
-<section id="settings" style="--line:var(--c3)"><details open>
+<section id="settings" style="--line:var(--c3)"><details>
   <summary><span class="eyebrow"><i class="stop"></i>Knobs</span>
   <h2>Settings</h2></summary>
   <div class="body">
@@ -290,9 +293,23 @@ function filter() {
   }
   $("none").hidden = !q || total > 0;
 }
+// Every section starts folded; the page remembers which ones this viewer left open.
+const sections = [...document.querySelectorAll("main section")];
+const folds = sections.map((s) => s.querySelector("details"));
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem("repo-map-open") || "[]"); } catch (e) {}
+sections.forEach((s, i) => { folds[i].open = saved.includes(s.id); });
+function syncFolds() {
+  $("all").textContent = folds.some((d) => !d.open) ? "Expand all" : "Collapse all";
+  if ($("q").value.trim()) return;  // the filter opens sections for its matches; don't remember those
+  try { localStorage.setItem("repo-map-open", JSON.stringify(sections.filter((s, i) => folds[i].open).map((s) => s.id))); } catch (e) {}
+}
+for (const d of folds) d.addEventListener("toggle", syncFolds);
+$("all").addEventListener("click", () => { const open = folds.some((d) => !d.open); for (const d of folds) d.open = open; });
 try { $("q").value = localStorage.getItem("repo-map-q") || ""; } catch (e) {}
 $("q").addEventListener("input", filter);
 // A nav stop opens its section if it was folded.
 for (const a of document.querySelectorAll(".route a")) a.addEventListener("click", () => { document.querySelector(a.getAttribute("href") + " > details").open = true; });
 filter();
+syncFolds();
 </script>
