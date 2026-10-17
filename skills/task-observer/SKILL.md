@@ -45,7 +45,7 @@ $PWF_OBSERVE_ROOT/
 
 ### Session start
 
-1. In the session's first tool batch, run `bash scripts/init-workspace.sh && bash scripts/session-start-scan.sh`. The first creates any missing part of the log (idempotent); the second prints counts, the active principles' headings and every entry's frontmatter, never bodies. Build awareness from `status`, `skill`, `proposes_skill` and `title`, and hold it without surfacing it unprompted. The scan does not replace the per-skill lookup (How to log).
+1. In the session's first tool batch, run `bash scripts/init-workspace.sh && bash scripts/session-start-scan.sh`. The first creates any missing part of the log (idempotent); the second prints counts, the active principles' headings and one line per entry (file, `status`, `skill`, `proposes_skill`, `title`), never bodies; `--full` prints each entry's whole frontmatter instead (the review uses it). Build awareness from `status`, `skill`, `proposes_skill` and `title`, and hold it without surfacing it unprompted. The scan does not replace the per-skill lookup (How to log).
 2. An empty scan over a log known to be non-empty is a broken command until proven otherwise (the scan halts on it with `SCAN COMMAND BROKEN`), and a refused print is never an empty log. `LOST ENTRIES` and `NOTE` lines are findings: report them.
 3. Review state.
    - In Claude Code the plugin's session-start hook shows it in one line, which includes "Offer the review." when one is due.
@@ -124,7 +124,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
 - `references/review.md`: when a review is due and the user opts in, when the user asks for one, or in a scheduled run.
 - [references/file-format.md](references/file-format.md): the observation file format; read it before writing or editing one.
-- `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1).
+- `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
 - `scripts/new-observation.sh <slug>`: the only way to create an observation file (How to log).
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
 

@@ -22,7 +22,7 @@ Escalate one decision per cluster with its member ids, never the same decision t
 ## Steps
 
 **1. Load.**
-- Run `bash scripts/session-start-scan.sh` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
+- Run `bash scripts/session-start-scan.sh --full` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
 - The open set is every file in `observation-log/` whose `status` is not `actioned`, `declined`, `superseded` or `parked`, a missing status included; never build it from a grep for `status: open`, which drops statusless files.
 - Save the sorted file list to `skill-observations/review-step1-list.txt` for step 6.
 - Parked entries stay out of the queue but in view: re-check each `parked_until:` against the target itself, reopen any whose condition is met, and list the rest in the summary, one line each.
