@@ -154,6 +154,12 @@ they already explicitly chose an execution method, ask only for review, wait
 for it before implementation, then use that method. Otherwise ask them to
 review and choose a method before implementation.
 
+If the plan's path is git-ignored (`git check-ignore -q <path>` exits 0) and
+the workspace is discarded when the session ends (a cloud session:
+`CLAUDE_CODE_REMOTE` is set, or the session-start note says the container is
+discarded), say so when you link the plan, and offer to commit it on the work
+branch (`git add -f <path>`) or to put it in full in your reply.
+
 **When no execution method has already been supplied:**
 
 **"Plan complete and saved to `docs/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**

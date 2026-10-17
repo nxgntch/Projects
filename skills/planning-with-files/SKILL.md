@@ -35,6 +35,11 @@ Recovery stops at the planning files.
 
 1. Reuse the selected plan when resuming. New task: `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID`.
 2. Create only missing files, from [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md); preserve existing work. They go in the selected task directory (project root in legacy mode); templates and scripts stay in this skill's folder.
+3. If the planning files are git-ignored (`git check-ignore -q <dir>/task_plan.md`
+   exits 0) and the workspace is discarded when the session ends (a cloud
+   session: `CLAUDE_CODE_REMOTE` is set, or the session-start note says the
+   container is discarded), say so once, and offer to commit them on the work
+   branch (`git add -f <dir>`) or to carry them in your final reply.
 
 | File | Holds | Update |
 | --- | --- | --- |
