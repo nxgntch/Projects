@@ -23,7 +23,9 @@ for this report, so give it in full.
   the functions it calls, the tests, the README.
 - Trace the real flow: data in, stored, out.
 - A change can break code it does not touch: when a signature, return value or
-  behavior changes, grep every caller.
+  behavior changes, grep every caller. If `graphify-out/graph.json` exists,
+  `graphify affected "<changed function>"` lists them first; grep anyway, the
+  graph can be stale.
 - Find the expected load in the repo (README, deploy config): one person
   running a script, or many users and processes at once. Judge scale against
   it and say what you assumed.
