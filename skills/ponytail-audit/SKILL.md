@@ -17,6 +17,9 @@ lean. The user asked for this report, so give it in full.
 
 ### 1. Map first
 
+- If `graphify-out/graph.json` exists, start from `graphify-out/GRAPH_REPORT.md`:
+  god nodes are flows to read fully; low-cohesion communities and isolated
+  nodes are Lean leads to confirm by grep, never findings alone.
 - Scope: the folder or package the user names; nothing named, the whole repo.
 - Read the README, deploy and build config, dependency list, entry points
   (main, routes, handlers, jobs, CLI commands) and tests.

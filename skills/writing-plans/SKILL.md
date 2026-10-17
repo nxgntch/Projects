@@ -31,6 +31,8 @@ If the spec covers multiple independent subsystems (brainstorming should have sp
 
 Before defining tasks, map which files will be created or modified and what each is responsible for; tasks follow from this map.
 
+If `graphify-out/graph.json` exists, run `graphify affected "<symbol>"` for each symbol the spec changes; each file it lists goes in the map or gets a line saying why not.
+
 - One clear responsibility and a well-defined interface per file; prefer small, focused files over large ones that do too much.
 - Files that change together live together: split by responsibility, not by technical layer.
 - In existing codebases, follow established patterns and don't unilaterally restructure; splitting a file you modify that has grown unwieldy is reasonable.
