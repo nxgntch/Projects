@@ -2,13 +2,13 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-222 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.10. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+223 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.11. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
 | Folder | Files | What |
 | --- | --- | --- |
-| `skills/` | 113 | Every skill, one copy |
+| `skills/` | 114 | Every skill, one copy |
 | `hooks/` | 10 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
@@ -43,7 +43,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `brainstorming` | Turn an idea into an agreed design before building anything | 183 | 1 |
 | `writing-plans` | Break a design into small, testable tasks | 205 | 0 |
 | `executing-plans` | Work through a plan yourself, task by task | 230 | 3 |
-| `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 284 | 9 |
+| `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 192 | 10 |
 | `dispatching-parallel-agents` | Run independent tasks at the same time | 55 | 0 |
 | `using-git-worktrees` | Start feature work in its own isolated checkout | 106 | 0 |
 | `test-driven-development` | Write the failing test first, then the code | 166 | 1 |
@@ -176,4 +176,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `65a83811a97c87ac`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `5f0b201a3879b553`; do not edit by hand.
