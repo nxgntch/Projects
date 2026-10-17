@@ -56,11 +56,8 @@ if [ -f "$PLAN_FILE" ]; then
 
     # --- Autonomous plans inject only while attested and unchanged since. ---
     if plan_mode_has "$PLAN_FILE" 'autonomous|gate'; then
-        ATTEST=""
-        for af in "${PLAN_FILE%task_plan.md}.attestation" "${PLAN_FILE%task_plan.md}.plan-attestation"; do
-            [ -f "$af" ] && { ATTEST="$af"; break; }
-        done
-        if [ -z "$ATTEST" ]; then
+        ATTEST="$(attestation_path "$PLAN_FILE")"
+        if [ ! -f "$ATTEST" ]; then
             echo "[planning-with-files] Autonomous plan is not attested; nothing injected. Run sh scripts/attest-plan.sh after approving it."
             exit 0
         fi

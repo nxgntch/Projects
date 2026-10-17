@@ -61,12 +61,22 @@ bash "$INIT" "Done" >/dev/null 2>&1; finish .planning/*-done/task_plan.md
 printf '```\n**Status:** in_progress\n```\n' >> .planning/*-done/task_plan.md
 set -- $(bash "$CC" --counts .planning/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ] || fail "a finished plan with a fenced status example counts as unfinished: $*"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
+# A finished plan is not selected: no edit reminder and nothing injected.
+[ "$(PWF_REMIND_MINUTES=0 bash "$H/post-tool-use.sh" claude </dev/null)" = "{}" ] || { echo "FAIL: edit reminder for a finished plan"; exit 1; }
+[ -z "$(bash "$H/plan-inject.sh")" ] || { echo "FAIL: finished plan injected: $(bash "$H/plan-inject.sh" | tail -1)"; exit 1; }
 bash "$INIT" "Next" >/dev/null 2>&1; bash "$H/plan-inject.sh" | grep -q "Task Plan: Next"
 # Heading statuses, CRLF and a non-English heading count once per phase.
 printf '# T\r\n## Phases\r\n### Phase 1: A [complete]\r\n### Phase 2: B [in_progress]\r\n### Fase 3: C\r\n- **Status:** pending\r\n' > "$F/crlf.md"
 [ "$(bash "$CC" --counts "$F/crlf.md")" = "3 1 1 1" ]
 sh "$ROOT/skills/planning-with-files/scripts/plan-summary.sh" "$F/crlf.md" | grep -q "phases: 1/3 complete"
 sh "$ROOT/skills/planning-with-files/scripts/plan-summary.sh" "$F/crlf.md" | grep -q "Phase 2: B"
+# A fenced Status example is not a status: the summary, the gate and phase-status all skip it.
+S="$ROOT/skills/planning-with-files/scripts"; FP="$F/fenced"; mkdir "$FP"; echo gate > "$FP/.mode"
+printf '# T\n## Phases\n### Phase 1: One\n```\n**Status:** in_progress\n```\n**Status:** complete\n### Phase 2: Two\n**Status:** in_progress\n' > "$FP/task_plan.md"
+out=$(sh "$S/plan-summary.sh" "$FP/task_plan.md" || true); case "$out" in *"Phase 2: Two"*) ;; *) echo "FAIL: summary names the wrong phase: $out"; exit 1 ;; esac
+out=$(echo '{}' | bash "$CC" --gate "$FP/task_plan.md"); case "$out" in *"phase 'Phase 2: Two'"*) ;; *) echo "FAIL: gate names the wrong phase: $out"; exit 1 ;; esac
+PWF_PLAN_ROOT="$FP" sh "$S/phase-status.sh" 1 pending >/dev/null || { echo "FAIL: phase-status refused Phase 1"; exit 1; }
+[ "$(sed -n '5p;7p' "$FP/task_plan.md")" = "$(printf '**Status:** in_progress\n**Status:** pending')" ] || { echo "FAIL: phase-status edited the fenced example: $(cat "$FP/task_plan.md")"; exit 1; }
 
 # No shared pointer: list-plans.sh lists every plan and checks the root.
 L="$ROOT/skills/planning-with-files/scripts/list-plans.sh"

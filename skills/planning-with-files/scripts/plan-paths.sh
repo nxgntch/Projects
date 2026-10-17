@@ -9,7 +9,7 @@
 # enforcing a date prefix that would break backward compatibility.
 # Pure-sh case patterns; semantics match the previous
 # grep -E '^[A-Za-z0-9_][A-Za-z0-9._-]*$' exactly, without a grep fork per
-# candidate (the newest-mtime scan calls this once per plan dir).
+# candidate (the open-plan count calls this once per plan dir).
 slug_is_valid() {
     case "$1" in
         '') return 1 ;;
@@ -126,8 +126,8 @@ canonicalize() {
 # the same physical-cwd path candidates already use (the resolver kept the $PWD
 # form until now). Both sides are backslash-normalized before comparison for
 # Windows-native canonicalizers.
-# The root is computed once per run: the newest-mtime scan calls this guard
-# per plan dir, and each canonicalize costs a process spawn on Windows.
+# The root is computed once per run: list-plans.sh calls this guard per plan
+# dir, and each canonicalize costs a process spawn on Windows.
 #
 # With a PWF_PLAN_ROOT pin, containment is checked against THAT
 # root instead of the cwd: candidates arrive ${PWF_PLAN_ROOT}/-prefixed, so
@@ -175,55 +175,93 @@ is_within_root() {
     esac
 }
 
+# The one phase-status rule, as awk source every phase reader runs:
+#   awk "${PHASE_AWK}"' { kind = phase_line() ... }' FILE...
+# phase_line() classifies the current line; call it once per line, in order
+# (a new FILE starts afresh). It returns "fence" (a code fence or a line inside
+# one), "phase" (a ### Phase N heading), "heading" (another heading: the phase
+# ends), "status" (the phase's first valid Status line) or "". It keeps the
+# current phase in phase_no ("" outside one), phase_status (an explicit Status
+# line wins over a heading [status]) and phase_heading (without "### "). On the
+# line that ends a phase it leaves that phase in ended_no, ended_status and
+# ended_heading (ended_no is "" otherwise); at END the last phase is current.
+PHASE_AWK='
+function phase_end() {
+    if (phase_no != "") { ended_no = phase_no; ended_status = phase_status; ended_heading = phase_heading }
+    phase_no = ""; phase_status = ""; phase_heading = ""; status_seen = 0
+}
+function phase_line(    line, trimmed, marker, run) {
+    ended_no = ""
+    if (FNR == 1) { fence = ""; phase_end() }
+    line = $0
+    sub(/\r$/, "", line)
+    trimmed = line
+    sub(/^ */, "", trimmed)
+    if (line ~ /^ ? ? ?```/ || line ~ /^ ? ? ?~~~/) {
+        marker = substr(trimmed, 1, 1)
+        run = 0
+        while (substr(trimmed, run + 1, 1) == marker) run++
+        if (fence == "") { fence = marker; fence_length = run }
+        else if (marker == fence && run >= fence_length && substr(trimmed, run + 1) ~ /^[ \t]*$/) fence = ""
+        return "fence"
+    }
+    if (fence != "") return "fence"
+    if (line ~ /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+([^0-9A-Za-z_]|$)/) {
+        phase_end()
+        phase_heading = line
+        sub(/^ ? ? ?###[ \t]+/, "", phase_heading)
+        phase_no = phase_heading
+        sub(/^[^ \t]+[ \t]+/, "", phase_no)
+        sub(/[^0-9].*$/, "", phase_no)
+        if (match(line, /\[(complete|in_progress|pending)\]/))
+            phase_status = substr(line, RSTART + 1, RLENGTH - 2)
+        return "phase"
+    }
+    if (line ~ /^ ? ? ?(###|##|#)([ \t]|$)/) { phase_end(); return "heading" }
+    if (phase_no != "" && !status_seen && line ~ /^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+(complete|in_progress|pending)([ \t]|$)/) {
+        sub(/^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+/, "", line)
+        sub(/[ \t].*$/, "", line)
+        phase_status = line; status_seen = 1
+        return "status"
+    }
+    return ""
+}
+'
+
 # One status per phase for each FILE, in one awk run. Prints
-# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>FILE per file. An explicit
-# Status line wins over a heading [status]; fenced examples and unrelated
-# sections are not phases.
+# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>FILE per file.
 phase_counts() {
-    awk '
-        function finish() {
-            if (phase) {
-                status = primary != "" ? primary : inline_status
-                if (status == "complete") complete++
-                else if (status == "in_progress") in_progress++
-                else if (status == "pending") pending++
-            }
-            phase = 0; primary = ""; inline_status = ""
-        }
-        function flush() {
-            finish()
-            printf "%d\t%d\t%d\t%d\t%s\n", total, complete, in_progress, pending, file
-            total = complete = in_progress = pending = 0; fence = ""
-        }
-        FNR == 1 { if (NR > 1) flush(); file = FILENAME }
+    awk "${PHASE_AWK}"'
+        function tally(s) { if (s == "complete") c++; else if (s == "in_progress") i++; else if (s == "pending") p++ }
+        function flush() { printf "%d\t%d\t%d\t%d\t%s\n", t, c, i, p, file; t = c = i = p = 0 }
         {
-            line = $0
-            sub(/\r$/, "", line)
-            trimmed = line
-            sub(/^ */, "", trimmed)
-            if (line ~ /^ ? ? ?```/ || line ~ /^ ? ? ?~~~/) {
-                marker = substr(trimmed, 1, 1)
-                run = 0
-                while (substr(trimmed, run + 1, 1) == marker) run++
-                if (fence == "") { fence = marker; fence_length = run }
-                else if (marker == fence && run >= fence_length && substr(trimmed, run + 1) ~ /^[ \t]*$/) fence = ""
-                next
-            }
-            if (fence != "") next
-            if (line ~ /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+([^0-9A-Za-z_]|$)/) {
-                finish(); phase = 1; total++
-                if (match(line, /\[(complete|in_progress|pending)\]/))
-                    inline_status = substr(line, RSTART + 1, RLENGTH - 2)
-            } else if (line ~ /^ ? ? ?(###|##|#)([ \t]|$)/) {
-                finish()
-            } else if (phase && primary == "" && line ~ /^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+(complete|in_progress|pending)([ \t]|$)/) {
-                sub(/^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+/, "", line)
-                sub(/[ \t].*$/, "", line)
-                primary = line
-            }
+            kind = phase_line()
+            if (ended_no != "") tally(ended_status)
+            if (FNR == 1) { if (NR > 1) flush(); file = FILENAME }
+            if (kind == "phase") t++
         }
-        END { if (NR > 0) flush() }
+        END { if (NR > 0) { if (phase_no != "") tally(phase_status); flush() } }
     ' "$@"
+}
+
+# attestation_path <path/to/task_plan.md>: the one file holding that plan's
+# SHA-256, however the plan was reached: .attestation in a .planning/<id>/
+# plan, .plan-attestation beside a root plan.
+attestation_path() {
+    case "$1" in
+        .planning/*|*/.planning/*) printf '%s\n' "${1%task_plan.md}.attestation" ;;
+        *) printf '%s\n' "${1%task_plan.md}.plan-attestation" ;;
+    esac
+}
+
+# plan_mode_has <path/to/task_plan.md> <ERE>: 0 when the plan dir's .mode or
+# the project root's .mode (PWF_PLAN_ROOT, else the cwd) matches, else 1. The
+# root .mode is a floor: a plan may add a mode, never drop the project's.
+plan_mode_has() {
+    for _pm_file in "$(dirname "$1")/.mode" "${PWF_PLAN_ROOT:-.}/.mode"; do
+        [ -f "${_pm_file}" ] && grep -qE "$2" "${_pm_file}" 2>/dev/null && return 0
+    done
+    return 1
 }
 
 # Escape a string for a JSON string literal: backslash, double quote, and every

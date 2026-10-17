@@ -47,9 +47,9 @@
   "settings": {
     "hooks": {
       "PLANNING_DISABLED": "Set to 1 to silence the planning hooks for a session.",
-      "PLAN_ID": "Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan or the newest one.",
+      "PLAN_ID": "Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan; the only way to select a finished plan.",
       "PWF_PLAN_ROOT": "Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing.",
-      "PWF_TRUSTED_PYTHON": "Absolute path of the Python the planning scripts run; a relative path is ignored. Unset, the plan resolver runs no Python and other scripts use the first python3, python or py on PATH.",
+      "PWF_TRUSTED_PYTHON": "Absolute path of a Python the planning scripts may run to resolve a path when realpath and readlink -f both fail; a relative path is ignored. Unset, they run no Python.",
       "PYTHON_BIN": "Older name for PWF_TRUSTED_PYTHON.",
       "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines.",
       "PWF_INJECT_BYTES": "Most bytes the hooks inject from task_plan.md; default 16384.",

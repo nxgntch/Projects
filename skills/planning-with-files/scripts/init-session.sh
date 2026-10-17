@@ -108,11 +108,6 @@ slugify() {
 }
 
 short_uuid() {
-    _py="$(sh "$SCRIPT_DIR/resolve-plan-dir.sh" --python 2>/dev/null)"
-    if [ -n "$_py" ]; then
-        "$_py" -c "import uuid; print(uuid.uuid4().hex[:8])"
-        return
-    fi
     if command -v uuidgen >/dev/null 2>&1; then
         uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '-' | cut -c1-8
         return

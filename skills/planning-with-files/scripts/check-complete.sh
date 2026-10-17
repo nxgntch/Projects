@@ -8,7 +8,7 @@
 #
 # Plan-file resolution (v2.40+):
 #   1. $1 (explicit path) — first non-flag positional argument
-#   2. resolve-plan-dir.sh: $PLAN_ID env → the one open plan → newest mtime
+#   2. resolve-plan-dir.sh: $PLAN_ID env → the one open plan
 #   3. Legacy ./task_plan.md
 #
 # This restores slug-mode parity: the Stop hook and any caller invoking with
@@ -135,30 +135,9 @@ fi
 
 # ---- Gate path (--gate). Resolves to advisory unless every guard says block. ----
 
-# Guard 1: gated mode. A .mode file must contain "gate". Absent or other
-# content means advisory mode (legacy behavior preserved).
-#
-# The project's root .mode is a FLOOR, not a default that slug scope replaces.
-# Reading only <plan-dir>/.mode let a slug plan with no .mode
-# drop a project-committed gate, the same way it dropped the attestation
-# requirement in hooks/plan-inject.sh. "gate" from EITHER file arms the gate; a slug
-# may raise strictness, never lower it. In root scope PLAN_DIR already IS the
-# project root, so the second source stays empty and behavior is unchanged.
-MODE_FILE="${PLAN_DIR}/.mode"
-ROOT_MODE_FILE=""
-_root_for_mode="${PWF_PLAN_ROOT:-.}"
-if [ "${PLAN_DIR}" != "${_root_for_mode}" ] && [ "${PLAN_DIR}" != "." ]; then
-    ROOT_MODE_FILE="${_root_for_mode}/.mode"
-fi
-GATED=0
-if [ -f "${MODE_FILE}" ] && grep -q "gate" "${MODE_FILE}" 2>/dev/null; then
-    GATED=1
-fi
-if [ "${GATED}" -eq 0 ] && [ -n "${ROOT_MODE_FILE}" ] && [ -f "${ROOT_MODE_FILE}" ] \
-    && grep -q "gate" "${ROOT_MODE_FILE}" 2>/dev/null; then
-    GATED=1
-fi
-if [ "${GATED}" -eq 0 ]; then
+# Guard 1: gated mode. "gate" in the plan dir's .mode or the project root's
+# .mode (a floor a plan cannot drop) arms it; otherwise advisory mode.
+if ! plan_mode_has "${PLAN_FILE}" gate; then
     advisory_report
     exit 0
 fi
@@ -239,15 +218,13 @@ if [ "${BLOCKS}" -gt 0 ] && [ "${LEDGER_NOW}" -eq "${LEDGER_PREV}" ]; then
 fi
 
 # All guards passed: block the stop.
-# first_in_progress_phase: heading text of the first phase whose Status is
-# in_progress. Reads the plan top-to-bottom, remembers the most recent
-# "### " heading, and prints it (with the "### " prefix stripped) at the first
-# in_progress status line. Plain text only — no plan body beyond the heading.
+# first_in_progress_phase: heading text (without "### ") of the first phase
+# whose status is in_progress, by the phase rule the counts use.
 first_in_progress_phase() {
-    awk '
-        /^### / { heading = substr($0, 5); next }
-        /\*\*Status:\*\* in_progress/ { print heading; exit }
-        /\[in_progress\]/            { print heading; exit }
+    awk "${PHASE_AWK}"'
+        { phase_line() }
+        ended_no != "" && ended_status == "in_progress" { print ended_heading; found = 1; exit }
+        END { if (!found && phase_status == "in_progress") print phase_heading }
     ' "$PLAN_FILE"
 }
 

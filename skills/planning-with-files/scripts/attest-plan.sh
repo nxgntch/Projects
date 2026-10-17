@@ -8,7 +8,7 @@
 # Resolution:
 #   1. --target root or <plan-id> → root or named plan under $PWF_PLAN_ROOT (default: cwd)
 #   2. $PLAN_ID env var → ./.planning/$PLAN_ID/
-#   3. The one open plan, else newest ./.planning/<dir>/ by mtime
+#   3. The one open plan
 #   4. Current directory when it is .planning/<valid-slug>/
 #   5. Legacy ./task_plan.md at project root
 #
@@ -88,19 +88,6 @@ resolve_plan_file() {
     printf "%s\n" "${plan_file}"
 }
 
-attestation_path_for() {
-    plan_file="$1"
-    plan_dir="$(dirname "${plan_file}")"
-    if [ "${target:-}" = "root" ]; then
-        printf "%s\n" "${plan_dir}/.plan-attestation"
-    elif [ "${plan_dir}" = "." ]; then
-        # Legacy mode: store at project root.
-        printf "%s\n" "./.plan-attestation"
-    else
-        printf "%s\n" "${plan_dir}/.attestation"
-    fi
-}
-
 compute_hash() {
     target="$1"
     if command -v sha256sum >/dev/null 2>&1; then
@@ -149,7 +136,7 @@ plan_file="$(resolve_plan_file)" || {
     exit 1
 }
 
-attestation_file="$(attestation_path_for "${plan_file}")"
+attestation_file="$(attestation_path "${plan_file}")"
 
 case "${mode}" in
     show)

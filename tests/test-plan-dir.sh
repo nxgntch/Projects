@@ -86,7 +86,11 @@ PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete
 grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md"
 PWF_PLAN_ROOT="$R" sh "$P/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ]
 python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
-PWF_PLAN_ROOT="$R" sh "$P/attest-plan.sh" >/dev/null && [ -f "$R/.attestation" ]
+PWF_PLAN_ROOT="$R" sh "$P/attest-plan.sh" >/dev/null && [ -f "$R/.plan-attestation" ] || { echo "FAIL: a pinned root plan is not attested in .plan-attestation"; exit 1; }
+# A root plan has one attestation, pinned or not: re-attesting from its folder unlocks the pinned session.
+echo autonomous > "$R/.mode"; echo "edit" >> "$R/task_plan.md"; (cd "$R" && sh "$P/attest-plan.sh" >/dev/null)
+has "$(PWF_PLAN_ROOT="$R" bash "$ROOT/hooks/plan-inject.sh")" "ACTIVE PLAN"
+has "$(PWF_PLAN_ROOT="$R" sh "$P/plan-doctor.sh")" "attestation present: $R/.plan-attestation"
 # phase-status edits only the named phase, and refuses bad input and ambiguity.
 # (`! cmd` never trips set -e, so refusals use this helper.)
 refuses() { if "$@" 2>/dev/null; then echo "FAIL: accepted: $*"; exit 1; fi; }
