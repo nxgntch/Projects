@@ -47,6 +47,10 @@ if d.get("fingerprint") != sys.argv[2] or not re.fullmatch(r"[0-9a-f]{16}", sys.
 root = re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', open("repo-map.html", encoding="utf-8").read(), re.S) if os.path.exists("repo-map.html") else None
 if not root or json.loads(root.group(1)).get("fingerprint") != sys.argv[2]:
     fails.append("repo-map.html at the repo root is missing or stale: run python3 scripts/repo-map.py repo-map.html")
+# REPO-MAP.md, the copy GitHub renders in the repo, is current too and names every skill.
+md = open("REPO-MAP.md", encoding="utf-8").read() if os.path.exists("REPO-MAP.md") else ""
+if "fingerprint `%s`" % sys.argv[2] not in md or any("`%s`" % s["name"] not in md for s in d["skills"]):
+    fails.append("REPO-MAP.md is missing or stale: run python3 scripts/repo-map.py REPO-MAP.md")
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 print("repo map: built from the repo's sources")

@@ -1,9 +1,12 @@
 # Projects — one workflow plugin for coding agents
 
 One plugin that brings the same workflow to Claude Code (including Claude Code
-pointed at Ollama), Codex and Cursor. [`repo-map.html`](repo-map.html) maps the
-whole repo, built from its own files; the published copy is the `url` in
-[`docs/repo-map.json`](docs/repo-map.json).
+pointed at Ollama), Codex and Cursor.
+
+**Repo map:** [`REPO-MAP.md`](REPO-MAP.md) maps the whole repo, built from its own
+files. The interactive map is the front page of this repo's GitHub Pages site
+(Settings → Pages shows its address); [`repo-map.html`](repo-map.html) is the same
+page, and [`docs/repo-map.json`](docs/repo-map.json) holds the artifact copy's `url`.
 
 | Source | Role |
 | --- | --- |
@@ -269,7 +272,7 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test before a push |
-| `.github/` | CI runs every test on each push and pull request |
+| `.github/` | CI runs every test on each push and pull request; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
