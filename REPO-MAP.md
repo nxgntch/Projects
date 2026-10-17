@@ -2,13 +2,13 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-216 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.9. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+224 tracked files · 21 skills · 5 hooks wired · 14 test scripts · v1.14.12. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
 | Folder | Files | What |
 | --- | --- | --- |
-| `skills/` | 113 | Every skill, one copy |
+| `skills/` | 115 | Every skill, one copy |
 | `hooks/` | 10 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
@@ -17,7 +17,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `orchestrator/` | 29 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 15 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
-| `evals/` | 19 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `evals/` | 25 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the `gate` evals on pull requests that touch skills, hooks or evals; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
@@ -43,7 +43,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `brainstorming` | Turn an idea into an agreed design before building anything | 183 | 1 |
 | `writing-plans` | Break a design into small, testable tasks | 205 | 0 |
 | `executing-plans` | Work through a plan yourself, task by task | 230 | 3 |
-| `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 284 | 9 |
+| `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 192 | 10 |
 | `dispatching-parallel-agents` | Run independent tasks at the same time | 55 | 0 |
 | `using-git-worktrees` | Start feature work in its own isolated checkout | 106 | 0 |
 | `test-driven-development` | Write the failing test first, then the code | 166 | 1 |
@@ -57,8 +57,8 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `ponytail-review` | Review one change for over-engineering | 99 | 0 |
 | `ponytail-audit` | Rank bloat across the whole repo | 99 | 0 |
 | `ponytail-debt` | List the shortcuts ponytail left behind | 40 | 0 |
-| `task-observer` | Log friction and corrections, then propose skill fixes | 126 | 8 |
-| `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 183 | 43 |
+| `task-observer` | Log friction and corrections, then propose skill fixes | 109 | 8 |
+| `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 131 | 44 |
 | `terse` | Get short, direct replies that keep every technical detail | 97 | 2 |
 | `using-superpowers` | Pick the right skill when unsure | 49 | 2 |
 
@@ -176,4 +176,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `973b54d2b2ab96f2`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `82cccd220c452ee5`; do not edit by hand.

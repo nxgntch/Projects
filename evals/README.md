@@ -5,7 +5,7 @@ Behaviour tests for the skills, run with `claude plugin eval`. Each case is a re
 | Tag | Meaning |
 | --- | --- |
 | `gate` | Passes today; `.github/workflows/evals.yml` runs these on pull requests and fails below the threshold |
-| `known-gap` | Fails today because the skill does not load; fix the skill's description, then move the case to `gate` |
+| `known-gap` | Fails today: the skill does not load (fix its description), or it loads but answers fall short of what it demands (fix its body); then move the case to `gate` |
 
 Run them locally (each run costs a few cents; settings are in the `evals` block of `config/config.json`):
 

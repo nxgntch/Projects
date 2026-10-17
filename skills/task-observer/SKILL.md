@@ -22,18 +22,7 @@ Skills improve best from friction noticed in real work; this skill writes it to 
 
 The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`), one for every tool and project. Every script reads it and none takes a root argument; a relative root is refused.
 
-```
-$PWF_OBSERVE_ROOT/
-  skill-observations/
-    observation-log/      one NNNN-slug.md per observation
-      archive/            resolved entries; .id-floor holds the highest id issued
-    cross-cutting-principles.md
-    skill-families.md     sibling groups for the sibling check, if you keep one
-    last-review-date.txt  a date, or never
-    checkpoints.log
-  skill-updates/          staged copies of skills this plugin does not own
-    PENDING.md            one entry per staged copy
-```
+Folder tree: `references/file-format.md`, Where the files live.
 
 "The observation log" means `observation-log/`. Never derive the root from the current directory (a worktree or temporary clone is torn down with everything in it) or put it inside a skills folder. Paths routinely contain a space: quote every expansion, and run the scripts with bash.
 
@@ -67,13 +56,7 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 
 **Do not log:** one-off corrections that don't generalise; preferences a skill already captures; tool bugs unrelated to method; anything that needs proprietary client information to be useful in an open-source skill. Unsure: the generalisability test in `references/signals.md`.
 
-**Before writing:**
-- *Restatement check.* List the open entries for the same target (the scan holds their titles) and read them. The same finding with a new example extends that entry (append the instance, add the session to `session_context`, widen `title:`), not a new file. Reuse a fitting `proposes_skill` name before minting one.
-- *Validate the target.* `skill:` names a skill that exists now and performs the operation the Issue describes, by its bare name (`plugin:name` only when two share it). A home that is not a skill (an instructions file, a memory note) goes in `target_file:`; a skill not yet built in `proposes_skill:`.
-- *Sibling check.*
-  1. Find the siblings in `skill-observations/skill-families.md`, or without one among installed skills sharing a prefix, suffix or subject.
-  2. Add each sibling to `skill:` or say in the body why it does not apply. Test: would the sentence survive removing the tool's or subject's name? Then it belongs to every sibling.
-  3. Always record the verdict in `siblings_checked:`, "checked, instance-specific, no propagation" included; every exclusion names the section read in that sibling, or says `assumed`.
+**Before writing,** run the restatement, target and sibling checks in `references/file-format.md`.
 
 **Log your own rule violations** in the same turn, naming which protection was in play (written down, loaded into context, or backed by a checkpoint). **On a second violation** of the same rule with no `actioned` fix between, the improvement must be a structural barrier (a hook that refuses the call, a lint or test, a default that removes the wrong path), never a clearer sentence or a bolder warning; why: `references/signals.md`.
 
@@ -117,7 +100,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 
 - `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
 - `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run.
-- [references/file-format.md](references/file-format.md): the observation file format (File format).
+- [references/file-format.md](references/file-format.md): the observation file format (File format), the folder tree, and the Before writing checks.
 - `references/acting.md`: before an action Rule 1 allows, or before closing only part of a multi-skill entry: partly applied entries and carriers, where changes go.
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
 - `scripts/new-observation.sh <slug>`: the only way to create an observation file (How to log).
