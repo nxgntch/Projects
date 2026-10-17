@@ -84,7 +84,7 @@ prog='function bare(t) { sub(/.*:/, "", t); return t }
   FNR == 1 { fm = 0; sk = 0; rs = 0; inl = 0; sub(/^\357\273\277/, "")
              if ($0 ~ /^---[[:space:]]*$/) { fm = 1; next } else nextfile }
   fm && /^---[[:space:]]*$/ { print "H " FILENAME; if (sk && !rs) print "M " FILENAME; nextfile }
-  fm && /^skill:/ { v = $0; sub(/^skill:[[:space:]]*/, "", v); sub(/[[:space:]]+#.*$/, "", v)
+  fm && /^skill:/ { v = $0; sub(/^skill:[[:space:]]*/, "", v); sub(/^#.*$/, "", v); sub(/[[:space:]]+#.*$/, "", v)
                     inl = (v ~ /^[[:space:]]*$/); gsub(/[][]/, "", v)
                     n = split(v, a, ","); for (i = 1; i <= n; i++) if (tok(a[i])) sk = 1
                     next }

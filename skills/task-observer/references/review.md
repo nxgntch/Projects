@@ -22,7 +22,7 @@ Escalate one decision per cluster with its member ids, never the same decision t
 ## Steps
 
 **1. Load.**
-- Run `bash scripts/session-start-scan.sh` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
+- Run `bash scripts/session-start-scan.sh --full` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
 - The open set is every file in `observation-log/` whose `status` is not `actioned`, `declined`, `superseded` or `parked`, a missing status included; never build it from a grep for `status: open`, which drops statusless files.
 - Save the sorted file list to `skill-observations/review-step1-list.txt` for step 6.
 - Parked entries stay out of the queue but in view: re-check each `parked_until:` against the target itself, reopen any whose condition is met, and list the rest in the summary, one line each.
@@ -46,7 +46,7 @@ Interactive: in chat, show at most three next steps (problem → change → veri
 
 **4. Principles.** Check each skill you are about to change against every active principle in `skill-observations/cross-cutting-principles.md`, and flag what does not comply. A principle for skills in general is added there, not copied into each skill. Where `skill-families.md` exists, grep each member for every shared rule and log the gaps as one observation naming all members.
 
-**5. Apply.** Work on a fresh read of the live file, on the destination SKILL.md "Surfacing and acting" names:
+**5. Apply.** Work on a fresh read of the live file, on the destination `references/acting.md` "Where changes go" names:
 - This plugin's skills: a branch of its repository; follow its AGENTS.md, bump the plugin version, run its tests.
 - Any other skill: first look under `skill-updates/` for an earlier staged copy of it (one never installed is the base, not live). Otherwise copy the whole skill folder to `skill-updates/<date>/<skill>/`, confirm `diff -rq` against live reports nothing, edit only the copy, and add an entry to `skill-updates/PENDING.md`.
 
@@ -55,7 +55,7 @@ Before a factual claim from an observation enters a skill ("X is always Y", a sc
 **6. Re-list, then mark.**
 - Before writing any status, list `observation-log/` again and compare it with the step 1 list (`comm -13` on the two sorted lists).
 - Arrivals are open and untriaged: fold one in when its skill's change is still open in this run, otherwise leave it open and list it under "arrived during this run".
-- Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path). A partly applied entry gets a carrier for the rest (SKILL.md).
+- Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path). A partly applied entry gets a carrier for the rest (`references/acting.md`).
 - Edit only those fields, in that one file; `new-observation.sh` archives them on a later day.
 
 **7. Timestamp.** Write today's date to `skill-observations/last-review-date.txt`, then `completed YYYY-MM-DD` to `skill-observations/review-started.txt`. A write whose outcome is unknown is reported as unconfirmed and checked on the next read, never left for the user to check.

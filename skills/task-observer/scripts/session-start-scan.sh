@@ -3,7 +3,7 @@
 # log, as one command.
 #
 # Usage:
-#   bash scripts/session-start-scan.sh
+#   bash scripts/session-start-scan.sh [--full]
 #
 # The log root is the absolute path in PWF_OBSERVE_ROOT (default
 # $HOME/.projects): the directory that holds skill-observations/. It is never
@@ -11,22 +11,29 @@
 #
 # Prints, on stdout, in this order: any NOTE / LOST ENTRIES lines; the counts
 # line (files, parsed, suspect, archive-suspect); the logs found under the
-# root's parent; the active principles' headings; and LAST the frontmatter
-# of every numbered entry, each header followed by one `---` line. Appends
-# one line to skill-observations/checkpoints.log:
+# root's parent; the active principles' headings; and LAST one line per
+# numbered entry whose header opens on line 1 (after a BOM), in glob order:
+#   <file> | status: <v> | skill: <v> | proposes_skill: <v> | title: <v>
+# A value is the text after `key:`, minus a trailing `\r` and, unless it opens
+# with a quote, a ` # comment`; an empty or absent one reads `(none)`. --full
+# keeps the whole-frontmatter print instead: the frontmatter of every numbered
+# entry, each header followed by one `---` line. Appends one line to
+# skill-observations/checkpoints.log:
 #   YYYY-MM-DD HH:MM [<cwd's last segment>] session-start scan: files=N parsed=N principles=N
 #
 # Exit status:
 #   0  the scan ran (NOTE lines are findings, not failures)
 #   1  SCAN COMMAND BROKEN — numbered files exist but no header parsed; the
 #      scan halts there, before the checkpoint line and the content print
-#   2  refused: a PWF_OBSERVE_ROOT that is not an absolute path
+#   2  refused: a PWF_OBSERVE_ROOT that is not an absolute path, or an
+#      argument other than --full
 #   any other non-zero status is the content print's own (the counts and the
 #   checkpoint line above it already ran) — a refused or failed print is
 #   never an empty log
 #
-# This is the scan upstream's SKILL.md ran inline, unchanged in what it
-# runs and prints, moved into a file for two reasons. A reader can review it
+# This is the scan upstream's SKILL.md ran inline. Its default print is
+# shorter than upstream's, one line per entry; --full keeps upstream's. It
+# moved into a file for two reasons. A reader can review it
 # here, line by line, instead of as one block of awk regexes inside a numbered
 # step. And it no longer travels through the agent's Bash tool as text: on a
 # host whose tool halves runs of backslashes (Git for Windows' bash fed one
@@ -38,6 +45,12 @@
 # bash. Runs on bash 3.2 (stock macOS): case patterns are parenthesised.
 
 set -u
+
+case "$#:${1-}" in
+  (0:) full= ;;
+  (1:--full) full=1 ;;
+  (*) echo "usage: bash scripts/session-start-scan.sh [--full]" >&2; exit 2 ;;
+esac
 
 root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
 
@@ -137,12 +150,29 @@ find "$(dirname "$root")" -maxdepth 3 -type d -path '*/skill-observations/observ
 # --- content: printed with the headers below ---------------------------------
 # The active principles' headings.
 [ -f "$p" ] && awk "$pa"' a && /^### / {sub(/\r$/, ""); print}' "$p"
-# LAST: the frontmatter of every numbered entry, one awk for the whole set
-# over the directory's own glob (no word splitting of a spaced path). This is
-# the only half a content classifier can refuse, so everything above has
-# already run when it is.
-( export LC_ALL=C; [ "$n" -eq 0 ] || { cd "$d" && awk 'FNR==1 && NR>1 && fm {print "---"}
+# LAST: one line per numbered entry, or with --full its whole frontmatter; one
+# awk for the whole set over the directory's own glob (no word splitting of a
+# spaced path). This is the only half a content classifier can refuse, so
+# everything above has already run when it is.
+( export LC_ALL=C; [ "$n" -eq 0 ] || { cd "$d" && if [ -n "$full" ]; then awk 'FNR==1 && NR>1 && fm {print "---"}
     FNR==1 {sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) {print "---"; nextfile}; next}
     fm && /^---[[:space:]]*$/ {fm=0; print "---"; nextfile}
     fm
-    END {if (fm) print "---"}' [0-9]*.md; } )
+    END {if (fm) print "---"}' [0-9]*.md
+  else awk 'function emit() {
+      if (fm) printf "%s | status: %s | skill: %s | proposes_skill: %s | title: %s\n", fn, g("status"), g("skill"), g("proposes_skill"), g("title")
+      fm = 0
+    }
+    function g(k) {return (k in v) ? v[k] : "(none)"}
+    FNR==1 {emit(); fn=FILENAME; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) nextfile; split("", v); next}
+    fm && /^---[[:space:]]*$/ {emit(); nextfile}
+    fm && /^(status|skill|proposes_skill|title):/ {
+      k=$0; sub(/:.*/, "", k)
+      if (!(k in v)) {
+        x=$0; sub(/^[a-z_]+:[ ]*/, "", x); sub(/\r$/, "", x)
+        if (x !~ /^["\047]/) {sub(/^#.*/, "", x); sub(/[[:space:]]+#.*/, "", x)}
+        sub(/[[:space:]]+$/, "", x); v[k] = (x == "" ? "(none)" : x)
+      }
+    }
+    END {emit()}' [0-9]*.md
+  fi; } )

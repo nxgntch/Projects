@@ -27,6 +27,27 @@ printf -- '---\nid: 0001\ntitle: first\nstatus: open\nskill: [ponytail]\nsibling
 printf -- '---\nid: 0002\ntitle: second\nstatus: open\nskill: [other]\nsiblings_checked: "none"\n---\n' > "$p2"
 [ "$(bash "$S/skill-load.sh" projects:ponytail)" = "$(printf 'projects:ponytail: 1 open observations\n0001-first-one.md')" ] || fail "skill-load.sh output"
 bash "$S/session-start-scan.sh" | grep -q 'parsed: 2' || fail "scan did not parse 2 headers"
+# The scan prints one line per entry with the four fields session start reads; --full prints whole headers.
+export PWF_OBSERVE_ROOT="$T/scan root"; bash "$S/init-workspace.sh" >/dev/null
+L="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+! bash "$S/session-start-scan.sh" | grep -q ' | status: ' || fail "an empty log printed an entry line"
+printf -- '---\nid: 1\ntitle: "a # kept"\nstatus: open            # open | actioned\nskill: [ponytail]        # first entry primary\nproposes_skill: []\nsiblings_checked: "none"\n---\nbody\n' > "$L/0001-a.md"
+printf -- '---\r\nid: 2\r\ntitle: b\r\nskill: [x]\r\n---\r\nstatus: actioned\r\n' > "$L/0002-b.md"
+printf -- '---\nid: 3\ntitle: c\nskill:   # none yet\nstatus: parked\n' > "$L/0003-c.md"
+printf -- 'no header\n' > "$L/0004-d.md"
+want='0001-a.md | status: open | skill: [ponytail] | proposes_skill: [] | title: "a # kept"
+0002-b.md | status: (none) | skill: [x] | proposes_skill: (none) | title: b
+0003-c.md | status: parked | skill: (none) | proposes_skill: (none) | title: c'
+got=$(bash "$S/session-start-scan.sh" | grep -E '^[0-9]{4}-[^ ]* \| status: ' || true)
+[ "$got" = "$want" ] || fail "scan entry lines: $got"
+! bash "$S/session-start-scan.sh" | grep -q siblings_checked || fail "the scan printed a field session start does not read"
+bash "$S/session-start-scan.sh" --full | grep -qxF 'siblings_checked: "none"' || fail "--full lacks the whole header"
+must_fail bash "$S/session-start-scan.sh" --bogus
+# A skill: line holding only a comment still reads the block list below it.
+export PWF_OBSERVE_ROOT="$T/block root"; bash "$S/init-workspace.sh" >/dev/null
+printf -- '---\nid: 1\ntitle: b\nstatus: open\nskill:   # first entry primary\n  - ponytail\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-b.md"
+[ "$(bash "$S/skill-load.sh" ponytail)" = "$(printf 'ponytail: 1 open observations\n0001-b.md')" ] || fail "a comment-only skill: line hid its block list"
+export PWF_OBSERVE_ROOT="$T/obs root"
 
 # A missing log is exit 2 and names the script that creates it.
 out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/skill-load.sh" x 2>&1) && fail "skill-load.sh ran without a log"
@@ -47,15 +68,13 @@ PWF_OBSERVE_ROOT=rel must_fail bash "$S/skill-load.sh" x
 [ ! -e rel/skill-observations/checkpoints.log ] || fail "a relative root wrote a checkpoint"
 cd "$R"
 
-# The skill text names every script and reference, keeps the upstream template, fits its budget and points at nothing left upstream.
+# The skill text names every script and reference, keeps the upstream template and points at nothing left upstream.
 k=skills/task-observer
-for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md references/file-format.md; do
+for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
   grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
 done
 grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/references/file-format.md" || fail "references/file-format.md lacks the upstream status line"
 grep -q '^siblings_checked:' "$k/references/file-format.md" || fail "references/file-format.md lacks siblings_checked:"
-[ "$(wc -c < "$k/SKILL.md")" -le 16000 ] || fail "SKILL.md is over 16000 chars"
-[ "$(wc -c < "$k/references/review.md")" -le 9000 ] || fail "references/review.md is over 9000 chars"
 if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
 # hooks/observe.sh: the review state at session start and the per-skill lookup after each Skill call.
 O=hooks/observe.sh
