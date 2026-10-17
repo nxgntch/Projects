@@ -19,7 +19,7 @@ status() {
   local msg= n last days cutoff stopped
   if [ -n "$d" ] && [ -d "$d/observation-log" ]; then
     # Frontmatter only, as skill-load.sh reads it: open is any status but actioned, declined, superseded or parked, a missing one included.
-    n=$(find "$d/observation-log" -maxdepth 1 -name '*.md' -exec awk '
+    n=$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -exec awk '
       FNR == 1 { rs = 0; sub(/^\357\273\277/, ""); if ($0 !~ /^---[[:space:]]*$/) nextfile; next }
       /^---[[:space:]]*$/ { if (!rs) print "o"; nextfile }
       /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }' {} + | wc -l | tr -d ' ')

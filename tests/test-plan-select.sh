@@ -58,7 +58,7 @@ CC="$ROOT/skills/planning-with-files/scripts/check-complete.sh"
 # A finished plan with a fenced status example is finished: no block, and a new plan is injected.
 F=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$F"; git init -q
 bash "$INIT" "Done" >/dev/null 2>&1; finish .planning/*-done/task_plan.md
-printf '```\n**Status:** in_progress\n```\n' >> .planning/*-done/task_plan.md
+printf '# Done\n## Phases\n### Phase 1: One\n```\n**Status:** in_progress\n```\n**Status:** complete\n' > .planning/*-done/task_plan.md
 set -- $(bash "$CC" --counts .planning/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ] || fail "a finished plan with a fenced status example counts as unfinished: $*"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 # A finished plan is not selected: no edit reminder and nothing injected.

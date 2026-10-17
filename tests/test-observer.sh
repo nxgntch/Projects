@@ -150,6 +150,11 @@ due || fail "an all-statusless log was not offered the review"
 printf -- '---\nid: 0002\ntitle: y\nstatus: "open"\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-y.md"
 bash "$O" status | grep -q '^\[task-observer\] 2 open observations;' || fail "status did not count a statusless and a quoted open entry: $(bash "$O" status)"
 
+# A non-entry .md in the log (a README with a status header) is not an open observation.
+export PWF_OBSERVE_ROOT="$T/h readme"; mklog "$(date +%F)"
+printf -- '---\nstatus: open\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/README.md"
+bash "$O" status | grep -q '^\[task-observer\] 1 open observations;' || fail "status counted README.md as an observation: $(bash "$O" status)"
+
 # A relative root is no log.
 export PWF_OBSERVE_ROOT=rel
 [ -z "$(bash "$O" status)" ] || fail "status printed for a relative root"
