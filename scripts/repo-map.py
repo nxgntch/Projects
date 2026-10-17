@@ -2,7 +2,7 @@
 """Build the repo map page from this repo's own sources.
 
   python3 scripts/repo-map.py <out.html>       write the page
-  python3 scripts/repo-map.py <out.md>         write the same map as Markdown, which GitHub renders in the repo
+  python3 scripts/repo-map.py --readme         write the same map as Markdown into README.md's repo-map section
   python3 scripts/repo-map.py --fingerprint    print the hash that changes whenever the page would
   python3 scripts/repo-map.py --record         after publishing: store that hash in docs/repo-map.json
   python3 scripts/repo-map.py --stop-hook      Claude Code Stop hook: ask once per change for a republish
@@ -41,7 +41,8 @@ def git(*args):
 def table(md, heading=None):
     """The cells of each body row of the first Markdown table after `heading`."""
     if heading:
-        md = md.split(heading, 1)[1]
+        # At a line start, so README's own map section (### Skills) never stands in for its ## Skills table.
+        md = re.split(r"(?m)^" + re.escape(heading), md, maxsplit=1)[1]
     rows = []
     for line in md.splitlines():
         if line.startswith("|"):
@@ -162,27 +163,31 @@ def data():
     }
 
 
-def markdown(d):
+def markdown(d, workflow=True):
     """The map as GitHub-flavoured Markdown: the page's sections as tables, the orchestrator as a mermaid block."""
     cell = lambda v: str(v).replace("|", "\\|")
     def rows(head, body):
         return ["| %s |" % " | ".join(head), "|" + " --- |" * len(head)] + ["| %s |" % " | ".join(cell(v) for v in r) for r in body]
+    # In README.md a table row starting with `code` reads as a Layout path (test-drift.sh), so first cells are plain text.
     p = d["plugin"]
     out = ["# %s Repo Map" % p["displayName"], "", p["description"], "",
            "%s tracked files · %s skills · %s hooks wired · %s test scripts · v%s. The interactive version is this repo's "
            "GitHub Pages site; `repo-map.html` is the same page." % (d["counts"]["files"], len(d["skills"]), len(d["hooks"]), len(d["tests"]), p["version"]),
            "", "## Top-level folders", ""]
     out += rows(["Folder", "Files", "What"], [[", ".join("`%s`" % x for x in f["paths"]), f["files"], f["what"]] for f in d["folders"]])
-    out += ["", "## The workflow a session follows", ""] + rows(["Stage", "Skill", "Output"], [[w["stage"], w["skill"], w["output"]] for w in d["workflow"]])
-    out += ["", "## Skills", ""] + rows(["Skill", "Use", "Lines", "Supporting files"], [["`%s`" % s["name"], s["use"] or s["description"], s["lines"], len(s["files"])] for s in d["skills"]])
+    out += ["", "## The workflow a session follows", ""]
+    # README.md may not copy the workflow table (test-single-copy.sh): there it points to its one copy.
+    out += rows(["Stage", "Skill", "Output"], [[w["stage"], w["skill"], w["output"]] for w in d["workflow"]]) if workflow else [
+        "The Default workflow table in [`hooks/contract.md`](hooks/contract.md), injected at every session start."]
+    out += ["", "## Skills", ""] + rows(["Skill", "Use", "Lines", "Supporting files"], [[s["name"], s["use"] or s["description"], s["lines"], len(s["files"])] for s in d["skills"]])
     out += ["", "## Hooks", ""] + rows(["Event", "Runs", "On", "What it does"], [[h["event"], "`%s`" % h["run"], h["matcher"], h["about"]] for h in d["hooks"]])
     out += ["", "## One config folder writes the rest", "", "Edit %s, then run `python3 scripts/sync-config.py`; it writes %s." % (
         ", ".join("`%s`" % x for x in d["generated"]["sources"]), ", ".join("`%s`" % x for x in d["generated"]["outputs"]))]
     out += ["", "## Standalone orchestrator", "", "```mermaid", mermaid(d["orchestrator"]), "```", ""]
     out += rows(["Step", "Prompt files"], [[k, ", ".join("`%s`" % f for f in v)] for k, v in d["orchestrator"]["prompts"].items()])
-    out += ["", "## Tests", ""] + rows(["Test", "Checks that"], [["`%s`" % t["name"], t["about"]] for t in d["tests"]])
+    out += ["", "## Tests", ""] + rows(["Test", "Checks that"], [[t["name"], t["about"]] for t in d["tests"]])
     out += ["", "## When you change X, also update Y", ""] + rows(["You change", "Also update", "Checked by"], [[r["change"], r["update"], r["checked"]] for r in d["rules"]])
-    out += ["", "## Settings", ""] + rows(["Variable", "What it does"], [["`%s`" % x["name"], x["does"] + (" (read by `%s`)" % x["script"] if x["script"] else "")] for x in d["settings"]])
+    out += ["", "## Settings", ""] + rows(["Variable", "What it does"], [[x["name"], x["does"] + (" (read by `%s`)" % x["script"] if x["script"] else "")] for x in d["settings"]])
     out += ["", "---", "", "Built by `scripts/repo-map.py` from the repo's own files, fingerprint `%s`; do not edit by hand." % d["fingerprint"], ""]
     return "\n".join(out)
 
@@ -207,12 +212,12 @@ def stop_hook(current):
         "The repo map's sources changed since it was last published. Build it with "
         "`python3 scripts/repo-map.py repo-map.html`, publish that file with the Artifact tool to %s "
         "(read the artifact first if this session has not), then run `python3 scripts/repo-map.py --record` "
-        "rebuild REPO-MAP.md with `python3 scripts/repo-map.py REPO-MAP.md`, and commit both files and docs/repo-map.json with the change." % published["url"])}))
+        "rebuild README.md's map with `python3 scripts/repo-map.py --readme`, and commit both files and docs/repo-map.json with the change." % published["url"])}))
     return 0
 
 
 def main(argv):
-    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook")):
+    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook", "--readme")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     d = data()
@@ -231,8 +236,15 @@ def main(argv):
             return stop_hook(d["fingerprint"])
         except Exception:  # a hook must never stop a session
             return 0
-    if argv[0].endswith(".md"):
-        Path(argv[0]).write_text(markdown(d), encoding="utf-8")
+    if argv[0] == "--readme":
+        readme = ROOT / "README.md"
+        m = re.search(r"(<!-- repo-map: .*? -->\n)(.*?)(<!-- repo-map end -->)", readme.read_text(encoding="utf-8"), re.S)
+        if not m:
+            raise SystemExit("README.md lost its repo-map markers; restore them around the map section")
+        # The README has its own title and description: keep the map's sections, one heading level down.
+        body = ["## Repo map", ""] + ["#" + l if l.startswith("## ") else l for l in markdown(d, workflow=False).split("\n")[4:]]
+        text = m.string[:m.start(2)] + "\n".join(body) + m.string[m.end(2):]
+        readme.write_text(text, encoding="utf-8")
         return 0
     page = page.replace("{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
