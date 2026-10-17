@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.14.5",
+    "version": "1.14.4",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -65,7 +65,7 @@
   "checks": {
     "skillFrontmatter": ["license", "allowed-tools", "argument-hint", "user-invocable"],
     "shipped": ["skills", "hooks", "scripts", "config", ".claude-plugin", ".codex-plugin", ".agents"],
-    "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree", "clear"],
+    "hostCommands": ["plugin", "plugins", "hooks", "loop", "worktree"],
     "python": { "scripts": "3.6", "tests": "3.8" },
     "budgets": {
       "sessionStartChars": 3300,
