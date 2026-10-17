@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The repo map page is built from the repo's own sources: every skill, hook script, test, top-level folder,
+# The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
 # own continuation, and goes quiet once --record stores the new fingerprint.
@@ -43,6 +43,10 @@ if d["counts"]["files"] != len(tracked):
 # unchanged sources gives the same one, so only a real change to what the map shows republishes it.
 if d.get("fingerprint") != sys.argv[2] or not re.fullmatch(r"[0-9a-f]{16}", sys.argv[2]):
     fails.append("page fingerprint %r, --fingerprint printed %r" % (d.get("fingerprint"), sys.argv[2]))
+# The copy at the repo root is the same build, current with the sources.
+root = re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', open("repo-map.html", encoding="utf-8").read(), re.S) if os.path.exists("repo-map.html") else None
+if not root or json.loads(root.group(1)).get("fingerprint") != sys.argv[2]:
+    fails.append("repo-map.html at the repo root is missing or stale: run python3 scripts/repo-map.py repo-map.html")
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 print("repo map: built from the repo's sources")

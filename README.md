@@ -1,7 +1,9 @@
 # Projects — one workflow plugin for coding agents
 
 One plugin that brings the same workflow to Claude Code (including Claude Code
-pointed at Ollama), Codex and Cursor:
+pointed at Ollama), Codex and Cursor. [`repo-map.html`](repo-map.html) maps the
+whole repo, built from its own files; the published copy is the `url` in
+[`docs/repo-map.json`](docs/repo-map.json).
 
 | Source | Role |
 | --- | --- |

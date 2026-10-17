@@ -9,7 +9,8 @@
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
 orchestrator/src/graph.ts. Nothing is typed into the page, so rebuilding it is all it takes to
-bring it up to date; tests/test-repo-map.sh checks the build still covers the whole repo.
+bring it up to date. repo-map.html at the repo root is the committed build; tests/test-repo-map.sh checks
+it is current and that the build still covers the whole repo.
 """
 import hashlib
 import html
@@ -178,9 +179,9 @@ def stop_hook(current):
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
         "The repo map's sources changed since it was last published. Build it with "
-        "`python3 scripts/repo-map.py <file>.html`, publish that file with the Artifact tool to %s "
+        "`python3 scripts/repo-map.py repo-map.html`, publish that file with the Artifact tool to %s "
         "(read the artifact first if this session has not), then run `python3 scripts/repo-map.py --record` "
-        "and commit docs/repo-map.json with the change." % published["url"])}))
+        "and commit repo-map.html and docs/repo-map.json with the change." % published["url"])}))
     return 0
 
 
