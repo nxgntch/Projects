@@ -38,9 +38,8 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
   return async (step, edits, prompt, schema) => {
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
-    const r = (schema
-      ? await createAgent({ model, tools, systemPrompt: system(step), responseFormat: schema, middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] }).invoke({ messages })
-      : await createAgent({ model, tools, systemPrompt: system(step), middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] }).invoke({ messages })) as unknown as Run;
+    const agent = createAgent({ model, tools, systemPrompt: system(step), ...(schema && { responseFormat: schema }), middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] });
+    const r = (await agent.invoke({ messages }, { recursionLimit: settings.recursionLimit })) as unknown as Run;
     const used = r.messages.map((m) => m.usage_metadata);
     console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));
     return schema ? r.structuredResponse : String(r.messages.at(-1)?.content ?? "");
@@ -83,7 +82,7 @@ function claudeCode(model: string, root: string): Ask {
           const u = r.usage ?? {};
           const input = sum([u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens]);
           console.error(usage(step, input, sum([u.output_tokens]), r.total_cost_usd));
-          done(schema ? r.structured_output : r.result);
+          done(schema ? schema.parse(r.structured_output) : r.result);
         } catch (e) {
           const why = limit.timedOut() ? `timed out after ${settings.stepTimeoutSeconds}s` : `exited ${code}`;
           fail(new Error(`claude ${why} on ${step}: ${err || out || e}`));
@@ -106,19 +105,20 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
 
   return {
     root,
-    shell: (command) => shell(root, command),
-    brainstorm: ({ request, answers, feedback, notes }) =>
+    shell: (command, seconds) => shell(root, command, seconds),
+    brainstorm: ({ request, answers, feedback, notes, last }) =>
       ask(
         "brainstorm",
         false,
         `Request: ${request}\n\n` +
           answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n") +
+          (last ? `\n\nYour last spec:\n${last}` : "") +
           (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : "") +
           (notes ? `\n\nYour notes from earlier rounds; don't re-read what they cover:\n${notes}` : ""),
         Brainstorm,
       ),
-    plan: ({ spec, feedback }) =>
-      ask("plan", false, `Spec:\n${spec}` + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : ""), Plan),
+    plan: ({ spec, feedback, last }) =>
+      ask("plan", false, `Spec:\n${spec}` + (last ? `\n\nYour last plan:\n${last}` : "") + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : ""), Plan),
     implement: ({ plan, task }) =>
       ask("implement", true, `Plan: ${plan.title}\n\nGlobal Constraints:\n${plan.constraints}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}`),
     debug: ({ task, failure, tried }) =>
