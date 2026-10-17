@@ -318,4 +318,7 @@ if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
 fi
 # The Caveman plugin injects the same voice by hook, so the README must say to turn ours off alongside it.
 grep -q '"projects:terse": "off"' README.md || fail "README must tell Caveman plugin users to turn projects:terse off"
+# graphify's local cache and a hosted MCP config never get committed; the graph and report do.
+grep -qx '/graphify-out/cache/' .gitignore || fail ".gitignore must ignore /graphify-out/cache/ (graphify's local extraction cache)"
+[ -z "$(git ls-files .mcp.json)" ] || fail ".mcp.json at the plugin root would ship its MCP servers to every install"
 echo PASS
