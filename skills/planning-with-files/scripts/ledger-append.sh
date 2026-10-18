@@ -163,8 +163,10 @@ if [ -n "${FILES_CSV}" ]; then
     for item in ${FILES_CSV}; do
         IFS="$OLD_IFS"
         [ -z "${item}" ] && { IFS=','; continue; }
+        # Past the cap only count: escaping forks three processes per name.
+        [ "${more}" -gt 0 ] && { more=$((more + 1)); IFS=','; continue; }
         esc="$(json_escape "${item}")"
-        if [ "${more}" -gt 0 ] || [ "$(( ${#FILES_JSON} + ${#esc} + 3 ))" -gt "${FILES_MAX}" ]; then
+        if [ "$(( ${#FILES_JSON} + ${#esc} + 3 ))" -gt "${FILES_MAX}" ]; then
             more=$((more + 1)); IFS=','; continue
         fi
         if [ "${first}" -eq 1 ]; then
