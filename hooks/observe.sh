@@ -50,7 +50,7 @@ skill() {
   local name out ctx
   name=$(sed -n 's/.*"skill"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
   out=
-  [ -z "$name" ] || out=$(bash "$SCRIPT_DIR/../skills/task-observer/scripts/skill-load.sh" "$name" 2>/dev/null) || out=
+  [ -z "$name" ] || out=$("$BASH" "$SCRIPT_DIR/../skills/task-observer/scripts/skill-load.sh" "$name" 2>/dev/null) || out=
   case "$out" in
     (*$'\n'*) ;;                      # the count line alone means no open observations
     (*) echo '{}'; return ;;

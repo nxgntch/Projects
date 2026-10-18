@@ -337,4 +337,7 @@ bad=$(grep -nE '(^|[[:space:](=])sh "\$' hooks/*.sh || true)
 # The planning scripts look up the plan in-process (pwf_resolve), not in a new sh (about 1 s each in Git Bash).
 bad=$(grep -nE 'sh "\$\{(RESOLVER|SCRIPT_DIR\}/resolve-plan-dir\.sh)' skills/planning-with-files/scripts/*.sh || true)
 [ -z "$bad" ] || fail "planning scripts start resolve-plan-dir.sh with sh; use pwf_resolve: $bad"
+# Hooks start bash scripts with "$BASH": a PATH lookup can miss bash or find another one.
+bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
+[ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not bash: $bad"
 echo PASS

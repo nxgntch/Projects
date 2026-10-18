@@ -3,7 +3,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DISABLED_REPLY='{}' . "$SCRIPT_DIR/planning-env.sh"
-CONTEXT="$(bash "${SCRIPT_DIR}/plan-inject.sh")"
+CONTEXT="$("$BASH" "${SCRIPT_DIR}/plan-inject.sh")"
 if [ -z "${CONTEXT}" ]; then
     echo '{}'
     exit 0
