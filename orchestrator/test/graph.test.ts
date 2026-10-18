@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
-import { parseSettings, paths, repo, settings } from "../src/config.ts";
+import { parseSettings, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
@@ -323,10 +323,10 @@ test("the summary names a long path in full, so the reviewer can open it", async
 
 test("claude-code steps get no shell, and edits only when the step changes files", () => {
   const read = claudeCodeArgs("sonnet", "review", false, z.object({ approved: z.boolean() }));
-  expect(read).toEqual(expect.arrayContaining(["--model", "sonnet", "--tools", "Read,Glob,Grep", "--json-schema"]));
+  expect(read).toEqual(expect.arrayContaining(["--model", "sonnet", "--tools", settings.claudeCodeTools.read.join(","), "--json-schema"]));
   expect(read).not.toContain("acceptEdits");
   const edit = claudeCodeArgs("sonnet", "implement", true);
-  expect(edit).toEqual(expect.arrayContaining(["--tools", "Read,Glob,Grep,Edit,Write", "--permission-mode", "acceptEdits"]));
+  expect(edit).toEqual(expect.arrayContaining(["--tools", [...settings.claudeCodeTools.read, ...settings.claudeCodeTools.edit].join(","), "--permission-mode", "acceptEdits"]));
   expect(edit).not.toContain("--json-schema");
 });
 
@@ -337,8 +337,7 @@ test("claude-code steps run with every hook off, so no plugin's session-start te
 
 test("claude-code steps get claude-mem's step overrides on top of the parent environment", () => {
   const env = claudeCodeEnv();
-  expect(env.CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED).toBe("false");
-  expect(env.CLAUDE_MEM_FILE_READ_GATE_ENABLED).toBe("false");
+  for (const [k, v] of Object.entries(settings.claudeCodeEnv)) expect(env[k]).toBe(v);
   expect(env.PATH).toBe(process.env.PATH);
 });
 
@@ -391,6 +390,8 @@ test("a clean run makes no observe call", async () => {
   expect(observed).toEqual([]);
 });
 
+const tagOf = (s: Step) => `[${s}: ${skillNames(s).join(", ")}] `;
+
 test("friction from feedback, failed checks and review findings reaches the observe step, tagged with each step's skills", async () => {
   const feedback = setup();
   await feedback.step({ request: "add dark mode" });
@@ -398,13 +399,13 @@ test("friction from feedback, failed checks and review findings reaches the obse
   await feedback.step(new Command({ resume: "cover settings too" }));
   await feedback.step(new Command({ resume: true }));
   await feedback.step(new Command({ resume: true }));
-  expect(feedback.observed[0].friction.find((f) => f.startsWith("[brainstorm: brainstorming] "))).toContain("cover settings too");
+  expect(feedback.observed[0].friction.find((f) => f.startsWith(tagOf("brainstorm")))).toContain("cover settings too");
 
   const failing = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
   await failing.toApprovedPlan();
   const friction = failing.observed[0].friction;
-  expect(friction.find((f) => f.startsWith("[implement: ponytail, test-driven-development] "))).toContain("1 failed");
-  expect(friction.find((f) => f.startsWith("[debug: systematic-debugging, ponytail] "))).toContain("1 failed");
+  expect(friction.find((f) => f.startsWith(tagOf("implement")))).toContain("1 failed");
+  expect(friction.find((f) => f.startsWith(tagOf("debug")))).toContain("1 failed");
 
   const reviewed = setup({ review: async () => ({ findings: [{ severity: "important", issue: "still wrong" }] }) });
   await reviewed.toApprovedPlan();
@@ -422,7 +423,7 @@ test("a plan sent back and a check a later task broke are friction too", async (
   await step(new Command({ resume: "split t2" }));
   await step(new Command({ resume: true }));
   const friction = observed[0].friction;
-  expect(friction.find((f) => f.startsWith("[plan: writing-plans] "))).toContain("The user sent the plan back: split t2");
+  expect(friction.find((f) => f.startsWith(tagOf("plan")))).toContain("The user sent the plan back: split t2");
   expect(friction.find((f) => f.startsWith("[implement: "))).toContain(`A later task broke \`${J}\`: check-1 failed`);
 });
 
