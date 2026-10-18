@@ -6,9 +6,8 @@
 # Usage:
 #   bash scripts/skill-load.sh <skill-name>
 #
-# The log root is the absolute path in PWF_OBSERVE_ROOT (its default is in
-# docs/settings.md): the directory that holds skill-observations/. It is never
-# resolved from the cwd, and may contain spaces.
+# The log root is the absolute path in PWF_OBSERVE_ROOT: the directory that
+# holds skill-observations/. It is never resolved from the cwd, and may contain spaces.
 #
 #   <skill-name>      the skill whose Skill invocation rides in THIS batch, as
 #                     the listing shows it (`plugin:name` allowed). The match

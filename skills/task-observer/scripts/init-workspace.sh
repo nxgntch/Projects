@@ -4,9 +4,8 @@
 # Usage:
 #   bash scripts/init-workspace.sh
 #
-# The log root is the absolute path in PWF_OBSERVE_ROOT (its default is in
-# docs/settings.md): the directory that holds skill-observations/. It is never
-# resolved from the cwd, and may contain spaces.
+# The log root is the absolute path in PWF_OBSERVE_ROOT: the directory that
+# holds skill-observations/. It is never resolved from the cwd, and may contain spaces.
 #
 # Creates skill-observations/ with observation-log/archive/,
 # last-review-date.txt (the literal `never`) and cross-cutting-principles.md,
