@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { anthropicPromptCachingMiddleware, createAgent } from "langchain";
+import { createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Observation, Plan, Review, type Deps } from "./graph.ts";
@@ -38,7 +38,7 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
   return async (step, edits, prompt, schema) => {
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
-    const agent = createAgent({ model, tools, systemPrompt: system(step), ...(schema && { responseFormat: schema }), middleware: [anthropicPromptCachingMiddleware({ unsupportedModelBehavior: "ignore" })] });
+    const agent = createAgent({ model, tools, systemPrompt: system(step), ...(schema && { responseFormat: schema }) });
     const r = (await agent.invoke({ messages }, { recursionLimit: settings.recursionLimit })) as unknown as Run;
     const used = r.messages.map((m) => m.usage_metadata);
     console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));

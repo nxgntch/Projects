@@ -605,21 +605,20 @@ test("a check gets no stdin", async () => {
 
 test("a provider:name step may make more tool calls than LangGraph's default 25 steps allow", async () => {
   let requests = 0;
-  // A fake Anthropic API: 15 list_dir calls, then a text answer.
+  // A fake Ollama API: 15 list_dir calls, then a text answer.
   const server = createServer((req, res) => {
     req.resume().on("end", () => {
       const tool = ++requests <= 15;
-      const content = tool ? [{ type: "tool_use", id: `toolu_${requests}`, name: "list_dir", input: { path: "." } }] : [{ type: "text", text: "done" }];
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ id: `msg_${requests}`, type: "message", role: "assistant", model: "fake", content, stop_reason: tool ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+      const message = { role: "assistant", content: tool ? "" : "done", ...(tool && { tool_calls: [{ function: { name: "list_dir", arguments: { path: "." } } }] }) };
+      res.setHeader("content-type", "application/x-ndjson");
+      res.end(JSON.stringify({ model: "fake", created_at: new Date().toISOString(), message, done: true, done_reason: "stop", prompt_eval_count: 1, eval_count: 1 }) + "\n");
     });
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
-  vi.stubEnv("ANTHROPIC_BASE_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
-  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("OLLAMA_BASE_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const deps = modelDeps({ root: tmpdir(), model: "anthropic:fake", approve: async () => false });
+    const deps = modelDeps({ root: tmpdir(), model: "ollama:fake", approve: async () => false });
     await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v" }, failure: "f", tried: [] })).resolves.toBe("done");
     expect(requests).toBe(16);
   } finally {
