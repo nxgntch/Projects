@@ -46,7 +46,7 @@ usage() {
 # refused selector or several open plans print nothing, so nothing is written.
 resolve_plan_dir() {
     [ -f "${RESOLVER}" ] || return 1
-    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+    plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
     [ -n "${plan_file}" ] || return 1
     dirname "${plan_file}"
 }

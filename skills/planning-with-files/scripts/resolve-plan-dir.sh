@@ -13,7 +13,8 @@
 # Usage:
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
 #   PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
-#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # hooks; empty = no plan
+#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # empty = no plan
+#   Scripts that load plan-paths.sh call pwf_resolve with the same arguments.
 
 set -u
 
@@ -32,8 +33,11 @@ if [ "${1:-}" = "--plan-file" ]; then
 fi
 PLAN_ROOT="${1:-${PWD}/.planning}"
 # Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
-[ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
-. "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
+# Started through pwf_resolve, the caller has already loaded plan-paths.sh.
+if ! command -v canonicalize >/dev/null 2>&1; then
+    [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
+    . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
+fi
 
 # --- PWF_PLAN_ROOT: absolute plan-root binding. ---
 # A thread whose cwd is a shared PARENT of the real project (e.g. /workspace

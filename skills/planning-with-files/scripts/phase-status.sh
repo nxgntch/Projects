@@ -38,7 +38,7 @@ usage() {
 # selector, several open plans or a missing file write nothing.
 resolve_plan_file() {
     [ -f "${RESOLVER}" ] || return 1
-    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+    plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
     [ -f "${plan_file}" ] || return 1
     printf "%s\n" "${plan_file}"
 }

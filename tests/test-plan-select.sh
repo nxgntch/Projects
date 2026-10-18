@@ -45,6 +45,14 @@ cp .planning/*-one/task_plan.md task_plan.md
 OUT="$(bash "$H/plan-inject.sh")"
 echo "$OUT" | grep -q "Multiple plans are available"; [[ $OUT != *"ACTIVE PLAN"* ]] || fail "ACTIVE PLAN injected while several plans are open: $OUT"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
+# pwf_resolve answers exactly like the resolve-plan-dir.sh script, in every mode.
+K="$ROOT/skills/planning-with-files/scripts"
+inproc() { sh -c 'SCRIPT_DIR="$1"; shift; . "$SCRIPT_DIR/plan-paths.sh"; pwf_resolve "$@"' _ "$K" "$@"; }
+for args in "" "--plan-file" "--check-ambiguity"; do
+  [ "$(inproc $args)" = "$(sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (two plans open)"
+  [ "$(PLAN_ID="$(ls .planning | grep -- -one$)" inproc $args)" = "$(PLAN_ID="$(ls .planning | grep -- -one$)" sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (PLAN_ID set)"
+  [ "$(PLAN_ID=nope inproc $args)" = "$(PLAN_ID=nope sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (bad PLAN_ID)"
+done
 PLAN_ID="$(ls .planning | grep -- -one$)" bash "$H/plan-inject.sh" | grep -q "Task Plan: One"
 PLAN_ID=nope bash "$H/plan-inject.sh" | grep -q "PLAN_ID does not name a plan"
 
