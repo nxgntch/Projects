@@ -189,13 +189,13 @@ case "${CAP}" in
 esac
 
 BLOCKS_FILE="${PLAN_DIR}/.stop_blocks"
-BLOCKS="$(cat "${BLOCKS_FILE}" 2>/dev/null || echo 0)"
+{ read -r BLOCKS < "${BLOCKS_FILE}"; } 2>/dev/null || BLOCKS=0
 case "${BLOCKS}" in
     ''|*[!0-9]*) BLOCKS=0 ;;
 esac
 
 LEDGER_FILE="${PLAN_DIR}/.gate_last_ledger"
-LEDGER_PREV="$(cat "${LEDGER_FILE}" 2>/dev/null || echo 0)"
+{ read -r LEDGER_PREV < "${LEDGER_FILE}"; } 2>/dev/null || LEDGER_PREV=0
 case "${LEDGER_PREV}" in
     ''|*[!0-9]*) LEDGER_PREV=0 ;;
 esac

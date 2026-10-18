@@ -17,10 +17,8 @@ if [ ! -f "$PLAN_FILE" ]; then
     exit 0
 fi
 
-# The skill's completion check owns the phase count.
-read -r TOTAL COMPLETE IN_PROGRESS PENDING <<EOF
-$("$BASH" "$SKILL_SCRIPTS/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
-EOF
+# The skill's one phase count (plan-paths.sh, loaded by planning-env.sh).
+IFS=$'\t' read -r TOTAL COMPLETE IN_PROGRESS PENDING _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
 : "${TOTAL:=0}" "${COMPLETE:=0}"
 
 # No "### Phase" headings -> not phase-structured. Avoid the false

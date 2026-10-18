@@ -26,6 +26,11 @@ echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block".*plan: .plan
 echo "- note" >> .planning/*-alpha-task/task_plan.md
 echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block"'
 
+# A project path with a space still blocks with the plan's phase counts.
+SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && bash "$INIT" "Spaced" >/dev/null 2>&1
+  set -- $(bash "$ROOT/skills/planning-with-files/scripts/check-complete.sh" --counts .planning/*-spaced/task_plan.md)
+  echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\": \"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
+
 # A huge progress line stays capped.
 python3 -I -c 'print("x" * 200000)' >> .planning/*-alpha-task/progress.md
 [ "$(bash "$H/plan-inject.sh" | wc -c)" -lt 40000 ]

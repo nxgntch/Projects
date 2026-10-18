@@ -359,6 +359,7 @@ bad=$(grep -nE 'sh "\$\{(RESOLVER|SCRIPT_DIR\}/resolve-plan-dir\.sh)' skills/pla
 # The hooks have plan-paths.sh loaded already, so they look up the plan in-process too (about 0.1 s per hook in Git Bash).
 bad=$(grep -nE '^[^#]*resolve-plan-dir\.sh' hooks/*.sh || true)
 [ -z "$bad" ] || fail "hooks start resolve-plan-dir.sh in a new shell; use pwf_resolve: $bad"
+! grep -n 'check-complete.sh" --counts' hooks/stop.sh || fail "stop.sh starts check-complete.sh to count phases; use phase_counts"
 # Hooks start bash scripts with "$BASH": a PATH lookup can miss bash or find another one.
 bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
 [ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not bash: $bad"
