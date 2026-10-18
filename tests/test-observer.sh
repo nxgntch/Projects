@@ -160,8 +160,21 @@ bash "$O" status | grep -q '^\[task-observer\] 1 open observations;' || fail "st
 export PWF_OBSERVE_ROOT=rel
 [ -z "$(bash "$O" status)" ] || fail "status printed for a relative root"
 [ "$(echo "$in" | bash "$O" skill claude)" = '{}' ] || fail "lookup for a relative root is not {}"
-out=$(cd "$T" && PWF_OBSERVE_ROOT='C:/obs' bash "$S/new-observation.sh" x 2>&1) || true
-case $out in *ABSOLUTE*) fail "new-observation.sh refused a drive-letter root" ;; esac
+# A drive-letter root, either slash, passes every reading script's absolute-path guard (init-workspace.sh would create it, so it is left out).
+for root in 'C:/obs' 'C:\obs'; do
+  for cmd in "new-observation.sh x" session-start-scan.sh "skill-load.sh x"; do
+    set -- $cmd; s=$1; shift
+    out=$(cd "$T" && PWF_OBSERVE_ROOT="$root" bash "$S/$s" "$@" 2>&1) || true
+    case $out in *init-workspace.sh*) ;; *) fail "$s did not pass the drive-letter root $root on to the log check: $out" ;; esac
+  done
+done
+# Every closed status is closed for both the session-start count and the per-skill lookup.
+export PWF_OBSERVE_ROOT="$T/h closed"; bash "$S/init-workspace.sh" >/dev/null
+i=0; for st in open actioned declined superseded '"parked"'; do i=$((i+1))
+  printf -- '---\nid: %04d\ntitle: t\nstatus: %s\nskill: [ponytail]\n---\n' "$i" "$st" > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/000$i-t.md"
+done
+bash "$O" status | grep -q '^\[task-observer\] 1 open observations;' || fail "status counted a closed status as open: $(bash "$O" status)"
+[ "$(bash "$S/skill-load.sh" ponytail | head -n 1)" = "ponytail: 1 open observations" ] || fail "skill-load.sh counted a closed status as open"
 # Entries resolved before today move to archive/; one resolved today stays.
 export PWF_OBSERVE_ROOT="$T/obs root"
 log="$d/observation-log"
