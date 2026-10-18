@@ -17,6 +17,8 @@ bash "$INIT" "Alpha Task" >/dev/null 2>&1
 [ -z "$(git status --porcelain)" ]
 grep -q "^# Task Plan: Alpha Task$" .planning/*-alpha-task/task_plan.md
 bash "$H/plan-inject.sh" | grep -q "^Plan file:"
+# Cursor's session-start.sh wraps the same plan context (planning-env.sh sets SCRIPT_DIR for pwf_resolve).
+bash "$H/session-start.sh" 2>&1 | grep -q '"additional_context":.*Plan file:' || fail "Cursor's session-start.sh lost the plan context"
 
 # An in-progress phase blocks once and names the plan; the loop guard then lets it stop.
 echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block".*plan: .planning/'
