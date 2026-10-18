@@ -34,6 +34,8 @@
     "commandTimeoutSeconds": 600,
     "stepTimeoutSeconds": 3600,
     "outputChars": 8000,
+    "frictionChars": 1000,
+    "diffChars": 32000,
     "autoAnswer": "Decide this yourself, keeping it minimal, and write the spec now without more questions.",
     "prompts": {
       "brainstorm": ["brainstorming/SKILL.md"],

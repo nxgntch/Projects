@@ -44,8 +44,8 @@ export function bound(child: ChildProcess, seconds: number): { timedOut: () => b
   return { timedOut: () => fired };
 }
 
-/** Runs a command in `root`, keeping the last settings.outputChars of its output. */
-export function shell(root: string, command: string, seconds = settings.commandTimeoutSeconds): Promise<{ ok: boolean; output: string }> {
+/** Runs a command in `root`, keeping the last `chars` (default settings.outputChars) of its output. */
+export function shell(root: string, command: string, seconds = settings.commandTimeoutSeconds, chars = settings.outputChars): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {
     const child = spawn(command, { cwd: root, shell: true, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     const limit = bound(child, seconds);
@@ -53,7 +53,7 @@ export function shell(root: string, command: string, seconds = settings.commandT
     let cut = false;
     const keep = (d: Buffer) => {
       output += d;
-      if (output.length > settings.outputChars) (cut = true), (output = output.slice(-settings.outputChars));
+      if (output.length > chars) (cut = true), (output = output.slice(-chars));
     };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
@@ -61,7 +61,7 @@ export function shell(root: string, command: string, seconds = settings.commandT
     child.on("close", (code) =>
       done({
         ok: code === 0,
-        output: (cut ? `[cut to the last ${settings.outputChars} characters]\n` : "") + output + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
+        output: (cut ? `[cut to the last ${chars} characters]\n` : "") + output + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
       }),
     );
   });
@@ -74,6 +74,8 @@ export const changes = (root: string, base: string) =>
   shell(
     root,
     `git diff ${base} ${notDocs}; git ls-files --others --exclude-standard ${notDocs} | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base} ${notDocs}; git status --short ${notDocs}`,
+    undefined,
+    settings.diffChars,
   );
 
 /** A task-observer observation file: the frontmatter and body of task-observer's references/file-format.md. A JSON string is a valid YAML double-quoted scalar. */

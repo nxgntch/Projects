@@ -296,7 +296,7 @@ test("the review's changes end with a summary of every changed file, even when t
   git("init -q");
   git("commit -q --allow-empty -m base");
   const base = git("rev-parse HEAD");
-  writeFileSync(join(root, "big.txt"), "x".repeat(settings.outputChars * 2) + "\n");
+  writeFileSync(join(root, "big.txt"), "x".repeat(settings.diffChars * 2) + "\n");
   writeFileSync(join(root, "small.txt"), "small\n");
   git("add -A");
   git("commit -q -m work");
@@ -304,6 +304,33 @@ test("the review's changes end with a summary of every changed file, even when t
   expect(output).toMatch(/^\[cut to the last/);
   expect(output).toMatch(/big\.txt\s+\|/); // git pads names to align the bars
   expect(output).toMatch(/small\.txt\s+\|/);
+});
+
+test("a diff over outputChars but under diffChars reaches the reviewer whole", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  git("init -q");
+  git("commit -q --allow-empty -m base");
+  const base = git("rev-parse HEAD");
+  writeFileSync(join(root, "big.txt"), "x".repeat(settings.outputChars * 2) + "\n");
+  git("add -A");
+  git("commit -q -m work");
+  const { output } = await changes(root, base);
+  expect(output).not.toMatch(/^\[cut to the last/);
+});
+
+test("friction keeps only the tail of a failed check; debug still gets all of it", async () => {
+  const long = "y".repeat(settings.frictionChars * 3);
+  const failures: string[] = [];
+  let n = 0;
+  const { observed, toApprovedPlan } = setup({
+    shell: async () => ({ ok: n++ > 0, output: long }),
+    debug: async ({ failure }) => (failures.push(failure), "fixed"),
+  });
+  await toApprovedPlan();
+  const entry = observed[0].friction.find((f) => f.startsWith(tagOf("implement")))!;
+  expect(entry.length).toBeLessThan(settings.frictionChars + 300);
+  expect(failures[0].length).toBe(settings.frictionChars * 3);
 });
 
 test("the summary names a long path in full, so the reviewer can open it", async () => {

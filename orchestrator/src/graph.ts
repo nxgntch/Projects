@@ -98,6 +98,8 @@ const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? 
 export const today = () => new Date().toISOString().slice(0, 10);
 /** A friction entry, prefixed with the step and the skills that step ran on. */
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
+/** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
+const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -173,7 +175,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addNode("verify", async (s) => {
       const r = await deps.shell(current(s).verify, seconds(s.plan!, current(s).verify));
       if (!r.ok) {
-        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${r.output}`);
+        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${tail(r.output)}`);
         return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
       }
       const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
@@ -193,7 +195,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const r = await deps.shell(verify, seconds(s.plan!, verify));
       if (r.ok) return {};
       const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
-      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${r.output}`)] };
+      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
     })
     .addNode("review", async (s) => {
       const review = await deps.review({ plan: s.plan!, base: s.base });
