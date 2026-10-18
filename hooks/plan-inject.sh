@@ -8,13 +8,12 @@ DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 # The skill's resolver picks the plan (a .planning/<slug>/ plan, else the root
 # task_plan.md). A PLAN_ID or PWF_PLAN_ROOT it refuses fails closed: one
 # notice, nothing injected. Unpinned, PLAN_PREFIX is empty (root plan paths).
-RESOLVER="$SKILL_SCRIPTS/resolve-plan-dir.sh"
-PLAN_FILE="$("$BASH" --posix "$RESOLVER" --plan-file 2>/dev/null)"
+PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then
     # Several open plans and no PLAN_ID, else a refused pin; name the culprit.
-    if [ -n "$("$BASH" --posix "$RESOLVER" --check-ambiguity 2>/dev/null)" ]; then
+    if [ -n "$(pwf_resolve --check-ambiguity 2>/dev/null)" ]; then
         echo "[planning-with-files] Multiple plans are available. Set PLAN_ID=<slug> for this session; nothing injected."
-    elif [ -z "$(PLAN_ID= "$BASH" --posix "$RESOLVER" --plan-file 2>/dev/null)" ] && [ -z "$(PLAN_ID= "$BASH" --posix "$RESOLVER" --check-ambiguity 2>/dev/null)" ]; then
+    elif [ -z "$(PLAN_ID= pwf_resolve --plan-file 2>/dev/null)" ] && [ -z "$(PLAN_ID= pwf_resolve --check-ambiguity 2>/dev/null)" ]; then
         echo "[planning-with-files] PWF_PLAN_ROOT is not a supported absolute local directory: ${PWF_PLAN_ROOT} — nothing injected."
     else
         echo "[planning-with-files] PLAN_ID does not name a plan directory under .planning: ${PLAN_ID} — nothing injected. Fix or unset the pin; a broken pin fails closed rather than selecting another plan."
