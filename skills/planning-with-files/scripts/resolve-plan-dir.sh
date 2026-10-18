@@ -34,7 +34,7 @@ fi
 PLAN_ROOT="${1:-${PWD}/.planning}"
 # Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
 # Started through pwf_resolve, the caller has already loaded plan-paths.sh.
-if ! command -v canonicalize >/dev/null 2>&1; then
+if [ -z "${_pwf_in_process:-}" ]; then
     [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
     . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 fi

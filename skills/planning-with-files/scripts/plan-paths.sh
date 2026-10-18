@@ -276,4 +276,4 @@ json_escape() {
 # Runs resolve-plan-dir.sh in a subshell of the calling script instead of a new
 # sh (a fresh shell costs about 1 s per call in Git Bash): same arguments,
 # output and exit. Callers set SCRIPT_DIR to this folder.
-pwf_resolve() ( . "${SCRIPT_DIR}/resolve-plan-dir.sh" )
+pwf_resolve() ( _pwf_in_process=1; . "${SCRIPT_DIR}/resolve-plan-dir.sh" )

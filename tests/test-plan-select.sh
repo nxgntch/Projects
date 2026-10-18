@@ -37,6 +37,9 @@ bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task"
 # A BASH_ENV that prints must not leak into the plan lookup the hooks start.
 printf 'echo FROM_BASH_ENV\n' > "$TMP/bash_env"
 BASH_ENV="$TMP/bash_env" bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task" || fail "a printing BASH_ENV hid the plan"
+# A canonicalize command on PATH must not stop the lookup from loading its own helpers.
+mkdir -p "$TMP/fakebin"; printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/canonicalize"; chmod +x "$TMP/fakebin/canonicalize"
+PATH="$TMP/fakebin:$PATH" sh "$ROOT/skills/planning-with-files/scripts/resolve-plan-dir.sh" --plan-file | grep -q 'beta-task/task_plan\.md$' || fail "a canonicalize command on PATH broke the plan lookup"
 
 # Two open plans and no PLAN_ID: a notice, no injection, no gate, even beside a root plan.
 cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
