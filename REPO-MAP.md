@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.6. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.7. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -150,7 +150,7 @@ flowchart LR
 | A slash command named in any doc | Prefix skills with the plugin name (e.g. `/projects:ponytail`); a bare name must be a skill or a host built-in (`checks.hostCommands`); this plugin ships no commands | `test-drift.sh` |
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
-| Where specs or plans are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore` | `test-drift.sh` |
+| Where specs, plans or design systems are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore`, `ui-ux-pro-max/scripts/design_system.py` | `test-drift.sh` |
 | The planning folder or SDD workspace name | `paths.planning` / `paths.sdd`, `.gitignore`, every script, hook, test and doc that names it; a rename may leave no old name behind | `test-drift.sh` |
 | A skill, its description, or anything injected at session start | Stay within `checks.budgets` in `config/config.json`; raise a budget only on purpose | `test-drift.sh` |
 | The orchestrator's model, tools, limits, or which skill files each step uses | Only `orchestrator` in `config/config.json` (`prompts` name files under `skills/`), plus its schema in `orchestrator/src/config.ts` for a new key; needs no plugin version bump; dependencies via `npm install` in `orchestrator/`, committing `package-lock.json` | `test-drift.sh`, `test-orchestrator.sh` |
@@ -178,4 +178,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `cfdc35601d9f0d24`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `9e7854aacd38faa8`; do not edit by hand.
