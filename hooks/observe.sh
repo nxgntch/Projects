@@ -27,8 +27,8 @@ status() {
     case "$last" in ([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; (*) last=never ;; esac
     msg="[task-observer] $n open observations; last review: $last."
     if [ "$n" -gt 0 ]; then
+      case "${PWF_REVIEW_DAYS-}" in (*[!0-9]*) unset PWF_REVIEW_DAYS ;; esac
       days="${PWF_REVIEW_DAYS:-7}"
-      case "$days" in (''|*[!0-9]*) days=7 ;; esac
       cutoff=$(date -d "$days days ago" +%F 2>/dev/null || date -v-"$days"d +%F 2>/dev/null)
       # An existing review-started.txt not reading "completed" is a review that stopped: due.
       stopped=

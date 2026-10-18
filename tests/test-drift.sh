@@ -227,6 +227,17 @@ while read -r n d; do
   used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
 done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' docs/settings.md)
+# No script restates a setting's default beside its name; the ${NAME:-default} fallback above is the one copy.
+for n in $(sed -n 's/^| `\([A-Z_]*\)` |.*default .*/\1/p' docs/settings.md); do
+  hit=$(grep -nw "$n" $SCRIPTS | grep -iw default || true)
+  [ -z "$hit" ] || fail "a script restates $n's default (keep only \${$n:-...}): $hit"
+done
+# PWF_INJECT's description states the full-mode line count and the summary's decision count; the scripts use the same.
+inj=$(get settings.hooks.PWF_INJECT)
+n=$(printf '%s' "$inj" | sed -n 's/.*first \([0-9][0-9]*\) lines.*/\1/p')
+grep -qF "head -${n:-?} " hooks/plan-inject.sh || fail "PWF_INJECT says first ${n:-?} lines; hooks/plan-inject.sh disagrees"
+m=$(printf '%s' "$inj" | sed -n 's/.*last \([0-9][0-9]*\) decisions.*/\1/p')
+grep -qF "(last ${m:-?})" skills/planning-with-files/scripts/plan-summary.sh || fail "PWF_INJECT says last ${m:-?} decisions; plan-summary.sh disagrees"
 # docs/settings.md names the script that reads each script-only setting.
 for n in $(get settings.scripts); do
   s=$(get "settings.scripts.$n.script")

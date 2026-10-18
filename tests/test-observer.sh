@@ -135,6 +135,7 @@ echo "$old" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 due || fail "no review offered after 30 days"
 ! PWF_REVIEW_DAYS=60 due || fail "PWF_REVIEW_DAYS=60 did not hold the offer back"
 PWF_REVIEW_DAYS=abc due || fail "a non-numeric PWF_REVIEW_DAYS did not fall back to 7"
+PWF_REVIEW_DAYS= due || fail "an empty PWF_REVIEW_DAYS did not fall back to 7"
 
 # A review that started and never completed is due; a completed one is not.
 date +%F > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
