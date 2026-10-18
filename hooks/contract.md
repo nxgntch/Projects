@@ -26,6 +26,15 @@ first, then implementation; unsure which applies, use `using-superpowers`.
 
 For multi-step work, use `planning-with-files`: its `.planning/<id>/` files hold the plan, and that `progress.md` is the session log, not the SDD ledger.
 
+## Code graph (optional)
+
+When `graphify-out/graph.json` exists, ask it before searching files:
+`graphify explain "X"` (links, ID), `graphify affected "<ID>"` (what X
+breaks), `graphify path "A" "B"` (`--undirected` if none). Exit 3 or "No
+unique node match": use the ID explain prints. Start from the files it
+names; it misses and invents links, so grep before claiming nothing uses
+X. After edits run `graphify update .`.
+
 ## Implementation (ponytail)
 
 Before you write or change any code, load the `ponytail` skill and follow all

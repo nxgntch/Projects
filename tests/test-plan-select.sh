@@ -34,6 +34,12 @@ python3 -I -c 'print("x" * 200000)' >> .planning/*-alpha-task/progress.md
 finish .planning/*-alpha-task/task_plan.md
 bash "$INIT" "Beta Task" >/dev/null 2>&1
 bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task"
+# A BASH_ENV that prints must not leak into the plan lookup the hooks start.
+printf 'echo FROM_BASH_ENV\n' > "$TMP/bash_env"
+BASH_ENV="$TMP/bash_env" bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task" || fail "a printing BASH_ENV hid the plan"
+# A canonicalize command on PATH must not stop the lookup from loading its own helpers.
+mkdir -p "$TMP/fakebin"; printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/canonicalize"; chmod +x "$TMP/fakebin/canonicalize"
+PATH="$TMP/fakebin:$PATH" sh "$ROOT/skills/planning-with-files/scripts/resolve-plan-dir.sh" --plan-file | grep -q 'beta-task/task_plan\.md$' || fail "a canonicalize command on PATH broke the plan lookup"
 
 # Two open plans and no PLAN_ID: a notice, no injection, no gate, even beside a root plan.
 cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
@@ -42,6 +48,14 @@ cp .planning/*-one/task_plan.md task_plan.md
 OUT="$(bash "$H/plan-inject.sh")"
 echo "$OUT" | grep -q "Multiple plans are available"; [[ $OUT != *"ACTIVE PLAN"* ]] || fail "ACTIVE PLAN injected while several plans are open: $OUT"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
+# pwf_resolve answers exactly like the resolve-plan-dir.sh script, in every mode.
+K="$ROOT/skills/planning-with-files/scripts"
+inproc() { sh -c 'SCRIPT_DIR="$1"; shift; . "$SCRIPT_DIR/plan-paths.sh"; pwf_resolve "$@"' _ "$K" "$@"; }
+for args in "" "--plan-file" "--check-ambiguity"; do
+  [ "$(inproc $args)" = "$(sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (two plans open)"
+  [ "$(PLAN_ID="$(ls .planning | grep -- -one$)" inproc $args)" = "$(PLAN_ID="$(ls .planning | grep -- -one$)" sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (PLAN_ID set)"
+  [ "$(PLAN_ID=nope inproc $args)" = "$(PLAN_ID=nope sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (bad PLAN_ID)"
+done
 PLAN_ID="$(ls .planning | grep -- -one$)" bash "$H/plan-inject.sh" | grep -q "Task Plan: One"
 PLAN_ID=nope bash "$H/plan-inject.sh" | grep -q "PLAN_ID does not name a plan"
 

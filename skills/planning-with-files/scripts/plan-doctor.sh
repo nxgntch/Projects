@@ -49,7 +49,7 @@ esac
 # --- [2] plan resolution -----------------------------------------------------
 RES=""
 if [ -f "${SCRIPT_DIR}/resolve-plan-dir.sh" ]; then
-    RES="$(sh "${SCRIPT_DIR}/resolve-plan-dir.sh" 2>/dev/null)" || RES=""
+    RES="$(pwf_resolve 2>/dev/null)" || RES=""
     if [ -n "${RES}" ]; then
         ok "resolver: active plan dir = ${RES}"
     elif [ -f task_plan.md ]; then
@@ -116,7 +116,7 @@ else
 fi
 
 # --- [4] attestation ---------------------------------------------------------
-ATT="$(attestation_path "$(sh "${SCRIPT_DIR}/resolve-plan-dir.sh" --plan-file 2>/dev/null)")"
+ATT="$(attestation_path "$(pwf_resolve --plan-file 2>/dev/null)")"
 if [ -f "${ATT}" ]; then
     info "attestation present: ${ATT}"
 else

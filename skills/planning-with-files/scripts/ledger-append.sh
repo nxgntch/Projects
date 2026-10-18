@@ -22,7 +22,8 @@
 #   --agent NAME      ledger owner (default "main"); sanitized to [A-Za-z0-9_-]
 #   --phase N         phase number/name this entry concerns (default "")
 #   --files f1,f2     comma-separated file list recorded as a JSON array;
-#                     past ~3 KB of names the rest become one "+N more" item
+#                     names that would push the line past 1 KB become one
+#                     "+N more" item
 #
 # Writes ONE JSON line to <plan-dir>/ledger-<agent>.jsonl:
 #   {"ts":"ISO8601Z","agent":"...","phase":"...",
@@ -45,7 +46,7 @@ usage() {
 # refused selector or several open plans print nothing, so nothing is written.
 resolve_plan_dir() {
     [ -f "${RESOLVER}" ] || return 1
-    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+    plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
     [ -n "${plan_file}" ] || return 1
     dirname "${plan_file}"
 }
@@ -140,10 +141,23 @@ LEDGER_FILE="${PLAN_DIR}/ledger-${AGENT}.jsonl"
 
 TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
+SUMMARY_ESC="$(json_escape "${SUMMARY}")"
+PHASE_ESC="$(json_escape "${PHASE}")"
+
+# Git Bash splits a write past ~1 KB, and concurrent appends then interleave,
+# so the whole line stays within 1024 bytes: the names get what the other
+# fields leave, less 30 for the "+N more" item. C locale: bash then counts bytes in ${#}.
+LC_ALL=C; export LC_ALL
+FILES_MAX=$(( 1024 - 30 - $(printf '{"ts":"%s","agent":"%s","phase":"%s","event":"%s","summary":"%s","files":[]}
+'     "${TS}" "${AGENT}" "${PHASE_ESC}" "${EVENT}" "${SUMMARY_ESC}" | wc -c) ))
+
 # Build the files JSON array from the comma-separated list.
 FILES_JSON="[]"
 if [ -n "${FILES_CSV}" ]; then
-    FILES_JSON="["
+    FILES_JSON="["; FILES_LEN=1
+    # One escape pass for the whole list, not one per name: each pass starts
+    # processes (about 0.1 s apiece in Git Bash). Escaping never adds or drops a comma.
+    FILES_CSV="$(json_escape "${FILES_CSV}")"
     first=1
     # Word-split on commas only.
     OLD_IFS="$IFS"
@@ -152,9 +166,15 @@ if [ -n "${FILES_CSV}" ]; then
     for item in ${FILES_CSV}; do
         IFS="$OLD_IFS"
         [ -z "${item}" ] && { IFS=','; continue; }
-        esc="$(json_escape "${item}")"
-        # Keep the entry within one 4 KB write: past ~3 KB of names, count the rest.
-        if [ "${more}" -gt 0 ] || [ "$(( ${#FILES_JSON} + ${#esc} ))" -gt 3000 ]; then
+        # Past the cap only count.
+        [ "${more}" -gt 0 ] && { more=$((more + 1)); IFS=','; continue; }
+        esc="${item}"
+        # dash ignores LC_ALL set mid-script and counts characters, so non-ASCII names go through wc.
+        case "${esc}" in
+            *[!\ -~]*) esc_len=$(printf '%s' "${esc}" | wc -c) ;;
+            *) esc_len=${#esc} ;;
+        esac
+        if [ "$(( FILES_LEN + esc_len + 3 ))" -gt "${FILES_MAX}" ]; then
             more=$((more + 1)); IFS=','; continue
         fi
         if [ "${first}" -eq 1 ]; then
@@ -163,6 +183,7 @@ if [ -n "${FILES_CSV}" ]; then
         else
             FILES_JSON="${FILES_JSON},\"${esc}\""
         fi
+        FILES_LEN=$((FILES_LEN + esc_len + 3))
         IFS=','
     done
     IFS="$OLD_IFS"
@@ -173,11 +194,8 @@ if [ -n "${FILES_CSV}" ]; then
     FILES_JSON="${FILES_JSON}]"
 fi
 
-SUMMARY_ESC="$(json_escape "${SUMMARY}")"
-PHASE_ESC="$(json_escape "${PHASE}")"
-
-# No lock: one printf is one write to an O_APPEND file, so agents sharing a
-# ledger never split each other's lines (tests/test-ledger.sh).
+# No lock: a line within 1 KB is one write to an O_APPEND file, so agents
+# sharing a ledger never split each other's lines (tests/test-ledger.sh).
 printf '{"ts":"%s","agent":"%s","phase":"%s","event":"%s","summary":"%s","files":%s}\n' \
     "${TS}" "${AGENT}" "${PHASE_ESC}" "${EVENT}" "${SUMMARY_ESC}" "${FILES_JSON}" \
     >> "${LEDGER_FILE}"

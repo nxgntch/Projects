@@ -53,7 +53,7 @@ description: Use when encountering any bug, error, test or CI failure, or unexpe
    THEN investigate that specific component
    ```
    Worked example (CI → build → signing), read when instrumenting layers: `references/multi-component-example.md`
-5. **Trace data flow** when the error is deep in the call stack: where does the bad value originate? What called this with it? Keep tracing up to the source; fix at the source, not the symptom. Full technique: `root-cause-tracing.md`.
+5. **Trace data flow** when the error is deep in the call stack: where does the bad value originate? What called this with it? Keep tracing up to the source; fix at the source, not the symptom. Full technique: `root-cause-tracing.md`. If `graphify-out/graph.json` exists, `graphify path "<entry point>" "<failing function>"` shows how they link (calls, imports or contains); walk the calls.
 
 ### Phase 2: Pattern Analysis
 

@@ -35,7 +35,7 @@ they never mention the way they would.
 
 Before you reply, ask: what do I know about what they want, and why?
 
-If a `mem_search` tool (claude-mem) is available, search it for the topic first: earlier decisions and rejected options count as what you know.
+If a `mem_search` tool (claude-mem) is available, search it for the topic first: earlier decisions and rejected options count as what you know. If `graphify-out/GRAPH_REPORT.md` exists, read its Summary and Community Hubs before offering codebase recon.
 
 - **Everything that matters is in the request** ("make the icon cornflower
   blue"): a quick, clear task. Do it, and say what you did.

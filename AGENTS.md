@@ -6,7 +6,9 @@ CI (`.github/workflows/tests.yml`) runs `tests/*.sh` on every push and PR. Run o
 git config core.hooksPath .githooks
 ```
 
-To run them yourself: `for t in tests/*.sh; do bash "$t"; done`.
+On Windows (Git Bash), test-cursor-hooks.sh and test-install-cursor.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
+
+To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. CI runs the whole suite on Linux in under 2 minutes. On Windows, starting processes is slow (test-ledger.sh alone can take 15 minutes), so run the tests for what you changed and let CI run the rest.
 
 ## When you change X, also update Y
 

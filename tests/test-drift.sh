@@ -227,6 +227,17 @@ while read -r n d; do
   used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
 done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' docs/settings.md)
+# No script restates a setting's default beside its name; the ${NAME:-default} fallback above is the one copy.
+for n in $(sed -n 's/^| `\([A-Z_]*\)` |.*default .*/\1/p' docs/settings.md); do
+  hit=$(grep -nw "$n" $SCRIPTS | grep -iw default || true)
+  [ -z "$hit" ] || fail "a script restates $n's default (keep only \${$n:-...}): $hit"
+done
+# PWF_INJECT's description states the full-mode line count and the summary's decision count; the scripts use the same.
+inj=$(get settings.hooks.PWF_INJECT)
+n=$(printf '%s' "$inj" | sed -n 's/.*first \([0-9][0-9]*\) lines.*/\1/p')
+grep -qF "head -${n:-?} " hooks/plan-inject.sh || fail "PWF_INJECT says first ${n:-?} lines; hooks/plan-inject.sh disagrees"
+m=$(printf '%s' "$inj" | sed -n 's/.*last \([0-9][0-9]*\) decisions.*/\1/p')
+grep -qF "(last ${m:-?})" skills/planning-with-files/scripts/plan-summary.sh || fail "PWF_INJECT says last ${m:-?} decisions; plan-summary.sh disagrees"
 # docs/settings.md names the script that reads each script-only setting.
 for n in $(get settings.scripts); do
   s=$(get "settings.scripts.$n.script")
@@ -238,7 +249,7 @@ for f in $SCRIPTS; do
   head -c2 "$f" | grep -q '#!' || continue
   [ -x "$f" ] && [ "$(git ls-files -s "$f" | cut -c1-6)" != 100644 ] || fail "$f has a shebang but is not executable (chmod +x)"
 done
-python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f).read(), f, feature_version=v) for f in sys.argv[2:]]' \
+python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f, encoding="utf-8").read(), f, feature_version=v) for f in sys.argv[2:]]' \
   "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
 # The parser accepts these newer names and f"{x=}" under feature_version (3.7+; revisit this line if checks.python.scripts is raised).
 ! grep -nE 'capture_output|text=True|removeprefix|removesuffix|from __future__ import|\{[A-Za-z_.]+=\}' $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script uses a name or syntax newer than Python $PY_SCRIPTS (lines above)"
@@ -280,7 +291,7 @@ grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case
 o="$fx/obs"; PWF_OBSERVE_ROOT="$o" bash skills/task-observer/scripts/init-workspace.sh >/dev/null
 echo 2020-01-01 > "$o/skill-observations/last-review-date.txt"
 printf -- '---\nid: 1\ntitle: x\nstatus: open\n---\n' > "$o/skill-observations/observation-log/0001-x.md"
-n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c; print(len(c))') || fail "the session-start budget did not measure the largest injection"
+n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c and "## Code graph" in c; print(len(c))') || fail "the session-start budget did not measure the largest injection"
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
 SKILL_CHARS=$(get checks.budgets.skillChars)
 for f in skills/*/SKILL.md; do
@@ -318,4 +329,26 @@ if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
 fi
 # The Caveman plugin injects the same voice by hook, so the README must say to turn ours off alongside it.
 grep -q '"projects:terse": "off"' README.md || fail "README must tell Caveman plugin users to turn projects:terse off"
+# graphify's local cache and a hosted MCP config never get committed; the graph and report do.
+for l in '/graphify-out/cache/' '/graphify-out/.graphify_*' '!/graphify-out/.graphify_labels.json'; do
+  grep -qxF "$l" .gitignore || fail ".gitignore must keep the line $l (graphify's cache and sidecars stay local, its labels are committed)"
+done
+[ -z "$(git ls-files .mcp.json)" ] || fail ".mcp.json at the plugin root would ship its MCP servers to every install"
+# A committed graph needs its curated community names, or the next update renames every community.
+[ -z "$(git ls-files graphify-out/graph.json)" ] || [ -n "$(git ls-files graphify-out/.graphify_labels.json)" ] \
+  || fail "graphify-out/.graphify_labels.json (curated community names) must be committed with the graph"
+# graphify is optional: any shipped file naming graphify (beyond its graphify-out/ folder) also names its guard.
+grep -q 'graphify-out/graph.json' hooks/contract.md || fail "hooks/contract.md lost the code-graph rule"
+for f in $(git grep -lE 'graphify([^-]|$)' -- skills hooks); do
+  grep -q 'graphify-out/graph.json' "$f" || fail "$f names graphify without the graphify-out/graph.json guard"
+done
+# Hooks run under bash; starting a script with sh costs a second shell start per hook (about 0.5 s in Git Bash).
+bad=$(grep -nE '(^|[[:space:](=])sh "\$' hooks/*.sh || true)
+[ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not sh: $bad"
+# The planning scripts look up the plan in-process (pwf_resolve), not in a new sh (about 1 s each in Git Bash).
+bad=$(grep -nE 'sh "\$\{(RESOLVER|SCRIPT_DIR\}/resolve-plan-dir\.sh)' skills/planning-with-files/scripts/*.sh || true)
+[ -z "$bad" ] || fail "planning scripts start resolve-plan-dir.sh with sh; use pwf_resolve: $bad"
+# Hooks start bash scripts with "$BASH": a PATH lookup can miss bash or find another one.
+bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
+[ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not bash: $bad"
 echo PASS

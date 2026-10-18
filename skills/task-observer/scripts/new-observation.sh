@@ -7,8 +7,8 @@
 #
 #   <slug>            kebab-case, no id prefix, no extension ("short-slug")
 #
-# The log root is the absolute path in PWF_OBSERVE_ROOT (default
-# $HOME/.projects): the directory that holds skill-observations/. It is never
+# The log root is the absolute path in PWF_OBSERVE_ROOT (its default is in
+# docs/settings.md): the directory that holds skill-observations/. It is never
 # resolved from the cwd.
 #
 # Prints the created file's absolute path on stdout (one line) and exits 0.

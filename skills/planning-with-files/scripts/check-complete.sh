@@ -20,7 +20,7 @@
 #     1. <plan-dir>/.mode exists and contains "gate" (explicit opt-in)
 #     2. an in_progress phase exists (not merely complete<total)
 #     3. the Stop hook input JSON on stdin does not set stop_hook_active=true
-#     4. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP, default 20)
+#     4. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP)
 #     5. the ledger advanced since the last block (stall → allow stop)
 #   When all hold, it emits a single-line block-decision JSON on stdout and
 #   exits 0. Otherwise it reports incomplete plans and exits 0; completed
@@ -60,12 +60,12 @@ else
     SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
     RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
     if [ -f "${RESOLVER}" ]; then
-        if [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        if [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
             exit 0
         fi
         # The hooks' lookup: the selected plan, else the root plan under a
         # valid PWF_PLAN_ROOT pin or the cwd; empty when a selector is refused.
-        PLAN_FILE="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+        PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
     fi
     if [ -n "${PLAN_FILE}" ]; then
         PLAN_DIR="$(dirname "${PLAN_FILE}")"
