@@ -17,6 +17,14 @@ else
   contract_content="Error reading workflow contract at ${contract_md}"
 fi
 
+# The code-graph rule only helps where graphify built a graph; elsewhere it is wasted context.
+graph_head='## Code graph (optional)'
+if [ ! -f "${CURSOR_PROJECT_DIR:-.}/graphify-out/graph.json" ] && [[ "$contract_content" == *"$graph_head"* ]]; then
+  graph_rest="${contract_content#*"$graph_head"}"
+  [[ "$graph_rest" == *$'\n## '* ]] && graph_rest="## ${graph_rest#*$'\n## '}" || graph_rest=""
+  contract_content="${contract_content%%"$graph_head"*}${graph_rest}"
+fi
+
 observe_status="$("$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null)" || observe_status=""  # $BASH: no PATH lookup
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
