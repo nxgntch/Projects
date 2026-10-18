@@ -155,6 +155,9 @@ FILES_MAX=$(( 1024 - 30 - $(printf '{"ts":"%s","agent":"%s","phase":"%s","event"
 FILES_JSON="[]"
 if [ -n "${FILES_CSV}" ]; then
     FILES_JSON="["; FILES_LEN=1
+    # One escape pass for the whole list, not one per name: each pass starts
+    # processes (about 0.1 s apiece in Git Bash). Escaping never adds or drops a comma.
+    FILES_CSV="$(json_escape "${FILES_CSV}")"
     first=1
     # Word-split on commas only.
     OLD_IFS="$IFS"
@@ -163,9 +166,9 @@ if [ -n "${FILES_CSV}" ]; then
     for item in ${FILES_CSV}; do
         IFS="$OLD_IFS"
         [ -z "${item}" ] && { IFS=','; continue; }
-        # Past the cap only count: escaping forks three processes per name.
+        # Past the cap only count.
         [ "${more}" -gt 0 ] && { more=$((more + 1)); IFS=','; continue; }
-        esc="$(json_escape "${item}")"
+        esc="${item}"
         # dash ignores LC_ALL set mid-script and counts characters, so non-ASCII names go through wc.
         case "${esc}" in
             *[!\ -~]*) esc_len=$(printf '%s' "${esc}" | wc -c) ;;
