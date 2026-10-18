@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-247 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.6. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.6. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -21,8 +21,8 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `.github/` | 2 | CI runs every test on each push and pull request; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
 | `graphify-out/` | 6 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; the skill is in `.agents/skills/graphify/` |
-| `docs/` | 11 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
-| `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `REPO-MAP.md`, `REPO-MAP.md`, `repo-map.html`, `repo-map.html`, `repo-map.html` | 10 | Files at the repo root |
+| `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
+| `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `repo-map.html` | 6 | Files at the repo root |
 
 ## The workflow a session follows
 
@@ -178,4 +178,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `dd2e0532b987b462`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `cfdc35601d9f0d24`; do not edit by hand.
