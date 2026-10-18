@@ -1,24 +1,21 @@
 <title>{{TITLE}}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
-/* Layout: a transit map of the repo in earth tones (sand ground, moss accent, clay and ochre lines); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
+/* Layout: a transit map of the repo in the code graph's colours (navy or white ground, Tableau 10 lines); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
 :root {
-  --bg: rgb(240 235 226); --surface: rgb(250 247 241); --ink: rgb(42 35 28); --muted: rgb(107 95 82); --rule: rgb(219 210 196); --accent: rgb(84 104 64);
-  --c1: rgb(176 90 58); --c2: rgb(176 128 36); --c3: rgb(96 118 70); --c4: rgb(150 82 82); --c5: rgb(64 108 110); --c6: rgb(124 100 78);
-  --f-display: "Overpass", "Segoe UI", system-ui, sans-serif;
-  --f-body: "Overpass", "Segoe UI", system-ui, sans-serif;
-  --f-mono: "Overpass Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --bg: rgb(255 255 255); --surface: rgb(248 249 250); --ink: rgb(34 34 34); --muted: rgb(102 102 102); --rule: rgb(217 222 229); --accent: rgb(78 121 167);
+  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161);
+  --f-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --f-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: rgb(28 24 20); --surface: rgb(38 33 28); --ink: rgb(236 229 216); --muted: rgb(174 162 146); --rule: rgb(62 54 46); --accent: rgb(160 184 128);
-  --c1: rgb(222 136 102); --c2: rgb(222 178 92); --c3: rgb(150 176 116); --c4: rgb(208 136 134); --c5: rgb(120 170 170); --c6: rgb(184 158 132); color-scheme: dark } }
+  --bg: rgb(15 15 26); --surface: rgb(26 26 46); --ink: rgb(224 224 224); --muted: rgb(170 170 170); --rule: rgb(42 42 78); --accent: rgb(118 183 178);
+  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: rgb(28 24 20); --surface: rgb(38 33 28); --ink: rgb(236 229 216); --muted: rgb(174 162 146); --rule: rgb(62 54 46); --accent: rgb(160 184 128);
-  --c1: rgb(222 136 102); --c2: rgb(222 178 92); --c3: rgb(150 176 116); --c4: rgb(208 136 134); --c5: rgb(120 170 170); --c6: rgb(184 158 132); color-scheme: dark }
+  --bg: rgb(15 15 26); --surface: rgb(26 26 46); --ink: rgb(224 224 224); --muted: rgb(170 170 170); --rule: rgb(42 42 78); --accent: rgb(118 183 178);
+  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161); color-scheme: dark }
 
 body { background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
