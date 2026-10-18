@@ -372,12 +372,42 @@ test("each debug attempt hears what the earlier ones tried", async () => {
     debug: async ({ tried }) => (seen.push(tried), `attempt ${++n}`),
   });
   await toApprovedPlan();
-  expect(seen).toEqual([[], ["attempt 1"]]);
+  expect(seen).toEqual([["ok"], ["ok", "attempt 1"]]);
+});
+
+test("the first debug call sees what implement reported", async () => {
+  const seen: string[][] = [];
+  let n = 0;
+  const { toApprovedPlan } = setup({
+    implement: async () => "changed a.ts",
+    shell: async () => ({ ok: n++ > 0, output: "1 failed" }),
+    debug: async ({ tried }) => (seen.push(tried), "fixed"),
+  });
+  await toApprovedPlan();
+  expect(seen[0]).toEqual(["changed a.ts"]);
+});
+
+test("plan and implement get brainstorm's notes", async () => {
+  const got: (string | null | undefined)[] = [];
+  const { toApprovedPlan } = setup({
+    brainstorm: async ({ answers }) =>
+      answers.length
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: "uses vitest", design: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses vitest", design: null },
+    plan: async ({ notes }) => (got.push(notes), { title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "c" }] }),
+    implement: async ({ notes }) => (got.push(notes), "ok"),
+  });
+  await toApprovedPlan();
+  expect(got).toEqual(["uses vitest", "uses vitest"]);
 });
 
 test("usage lines show tokens, and the API price when the model reports one", () => {
   expect(usage("plan", 1200, 300)).toBe("  plan: 1200 tokens in, 300 out");
   expect(usage("review", 10, 5, 0.034)).toBe("  review: 10 tokens in, 5 out, about $0.03 at API prices");
+});
+
+test("usage lines count the step's turns", () => {
+  expect(usage("plan", 1200, 300, 0.2, 4)).toBe("  plan: 1200 tokens in, 300 out, about $0.20 at API prices, 4 turns");
 });
 
 test("the orchestrator config rejects a key nothing reads, and one that is missing", () => {
@@ -720,6 +750,21 @@ test("a claude-code brainstorm or plan sent back sees its previous text in the p
     const spec = fakeClaude(0, { question: null, topic: "T", spec: "s", notes: null, design: null });
     await spec.deps.brainstorm({ request: "r", answers: [], feedback: "cover settings", notes: null, last: "THE OLD SPEC" });
     expect(spec.prompt()).toContain("THE OLD SPEC");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("claude-code plan and implement prompts carry brainstorm's notes only when there are some", async () => {
+  try {
+    const plan = fakeClaude(0);
+    await plan.deps.plan({ spec: "s", feedback: null, notes: "uses vitest" });
+    expect(plan.prompt()).toContain("Project facts from brainstorming");
+    expect(plan.prompt()).toContain("uses vitest");
+    await plan.deps.plan({ spec: "s", feedback: null, notes: null });
+    expect(plan.prompt()).not.toContain("Project facts");
+    await plan.deps.implement({ plan: validPlan, task: validPlan.tasks[0], notes: null });
+    expect(plan.prompt()).not.toContain("Project facts");
   } finally {
     vi.unstubAllEnvs();
   }
