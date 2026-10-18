@@ -33,7 +33,8 @@ const rl = createInterface({ input: process.stdin, output: process.stdout });
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));
 const approve = async (command: string) =>
   opts.auto ? (console.log(`Declined \`${command}\` (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());
-const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), SqliteSaver.fromConnString(db));
+const saver = SqliteSaver.fromConnString(db);
+const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), saver);
 
 const thread = opts.thread ?? randomUUID();
 const config = { configurable: { thread_id: thread }, recursionLimit: settings.recursionLimit };
@@ -78,3 +79,5 @@ process.exitCode = end.outcome === "done" ? 0 : 1;
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
 if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${m}`).join("\n")}`);
 if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);
+// A finished run has nothing to resume, so its checkpoints go; a stopped one keeps them for --thread.
+if (end.outcome === "done") await saver.deleteThread(thread);

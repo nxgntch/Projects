@@ -1,4 +1,5 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
+import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -698,7 +699,7 @@ test("a provider:name step may make more tool calls than LangGraph's default 25 
   }
 }, 20000);
 
-test("--auto stops a run whose questions never end once recursionLimit steps have passed", () => {
+test("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
@@ -714,6 +715,32 @@ test("--auto stops a run whose questions never end once recursionLimit steps hav
   expect(r.status).toBe(1);
   expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
   expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
+  // A stopped run keeps its checkpoints, so --thread can resume it.
+  expect(await checkpointOf(root, String(r.stdout))).toBeDefined();
+}, 40000);
+
+/** The checkpoint the cli stored for the run whose `Thread <id>;` line is in `stdout`, or undefined. */
+const checkpointOf = (root: string, stdout: string) =>
+  SqliteSaver.fromConnString(join(root, paths.planning, settings.checkpointFile)).getTuple({ configurable: { thread_id: String(stdout).match(/Thread (\S+);/)![1] } });
+
+test("a finished run leaves no checkpoints behind", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  // Each step's answer, picked by the structured output its --json-schema asks for; implement has none.
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    timeout: 30000,
+  });
+  expect(r.status, String(r.stderr)).toBe(0);
+  expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
 }, 40000);
 
 test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
