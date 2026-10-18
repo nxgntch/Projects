@@ -34,6 +34,9 @@ python3 -I -c 'print("x" * 200000)' >> .planning/*-alpha-task/progress.md
 finish .planning/*-alpha-task/task_plan.md
 bash "$INIT" "Beta Task" >/dev/null 2>&1
 bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task"
+# A BASH_ENV that prints must not leak into the plan lookup the hooks start.
+printf 'echo FROM_BASH_ENV\n' > "$TMP/bash_env"
+BASH_ENV="$TMP/bash_env" bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task" || fail "a printing BASH_ENV hid the plan"
 
 # Two open plans and no PLAN_ID: a notice, no injection, no gate, even beside a root plan.
 cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q

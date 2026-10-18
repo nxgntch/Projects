@@ -9,7 +9,7 @@ DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
-PLAN_FILE="$("$BASH" "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
+PLAN_FILE="$("$BASH" --posix "$SKILL_SCRIPTS/resolve-plan-dir.sh" --plan-file 2>/dev/null)"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan file = no planning session, allow stop
