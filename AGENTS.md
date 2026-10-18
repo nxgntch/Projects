@@ -6,6 +6,8 @@ CI (`.github/workflows/tests.yml`) runs `tests/*.sh` on every push and PR. Run o
 git config core.hooksPath .githooks
 ```
 
+On Windows (Git Bash), test-cursor-hooks.sh and test-install-cursor.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
+
 To run them yourself: `for t in tests/*.sh; do bash "$t"; done`.
 
 ## When you change X, also update Y
