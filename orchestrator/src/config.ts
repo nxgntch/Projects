@@ -32,7 +32,7 @@ const Settings = z.strictObject({
 export const parseSettings = (raw: unknown) => Settings.parse(raw);
 export const settings = parseSettings(cfg.orchestrator);
 
-export const paths: { specs: string; plans: string; planning: string } = cfg.paths;
+export const paths: { specs: string; plans: string; planning: string; designSystem: string } = cfg.paths;
 
 /** A step's system prompt: its files from skills/, frontmatter removed. */
 export function skillPrompt(step: Step): string {

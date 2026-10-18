@@ -140,9 +140,9 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const friction = [...s.friction];
       if (r.design) {
         // One design system per project: reuse the first MASTER.md already there, else name a new one after the project.
-        const existing = globSync("design-system/*/MASTER.md", { cwd: deps.root }).sort()[0];
+        const existing = globSync(`${paths.designSystem}/*/MASTER.md`, { cwd: deps.root }).sort()[0];
         const project = slug(basename(deps.root)) || "design";
-        const master = existing ?? `design-system/${project}/MASTER.md`;
+        const master = existing ?? `${paths.designSystem}/${project}/MASTER.md`;
         const found = existing ? { ok: true, output: "" } : await deps.shell(`python3 ${quote(repo + "skills/ui-ux-pro-max/scripts/search.py")} ${quote(r.design)} --design-system --persist -p ${quote(project)} --output-dir .`);
         if (found.ok) spec += `\n\nDesign system: ${master}\n`;
         else friction.push(tag("brainstorm", "design-system search failed: " + found.output));

@@ -169,6 +169,14 @@ done
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done
+# The design-system folder is paths.designSystem wherever a doc, script or test names it, and where design_system.py writes it.
+DS=$(get paths.designSystem) || fail "config has no paths.designSystem"
+# A mention is a folder in front of <project>, <project-slug>, <slug>/MASTER.md, pages/ or MASTER.md, not inside a longer path.
+stale=$(git grep -noE '(^|[^/}a-z0-9-])[a-z-]+/(<project(-slug)?>/|<slug>/MASTER\.md|pages/|MASTER\.md)' -- README.md hooks skills tests orchestrator/src orchestrator/test ':!*.csv' |
+  tr -d '\r' | sed -E 's/^([^:]*:[^:]*):[^a-z]*/\1: /' | grep -v ": $DS/" || true)
+[ -z "$stale" ] || fail "not under paths.designSystem ($DS):
+$stale"
+grep -qF "base_dir / \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).
@@ -287,11 +295,11 @@ grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
-# Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container.
+# Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container. Carriage returns from a Windows checkout are not counted, so local runs match CI.
 o="$fx/obs"; PWF_OBSERVE_ROOT="$o" bash skills/task-observer/scripts/init-workspace.sh >/dev/null
 echo 2020-01-01 > "$o/skill-observations/last-review-date.txt"
 printf -- '---\nid: 1\ntitle: x\nstatus: open\n---\n' > "$o/skill-observations/observation-log/0001-x.md"
-n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c and "## Code graph" in c; print(len(c))') || fail "the session-start budget did not measure the largest injection"
+n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c and "## Code graph" in c; print(len(c.replace("\r", "")))') || fail "the session-start budget did not measure the largest injection"
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
 SKILL_CHARS=$(get checks.budgets.skillChars)
 for f in skills/*/SKILL.md; do
