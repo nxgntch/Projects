@@ -507,18 +507,18 @@ test("a UI spec persists a design system and links it from the spec", async () =
   expect(searches[0]).toContain("ui-ux-pro-max/scripts/search.py");
   const name = slug(basename(deps.root));
   expect(searches[0]).toContain(`'it'\\''s a saas dashboard' --design-system --persist -p '${name}' --output-dir .`);
-  expect(specText(deps.root).endsWith(`Design system: design-system/${name}/MASTER.md\n`)).toBe(true);
+  expect(specText(deps.root).endsWith(`Design system: ${paths.designSystem}/${name}/MASTER.md\n`)).toBe(true);
 });
 
 test("an existing design system is linked and not searched again", async () => {
   const { deps, calls, step } = setup(designed("saas dashboard"));
   for (const d of ["zeta", "alpha"]) {
-    mkdirSync(join(deps.root, "design-system", d), { recursive: true });
-    writeFileSync(join(deps.root, "design-system", d, "MASTER.md"), "x");
+    mkdirSync(join(deps.root, paths.designSystem, d), { recursive: true });
+    writeFileSync(join(deps.root, paths.designSystem, d, "MASTER.md"), "x");
   }
   expect(await step({ request: "ops console" })).toMatchObject({ kind: "approve" });
   expect(calls.filter((c) => c.includes("search.py"))).toEqual([]);
-  expect(specText(deps.root).endsWith("Design system: design-system/alpha/MASTER.md\n")).toBe(true);
+  expect(specText(deps.root).endsWith(`Design system: ${paths.designSystem}/alpha/MASTER.md\n`)).toBe(true);
 });
 
 test("a project folder with no ASCII letters or digits names the design system 'design'", async () => {
@@ -527,18 +527,18 @@ test("a project folder with no ASCII letters or digits names the design system '
   const { calls, deps, step } = setup({ ...designed("saas dashboard"), root });
   expect(await step({ request: "ops console" })).toMatchObject({ kind: "approve" });
   expect(calls.find((c) => c.includes("search.py"))).toContain("-p 'design' --output-dir .");
-  expect(specText(deps.root).endsWith("Design system: design-system/design/MASTER.md\n")).toBe(true);
+  expect(specText(deps.root).endsWith(`Design system: ${paths.designSystem}/design/MASTER.md\n`)).toBe(true);
 });
 
 test("the plan's constraints carry the spec's design-system line", async () => {
-  const line = "Design system: design-system/x/MASTER.md";
+  const line = `Design system: ${paths.designSystem}/x/MASTER.md`;
   const { toApprovedPlan, outcome } = setup({ brainstorm: async () => ({ question: null, topic: "T", spec: `spec\n\n${line}\n`, notes: null, design: null }) });
   await toApprovedPlan();
   expect((await outcome()).plan.constraints).toBe(line);
 });
 
 test("a design-system line the plan already carries is not repeated", async () => {
-  const line = "Design system: design-system/x/MASTER.md";
+  const line = `Design system: ${paths.designSystem}/x/MASTER.md`;
   const { toApprovedPlan, outcome } = setup({
     brainstorm: async () => ({ question: null, topic: "T", spec: `spec\n\n${line}\n`, notes: null, design: null }),
     plan: async () => ({ title: "P", markdown: "plan", constraints: `Be nice\n${line}`, tasks: [{ title: "t1", brief: "b", verify: "c" }] }),

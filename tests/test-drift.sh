@@ -169,6 +169,12 @@ done
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done
+# The design-system folder is paths.designSystem wherever a doc, script or test names it, and where design_system.py writes it.
+DS=$(get paths.designSystem) || fail "config has no paths.designSystem"
+for p in $(git grep -ohE '[a-z-]+/(<[a-z-]+>|[a-z0-9-]+|\*)/MASTER\.md' -- README.md hooks skills tests orchestrator/src orchestrator/test | sort -u); do
+  [ "${p%%/*}" = "$DS" ] || fail "$p is not under paths.designSystem ($DS)"
+done
+grep -qF "\"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).

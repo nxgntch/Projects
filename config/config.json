@@ -22,7 +22,7 @@
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": ["user-prompt-submit.sh"],
-  "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd" },
+  "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd", "designSystem": "design-system" },
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",
     "claudeCodeTools": { "read": ["Read", "Glob", "Grep"], "edit": ["Edit", "Write"] },
