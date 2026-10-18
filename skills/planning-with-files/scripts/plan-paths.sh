@@ -1,6 +1,6 @@
 #!/bin/sh
 # Path and interpreter helpers the planning scripts share. Source it; it
-# defines functions only. Keep it POSIX sh: every caller runs under sh.
+# defines functions only. Keep it POSIX sh: the scripts run it under sh, the hooks under bash.
 
 # Plan-id safe-identifier check. Rejects whitespace, path separators, leading
 # dots, and empty strings; accepts the YYYY-MM-DD-<slug> shape from
@@ -272,3 +272,8 @@ json_escape() {
         | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
         | tr '\001-\037' ' '
 }
+
+# Runs resolve-plan-dir.sh in a subshell of the calling script instead of a new
+# sh (a fresh shell costs about 1 s per call in Git Bash): same arguments,
+# output and exit. Callers set SCRIPT_DIR to this folder.
+pwf_resolve() ( _pwf_in_process=1; . "${SCRIPT_DIR}/resolve-plan-dir.sh" )

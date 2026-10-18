@@ -60,12 +60,12 @@ else
     SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
     RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
     if [ -f "${RESOLVER}" ]; then
-        if [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        if [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
             exit 0
         fi
         # The hooks' lookup: the selected plan, else the root plan under a
         # valid PWF_PLAN_ROOT pin or the cwd; empty when a selector is refused.
-        PLAN_FILE="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
+        PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
     fi
     if [ -n "${PLAN_FILE}" ]; then
         PLAN_DIR="$(dirname "${PLAN_FILE}")"

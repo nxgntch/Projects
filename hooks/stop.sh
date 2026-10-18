@@ -5,7 +5,8 @@
 # A gated plan (.mode has "gate") defers to the skill's completion gate instead.
 # Always exits 0 — uses JSON stdout for control.
 
-DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
+HOOK_DIR="$(dirname "$0")"
+DISABLED_REPLY='' . "$HOOK_DIR/planning-env.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
@@ -18,7 +19,7 @@ fi
 
 # The skill's completion check owns the phase count.
 read -r TOTAL COMPLETE IN_PROGRESS PENDING <<EOF
-$(bash "$SKILL_SCRIPTS/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
+$("$BASH" "$SKILL_SCRIPTS/check-complete.sh" --counts "$PLAN_FILE" 2>/dev/null)
 EOF
 : "${TOTAL:=0}" "${COMPLETE:=0}"
 
@@ -36,7 +37,7 @@ if [ "${IN_PROGRESS:-0}" -eq 0 ]; then
 fi
 # Gated plan: the gate alone decides (its own loop guard, block cap and stall check).
 if plan_mode_has "$PLAN_FILE" gate; then
-    OUT="$(printf '%s' "$INPUT" | bash "$SKILL_SCRIPTS/check-complete.sh" --gate "$PLAN_FILE" 2>/dev/null)"
+    OUT="$(printf '%s' "$INPUT" | "$BASH" "$SKILL_SCRIPTS/check-complete.sh" --gate "$PLAN_FILE" 2>/dev/null)"
     case "$OUT" in
         '{"decision":"block"'*)
             if [ "${1:-}" = "claude" ]; then printf '%s\n' "$OUT"
@@ -45,15 +46,17 @@ if plan_mode_has "$PLAN_FILE" gate; then
     exit 0
 fi
 # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
-[ "${1:-}" = "claude" ] && printf '%s' "$INPUT" | grep -q '"stop_hook_active": *true' && exit 0
+[ "${1:-}" = "claude" ] && [[ $INPUT =~ \"stop_hook_active\":\ *true ]] && exit 0
 # Stall guard: block again only after the plan changed since the last block,
 # so an untouched in-progress plan doesn't cost an extra turn every turn.
 STALL_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-stop"
-STALL="$STALL_DIR/$(cd "$(dirname "$PLAN_FILE")" && pwd | cksum | cut -d' ' -f1)"
+read -r STALL_KEY _ <<<"$(cd "$(dirname "$PLAN_FILE")" && pwd | cksum)"
+STALL="$STALL_DIR/$STALL_KEY"
 SUM="$(cksum < "$PLAN_FILE")"
-[ "$SUM" = "$(cat "$STALL" 2>/dev/null)" ] && exit 0
+PREV=''; { read -r PREV < "$STALL"; } 2>/dev/null
+[ "$SUM" = "$PREV" ] && exit 0
 { mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
-. "$(dirname "$0")/json.sh"
+. "$HOOK_DIR/json.sh"
 MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}). Update progress.md, then read task_plan.md and continue working on the in-progress phase."
 MSG="$(escape_for_json "$MSG")"
 if [ "${1:-}" = "claude" ]; then

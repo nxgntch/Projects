@@ -60,7 +60,7 @@ resolve_plan_file() {
         # Reuse the binding, project-pin and containment rules. A flag replaces
         # PLAN_ID for this call only.
         [ -f "${RESOLVER}" ] || return 1
-        target_dir="$(PLAN_ID="${target}" sh "${RESOLVER}" 2>/dev/null)" || return 1
+        target_dir="$(PLAN_ID="${target}" pwf_resolve 2>/dev/null)" || return 1
         [ -n "${target_dir}" ] || return 1
         # Use the shell's physical path spelling: native Windows backslashes
         # make sha256sum prefix its output with an escaped-filename marker.
@@ -75,8 +75,8 @@ resolve_plan_file() {
     # picked; an absolute script path does not change the invoking shell's
     # cwd, so a slug plan directory as cwd keeps slug-mode storage.
     [ -f "${RESOLVER}" ] || return 1
-    plan_file="$(sh "${RESOLVER}" --plan-file 2>/dev/null)"
-    if [ -z "${plan_file}" ] && [ "$(sh "${RESOLVER}" --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+    plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
+    if [ -z "${plan_file}" ] && [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
         printf "[plan-attest] Multiple plans are available. Set PLAN_ID=<slug>; nothing was attested.\n" >&2
         return 1
     fi
