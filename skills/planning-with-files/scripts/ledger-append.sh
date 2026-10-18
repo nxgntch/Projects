@@ -146,7 +146,7 @@ PHASE_ESC="$(json_escape "${PHASE}")"
 
 # Git Bash splits a write past ~1 KB, and concurrent appends then interleave,
 # so the whole line stays within 1024 bytes: the names get what the other
-# fields leave, less 30 for the "+N more" item. C locale: ${#} counts bytes.
+# fields leave, less 30 for the "+N more" item. C locale: bash then counts bytes in ${#}.
 LC_ALL=C; export LC_ALL
 FILES_MAX=$(( 1024 - 30 - $(printf '{"ts":"%s","agent":"%s","phase":"%s","event":"%s","summary":"%s","files":[]}
 '     "${TS}" "${AGENT}" "${PHASE_ESC}" "${EVENT}" "${SUMMARY_ESC}" | wc -c) ))
@@ -154,7 +154,7 @@ FILES_MAX=$(( 1024 - 30 - $(printf '{"ts":"%s","agent":"%s","phase":"%s","event"
 # Build the files JSON array from the comma-separated list.
 FILES_JSON="[]"
 if [ -n "${FILES_CSV}" ]; then
-    FILES_JSON="["
+    FILES_JSON="["; FILES_LEN=1
     first=1
     # Word-split on commas only.
     OLD_IFS="$IFS"
@@ -166,7 +166,12 @@ if [ -n "${FILES_CSV}" ]; then
         # Past the cap only count: escaping forks three processes per name.
         [ "${more}" -gt 0 ] && { more=$((more + 1)); IFS=','; continue; }
         esc="$(json_escape "${item}")"
-        if [ "$(( ${#FILES_JSON} + ${#esc} + 3 ))" -gt "${FILES_MAX}" ]; then
+        # dash ignores LC_ALL set mid-script and counts characters, so non-ASCII names go through wc.
+        case "${esc}" in
+            *[!\ -~]*) esc_len=$(printf '%s' "${esc}" | wc -c) ;;
+            *) esc_len=${#esc} ;;
+        esac
+        if [ "$(( FILES_LEN + esc_len + 3 ))" -gt "${FILES_MAX}" ]; then
             more=$((more + 1)); IFS=','; continue
         fi
         if [ "${first}" -eq 1 ]; then
@@ -175,6 +180,7 @@ if [ -n "${FILES_CSV}" ]; then
         else
             FILES_JSON="${FILES_JSON},\"${esc}\""
         fi
+        FILES_LEN=$((FILES_LEN + esc_len + 3))
         IFS=','
     done
     IFS="$OLD_IFS"

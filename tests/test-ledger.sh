@@ -28,6 +28,13 @@ assert max(map(len, lines)) <= 1024, f"an entry is {max(map(len, lines))} bytes"
 e = json.loads(lines[0])
 assert e["files"][-1].startswith("+") and e["files"][-1].endswith(" more"), e["files"][-3:]
 ' ".planning/$PLAN_ID/ledger-big.jsonl" || { echo "FAIL: a large --files entry is not kept within one 1 KB write"; exit 1; }
+# Multibyte file names count in bytes too, even under a dash that counts characters.
+if command -v dash >/dev/null; then
+  mb=$(printf 'src/日本語/ファイル%03d.py,' $(seq 1 120))
+  dash "$L" progress "$(printf 'é%.0s' $(seq 1 200))" --files "$mb" --agent mb >/dev/null
+  python3 -I -c 'import sys; n = len(open(sys.argv[1], "rb").read()); assert n <= 1024, f"{n} bytes"' ".planning/$PLAN_ID/ledger-mb.jsonl" ||
+    { echo "FAIL: a multibyte --files entry is not kept within one 1 KB write"; exit 1; }
+fi
 # The 200-character cap is for the whole summary, not each of its lines.
 x=$(printf '%0100d' 0); sh "$L" note "$(printf '%s\n' "$x" "$x" "$x" "$x" "$x")" --agent cap >/dev/null
 python3 -I -c 'import json,sys; n = len(json.load(open(sys.argv[1]))["summary"]); assert n <= 200, f"{n} chars"' ".planning/$PLAN_ID/ledger-cap.jsonl" ||
