@@ -1,4 +1,5 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
+import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -296,7 +297,7 @@ test("the review's changes end with a summary of every changed file, even when t
   git("init -q");
   git("commit -q --allow-empty -m base");
   const base = git("rev-parse HEAD");
-  writeFileSync(join(root, "big.txt"), "x".repeat(settings.outputChars * 2) + "\n");
+  writeFileSync(join(root, "big.txt"), "x".repeat(settings.diffChars * 2) + "\n");
   writeFileSync(join(root, "small.txt"), "small\n");
   git("add -A");
   git("commit -q -m work");
@@ -304,6 +305,33 @@ test("the review's changes end with a summary of every changed file, even when t
   expect(output).toMatch(/^\[cut to the last/);
   expect(output).toMatch(/big\.txt\s+\|/); // git pads names to align the bars
   expect(output).toMatch(/small\.txt\s+\|/);
+});
+
+test("a diff over outputChars but under diffChars reaches the reviewer whole", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  git("init -q");
+  git("commit -q --allow-empty -m base");
+  const base = git("rev-parse HEAD");
+  writeFileSync(join(root, "big.txt"), "x".repeat(settings.outputChars * 2) + "\n");
+  git("add -A");
+  git("commit -q -m work");
+  const { output } = await changes(root, base);
+  expect(output).not.toMatch(/^\[cut to the last/);
+});
+
+test("friction keeps only the tail of a failed check; debug still gets all of it", async () => {
+  const long = "y".repeat(settings.frictionChars * 3);
+  const failures: string[] = [];
+  let n = 0;
+  const { observed, toApprovedPlan } = setup({
+    shell: async () => ({ ok: n++ > 0, output: long }),
+    debug: async ({ failure }) => (failures.push(failure), "fixed"),
+  });
+  await toApprovedPlan();
+  const entry = observed[0].friction.find((f) => f.startsWith(tagOf("implement")))!;
+  expect(entry.length).toBeLessThan(settings.frictionChars + 300);
+  expect(failures[0].length).toBe(settings.frictionChars * 3);
 });
 
 test("the summary names a long path in full, so the reviewer can open it", async () => {
@@ -341,6 +369,10 @@ test("claude-code steps get claude-mem's step overrides on top of the parent env
   expect(env.PATH).toBe(process.env.PATH);
 });
 
+test("claude-code steps skip non-essential startup traffic", () => {
+  expect(claudeCodeEnv().CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC).toBe("1");
+});
+
 test("commits each task once its check passes, and reviews everything since the starting commit", async () => {
   let base = "";
   const { gits, toApprovedPlan, outcome } = setup({ review: async (r) => ((base = r.base), { findings: [] }) });
@@ -368,12 +400,42 @@ test("each debug attempt hears what the earlier ones tried", async () => {
     debug: async ({ tried }) => (seen.push(tried), `attempt ${++n}`),
   });
   await toApprovedPlan();
-  expect(seen).toEqual([[], ["attempt 1"]]);
+  expect(seen).toEqual([["ok"], ["ok", "attempt 1"]]);
+});
+
+test("the first debug call sees what implement reported", async () => {
+  const seen: string[][] = [];
+  let n = 0;
+  const { toApprovedPlan } = setup({
+    implement: async () => "changed a.ts",
+    shell: async () => ({ ok: n++ > 0, output: "1 failed" }),
+    debug: async ({ tried }) => (seen.push(tried), "fixed"),
+  });
+  await toApprovedPlan();
+  expect(seen[0]).toEqual(["changed a.ts"]);
+});
+
+test("plan and implement get brainstorm's notes", async () => {
+  const got: (string | null | undefined)[] = [];
+  const { toApprovedPlan } = setup({
+    brainstorm: async ({ answers }) =>
+      answers.length
+        ? { question: null, topic: "Dark mode", spec: "spec", notes: "uses vitest", design: null }
+        : { question: "Which pages?", topic: null, spec: null, notes: "uses vitest", design: null },
+    plan: async ({ notes }) => (got.push(notes), { title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "c" }] }),
+    implement: async ({ notes }) => (got.push(notes), "ok"),
+  });
+  await toApprovedPlan();
+  expect(got).toEqual(["uses vitest", "uses vitest"]);
 });
 
 test("usage lines show tokens, and the API price when the model reports one", () => {
   expect(usage("plan", 1200, 300)).toBe("  plan: 1200 tokens in, 300 out");
   expect(usage("review", 10, 5, 0.034)).toBe("  review: 10 tokens in, 5 out, about $0.03 at API prices");
+});
+
+test("usage lines count the step's turns", () => {
+  expect(usage("plan", 1200, 300, 0.2, 4)).toBe("  plan: 1200 tokens in, 300 out, about $0.20 at API prices, 4 turns");
 });
 
 test("the orchestrator config rejects a key nothing reads, and one that is missing", () => {
@@ -637,7 +699,7 @@ test("a provider:name step may make more tool calls than LangGraph's default 25 
   }
 }, 20000);
 
-test("--auto stops a run whose questions never end once recursionLimit steps have passed", () => {
+test("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
@@ -653,6 +715,32 @@ test("--auto stops a run whose questions never end once recursionLimit steps hav
   expect(r.status).toBe(1);
   expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
   expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
+  // A stopped run keeps its checkpoints, so --thread can resume it.
+  expect(await checkpointOf(root, String(r.stdout))).toBeDefined();
+}, 40000);
+
+/** The checkpoint the cli stored for the run whose `Thread <id>;` line is in `stdout`, or undefined. */
+const checkpointOf = (root: string, stdout: string) =>
+  SqliteSaver.fromConnString(join(root, paths.planning, settings.checkpointFile)).getTuple({ configurable: { thread_id: String(stdout).match(/Thread (\S+);/)![1] } });
+
+test("a finished run leaves no checkpoints behind", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  // Each step's answer, picked by the structured output its --json-schema asks for; implement has none.
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    timeout: 30000,
+  });
+  expect(r.status, String(r.stderr)).toBe(0);
+  expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
 }, 40000);
 
 test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
@@ -716,6 +804,21 @@ test("a claude-code brainstorm or plan sent back sees its previous text in the p
     const spec = fakeClaude(0, { question: null, topic: "T", spec: "s", notes: null, design: null });
     await spec.deps.brainstorm({ request: "r", answers: [], feedback: "cover settings", notes: null, last: "THE OLD SPEC" });
     expect(spec.prompt()).toContain("THE OLD SPEC");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("claude-code plan and implement prompts carry brainstorm's notes only when there are some", async () => {
+  try {
+    const plan = fakeClaude(0);
+    await plan.deps.plan({ spec: "s", feedback: null, notes: "uses vitest" });
+    expect(plan.prompt()).toContain("Project facts from brainstorming");
+    expect(plan.prompt()).toContain("uses vitest");
+    await plan.deps.plan({ spec: "s", feedback: null, notes: null });
+    expect(plan.prompt()).not.toContain("Project facts");
+    await plan.deps.implement({ plan: validPlan, task: validPlan.tasks[0], notes: null });
+    expect(plan.prompt()).not.toContain("Project facts");
   } finally {
     vi.unstubAllEnvs();
   }

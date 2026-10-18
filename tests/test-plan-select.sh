@@ -17,6 +17,8 @@ bash "$INIT" "Alpha Task" >/dev/null 2>&1
 [ -z "$(git status --porcelain)" ]
 grep -q "^# Task Plan: Alpha Task$" .planning/*-alpha-task/task_plan.md
 bash "$H/plan-inject.sh" | grep -q "^Plan file:"
+# Cursor's session-start.sh wraps the same plan context (planning-env.sh sets SCRIPT_DIR for pwf_resolve).
+bash "$H/session-start.sh" 2>&1 | grep -q '"additional_context":.*Plan file:' || fail "Cursor's session-start.sh lost the plan context"
 
 # An in-progress phase blocks once and names the plan; the loop guard then lets it stop.
 echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block".*plan: .planning/'
@@ -25,6 +27,11 @@ echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block".*plan: .plan
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 echo "- note" >> .planning/*-alpha-task/task_plan.md
 echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block"'
+
+# A project path with a space still blocks with the plan's phase counts.
+SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && bash "$INIT" "Spaced" >/dev/null 2>&1
+  set -- $(bash "$ROOT/skills/planning-with-files/scripts/check-complete.sh" --counts .planning/*-spaced/task_plan.md)
+  echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\": \"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
 
 # A huge progress line stays capped.
 python3 -I -c 'print("x" * 200000)' >> .planning/*-alpha-task/progress.md
@@ -51,13 +58,18 @@ echo "$OUT" | grep -q "Multiple plans are available"; [[ $OUT != *"ACTIVE PLAN"*
 # pwf_resolve answers exactly like the resolve-plan-dir.sh script, in every mode.
 K="$ROOT/skills/planning-with-files/scripts"
 inproc() { sh -c 'SCRIPT_DIR="$1"; shift; . "$SCRIPT_DIR/plan-paths.sh"; pwf_resolve "$@"' _ "$K" "$@"; }
+# The hooks call it from bash, so it must answer the same there too.
+inbash() { bash -c 'SCRIPT_DIR="$1"; shift; . "$SCRIPT_DIR/plan-paths.sh"; pwf_resolve "$@"' _ "$K" "$@"; }
 for args in "" "--plan-file" "--check-ambiguity"; do
   [ "$(inproc $args)" = "$(sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (two plans open)"
   [ "$(PLAN_ID="$(ls .planning | grep -- -one$)" inproc $args)" = "$(PLAN_ID="$(ls .planning | grep -- -one$)" sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (PLAN_ID set)"
   [ "$(PLAN_ID=nope inproc $args)" = "$(PLAN_ID=nope sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs (bad PLAN_ID)"
+  [ "$(inbash $args)" = "$(sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs under bash (two plans open)"
+  [ "$(PLAN_ID=nope inbash $args)" = "$(PLAN_ID=nope sh "$K/resolve-plan-dir.sh" $args)" ] || fail "pwf_resolve $args differs under bash (bad PLAN_ID)"
 done
 PLAN_ID="$(ls .planning | grep -- -one$)" bash "$H/plan-inject.sh" | grep -q "Task Plan: One"
-PLAN_ID=nope bash "$H/plan-inject.sh" | grep -q "PLAN_ID does not name a plan"
+PLAN_ID=nope bash "$H/plan-inject.sh" | grep -q "PLAN_ID does not name a plan directory under .planning: nope" || fail "plan-inject lost the bad PLAN_ID's name"
+PWF_PLAN_ROOT=rel bash "$H/plan-inject.sh" | grep -q "PWF_PLAN_ROOT is not a supported absolute local directory: rel" || fail "plan-inject lost the bad PWF_PLAN_ROOT's name"
 
 # Only pending phases (not started or abandoned): no block.
 cd "$(mktemp -d "$TMP/XXXXXX")"

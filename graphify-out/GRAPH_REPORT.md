@@ -1,17 +1,17 @@
 # Graph Report - Projects  (2026-10-18)
 
 ## Corpus Check
-- 175 files · ~121,318 words
+- 175 files · ~122,659 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 42 file(s) not represented in the graph (top: .csv 35, (none) 7)
 
 ## Summary
-- 838 nodes · 1307 edges · 72 communities (50 shown, 22 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 72 edges (avg confidence: 0.82)
+- 843 nodes · 1315 edges · 73 communities (50 shown, 23 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 72 edges (avg confidence: 0.82)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8ce3e343`
+- Built from commit: `6c3abbe0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -39,7 +39,7 @@
 - Orchestrator Build Graph
 - TypeScript Config
 - Condition-Based Waiting
-- Reasoning Contract
+- init-session.sh
 - Executing Plans Workflow
 - Design System Generator
 - Config and Evals Docs
@@ -64,9 +64,10 @@
 - Terse Experiment
 - List Plans Script
 - Root Cause Tracing
+- summarize.py
 - Plan Select Test
 - UI-UX Test
-- Dev Dependencies
+- _resolve_color_mode
 - Repo Map Test
 - Repo Map Page
 - Session Start Scan
@@ -88,7 +89,7 @@
 ## God Nodes (most connected - your core abstractions)
 1. `Projects README` - 25 edges
 2. `search()` - 20 edges
-3. `buildGraph()` - 17 edges
+3. `buildGraph()` - 18 edges
 4. `planning-with-files skill` - 17 edges
 5. `DesignSystemGenerator` - 15 edges
 6. `subagent-driven-development skill` - 14 edges
@@ -127,19 +128,19 @@
 - **Ponytail skill family** — skills_ponytail_skill, skills_ponytail_audit_skill, skills_ponytail_debt_skill, skills_ponytail_review_skill [INFERRED 0.85]
 - **Evals checking that a skill fires on an unnamed request** — evals_debugging_root_cause_prompt, evals_ponytail_review_verdict_prompt, evals_ponytail_smallest_change_prompt, evals_receiving_review_feedback_prompt, evals_requesting_review_before_merge_prompt, evals_tdd_test_first_prompt, evals_verification_no_unproven_claims_prompt [INFERRED 0.85]
 
-## Communities (72 total, 22 thin omitted)
+## Communities (73 total, 23 thin omitted)
 
 ### Community 0 - "Design Search Engine"
 Cohesion: 0.06
 Nodes (29): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature() (+21 more)
 
 ### Community 1 - "Repo Map Build"
-Cohesion: 0.08
-Nodes (24): repo map workflow, escape_for_json(), json.sh script, observe.sh script, skill(), status(), planning-env.sh script, session-start.sh script (+16 more)
+Cohesion: 0.07
+Nodes (27): repo map workflow, escape_for_json(), json.sh script, observe.sh script, skill(), status(), planning-env.sh script, session-start.sh script (+19 more)
 
 ### Community 2 - "Planning Gate Scripts"
-Cohesion: 0.07
-Nodes (44): advisory_report(), first_in_progress_phase(), ledger_line_count(), check-complete.sh script, apply_v3_mode(), copy_template(), create_files_in(), inherit_root_mode() (+36 more)
+Cohesion: 0.08
+Nodes (35): advisory_report(), first_in_progress_phase(), ledger_line_count(), check-complete.sh script, acquire_lock(), claim_lock_owner(), do_write(), resolve_plan_file() (+27 more)
 
 ### Community 3 - "Debugging and Observer Docs"
 Cohesion: 0.13
@@ -166,20 +167,20 @@ Cohesion: 0.11
 Nodes (15): as_json(), get(), hooks_json(), lines(), load(), main(), paths(), readme() (+7 more)
 
 ### Community 9 - "Design System Core"
-Cohesion: 0.12
-Nodes (8): _button_outline_text_color(), _detect_page_type(), format_master_md(), format_page_override_md(), _generate_intelligent_overrides(), persist_design_system(), safe_slug(), _write_persisted_file()
+Cohesion: 0.19
+Nodes (5): _detect_page_type(), format_page_override_md(), _generate_intelligent_overrides(), persist_design_system(), safe_slug()
 
 ### Community 10 - "Orchestrator Workers"
-Cohesion: 0.17
-Nodes (19): skillPrompt(), Plan, bound(), changes(), shell(), Ask, Brainstorm, CLAUDE_CODE (+11 more)
+Cohesion: 0.19
+Nodes (16): skillPrompt(), Ask, Brainstorm, CLAUDE_CODE, claudeCode(), claudeCodeArgs(), claudeCodeEnv(), facts() (+8 more)
 
 ### Community 11 - "Orchestrator Package"
-Cohesion: 0.11
-Nodes (17): engines, node, name, private, scripts, check, start, type (+9 more)
+Cohesion: 0.09
+Nodes (21): devDependencies, @types/node, typescript, vitest, engines, node, name, private (+13 more)
 
 ### Community 12 - "Orchestrator Config"
-Cohesion: 0.10
-Nodes (17): cfg, parseSettings(), paths, repo, skillNames(), Step, steps, Answer (+9 more)
+Cohesion: 0.11
+Nodes (12): cfg, parseSettings(), paths, repo, settings, skillNames(), Step, steps (+4 more)
 
 ### Community 13 - "Unified Plugin Design"
 Cohesion: 0.19
@@ -194,8 +195,8 @@ Cohesion: 0.14
 Nodes (9): ansi_ljust(), format_ascii_box(), add_wrapped(), wrap_text(), format_markdown(), generate_design_system(), hex_to_ansi(), _mode_support_labels() (+1 more)
 
 ### Community 16 - "Orchestrator CLI"
-Cohesion: 0.14
-Nodes (9): config, db, graph, ignore, Pending, reply(), rl, root (+1 more)
+Cohesion: 0.13
+Nodes (10): config, db, graph, ignore, Pending, reply(), rl, root (+2 more)
 
 ### Community 17 - "test-driven-development skill"
 Cohesion: 0.20
@@ -210,8 +211,8 @@ Cohesion: 0.16
 Nodes (6): run(), unit(), median(), MedianTest, TitleCaseTest, title_case()
 
 ### Community 20 - "Orchestrator Build Graph"
-Cohesion: 0.22
-Nodes (7): allChecks(), buildGraph(), Deps, planned(), seconds(), setup(), deps
+Cohesion: 0.14
+Nodes (15): allChecks(), Answer, buildGraph(), Deps, Observation, Plan, planned(), quote() (+7 more)
 
 ### Community 21 - "TypeScript Config"
 Cohesion: 0.17
@@ -221,13 +222,17 @@ Nodes (11): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, mod
 Cohesion: 0.29
 Nodes (7): Condition-Based Waiting, waitFor polling function, Defense-in-Depth Validation, Four validation layers, Multi-Component Instrumentation Example, systematic-debugging skill, root-cause-tracing.md reference
 
-### Community 23 - "Reasoning Contract"
-Cohesion: 0.21
-Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action()
+### Community 23 - "init-session.sh"
+Cohesion: 0.38
+Nodes (9): apply_v3_mode(), copy_template(), create_files_in(), inherit_root_mode(), print_v3_mode_status(), init-session.sh script, short_uuid(), slugify() (+1 more)
 
 ### Community 24 - "Executing Plans Workflow"
 Cohesion: 0.22
 Nodes (6): executing-plans example workflow, executing-plans skill, Task completion contract, Run ledger (completion lines, rulings, deferred minors), verification-before-completion skill, Gate Function
+
+### Community 25 - "Design System Generator"
+Cohesion: 0.16
+Nodes (3): _load_csv(), DesignSystemGenerator, apply_decision_rules()
 
 ### Community 26 - "Config and Evals Docs"
 Cohesion: 0.21
@@ -242,12 +247,8 @@ Cohesion: 0.20
 Nodes (5): assert, cli, { execFileSync }, path, { test }
 
 ### Community 29 - "Palette Contrast"
-Cohesion: 0.22
-Nodes (5): _contrast_ratio(), _derive_dark_palette(), _palette_is_dark(), _relative_luminance(), _select_palette_for_mode()
-
-### Community 30 - "Multi-Domain Search"
-Cohesion: 0.12
-Nodes (5): _filter_anti_patterns_for_mode(), _query_wants_dark(), _resolve_color_mode(), _resolve_dial(), _style_is_dark_primary()
+Cohesion: 0.15
+Nodes (7): _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), format_master_md(), _palette_is_dark(), _relative_luminance(), _select_palette_for_mode()
 
 ### Community 31 - "config/config.json"
 Cohesion: 0.18
@@ -258,8 +259,8 @@ Cohesion: 0.50
 Nodes (3): Skill format standard design spec, Inventory, map, compare method, Skill body sections: Rules, Method, Check, Red flags, Files
 
 ### Community 33 - "Orchestrator Tools"
-Cohesion: 0.36
-Nodes (8): settings, slug(), today(), inside(), makeTools(), observationFile(), real(), writeObservation()
+Cohesion: 0.33
+Nodes (10): slug(), today(), bound(), changes(), inside(), makeTools(), observationFile(), real() (+2 more)
 
 ### Community 34 - "Plan Dir Tests"
 Cohesion: 0.39
@@ -310,16 +311,16 @@ Cohesion: 0.80
 Nodes (4): list_plans(), root_error(), list-plans.sh script, verify_root()
 
 ### Community 49 - "Plan Select Test"
-Cohesion: 0.47
+Cohesion: 0.38
 Nodes (4): fail(), finish(), test-plan-select.sh script, XDG_CACHE_HOME
 
 ### Community 50 - "UI-UX Test"
 Cohesion: 0.70
 Nodes (4): fail(), PYTHONDONTWRITEBYTECODE, refused(), test-ui-ux.sh script
 
-### Community 51 - "Dev Dependencies"
-Cohesion: 0.50
-Nodes (4): devDependencies, @types/node, typescript, vitest
+### Community 51 - "_resolve_color_mode"
+Cohesion: 0.33
+Nodes (3): _query_wants_dark(), _resolve_color_mode(), _style_is_dark_primary()
 
 ### Community 52 - "Repo Map Test"
 Cohesion: 0.83
@@ -331,23 +332,23 @@ Nodes (3): Projects Repo Map page (repo-map.html), repo-map.html template (scrip
 
 ## Knowledge Gaps
 - **80 isolated node(s):** `@langchain/core`, `@langchain/ollama`, `@types/node`, `typescript`, `HOME` (+75 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 332 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 335 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Projects README` connect `Config and Evals Docs` to `Planning Gate Scripts`, `Debugging and Observer Docs`, `Eval Graders`, `Brainstorming and Parallel Agents`, `Worktrees and Branch Finish`, `Unified Plugin Design`, `Condition-Based Waiting`, `Executing Plans Workflow`, `Orchestrator Baseline`, `config/config.json`?**
-  _High betweenness centrality (0.288) - this node is a cross-community bridge._
+  _High betweenness centrality (0.285) - this node is a cross-community bridge._
 - **What connects `@langchain/core`, `@langchain/ollama`, `@types/node` to the rest of the system?**
   _80 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Design Search Engine` be split into smaller, more focused modules?**
   _Cohesion score 0.05721153846153846 - nodes in this community are weakly interconnected._
-- **Why does `planning-with-files skill` connect `Planning Gate Scripts` to `Executing Plans Workflow`, `Config and Evals Docs`, `Plan Attestation Ledger`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+- **Why does `planning-with-files skill` connect `Planning Gate Scripts` to `Executing Plans Workflow`, `Config and Evals Docs`, `Plan Attestation Ledger`, `init-session.sh`?**
+  _High betweenness centrality (0.102) - this node is a cross-community bridge._
 - **Should `Repo Map Build` be split into smaller, more focused modules?**
-  _Cohesion score 0.08139534883720931 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07102040816326531 - nodes in this community are weakly interconnected._
 - **Why does `Settings (environment variables)` connect `config/config.json` to `Config Sync Script`, `Config and Evals Docs`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Should `Planning Gate Scripts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06612244897959184 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08076923076923077 - nodes in this community are weakly interconnected._

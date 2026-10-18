@@ -24,8 +24,8 @@ const sum = (xs: (number | undefined)[]) => xs.reduce<number>((a, x) => a + (x ?
 type Ask = (step: Step, edits: boolean, prompt: string, schema?: z.ZodType) => Promise<any>;
 
 /** One line per model call on stderr, so a run shows what each step used. */
-export const usage = (step: Step, input: number, output: number, usd?: number) =>
-  `  ${step}: ${input} tokens in, ${output} out` + (usd === undefined ? "" : `, about $${usd.toFixed(2)} at API prices`);
+export const usage = (step: Step, input: number, output: number, usd?: number, turns?: number) =>
+  `  ${step}: ${input} tokens in, ${output} out` + (usd === undefined ? "" : `, about $${usd.toFixed(2)} at API prices`) + (turns === undefined ? "" : `, ${turns} turns`);
 
 /** Model names with this prefix run through the signed-in `claude` CLI (your Claude plan), not an API key. */
 export const CLAUDE_CODE = "claude-code:";
@@ -81,7 +81,7 @@ function claudeCode(model: string, root: string): Ask {
           if (r.is_error) throw new Error(r.result);
           const u = r.usage ?? {};
           const input = sum([u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens]);
-          console.error(usage(step, input, sum([u.output_tokens]), r.total_cost_usd));
+          console.error(usage(step, input, sum([u.output_tokens]), r.total_cost_usd, r.num_turns));
           done(schema ? schema.parse(r.structured_output) : r.result);
         } catch (e) {
           const why = limit.timedOut() ? `timed out after ${settings.stepTimeoutSeconds}s` : `exited ${code}`;
@@ -97,6 +97,9 @@ function claudeCode(model: string, root: string): Ask {
       return once(step, edits, prompt, schema);
     });
 }
+
+/** Brainstorm's project facts for a later step, so it doesn't re-read what they cover. */
+const facts = (notes?: string | null) => (notes ? `\n\nProject facts from brainstorming; don't re-read what they cover:\n${notes}` : "");
 
 /** Model-backed steps: each one's system prompt is its skills from skills/. */
 export function modelDeps(opts: { root: string; model: string; approve: (command: string) => Promise<boolean> }): Deps {
@@ -117,10 +120,10 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
           (notes ? `\n\nYour notes from earlier rounds; don't re-read what they cover:\n${notes}` : ""),
         Brainstorm,
       ),
-    plan: ({ spec, feedback, last }) =>
-      ask("plan", false, `Spec:\n${spec}` + (last ? `\n\nYour last plan:\n${last}` : "") + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : ""), Plan),
-    implement: ({ plan, task }) =>
-      ask("implement", true, `Plan: ${plan.title}\n\nGlobal Constraints:\n${plan.constraints}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}`),
+    plan: ({ spec, feedback, notes, last }) =>
+      ask("plan", false, `Spec:\n${spec}` + (last ? `\n\nYour last plan:\n${last}` : "") + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : "") + facts(notes), Plan),
+    implement: ({ plan, task, notes }) =>
+      ask("implement", true, `Plan: ${plan.title}\n\nGlobal Constraints:\n${plan.constraints}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}` + facts(notes)),
     debug: ({ task, failure, tried }) =>
       ask(
         "debug",

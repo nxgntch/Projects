@@ -25,6 +25,10 @@ const Settings = z.strictObject({
   /** How long one claude-code step may run before it is stopped. */
   stepTimeoutSeconds: z.number().positive(),
   outputChars: z.number().int().positive(),
+  /** How much of a failed check's output a friction entry keeps (the tail); debug still gets all of it. */
+  frictionChars: z.number().int().positive(),
+  /** How much of the diff the review step sees, so it doesn't re-read whole files. */
+  diffChars: z.number().int().positive(),
   /** --auto's reply to every brainstorm question. */
   autoAnswer: z.string(),
   prompts: z.strictObject(Object.fromEntries(steps.map((s) => [s, z.array(z.string()).min(1)])) as Record<Step, z.ZodArray<z.ZodString>>),

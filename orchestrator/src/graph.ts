@@ -53,9 +53,9 @@ export interface Deps {
     /** Design-system search keywords when the spec changes a UI, else null. */
     design: string | null;
   }>;
-  /** `last` is the plan `feedback` is about. */
-  plan(input: { spec: string; feedback: string | null; last?: string }): Promise<Plan>;
-  implement(input: { plan: Plan; task: Task }): Promise<string>;
+  /** `last` is the plan `feedback` is about; `notes` are brainstorm's project facts, so the step doesn't re-read them. */
+  plan(input: { spec: string; feedback: string | null; notes?: string | null; last?: string }): Promise<Plan>;
+  implement(input: { plan: Plan; task: Task; notes?: string | null }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[] }): Promise<string>;
   /** `base` is the commit the run started from; the review sees every change since. */
@@ -98,6 +98,8 @@ const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? 
 export const today = () => new Date().toISOString().slice(0, 10);
 /** A friction entry, prefixed with the step and the skills that step ran on. */
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
+/** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
+const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -157,7 +159,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("approveSpec", (s) => approval(s.friction, s.specFile, "writePlan", "brainstorm", "brainstorm", "spec"), { ends: ["writePlan", "brainstorm"] })
     .addNode("writePlan", async (s) => {
-      const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback, last: s.plan?.markdown });
+      const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback, notes: s.notes, last: s.plan?.markdown });
       // The implementers see only the constraints, so the spec's design-system link must be in them.
       const design = s.spec!.match(/^Design system: .+$/m)?.[0];
       if (design && !plan.constraints.split("\n").includes(design)) plan.constraints = [plan.constraints, design].filter(Boolean).join("\n");
@@ -167,12 +169,13 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
-    .addNode("implement", async (s) => (await deps.implement({ plan: s.plan!, task: current(s) }), {}))
+    // What implement reports is the first attempt a failing check's debug call hears about.
+    .addNode("implement", async (s) => ({ tried: [await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes })] }))
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const r = await deps.shell(current(s).verify, seconds(s.plan!, current(s).verify));
       if (!r.ok) {
-        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${r.output}`);
+        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${tail(r.output)}`);
         return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
       }
       const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
@@ -192,7 +195,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const r = await deps.shell(verify, seconds(s.plan!, verify));
       if (r.ok) return {};
       const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
-      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${r.output}`)] };
+      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
     })
     .addNode("review", async (s) => {
       const review = await deps.review({ plan: s.plan!, base: s.base });
