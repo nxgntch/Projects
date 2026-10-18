@@ -7,7 +7,7 @@ Behaviour tests for the skills, run with `claude plugin eval`. Each case is a re
 | `gate` | Passes today; run these locally before merging a skill change; a score below the threshold fails |
 | `known-gap` | Fails today: the skill does not load (fix its description), or it loads but answers fall short of what it demands (fix its body); then move the case to `gate` |
 
-Run them locally (each run costs a few cents; settings are in the `evals` block of `config/config.json`):
+Run them locally (each run costs a few cents; the gate tag is `evals.tag` in `config/config.json`):
 
 ```bash
 claude plugin eval . --ablation none --tag gate --runs 5 --threshold 0.8

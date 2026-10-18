@@ -1,20 +1,20 @@
 {
   ".agents/plugins/marketplace.json": {
-    "mtime": 1792355899.4500668,
-    "seen": 1792355949.309554,
+    "mtime": 1792357384.6534324,
+    "seen": 1792357434.7919788,
     "ast_hash": "33e7a2ca96b955ef9416d63a18028c82",
     "semantic_hash": "33e7a2ca96b955ef9416d63a18028c82"
   },
   ".claude-plugin/marketplace.json": {
-    "mtime": 1792355899.448912,
-    "seen": 1792355949.3095593,
+    "mtime": 1792357384.6524327,
+    "seen": 1792357434.7919836,
     "ast_hash": "0f096203e171a8e0abb21f0c20e49801",
     "semantic_hash": "0f096203e171a8e0abb21f0c20e49801"
   },
   ".claude-plugin/plugin.json": {
-    "mtime": 1792355899.448912,
-    "seen": 1792355949.3095613,
-    "ast_hash": "7e5fed1f452f9ace308fb3d413316036",
+    "mtime": 1792357384.6524327,
+    "seen": 1792357434.7919858,
+    "ast_hash": "9c0178368ccb248424e005bcf3c14cad",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   ".codex-plugin/plugin.json": {
-    "mtime": 1792355899.448912,
-    "seen": 1792355949.3095648,
-    "ast_hash": "5ba24c1babbc1742a2b019de9378b77d",
+    "mtime": 1792357384.6534324,
+    "seen": 1792357434.791989,
+    "ast_hash": "540560dc6c628247cc4697acbddf85bd",
     "semantic_hash": ""
   },
   ".githooks/pre-push": {
@@ -36,20 +36,20 @@
     "semantic_hash": "7e79fc0e3a2737a6a3cdeb5ebc14aade"
   },
   "config/config.json": {
-    "mtime": 1792355899.2931468,
-    "seen": 1792355949.3095672,
-    "ast_hash": "033182b5672857c50e4024c3f41a00c5",
+    "mtime": 1792357384.4831302,
+    "seen": 1792357434.7919917,
+    "ast_hash": "24bfd22a67130da4ec53e5b604347343",
     "semantic_hash": ""
   },
   "docs/repo-map.json": {
-    "mtime": 1792354438.4745338,
-    "seen": 1792355949.3095682,
-    "ast_hash": "342d51333b6b223302625fddb6e49f32",
+    "mtime": 1792355960.8231382,
+    "seen": 1792356758.0774922,
+    "ast_hash": "94ee4464a09a17338a8ec142742bd296",
     "semantic_hash": ""
   },
   "hooks/hooks.json": {
-    "mtime": 1792355899.4500668,
-    "seen": 1792355949.3095691,
+    "mtime": 1792357384.6534324,
+    "seen": 1792357434.7919939,
     "ast_hash": "015460e60c81a4bb7a2f0afe2dab3a7c",
     "semantic_hash": "015460e60c81a4bb7a2f0afe2dab3a7c"
   },
@@ -474,9 +474,9 @@
     "semantic_hash": "b15b47e1750edd61e14e129126d7e874"
   },
   "AGENTS.md": {
-    "mtime": 1792355817.144158,
-    "seen": 1792355949.3096309,
-    "ast_hash": "2bf4597436f510b6f942866f960bec39",
+    "mtime": 1792357314.6076953,
+    "seen": 1792357434.7920554,
+    "ast_hash": "79b80efc33c2d1ee3477e49c0a524c21",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -486,15 +486,15 @@
     "semantic_hash": "5c27369b226fcf2be8a6cfe52224e767"
   },
   "README.md": {
-    "mtime": 1792355899.451073,
-    "seen": 1792355949.3096328,
+    "mtime": 1792357384.654434,
+    "seen": 1792357434.7920568,
     "ast_hash": "6d2a1db5716915e02718579f7739817e",
     "semantic_hash": ""
   },
   "REPO-MAP.md": {
-    "mtime": 1792355899.8103712,
-    "seen": 1792355949.3096333,
-    "ast_hash": "0f2460dc75ce93ec921598feffb937ce",
+    "mtime": 1792357384.9820583,
+    "seen": 1792357434.7920575,
+    "ast_hash": "98bcf5ce2c4965a46f27b28609e72931",
     "semantic_hash": ""
   },
   "config/install.md": {
@@ -510,8 +510,8 @@
     "semantic_hash": "1565eca0433af6c3bb1c15da71d397d7"
   },
   "docs/settings.md": {
-    "mtime": 1792355899.451073,
-    "seen": 1792355949.3096359,
+    "mtime": 1792357384.654434,
+    "seen": 1792357434.79206,
     "ast_hash": "75fdaad59e7994e6727e816c55413c50",
     "semantic_hash": "75fdaad59e7994e6727e816c55413c50"
   },
@@ -552,9 +552,9 @@
     "semantic_hash": "de3857b895caa1e39275492e8d32a93b"
   },
   "evals/README.md": {
-    "mtime": 1792352010.1970408,
-    "seen": 1792353896.9991608,
-    "ast_hash": "35ac382d4c589f125b19d42692cd8834",
+    "mtime": 1792357314.606696,
+    "seen": 1792357434.792066,
+    "ast_hash": "5a17ff72ac59592f3400feadde1ebfd5",
     "semantic_hash": ""
   },
   "evals/brainstorming-before-building/graders/behaviour.md": {
@@ -750,9 +750,9 @@
     "semantic_hash": "e4cc57040088c3d84b73405ccce8640e"
   },
   "repo-map.html": {
-    "mtime": 1792355899.7178435,
-    "seen": 1792355949.30967,
-    "ast_hash": "c9aa9cc035ee3b8ca5960ab0e7ef6267",
+    "mtime": 1792357384.904416,
+    "seen": 1792357434.7920938,
+    "ast_hash": "2022e5be096d21e04d866d726c4fc2de",
     "semantic_hash": ""
   },
   "scripts/repo-map.html": {
