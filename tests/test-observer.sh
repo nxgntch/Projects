@@ -27,6 +27,9 @@ printf -- '---\nid: 0001\ntitle: first\nstatus: open\nskill: [ponytail]\nsibling
 printf -- '---\nid: 0002\ntitle: second\nstatus: open\nskill: [other]\nsiblings_checked: "none"\n---\n' > "$p2"
 [ "$(bash "$S/skill-load.sh" projects:ponytail)" = "$(printf 'projects:ponytail: 1 open observations\n0001-first-one.md')" ] || fail "skill-load.sh output"
 bash "$S/session-start-scan.sh" | grep -q 'parsed: 2' || fail "scan did not parse 2 headers"
+# The Skill hook reads the skill name from its JSON (spaced or not) and passes the lookup on.
+echo '{"tool_input":{"skill": "projects:ponytail","args":"x"}}' | bash "$R/hooks/observe.sh" skill claude | grep -q 'projects:ponytail: 1 open observations\\n0001-first-one.md' || fail "observe.sh skill lost the lookup"
+[ "$(echo '{"tool_input":{}}' | bash "$R/hooks/observe.sh" skill claude)" = '{}' ] || fail "observe.sh skill without a name"
 # The scan prints one line per entry with the four fields session start reads; --full prints whole headers.
 export PWF_OBSERVE_ROOT="$T/scan root"; bash "$S/init-workspace.sh" >/dev/null
 L="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
@@ -58,7 +61,17 @@ for body in '# Notes\n' '---\nskill: [x]\n---\n'; do
   st=0; out=$(bash "$S/skill-load.sh" x 2>&1) || st=$?
   [ "$st:$out" = "0:x: 0 open observations" ] || fail "a README.md in the log changed the lookup (exit $st): $out"
 done
+# No entries at all, then only an empty (just created) entry: 0 open, exit 0, never "LOOKUP BROKEN".
+export PWF_OBSERVE_ROOT="$T/empty root"; bash "$S/init-workspace.sh" >/dev/null
+st=0; out=$(bash "$S/skill-load.sh" x 2>&1 </dev/null) || st=$?
+[ "$st:$out" = "0:x: 0 open observations" ] || fail "a log with no entries (exit $st): $out"
+bash "$S/new-observation.sh" empty-one >/dev/null
+st=0; out=$(bash "$S/skill-load.sh" x 2>&1 </dev/null) || st=$?
+[ "$st:$out" = "0:x: 0 open observations" ] || fail "a log with only an empty entry (exit $st): $out"
 export PWF_OBSERVE_ROOT="$T/obs root"
+# The lookup is one awk: no find, grep, wc or sed pipeline (each a process start, about 30 ms in Git Bash).
+bad=$(grep -nE '^[^#]*(find |grep -c| wc |\| sed)' "$S/skill-load.sh" || true)
+[ -z "$bad" ] || fail "skill-load.sh pipes its lookup through extra processes: $bad"
 
 # A missing log is exit 2 and names the script that creates it.
 out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/skill-load.sh" x 2>&1) && fail "skill-load.sh ran without a log"

@@ -37,12 +37,11 @@
 # and the checkpoint line, emitted beside the Skill invocation, leaves a
 # record a review can match against the invocation afterwards.
 #
-# Why no grep | xargs: file names are handed from find to awk with
-# `-exec … {} +`, never through a pipe, so a spaced path cannot split. (The
-# null-delimited `grep -Z | xargs -0` form is not portable: BSD grep, as on
-# macOS, reads -Z as "decompress", and the pipe then splits on newlines
-# again.) awk reads only the frontmatter, so a body that mentions a skill
-# name is not a match.
+# Why one awk and a glob: the entries reach awk as arguments, never through
+# a pipe, so a spaced path cannot split, and awk alone counts the entries,
+# the parsed headers and the matches, since each extra process costs tens of
+# milliseconds in Git Bash and this runs after every Skill call. awk reads
+# only the frontmatter, so a body that mentions a skill name is not a match.
 #
 # bash 3.2-compatible (stock macOS): case patterns are parenthesised, no
 # bash-4 expansions.
@@ -80,7 +79,7 @@ prog='function bare(t) { sub(/.*:/, "", t); return t }
     gsub(/^[[:space:]"\047]+|[[:space:]"\047]+$/, "", t)
     return t != "" && bare(t) == bare(want)
   }
-  FNR == 1 { fm = 0; sk = 0; rs = 0; inl = 0; sub(/^\357\273\277/, "")
+  FNR == 1 { files++; fm = 0; sk = 0; rs = 0; inl = 0; sub(/^\357\273\277/, "")
              if ($0 ~ /^---[[:space:]]*$/) { fm = 1; next } else nextfile }
   fm && /^---[[:space:]]*$/ { print "H " FILENAME; if (sk && !rs) print "M " FILENAME; nextfile }
   fm && /^skill:/ { v = $0; sub(/^skill:[[:space:]]*/, "", v); sub(/^#.*$/, "", v); sub(/[[:space:]]+#.*$/, "", v)
@@ -89,14 +88,28 @@ prog='function bare(t) { sub(/.*:/, "", t); return t }
                     next }
   fm && inl && /^[[:space:]]+-[[:space:]]/ { v = $0; sub(/^[[:space:]]+-[[:space:]]*/, "", v); if (tok(v)) sk = 1; next }
   fm && /^[A-Za-z_]/ { inl = 0 }
-  fm && /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }'
+  fm && /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }
+  END { print "F " files + 0 }'
 
-out=$(LC_ALL=C find "$d" -maxdepth 1 -name '[0-9]*.md' -exec awk -v want="$name" "$prog" {} +)
-stage=$?
-files=$(find "$d" -maxdepth 1 -name '[0-9]*.md' ! -empty | wc -l | tr -d ' ')
-parsed=$(printf '%s\n' "$out" | grep -c '^H ')
-matches=$(printf '%s\n' "$out" | sed -n 's|^M .*/||p' | LC_ALL=C sort)
-count=0; [ -n "$matches" ] && count=$(printf '%s\n' "$matches" | wc -l | tr -d ' ')
+# F <n> counts the non-empty entries (an empty file never reaches FNR == 1).
+# With no entries awk is not run: given no file, it would read stdin.
+set -- "$d"/[0-9]*.md
+out=; stage=0
+[ -e "$1" ] && { out=$(LC_ALL=C awk -v want="$name" "$prog" "$@") || stage=$?; }
+files=0; parsed=0; count=0; matches=
+while read -r kind file; do
+  case "$kind" in
+    (F) files=$((files + file)) ;;
+    (H) parsed=$((parsed + 1)) ;;
+    (M) count=$((count + 1)); matches="$matches${file##*/}
+" ;;
+  esac
+done <<EOF
+$out
+EOF
+matches=${matches%
+}
+[ "$count" -gt 1 ] && matches=$(printf '%s\n' "$matches" | LC_ALL=C sort)
 
 # The guard: entries present and nothing parsed is a broken command, not an
 # empty backlog.

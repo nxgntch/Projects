@@ -47,8 +47,9 @@ status() {
 }
 
 skill() {
-  local name out ctx
-  name=$(sed -n 's/.*"skill"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+  local input name= out ctx
+  input=$(cat)
+  [[ $input =~ \"skill\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && name=${BASH_REMATCH[1]}
   out=
   [ -z "$name" ] || out=$("$BASH" "$SCRIPT_DIR/../skills/task-observer/scripts/skill-load.sh" "$name" 2>/dev/null) || out=
   case "$out" in
