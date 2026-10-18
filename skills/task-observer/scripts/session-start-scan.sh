@@ -5,8 +5,8 @@
 # Usage:
 #   bash scripts/session-start-scan.sh [--full]
 #
-# The log root is the absolute path in PWF_OBSERVE_ROOT (default
-# $HOME/.projects): the directory that holds skill-observations/. It is never
+# The log root is the absolute path in PWF_OBSERVE_ROOT (its default is in
+# docs/settings.md): the directory that holds skill-observations/. It is never
 # resolved from the cwd, and may contain spaces.
 #
 # Prints, on stdout, in this order: any NOTE / LOST ENTRIES lines; the counts

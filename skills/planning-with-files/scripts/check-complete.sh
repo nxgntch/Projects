@@ -20,7 +20,7 @@
 #     1. <plan-dir>/.mode exists and contains "gate" (explicit opt-in)
 #     2. an in_progress phase exists (not merely complete<total)
 #     3. the Stop hook input JSON on stdin does not set stop_hook_active=true
-#     4. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP, default 20)
+#     4. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP)
 #     5. the ledger advanced since the last block (stall → allow stop)
 #   When all hold, it emits a single-line block-decision JSON on stdout and
 #   exits 0. Otherwise it reports incomplete plans and exits 0; completed
