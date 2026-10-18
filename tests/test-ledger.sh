@@ -16,18 +16,18 @@ entries = [json.loads(line) for line in open(sys.argv[1])]
 assert len(entries) == 40, f"{len(entries)} entries, not 40"
 assert not [e for e in entries if "tick" in e], "entries still carry a tick nothing reads"
 ' ".planning/$PLAN_ID/ledger-main.jsonl" || { echo "FAIL: concurrent appends to one ledger"; exit 1; }
-# An entry stays within one 4 KB write however many files it names, so concurrent appends never interleave.
+# An entry stays within one 1 KB write however many files it names; Git Bash splits longer writes, so concurrent appends interleave.
 many=$(printf 'src/some/deeper/path/file%04d.py,' $(seq 1 600))
-for i in $(seq 1 40); do sh "$L" progress "big $i" --files "$many" --agent big >/dev/null 2>&1 & done
+for i in $(seq 1 40); do sh "$L" progress "$(printf 'é%.0s' $(seq 1 200)) $i" --files "$many" --agent big >/dev/null 2>&1 & done
 wait
 python3 -I -c '
 import json, sys
 lines = open(sys.argv[1], "rb").read().split(b"\n")[:-1]
 assert len(lines) == 40, f"{len(lines)} lines, not 40"
-assert max(map(len, lines)) <= 4096, f"an entry is {max(map(len, lines))} bytes"
+assert max(map(len, lines)) <= 1024, f"an entry is {max(map(len, lines))} bytes"
 e = json.loads(lines[0])
 assert e["files"][-1].startswith("+") and e["files"][-1].endswith(" more"), e["files"][-3:]
-' ".planning/$PLAN_ID/ledger-big.jsonl" || { echo "FAIL: a large --files entry is not kept within one 4 KB write"; exit 1; }
+' ".planning/$PLAN_ID/ledger-big.jsonl" || { echo "FAIL: a large --files entry is not kept within one 1 KB write"; exit 1; }
 # The 200-character cap is for the whole summary, not each of its lines.
 x=$(printf '%0100d' 0); sh "$L" note "$(printf '%s\n' "$x" "$x" "$x" "$x" "$x")" --agent cap >/dev/null
 python3 -I -c 'import json,sys; n = len(json.load(open(sys.argv[1]))["summary"]); assert n <= 200, f"{n} chars"' ".planning/$PLAN_ID/ledger-cap.jsonl" ||

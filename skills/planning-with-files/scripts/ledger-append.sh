@@ -22,7 +22,8 @@
 #   --agent NAME      ledger owner (default "main"); sanitized to [A-Za-z0-9_-]
 #   --phase N         phase number/name this entry concerns (default "")
 #   --files f1,f2     comma-separated file list recorded as a JSON array;
-#                     past ~3 KB of names the rest become one "+N more" item
+#                     names that would push the line past 1 KB become one
+#                     "+N more" item
 #
 # Writes ONE JSON line to <plan-dir>/ledger-<agent>.jsonl:
 #   {"ts":"ISO8601Z","agent":"...","phase":"...",
@@ -140,6 +141,16 @@ LEDGER_FILE="${PLAN_DIR}/ledger-${AGENT}.jsonl"
 
 TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
+SUMMARY_ESC="$(json_escape "${SUMMARY}")"
+PHASE_ESC="$(json_escape "${PHASE}")"
+
+# Git Bash splits a write past ~1 KB, and concurrent appends then interleave,
+# so the whole line stays within 1024 bytes: the names get what the other
+# fields leave, less 30 for the "+N more" item. C locale: ${#} counts bytes.
+LC_ALL=C; export LC_ALL
+FILES_MAX=$(( 1024 - 30 - $(printf '{"ts":"%s","agent":"%s","phase":"%s","event":"%s","summary":"%s","files":[]}
+'     "${TS}" "${AGENT}" "${PHASE_ESC}" "${EVENT}" "${SUMMARY_ESC}" | wc -c) ))
+
 # Build the files JSON array from the comma-separated list.
 FILES_JSON="[]"
 if [ -n "${FILES_CSV}" ]; then
@@ -153,8 +164,7 @@ if [ -n "${FILES_CSV}" ]; then
         IFS="$OLD_IFS"
         [ -z "${item}" ] && { IFS=','; continue; }
         esc="$(json_escape "${item}")"
-        # Keep the entry within one 4 KB write: past ~3 KB of names, count the rest.
-        if [ "${more}" -gt 0 ] || [ "$(( ${#FILES_JSON} + ${#esc} ))" -gt 3000 ]; then
+        if [ "${more}" -gt 0 ] || [ "$(( ${#FILES_JSON} + ${#esc} + 3 ))" -gt "${FILES_MAX}" ]; then
             more=$((more + 1)); IFS=','; continue
         fi
         if [ "${first}" -eq 1 ]; then
@@ -173,11 +183,8 @@ if [ -n "${FILES_CSV}" ]; then
     FILES_JSON="${FILES_JSON}]"
 fi
 
-SUMMARY_ESC="$(json_escape "${SUMMARY}")"
-PHASE_ESC="$(json_escape "${PHASE}")"
-
-# No lock: one printf is one write to an O_APPEND file, so agents sharing a
-# ledger never split each other's lines (tests/test-ledger.sh).
+# No lock: a line within 1 KB is one write to an O_APPEND file, so agents
+# sharing a ledger never split each other's lines (tests/test-ledger.sh).
 printf '{"ts":"%s","agent":"%s","phase":"%s","event":"%s","summary":"%s","files":%s}\n' \
     "${TS}" "${AGENT}" "${PHASE_ESC}" "${EVENT}" "${SUMMARY_ESC}" "${FILES_JSON}" \
     >> "${LEDGER_FILE}"
