@@ -341,6 +341,10 @@ test("claude-code steps get claude-mem's step overrides on top of the parent env
   expect(env.PATH).toBe(process.env.PATH);
 });
 
+test("claude-code steps skip non-essential startup traffic", () => {
+  expect(claudeCodeEnv().CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC).toBe("1");
+});
+
 test("commits each task once its check passes, and reviews everything since the starting commit", async () => {
   let base = "";
   const { gits, toApprovedPlan, outcome } = setup({ review: async (r) => ((base = r.base), { findings: [] }) });
