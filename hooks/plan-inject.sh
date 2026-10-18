@@ -9,12 +9,12 @@ DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 # task_plan.md). A PLAN_ID or PWF_PLAN_ROOT it refuses fails closed: one
 # notice, nothing injected. Unpinned, PLAN_PREFIX is empty (root plan paths).
 RESOLVER="$SKILL_SCRIPTS/resolve-plan-dir.sh"
-PLAN_FILE="$(sh "$RESOLVER" --plan-file 2>/dev/null)"
+PLAN_FILE="$("$BASH" --posix "$RESOLVER" --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then
     # Several open plans and no PLAN_ID, else a refused pin; name the culprit.
-    if [ -n "$(sh "$RESOLVER" --check-ambiguity 2>/dev/null)" ]; then
+    if [ -n "$("$BASH" --posix "$RESOLVER" --check-ambiguity 2>/dev/null)" ]; then
         echo "[planning-with-files] Multiple plans are available. Set PLAN_ID=<slug> for this session; nothing injected."
-    elif [ -z "$(PLAN_ID= sh "$RESOLVER" --plan-file 2>/dev/null)" ] && [ -z "$(PLAN_ID= sh "$RESOLVER" --check-ambiguity 2>/dev/null)" ]; then
+    elif [ -z "$(PLAN_ID= "$BASH" --posix "$RESOLVER" --plan-file 2>/dev/null)" ] && [ -z "$(PLAN_ID= "$BASH" --posix "$RESOLVER" --check-ambiguity 2>/dev/null)" ]; then
         echo "[planning-with-files] PWF_PLAN_ROOT is not a supported absolute local directory: ${PWF_PLAN_ROOT} — nothing injected."
     else
         echo "[planning-with-files] PLAN_ID does not name a plan directory under .planning: ${PLAN_ID} — nothing injected. Fix or unset the pin; a broken pin fails closed rather than selecting another plan."
@@ -73,7 +73,7 @@ if [ -f "$PLAN_FILE" ]; then
     # The compact summary unless PWF_INJECT=full or the plan has no phases,
     # capped at PWF_INJECT_BYTES so one huge line can't flood the session.
     # progress.md and findings.md are named, not injected: read them on demand.
-    { [ "${PWF_INJECT:-}" != "full" ] && sh "$SKILL_SCRIPTS/plan-summary.sh" "$PLAN_FILE" || head -50 "$PLAN_FILE"; } | head -c "${PWF_INJECT_BYTES:-16384}"
+    { [ "${PWF_INJECT:-}" != "full" ] && "$BASH" --posix "$SKILL_SCRIPTS/plan-summary.sh" "$PLAN_FILE" || head -50 "$PLAN_FILE"; } | head -c "${PWF_INJECT_BYTES:-16384}"
     echo ""
     echo "[planning-with-files] Read ${PLAN_PREFIX}progress.md for recent work and ${PLAN_PREFIX}findings.md for research context when you need them. Continue from the current phase."
 fi
