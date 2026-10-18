@@ -331,4 +331,7 @@ grep -q 'graphify-out/graph.json' hooks/contract.md || fail "hooks/contract.md l
 for f in $(git grep -lE 'graphify([^-]|$)' -- skills hooks); do
   grep -q 'graphify-out/graph.json' "$f" || fail "$f names graphify without the graphify-out/graph.json guard"
 done
+# Hooks run under bash; starting a script with sh costs a second shell start per hook (about 0.5 s in Git Bash).
+bad=$(grep -nE '(^|[[:space:](=])sh "\$' hooks/*.sh || true)
+[ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not sh: $bad"
 echo PASS
