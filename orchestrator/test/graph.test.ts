@@ -392,6 +392,14 @@ test("a clean run makes no observe call", async () => {
 
 const tagOf = (s: Step) => `[${s}: ${skillNames(s).join(", ")}] `;
 
+test("each step's skill names are skill folders, listed once", () => {
+  for (const s of Object.keys(settings.prompts) as Step[]) {
+    const names = skillNames(s);
+    expect(new Set(names).size).toBe(names.length);
+    for (const n of names) expect(readFileSync(join(repo, "skills", n, "SKILL.md"), "utf8")).toContain(`name: ${n}`);
+  }
+});
+
 test("friction from feedback, failed checks and review findings reaches the observe step, tagged with each step's skills", async () => {
   const feedback = setup();
   await feedback.step({ request: "add dark mode" });
