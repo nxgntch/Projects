@@ -10,7 +10,6 @@
     "check": "tsc && vitest run"
   },
   "dependencies": {
-    "@langchain/anthropic": "^1.5.12",
     "@langchain/core": "^1.2.17",
     "@langchain/langgraph": "^1.5.0",
     "@langchain/langgraph-checkpoint-sqlite": "^1.1.0",
