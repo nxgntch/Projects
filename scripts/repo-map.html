@@ -2,20 +2,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
-/* Layout: a transit map of the repo in the code graph's colours (navy or white ground, Tableau 10 lines); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
+/* Layout: a transit map of the repo in the code graph's colours (navy ground in every mode, Tableau 10 lines); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
 :root {
-  --bg: rgb(255 255 255); --surface: rgb(248 249 250); --ink: rgb(34 34 34); --muted: rgb(102 102 102); --rule: rgb(217 222 229); --accent: rgb(78 121 167);
-  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161);
+  --bg: rgb(15 15 26); --surface: rgb(26 26 46); --ink: rgb(224 224 224); --muted: rgb(170 170 170); --rule: rgb(42 42 78); --accent: rgb(118 183 178);
+  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161); color-scheme: dark;
   --f-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --f-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --f-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: rgb(15 15 26); --surface: rgb(26 26 46); --ink: rgb(224 224 224); --muted: rgb(170 170 170); --rule: rgb(42 42 78); --accent: rgb(118 183 178);
-  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161); color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: rgb(15 15 26); --surface: rgb(26 26 46); --ink: rgb(224 224 224); --muted: rgb(170 170 170); --rule: rgb(42 42 78); --accent: rgb(118 183 178);
-  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161); color-scheme: dark }
 
 body { background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
@@ -317,8 +311,7 @@ addEventListener("load", () => {
   const s = document.createElement("script");
   s.src = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
   s.onload = () => {
-    const t = document.documentElement.dataset.theme;
-    mermaid.initialize({ startOnLoad: false, theme: t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "neutral" });
+    mermaid.initialize({ startOnLoad: false, theme: "dark" });
     const fold = $("orchestrator").querySelector("details");
     const draw = () => mermaid.run({ nodes: [fold.querySelector("pre.mermaid")] });
     if (fold.open) draw(); else fold.addEventListener("toggle", draw, { once: true });
