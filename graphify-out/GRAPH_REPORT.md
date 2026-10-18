@@ -1,7 +1,7 @@
 # Graph Report - Projects  (2026-10-18)
 
 ## Corpus Check
-- 175 files · ~121,169 words
+- 175 files · ~121,318 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 42 file(s) not represented in the graph (top: .csv 35, (none) 7)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c34df277`
+- Built from commit: `8ce3e343`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -98,16 +98,16 @@
 10. `search_stack()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Inventory, map, compare method` --semantically_similar_to--> `Never water down rule`  [INFERRED] [semantically similar]
-  docs/specs/2026-10-16-skill-format-design.md → AGENTS.md
 - `Strict zod schema for orchestrator config` --references--> `Standalone orchestrator (LangGraph.js)`  [INFERRED]
   docs/specs/2026-10-15-config-drift-remediation-design.md → README.md
+- `Inventory, map, compare method` --semantically_similar_to--> `Never water down rule`  [INFERRED] [semantically similar]
+  docs/specs/2026-10-16-skill-format-design.md → AGENTS.md
+- `Contract injected by session-start hook` --conceptually_related_to--> `Workflow contract (hooks/contract.md)`  [INFERRED]
+  docs/specs/2026-10-14-unified-plugin-design.md → README.md
+- `Standalone orchestrator (LangGraph.js)` --implements--> `LangGraph orchestrator design spec`  [INFERRED]
+  README.md → docs/specs/2026-10-15-langgraph-orchestrator-design.md
 - `One plugin for Claude Code, Codex and Cursor` --rationale_for--> `projects plugin`  [INFERRED]
   docs/specs/2026-10-14-unified-plugin-design.md → README.md
-- `YAGNI grep check on reviewer requests` --semantically_similar_to--> `ponytail skill`  [INFERRED] [semantically similar]
-  skills/receiving-code-review/SKILL.md → skills/planning-with-files/SKILL.md
-- `Workflow contract as a graph` --implements--> `Workflow contract (hooks/contract.md)`  [EXTRACTED]
-  docs/specs/2026-10-15-langgraph-orchestrator-design.md → README.md
 
 ## Import Cycles
 - None detected.

@@ -205,10 +205,10 @@ def stop_hook(current):
         return 0
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
-        "The repo map's sources changed since it was last published. Run `python3 scripts/repo-map.py --build`, "
-        "publish repo-map.html with the Artifact tool to %s (read the artifact first if this session has not), "
-        "then run `python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md and "
-        "docs/repo-map.json with the change." % published["url"])}))
+        "The repo map's sources changed since it was last published. Run `python3 scripts/repo-map.py --build` "
+        "and `graphify update .`, publish repo-map.html with the Artifact tool to %s (read the artifact first if "
+        "this session has not), then run `python3 scripts/repo-map.py --record` and commit repo-map.html, "
+        "REPO-MAP.md, docs/repo-map.json and the tracked graphify-out files with the change." % published["url"])}))
     return 0
 
 
