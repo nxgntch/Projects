@@ -84,7 +84,7 @@ case $out in *init-workspace.sh*) ;; *) fail "scan missing-log message: $out" ;;
 
 # A relative root is refused by every script and creates nothing in the cwd.
 cd "$T"
-for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill-load.sh x" "resolve-observation.sh 1 actioned x"; do
+for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill-load.sh x" "resolve-observation.sh 1 actioned x" checkpoint.sh; do
   set -- $cmd; s=$1; shift
   PWF_OBSERVE_ROOT=rel must_fail bash "$S/$s" "$@"
 done
@@ -99,7 +99,7 @@ cd "$R"
 
 # The skill text names every script and reference, keeps the upstream template and points at nothing left upstream.
 k=skills/task-observer
-for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh scripts/resolve-observation.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
+for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh scripts/resolve-observation.sh scripts/checkpoint.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
   grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
 done
 grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/references/file-format.md" || fail "references/file-format.md lacks the upstream status line"
@@ -247,4 +247,10 @@ for args in "$id4 done x" "$id4 actioned ''" "99 actioned x" "$id4 declined agai
 done
 if bash "$S/resolve-observation.sh" "$id4" actioned "$(printf 'a\nb')" >/dev/null 2>&1; then fail "accepted a resolution with a newline"; fi
 [ "$(cksum < "$p4")" = "$sum" ] || fail "a refused close changed the file"
+# checkpoint.sh appends one dated line, in skill-load.sh's date format.
+bash "$S/checkpoint.sh" || fail "checkpoint.sh failed"
+tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} no observations$' || fail "checkpoint line: $(tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log")"
+bash "$S/checkpoint.sh" "$(printf 'a\nb')"; tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -q ' a b$' || fail "a note's line break was not flattened"
+PWF_OBSERVE_ROOT="$T/no log here" must_fail bash "$S/checkpoint.sh"
+[ ! -e "$T/no log here" ] || fail "checkpoint.sh created a log root"
 echo PASS
