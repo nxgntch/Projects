@@ -47,7 +47,7 @@ usage() {
 resolve_plan_dir() {
     [ -f "${RESOLVER}" ] || return 1
     plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
-    [ -n "${plan_file}" ] || return 1
+    [ -f "${plan_file}" ] || return 1
     dirname "${plan_file}"
 }
 
@@ -142,6 +142,7 @@ LEDGER_FILE="${PLAN_DIR}/ledger-${AGENT}.jsonl"
 TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 SUMMARY_ESC="$(json_escape "${SUMMARY}")"
+PHASE="$(printf '%s' "${PHASE}" | tr '\r\n' '  ' | cut -c1-80)"
 PHASE_ESC="$(json_escape "${PHASE}")"
 
 # Git Bash splits a write past ~1 KB, and concurrent appends then interleave,

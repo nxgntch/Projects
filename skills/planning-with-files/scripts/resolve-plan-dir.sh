@@ -13,7 +13,7 @@
 # Usage:
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
 #   PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
-#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # empty = no plan
+#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # empty = no plan; a bare task_plan.md may not exist, so check -f
 #   Scripts that load plan-paths.sh call pwf_resolve with the same arguments.
 
 set -u
@@ -122,7 +122,7 @@ if [ -z "${PLAN_ID:-}" ]; then
     if [ "$#" -gt 0 ]; then
         _tab="$(printf '\t')"
         while IFS="$_tab" read -r _t _c _i _p plan_candidate; do
-            [ "$_t" -gt 0 ] && [ "$_i" -eq 0 ] && [ "$_p" -eq 0 ] && continue
+            [ "$_t" -gt 0 ] && [ "$_c" -eq "$_t" ] && continue
             OPEN_PLAN="${plan_candidate%/task_plan.md}"
             PLAN_COUNT=$((PLAN_COUNT + 1))
         done <<EOF_COUNTS

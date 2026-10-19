@@ -168,15 +168,7 @@ apply_v3_mode() {
         printf 'autonomous\n' > "${_mode_dir}/.mode"
     fi
 
-    # (c) auto-attest the plan (attestation default-on in v3 modes, security
-    #     strand rec 1). attest-plan.sh resolves the same way init-session just
-    #     pinned things. Slug mode binds both selectors to the plan that was
-    #     just created, so an inherited PWF_PLAN_ROOT or PLAN_ID cannot
-    #     redirect attestation to another project or plan. Root
-    #     mode clears both instead: the attester only falls back to the legacy
-    #     ./task_plan.md when no selector is set, and a bound pin would make it
-    #     refuse the root plan. Run from the project root (CWD here) so both
-    #     resolutions land.
+    # (c) auto-attest the plan just set up, named by --target so inherited PLAN_ID/PWF_PLAN_ROOT cannot redirect it.
     _attest="${SCRIPT_DIR}/${ATTESTATION_COMMAND}"
     if [ ! -f "${_attest}" ]; then
         ATTESTATION_REASON="${ATTESTATION_COMMAND} was not found beside init-session.sh"
@@ -187,7 +179,7 @@ apply_v3_mode() {
     fi
 
     if [ "$SLUG_MODE" -eq 1 ]; then
-        if _attest_output="$(PWF_PLAN_ROOT="$PWD" PLAN_ID="${PLAN_ID}" sh "${_attest}" 2>&1)"; then
+        if _attest_output="$(PWF_PLAN_ROOT="$PWD" sh "${_attest}" --target "${PLAN_ID}" 2>&1)"; then
             ATTESTATION_OK=1
             ATTESTATION_REASON=""
             return 0
@@ -195,7 +187,7 @@ apply_v3_mode() {
             _attest_rc=$?
         fi
     else
-        if _attest_output="$(PWF_PLAN_ROOT="" PLAN_ID="" sh "${_attest}" 2>&1)"; then
+        if _attest_output="$(sh "${_attest}" --target root 2>&1)"; then
             ATTESTATION_OK=1
             ATTESTATION_REASON=""
             return 0
@@ -276,12 +268,13 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     # Plans are working notes; keep them out of git unless the owner opts in.
     [ -e "${PLAN_ROOT}/.gitignore" ] || printf '*\n' > "${PLAN_ROOT}/.gitignore"
     counter=2
-    while [ -d "${PLAN_ROOT}/${PLAN_ID}" ]; do
+    # mkdir claims the id atomically, so two sessions starting the same task get different plans.
+    until mkdir "${PLAN_ROOT}/${PLAN_ID}" 2>/dev/null; do
+        [ -e "${PLAN_ROOT}/${PLAN_ID}" ] || { echo "cannot create ${PLAN_ROOT}/${PLAN_ID}" >&2; exit 1; }
         PLAN_ID="${BASE_ID}-${counter}"
         counter=$((counter + 1))
     done
     PLAN_DIR="${PLAN_ROOT}/${PLAN_ID}"
-    mkdir -p "$PLAN_DIR"
 
     inherit_root_mode
     echo "Initializing planning files for: ${PROJECT_NAME:-untitled} (template: $TEMPLATE)"
