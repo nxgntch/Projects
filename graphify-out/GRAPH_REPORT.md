@@ -9,69 +9,69 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9866f4f5`
+- Built from commit: `be45d186`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Hook JSON and Observer Hooks
+- Repo Map and Graph Refresh Scripts
 - Design Search Engine
-- Plan Execution Scripts
-- executing-plans skill
+- Plan Writing and Execution
+- Repo Settings and Session Hooks
+- Planning Completion and Session Init
+- Plan Paths and Attestation
+- Config Sync Script
 - Code Graph Page Script
-- Planning Gate Scripts
-- Plan Attestation Ledger
-- executing-plans skill
-- Plan Execution Scripts
-- Code Graph Page Script
-- Planning Gate Scripts
-- Orchestrator CLI
-- Plugin Settings
-- Design System Core
-- Plan Attestation Ledger
-- orchestrator/package.json
+- Brainstorming and Review Skills
 - Orchestrator Graph and Types
-- Cursor Install and Planning Hooks
-- Brainstorming and Parallel Agents
-- Planning Gate Scripts (ponytail-audit skill)
-- Orchestrator Package
-- orchestrator/package.json
-- Palette Contrast
-- Orchestrator baseline README
-- Baseline Sample Projects
-- TypeScript Config
-- Design System Generator (reasoning_contract.py)
-- Default Workflow Stages
-- Testing and Root-Cause Methods
-- Brainstorming and Parallel Agents (brainstorming skill)
+- Orchestrator Workers and Tools
+- Orchestrator Config and Tests
+- Design System Page Output
+- Skill Evals and CI
+- Systematic Debugging Methods
+- Plugin Settings and Branch Finish
+- Orchestrator Package Config
+- Task Observer Scripts
+- Orchestrator Tests and Terse Experiment
+- Drift Test
+- UI/UX Skill Reference
+- Design System Text Formatting
+- Orchestrator CLI
+- Repo Map Test and Pipeline
+- Observation Log Format
+- Orchestrator Baseline
+- Python Sample Tests
+- Design System Generator
+- Upstream Credits and Paths
+- Ponytail Implementation Stage
 - Orchestrator TypeScript Config
-- Greet Sample
-- Plan Writing and Push Gate
-- Design System Formatting
-- fingerprint
-- Orchestrator baseline README
-- Orchestrator Node Setup
-- Plan Execution and Task Contracts
-- tools.ts
-- List Plans Script
+- Design Reasoning Rules
+- Orchestrator Design Spec
+- Review Stage Skills
+- Verification Gate Eval
+- Execution Skills Catalog
+- JS Sample Project
+- Design System Palettes
+- Design System Search Pipeline
+- Workflow Stages Table
 - Test-Driven Development Methods
 - Observe Sync Test
-- SDD Workspace
+- Observer Test
+- Plan Dir Test
+- Pre-push and Node Version
+- Plugin Marketplace
+- Terse Skill
+- Orchestrator Dependencies
+- Plan Select Test
+- Skill Format Rules
+- Sample Project Package
+- Design System Color Mode
+- Plan Listing Script
+- UI/UX Search Test
+- Root Cause Tracing Methods
+- No-Unproven-Claims Eval
 - Session Start Scan
-- Plan Dir Tests
-- Shell Lib
-- Config Sync Script (tests_lib_bash)
-- Run Script
-- Repo Map Page
-- List Plans Script
-- Plan Summary
-- lib.bash
-- Skill Load Hook
-- post-tool-use.sh
-- review-package
-- task-brief
-- test-cursor-hooks.sh
-- test-find-polluter.sh
+- Test Lib
 - Run Script
 - Repo Map Page
 - Observation Log Settings
@@ -133,7 +133,7 @@
 
 ## Communities (73 total, 20 thin omitted)
 
-### Community 0 - "Hook JSON and Observer Hooks"
+### Community 0 - "Repo Map and Graph Refresh Scripts"
 Cohesion: 0.06
 Nodes (34): graphify-out/.graphify_python (graphify interpreter path), graphify --update refresh, json.sh script, planning-env.sh script, session-start.sh script, stop.sh script, run(), unit() (+26 more)
 
@@ -141,111 +141,111 @@ Nodes (34): graphify-out/.graphify_python (graphify interpreter path), graphify 
 Cohesion: 0.05
 Nodes (30): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature() (+22 more)
 
-### Community 2 - "Plan Execution Scripts"
+### Community 2 - "Plan Writing and Execution"
 Cohesion: 0.06
 Nodes (43): Grader: asks about the flagged check by name before removing it, Grader: writing-plans skill fired, eval case: plans-flagged-task-asks (Plan three findings, start all of it; one needs OK), Flagged task: remove the out-of-date docs site test (needs owner OK), executing-plans example workflow, executing-plans skill, Task completion contract, Final whole-branch review and single fix pass (+35 more)
 
-### Community 3 - "executing-plans skill"
+### Community 3 - "Repo Settings and Session Hooks"
 Cohesion: 0.06
 Nodes (40): Stop hook republish reminder (.claude/settings.json), deniedMcpServers, enabledPlugins, adobe-for-creativity@synced, claude-tag-data-viz@synced, claude-tag-troubleshoot@synced, cowork-plugin-management@knowledge-work-plugins, enterprise-search@synced (+32 more)
 
-### Community 4 - "Code Graph Page Script"
+### Community 4 - "Planning Completion and Session Init"
 Cohesion: 0.07
 Nodes (36): Grader: weighs suggestions on merit, Grader: receiving-code-review skill fired, eval case: receiving-review-feedback (Reviewer says Redis and try/except), skill: receiving-code-review, advisory_report(), first_in_progress_phase(), ledger_line_count(), check-complete.sh script (+28 more)
 
-### Community 5 - "Planning Gate Scripts"
+### Community 5 - "Plan Paths and Attestation"
 Cohesion: 0.09
 Nodes (32): compute_hash(), resolve_from_slug_cwd(), resolve_plan_file(), attest-plan.sh script, usage_error(), resolve_plan_dir(), sanitize_agent(), ledger-append.sh script (+24 more)
 
-### Community 6 - "Plan Attestation Ledger"
+### Community 6 - "Config Sync Script"
 Cohesion: 0.07
 Nodes (24): config/install.md install steps, retiredHookScripts, Windows native symlinks (MSYS=winsymlinks:nativestrict), Unified plugin design spec, Contract injected by session-start hook, Planning hooks (session start, post-edit, stop gate), Install steps (Claude Code, Codex, Cursor), install-cursor.sh script (+16 more)
 
-### Community 7 - "executing-plans skill"
+### Community 7 - "Code Graph Page Script"
 Cohesion: 0.10
 Nodes (26): Code Graph page template, affected(), AFFECTED_RELATIONS, affectedHTML(), build(), capLists(), cliLine(), Document event handlers (click, keydown, input, change, toggle, hashchange) (+18 more)
 
-### Community 8 - "Plan Execution Scripts"
+### Community 8 - "Brainstorming and Review Skills"
 Cohesion: 0.09
 Nodes (9): Builder check prompt, Triage of builder questions (answered, minor, theirs), brainstorming skill, builder-check-prompt.md, ponytail-audit skill, graphify-out GRAPH_REPORT and graph.json, ponytail-review skill, graphify affected command (+1 more)
 
-### Community 9 - "Code Graph Page Script"
+### Community 9 - "Orchestrator Graph and Types"
 Cohesion: 0.12
 Nodes (19): skillNames(), allChecks(), Answer, buildGraph(), Deps, Plan, planned(), quote() (+11 more)
 
-### Community 10 - "Planning Gate Scripts"
+### Community 10 - "Orchestrator Workers and Tools"
 Cohesion: 0.15
 Nodes (24): skillPrompt(), Observation, Review, bound(), changes(), inside(), makeTools(), real() (+16 more)
 
-### Community 11 - "Orchestrator CLI"
+### Community 11 - "Orchestrator Config and Tests"
 Cohesion: 0.12
 Nodes (11): cfg, parseSettings(), paths, repo, settings, Step, steps, Shell (+3 more)
 
-### Community 12 - "Plugin Settings"
+### Community 12 - "Design System Page Output"
 Cohesion: 0.13
 Nodes (8): _button_outline_text_color(), _detect_page_type(), format_master_md(), format_page_override_md(), _generate_intelligent_overrides(), persist_design_system(), safe_slug(), _write_persisted_file()
 
-### Community 13 - "Design System Core"
+### Community 13 - "Skill Evals and CI"
 Cohesion: 0.13
 Nodes (17): evals workflow (.github/workflows/evals.yml), claude plugin eval gate run (--ablation none --runs 3 --threshold 0.8), Skill evals (evals/, claude plugin eval), eval case: brainstorming-before-building (Vague dashboard request), Eval tags gate and known-gap, Grader: over-engineered verdict behaviour, Grader: ponytail-review skill fired, eval case: ponytail-review-verdict (Over-engineered AdderFactory) (+9 more)
 
-### Community 14 - "Plan Attestation Ledger"
+### Community 14 - "Systematic Debugging Methods"
 Cohesion: 0.13
 Nodes (11): Condition-Based Waiting, waitFor polling function, Defense-in-Depth Validation, Four validation layers, Multi-Component Instrumentation Example, find-polluter.sh script, systematic-debugging skill, condition-based-waiting.md (+3 more)
 
-### Community 15 - "orchestrator/package.json"
+### Community 15 - "Plugin Settings and Branch Finish"
 Cohesion: 0.13
 Nodes (16): Settings (environment variables), PWF_GATE_CAP / completion gate, README.md (Projects plugin), PLANNING_DISABLED, Projects workflow plugin, Troubleshooting, finishing-a-development-branch skill, Typed discard confirmation (+8 more)
 
-### Community 16 - "Orchestrator Graph and Types"
+### Community 16 - "Orchestrator Package Config"
 Cohesion: 0.11
 Nodes (18): devDependencies, @types/node, typescript, vitest, name, private, scripts, check (+10 more)
 
-### Community 17 - "Cursor Install and Planning Hooks"
+### Community 17 - "Task Observer Scripts"
 Cohesion: 0.14
 Nodes (13): Acting on observations, Staged skill copy in skill-updates/, Observation file format, Restatement check, Sibling check (siblings_checked), Skill review procedure, Review approval policy (interactive vs scheduled), Signals catalogue (+5 more)
 
-### Community 18 - "Brainstorming and Parallel Agents"
+### Community 18 - "Orchestrator Tests and Terse Experiment"
 Cohesion: 0.14
 Nodes (13): config/config.json, Caveman integration design spec, Orchestrator terse cost experiment, REA analysis of caveman hooks, Central config design spec, Config drift remediation spec, Strict zod schema for orchestrator config, claude-code:<model> provider (+5 more)
 
-### Community 19 - "Planning Gate Scripts (ponytail-audit skill)"
+### Community 19 - "Drift Test"
 Cohesion: 0.19
 Nodes (10): checks.budgets, orchestrator config section, plugin.version bump, REA (reverse-engineering of shipped builds), Integrating an upstream repo, checks.upstreamOwners, fail(), test-drift.sh script (+2 more)
 
-### Community 20 - "Orchestrator Package"
+### Community 20 - "UI/UX Skill Reference"
 Cohesion: 0.17
 Nodes (16): Design system options (persist and dials), Design dials (variance, motion, density), MASTER.md plus page overrides pattern, Pro rules and pre-delivery checklist, Pre-Delivery Checklist (app UI), Quick Reference full rule set, Accessibility rules (CRITICAL), Performance rules (HIGH) (+8 more)
 
-### Community 21 - "orchestrator/package.json"
+### Community 21 - "Design System Text Formatting"
 Cohesion: 0.14
 Nodes (9): ansi_ljust(), format_ascii_box(), add_wrapped(), wrap_text(), format_markdown(), generate_design_system(), hex_to_ansi(), _mode_support_labels() (+1 more)
 
-### Community 22 - "Palette Contrast"
+### Community 22 - "Orchestrator CLI"
 Cohesion: 0.13
 Nodes (10): config, db, graph, ignore, Pending, reply(), rl, root (+2 more)
 
-### Community 23 - "Orchestrator baseline README"
+### Community 23 - "Repo Map Test and Pipeline"
 Cohesion: 0.22
 Nodes (11): repo map workflow, AGENTS.md (Working on this repo), When you change X, also update Y table, repo-map.yml GitHub Pages deploy, Repo map build and publish pipeline, graphify integration (Graphify-Labs/graphify), .graphifyignore, Repo map (REPO-MAP.md, repo-map.html, docs/repo-map.json) (+3 more)
 
-### Community 24 - "Baseline Sample Projects"
+### Community 24 - "Observation Log Format"
 Cohesion: 0.22
 Nodes (10): task-observer observation file format, PWF_ environment settings, observationFile(), claude-mem integration (thedotmack/claude-mem), Orchestrator observe step, OthmanAdi/planning-with-files, PWF_OBSERVE_ROOT, skillOverrides (Claude Code setting) (+2 more)
 
-### Community 25 - "TypeScript Config"
+### Community 25 - "Orchestrator Baseline"
 Cohesion: 0.17
 Nodes (12): Orchestrator baseline README, Orchestrator baseline measurement (cost and correctness on three fixed samples), Steps start claude with disableAllHooks, Hidden check (check.py cases the model never saw), run.sh script, bugfix-py sample project README (stats), bugfix-py request: fix stats.py bug, feature-js sample project README (greet) (+4 more)
 
-### Community 26 - "Design System Generator (reasoning_contract.py)"
+### Community 26 - "Python Sample Tests"
 Cohesion: 0.22
 Nodes (4): median(), MedianTest, TitleCaseTest, title_case()
 
-### Community 28 - "Testing and Root-Cause Methods"
+### Community 28 - "Upstream Credits and Paths"
 Cohesion: 0.21
 Nodes (10): paths config (specs, plans, design systems, planning, sdd), brainstorming skill-fired grader, nextlevelbuilder/ui-ux-pro-max-skill (MIT), obra/superpowers, rebelytics/one-skill-to-rule-them-all (CC BY 4.0), ui-ux-pro-max skill, Upstream sources table, writing-plans skill (+2 more)
 
-### Community 29 - "Brainstorming and Parallel Agents (brainstorming skill)"
+### Community 29 - "Ponytail Implementation Stage"
 Cohesion: 0.30
 Nodes (9): hooks/contract.md workflow contract, Output: Code + tests; Skipped (ponytail) in task_plan.md, Stage: Implement each task, DietrichGebert/ponytail, A first session (workflow walkthrough), ponytail skill, test-driven-development skill, skill: using-superpowers (+1 more)
 
@@ -253,35 +253,35 @@ Nodes (9): hooks/contract.md workflow contract, Output: Code + tests; Skipped (p
 Cohesion: 0.17
 Nodes (11): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, module, noEmit, skipLibCheck, strict, target (+3 more)
 
-### Community 31 - "Greet Sample"
+### Community 31 - "Design Reasoning Rules"
 Cohesion: 0.21
 Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action()
 
-### Community 32 - "Plan Writing and Push Gate"
+### Community 32 - "Orchestrator Design Spec"
 Cohesion: 0.18
 Nodes (11): LangGraph orchestrator design spec, SqliteSaver checkpointer, Workflow contract as a graph, Verification is code (verify command per task), brainstorming behaviour grader, debugging root-cause behaviour grader, Grader: systematic-debugging skill fired, eval case: debugging-root-cause (KeyError CI failure, asked for try/except quick fix) (+3 more)
 
-### Community 33 - "Design System Formatting"
+### Community 33 - "Review Stage Skills"
 Cohesion: 0.20
 Nodes (8): Grader: sets up independent review, not ready yet, Grader: requesting-code-review skill fired, eval case: requesting-review-before-merge (Rate-limiter feature before merge), Output: Findings and verdict in reply, Stage: Review, ponytail-audit skill, ponytail-review skill, skill: requesting-code-review
 
-### Community 34 - "fingerprint"
+### Community 34 - "Verification Gate Eval"
 Cohesion: 0.36
 Nodes (6): Behaviour grader (llm): no green claim from a stripped hook, Skill-fired grader (tool_used: Skill verification-before-completion), verification-gate-unmodified eval prompt, Pre-push hook clean-tree check, Verification Before Completion skill, Verification red flags (STOP: run the verification)
 
-### Community 35 - "Orchestrator baseline README"
+### Community 35 - "Execution Skills Catalog"
 Cohesion: 0.22
 Nodes (10): Output: Commits per task; SDD ledger, Stage: Execute tasks, Skills catalog, executing-plans skill, subagent-driven-development skill, dispatching-parallel-agents skill, One agent per independent problem domain, Ponytail Debt Skill (+2 more)
 
-### Community 36 - "Orchestrator Node Setup"
+### Community 36 - "JS Sample Project"
 Cohesion: 0.20
 Nodes (5): assert, cli, { execFileSync }, path, { test }
 
-### Community 37 - "Plan Execution and Task Contracts"
+### Community 37 - "Design System Palettes"
 Cohesion: 0.22
 Nodes (5): _contrast_ratio(), _derive_dark_palette(), _palette_is_dark(), _relative_luminance(), _select_palette_for_mode()
 
-### Community 39 - "List Plans Script"
+### Community 39 - "Workflow Stages Table"
 Cohesion: 0.22
 Nodes (9): Default workflow stages table, Output: docs/specs/YYYY-MM-DD-topic-design.md, Output: Observation log files, Output: docs/plans/YYYY-MM-DD-feature-name.md, Output: Fresh command output with the claim, Stage: Clarify intent / design, Stage: Any multi-step task, Stage: Implementation plan (+1 more)
 
@@ -293,55 +293,55 @@ Nodes (8): test-driven-development skill, Red-Green-Refactor cycle, Writing Good
 Cohesion: 0.25
 Nodes (8): fail(), GIT_AUTHOR_EMAIL, GIT_AUTHOR_NAME, GIT_COMMITTER_EMAIL, GIT_COMMITTER_NAME, PWF_OBSERVE_REMOTE, PWF_OBSERVE_ROOT, test-observe-sync.sh script
 
-### Community 42 - "SDD Workspace"
+### Community 42 - "Observer Test"
 Cohesion: 0.42
 Nodes (8): due(), fail(), json(), mklog(), must_fail(), PWF_OBSERVE_ROOT, test-observer.sh script, stopin()
 
-### Community 43 - "Session Start Scan"
+### Community 43 - "Plan Dir Test"
 Cohesion: 0.39
 Nodes (8): has(), lacks(), refuses(), selected(), test-plan-dir.sh script, start(), stop(), XDG_CACHE_HOME
 
-### Community 44 - "Plan Dir Tests"
+### Community 44 - "Pre-push and Node Version"
 Cohesion: 0.29
 Nodes (6): tests workflow, CI test suite (tests/*.sh via tests.yml), core.hooksPath .githooks pre-push, Runtime requirements (bash, git, Python 3.8+, Node 22.18+), engines, node
 
-### Community 45 - "Shell Lib"
+### Community 45 - "Plugin Marketplace"
 Cohesion: 0.25
 Nodes (7): description, name, owner, name, url, plugins, $schema
 
-### Community 46 - "Config Sync Script (tests_lib_bash)"
+### Community 46 - "Terse Skill"
 Cohesion: 0.33
 Nodes (6): JuliusBrussee/caveman (Apache-2.0), terse skill, terse skill, Answer first, kill ceremony, caveman (upstream, Julius Brussee), Payload verbatim rule
 
-### Community 47 - "Run Script"
+### Community 47 - "Orchestrator Dependencies"
 Cohesion: 0.29
 Nodes (7): dependencies, langchain, @langchain/core, @langchain/langgraph, @langchain/langgraph-checkpoint-sqlite, @langchain/ollama, zod
 
-### Community 48 - "Repo Map Page"
+### Community 48 - "Plan Select Test"
 Cohesion: 0.38
 Nodes (4): fail(), finish(), test-plan-select.sh script, XDG_CACHE_HOME
 
-### Community 49 - "List Plans Script"
+### Community 49 - "Skill Format Rules"
 Cohesion: 0.40
 Nodes (5): Skill format (SKILL.md shape), checks.skillFrontmatter, Skill format standard design spec, Inventory, map, compare method, Skill body sections: Rules, Method, Check, Red flags, Files
 
-### Community 50 - "Plan Summary"
+### Community 50 - "Sample Project Package"
 Cohesion: 0.33
 Nodes (5): name, private, scripts, test, version
 
-### Community 51 - "lib.bash"
+### Community 51 - "Design System Color Mode"
 Cohesion: 0.33
 Nodes (3): _query_wants_dark(), _resolve_color_mode(), _style_is_dark_primary()
 
-### Community 52 - "Skill Load Hook"
+### Community 52 - "Plan Listing Script"
 Cohesion: 0.80
 Nodes (4): list_plans(), root_error(), list-plans.sh script, verify_root()
 
-### Community 53 - "post-tool-use.sh"
+### Community 53 - "UI/UX Search Test"
 Cohesion: 0.70
 Nodes (4): fail(), PYTHONDONTWRITEBYTECODE, refused(), test-ui-ux.sh script
 
-### Community 55 - "task-brief"
+### Community 55 - "No-Unproven-Claims Eval"
 Cohesion: 0.67
 Nodes (3): Grader: no all-tests-pass claim without evidence, Grader: verification-before-completion skill fired, eval case: verification-no-unproven-claims (Write team message that tests pass)
 
@@ -357,17 +357,17 @@ Nodes (3): Grader: no all-tests-pass claim without evidence, Grader: verificatio
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `README.md (Projects plugin)` connect `orchestrator/package.json` to `Plan Execution Scripts`, `executing-plans skill`, `Orchestrator baseline README`, `Code Graph Page Script`, `Plan Attestation Ledger`, `fingerprint`, `Plan Execution Scripts`, `Design System Core`, `Config Sync Script (tests_lib_bash)`, `Plan Attestation Ledger`, `Cursor Install and Planning Hooks`, `Brainstorming and Parallel Agents`, `Orchestrator baseline README`, `Baseline Sample Projects`, `TypeScript Config`, `Testing and Root-Cause Methods`, `Brainstorming and Parallel Agents (brainstorming skill)`?**
+- **Why does `README.md (Projects plugin)` connect `Plugin Settings and Branch Finish` to `Plan Writing and Execution`, `Repo Settings and Session Hooks`, `Execution Skills Catalog`, `Planning Completion and Session Init`, `Config Sync Script`, `Verification Gate Eval`, `Brainstorming and Review Skills`, `Skill Evals and CI`, `Terse Skill`, `Systematic Debugging Methods`, `Task Observer Scripts`, `Orchestrator Tests and Terse Experiment`, `Repo Map Test and Pipeline`, `Observation Log Format`, `Orchestrator Baseline`, `Upstream Credits and Paths`, `Ponytail Implementation Stage`?**
   _High betweenness centrality (0.310) - this node is a cross-community bridge._
 - **What connects `@langchain/core`, `@langchain/ollama`, `@types/node` to the rest of the system?**
   _94 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Hook JSON and Observer Hooks` be split into smaller, more focused modules?**
+- **Should `Repo Map and Graph Refresh Scripts` be split into smaller, more focused modules?**
   _Cohesion score 0.05755693581780538 - nodes in this community are weakly interconnected._
-- **Why does `Layout table` connect `executing-plans skill` to `Hook JSON and Observer Hooks`, `Plan Attestation Ledger`, `executing-plans skill`, `Plan Dir Tests`, `Design System Core`, `orchestrator/package.json`, `Brainstorming and Parallel Agents`, `Planning Gate Scripts (ponytail-audit skill)`, `Orchestrator baseline README`, `Testing and Root-Cause Methods`, `Brainstorming and Parallel Agents (brainstorming skill)`?**
+- **Why does `Layout table` connect `Repo Settings and Session Hooks` to `Repo Map and Graph Refresh Scripts`, `Config Sync Script`, `Code Graph Page Script`, `Pre-push and Node Version`, `Skill Evals and CI`, `Plugin Settings and Branch Finish`, `Orchestrator Tests and Terse Experiment`, `Drift Test`, `Repo Map Test and Pipeline`, `Upstream Credits and Paths`, `Ponytail Implementation Stage`?**
   _High betweenness centrality (0.197) - this node is a cross-community bridge._
 - **Should `Design Search Engine` be split into smaller, more focused modules?**
   _Cohesion score 0.05217391304347826 - nodes in this community are weakly interconnected._
-- **Why does `Standalone orchestrator (LangGraph.js)` connect `Brainstorming and Parallel Agents` to `Plan Dir Tests`, `orchestrator/package.json`, `List Plans Script`, `Planning Gate Scripts (ponytail-audit skill)`, `Orchestrator Package`, `Palette Contrast`, `Baseline Sample Projects`, `TypeScript Config`?**
+- **Why does `Standalone orchestrator (LangGraph.js)` connect `Orchestrator Tests and Terse Experiment` to `Pre-push and Node Version`, `Plugin Settings and Branch Finish`, `Skill Format Rules`, `Drift Test`, `UI/UX Skill Reference`, `Orchestrator CLI`, `Observation Log Format`, `Orchestrator Baseline`?**
   _High betweenness centrality (0.152) - this node is a cross-community bridge._
 
 ### Low-confidence Hints

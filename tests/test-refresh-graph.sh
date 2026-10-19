@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out is caught
-# before the merge, a link that disappeared counts as safe only when its pair is still linked or one end was removed,
-# and a re-clustered group keeps the old name of the group whose members it mostly holds.
+# before the merge (unless named in --drop), a link that disappeared counts as safe only when its node pair is still
+# linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
+# community's members, so no stale or doubled name survives. With graphify installed (not on CI), a change that
+# removes code and deletes a doc also refreshes end to end on a copy.
 set -e
 cd "$(dirname "$0")/.."
 python3 -I - <<'PY'
@@ -17,27 +19,56 @@ def check(ok, msg):
 old = [{"id": "a", "source_file": "README.md"}, {"id": "b", "source_file": "README.md"}, {"id": "c", "source_file": "x.py"}]
 check([n["id"] for n in rg.missing_nodes(old, [{"id": "a"}], {"README.md"})] == ["b"],
       "missing_nodes did not report b, the README.md node the chunk left out")
+check(rg.missing_nodes(old, [{"id": "a"}], {"README.md"}, {"b"}) == [], "a node named in --drop was still reported missing")
 
 edge = lambda s, t, f: {"source": s, "target": t, "relation": "references", "source_file": f}
-old_edges = [edge("x", "y", "spec.md"), edge("x", "z", "spec.md"), edge("x", "w", "spec.md"), edge("a", "y", "README.md")]
-new_edges = [edge("y", "x", "AGENTS.md")]
-lost = {(s, t): status for f, s, t, r, status in rg.lost_links(old_edges, new_edges, {"x", "y", "z"}, {"README.md"})}
+old_edges = [edge("x", "y", "spec.md"), edge("x", "z", "spec.md"), edge("x", "w", "spec.md"), edge("a", "y", "README.md"),
+             edge("x", "q", "spec.md")]
+new_edges = [edge("y", "x", "AGENTS.md"), dict(edge("x", "q", "other.md"), relation="conceptually_related_to")]
+lost = {(s, t): status for f, s, t, r, status in rg.lost_links(old_edges, new_edges, {"x", "y", "z", "q"}, {"README.md"})}
 check(lost.get(("x", "y")) == "still linked", "a pair now linked from another file was not 'still linked': %r" % lost)
+check(lost.get(("x", "q")) == "still linked", "a pair still linked under another relation was not 'still linked': %r" % lost)
 check(lost.get(("x", "z")) == "lost", "a pair linked nowhere with both ends present was not 'lost': %r" % lost)
 check(lost.get(("x", "w")) == "endpoint removed", "a link to a removed node was not 'endpoint removed': %r" % lost)
 check(("a", "y") not in lost, "a link from a re-read file was reported: %r" % lost)
 chunk_edges = [edge("doc_a", "new_fn", "/r/README.md"), edge("doc_a", "ghost", "/r/README.md")]
 check(rg.dangling(chunk_edges, [{"id": "doc_a"}], old, [{"id": "new_fn"}], {"README.md"}) == ["ghost"],
       "a link to a node this run's code pass made was called dangling, or a link to nothing was missed")
+
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
-before = [node(i, 4, "Repo Map Build") for i in "abc"] + [node("x", 5, "Old Two"), node("y", 5, "Old Two")]
-after = ([node(i, 9, "a") for i in "abcd"] + [node(i, 10, "e") for i in "efg"] + [node(i, 11, "Kept Name") for i in "hij"]
-         + [node("x", 12, "x"), node("y", 12, "x")])
+before = ([node(i, 4, "Repo Map Build") for i in "abc"] + [node(i, 5, "Old Two") for i in "xy"]
+          + [node(i, 6, "Dup") for i in "klm"] + [node(i, 7, "Dup") for i in "stu"] + [node(i, 8, "Kept Name") for i in "hij"])
+after = ([node(i, 9, "a") for i in "abcd"] + [node(i, 4, "Repo Map Build") for i in "pqr"] + [node(i, 10, "e") for i in "efg"]
+         + [node(i, 11, "Kept Name") for i in ("h2", "i2", "j2")] + [node(i, 12, "x") for i in "xy"]
+         + [node(i, 20, "Dup") for i in "klm"] + [node(i, 21, "Dup") for i in "stuv"])
 names, unnamed = rg.carry_names(before, after)
-check(names.get(9) == "Repo Map Build", "a cluster holding most of an old one's members did not keep its name: %r" % names)
-check(unnamed == [10], "only the new, auto-named cluster of 3+ nodes should need a name: %r" % unnamed)
-check(12 not in names and 12 not in unnamed, "a cluster of 2 nodes was renamed or listed: %r %r" % (names, unnamed))
+check(names.get(9) == "Repo Map Build", "a community holding most of an old one's members did not keep its name: %r" % names)
+check({4, 10, 11} <= set(unnamed) and not {4, 10, 11} & set(names),
+      "communities matching no old one kept a stale name or were not listed: %r %r" % (names, unnamed))
+check(12 not in names and 12 not in unnamed, "a community of 2 nodes was renamed or listed: %r %r" % (names, unnamed))
+check(len(set(names.values())) == len(names), "one name sits on two communities: %r" % names)
+check(20 not in names and 21 not in names and {20, 21} <= set(unnamed),
+      "a name two old communities shared is corrupt and must not be carried; both should be listed: %r %r" % (names, unnamed))
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
+
+PY_G=$(cat graphify-out/.graphify_python 2>/dev/null || true)
+if [ -n "$PY_G" ] && "$PY_G" -c 'import graphify' 2>/dev/null; then
+  T=$(mktemp -d); O=$(mktemp); trap 'rm -rf "$T" "$O"' EXIT  # the log stays outside the copy, or it is a new doc to read
+  tar -c --exclude=node_modules --exclude=.planning --exclude=.superpowers . | tar -x -C "$T"
+  git -C "$T" add -A && git -C "$T" -c user.email=t@t -c user.name=t commit -qm base --allow-empty
+  python3 -I - "$T/skills/ui-ux-pro-max/scripts/core.py" <<'EDIT'
+import re, sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+cut = re.sub(r"\ndef _legacy_successor_guidance\(.*?(?=\ndef |\nclass |\Z)", "\n", s, count=1, flags=re.S)
+assert cut != s, "the fixture function is gone from core.py; pick another"
+open(p, "w", encoding="utf-8").write(cut)
+EDIT
+  rm "$T/docs/specs/2026-10-14-central-config-design.md"
+  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; echo "FAIL: a change that removes code and deletes a doc did not refresh"; exit 1; }
+  ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || { echo "FAIL: the removed function or the deleted doc is still in graph.json"; exit 1; }
+  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) | grep -q 'No files changed' || { echo "FAIL: a second prepare saw changes again"; exit 1; }
+fi
 echo "refresh-graph: checks pass"
