@@ -154,6 +154,16 @@ for d in $(git ls-files | grep / | cut -d/ -f1 | sort -u); do
   grep -E '^\| `' README.md | cut -d'|' -f2 | grep -qF "\`$d/" || fail "top-level $d/ is not in the README Layout table"
 done
 
+# Every tracked file outside the repo root sits under a Layout path, so the repo map's folder rows count it.
+LAYOUT=$(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`')
+for t in $(git ls-files | grep /); do
+  ok=0
+  for p in $LAYOUT; do
+    case "$p" in */) [ "${t#"$p"}" != "$t" ] && ok=1 ;; *) [ "$t" = "$p" ] && ok=1 ;; esac
+  done
+  [ "$ok" = 1 ] || fail "$t is under no README Layout row, so the repo map counts it nowhere"
+done
+
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
 done

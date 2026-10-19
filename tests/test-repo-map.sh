@@ -2,7 +2,7 @@
 # The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
-# own continuation, also asks for the code graph whenever it asks for the map (a graph change counts as a change), and goes quiet once --record stores the new fingerprint.
+# own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint.
 set -e
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
@@ -66,6 +66,19 @@ rm -f "$tmp/repo-map.html" "$tmp/REPO-MAP.md"
 python3 -I "$tmp/scripts/repo-map.py" --build
 fp2=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
 grep -q "\"fingerprint\": \"$fp2\"" "$tmp/repo-map.html" && grep -q "fingerprint \`$fp2\`" "$tmp/REPO-MAP.md" || fail "--build did not write current repo-map.html and REPO-MAP.md"
+# The code graph page is built beside the map from its template, links back to the map, and the map links to it.
+cg="$tmp/code-graph.html"
+[ -f "$cg" ] || fail "--build did not write code-graph.html"
+! grep -qE '\{\{[A-Z_]+\}\}' "$cg" || fail "code-graph.html left a template placeholder unfilled"
+! grep -qi '<!doctype' "$cg" || fail "code-graph.html carries a page wrapper; the publish adds its own"
+map_url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$tmp/docs/repo-map.json")
+grep -qF "href=\"$map_url\"" "$cg" || fail "code-graph.html does not link the repo map at $map_url"
+python3 -I - "$tmp/repo-map.html" "$tmp/docs/repo-map.json" <<'PY' || fail "repo-map.html does not link the code graph"
+import json, re, sys
+d = json.loads(re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', open(sys.argv[1], encoding="utf-8").read(), re.S).group(1))
+sys.exit(d.get("links", {}).get("codeGraph") != json.load(open(sys.argv[2]))["codeGraphUrl"])
+PY
+cmp -s "$cg" code-graph.html || fail "the committed code-graph.html is not current; run python3 scripts/repo-map.py --build"
 python3 -I "$tmp/scripts/repo-map.py" --record
 [ -z "$(hook '{}')" ] || fail "the hook asked for a republish although the published map is current"
 python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerprint"]="stale"; json.dump(d, open(p,"w"))' "$tmp/docs/repo-map.json"
@@ -75,12 +88,15 @@ url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])
 case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac
 # The code graph is published with the map: the request names its artifact, and new graph data changes the fingerprint.
 graph=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["codeGraphUrl"])' "$tmp/docs/repo-map.json")
-case "$out" in *"$url"*graph.json*"$graph"*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
+case "$out" in *"$url"*code-graph.html*"$graph"*graph.json*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
 # The graph is refreshed and committed in the same step as the map.
-case "$out" in *'graphify update .'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
+case "$out" in *'/graphify --update'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
 [ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
 python3 -I "$tmp/scripts/repo-map.py" --record
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["fingerprint"] == "stale")' "$tmp/docs/repo-map.json" || fail "--record did not store the new fingerprint"
 echo ' ' >> "$tmp/graphify-out/graph.json"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp2" ] || fail "new code graph data did not change the fingerprint"
+fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
+echo ' ' >> "$tmp/scripts/code-graph.html"
+[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp3" ] || fail "editing the code graph template did not change the fingerprint"
 echo "repo map: the Stop hook asks once per change"

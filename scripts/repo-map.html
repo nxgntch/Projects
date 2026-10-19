@@ -116,6 +116,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   <h1 id="title">{{TITLE}}</h1>
   <p class="lead" id="lead"></p>
   <p class="stats" id="stats"></p>
+  <p><a id="graphLink" target="_blank" rel="noopener">Code graph</a></p>
 </header>
 
 <nav aria-label="Sections">
@@ -244,6 +245,7 @@ const p = D.plugin;
 
 $("eyebrow").textContent = `${p.repo} · v${p.version}`;
 $("lead").textContent = p.description;
+$("graphLink").href = D.links.codeGraph;
 $("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
   .map(([n, label]) => `<b>${esc(n)}</b> ${label}`).join(" · ");
 

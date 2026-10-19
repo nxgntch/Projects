@@ -3,7 +3,7 @@
 
   python3 scripts/repo-map.py <out.html>       write the page
   python3 scripts/repo-map.py <out.md>         write the same map as Markdown, which GitHub renders in the repo
-  python3 scripts/repo-map.py --build          rebuild both committed copies: repo-map.html and REPO-MAP.md
+  python3 scripts/repo-map.py --build          rebuild the committed copies: repo-map.html, REPO-MAP.md and code-graph.html
   python3 scripts/repo-map.py --fingerprint    print the hash that changes whenever the page would
   python3 scripts/repo-map.py --record         after publishing: store that hash in docs/repo-map.json
   python3 scripts/repo-map.py --stop-hook      Claude Code Stop hook: ask once per change for a republish
@@ -27,6 +27,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
+# The code graph page, which --build writes beside the map with the map's URL filled in.
+CODE_GRAPH = Path(__file__).resolve().parent / "code-graph.html"
 # Where the map and the code graph are published and the fingerprint of the versions there.
 PUBLISHED = ROOT / "docs" / "repo-map.json"
 # The code graph page's data; its page is published from graph.json beside it.
@@ -113,6 +115,7 @@ def data():
     cfg = json.loads(text("config/config.json"))
     tracked = git("ls-files").split()
     readme = text("README.md")
+    published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
 
     folders = []
     for cell, what in table(readme, "## Layout"):
@@ -153,6 +156,7 @@ def data():
         "plugin": {k: cfg["plugin"][k] for k in ("displayName", "version", "repo", "description")},
         "built": {"commit": commit, "date": date, "branch": branch},
         "counts": {"files": len(tracked)},
+        "links": {"repoMap": published["url"], "codeGraph": published["codeGraphUrl"]},
         "folders": folders,
         "workflow": [{"stage": s, "skill": k, "output": o} for s, k, o in table(text("hooks/contract.md"), "## Default workflow")],
         "skills": skills,
@@ -186,6 +190,7 @@ def markdown(d):
     out += ["", "## Tests", ""] + rows(["Test", "Checks that"], [["`%s`" % t["name"], t["about"]] for t in d["tests"]])
     out += ["", "## When you change X, also update Y", ""] + rows(["You change", "Also update", "Checked by"], [[r["change"], r["update"], r["checked"]] for r in d["rules"]])
     out += ["", "## Settings", ""] + rows(["Variable", "What it does"], [["`%s`" % x["name"], x["does"] + (" (read by `%s`)" % x["script"] if x["script"] else "")] for x in d["settings"]])
+    out += ["", "Code graph: %s" % d["links"]["codeGraph"]]
     out += ["", "---", "", "Built by `scripts/repo-map.py` from the repo's own files, fingerprint `%s`; do not edit by hand." % d["fingerprint"], ""]
     return "\n".join(out)
 
@@ -210,23 +215,29 @@ def stop_hook(current):
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
         "The repo map's or the code graph's sources changed since they were last published. Run "
-        "`graphify update .` and `python3 scripts/repo-map.py --build`, then publish both with the Artifact tool "
-        "(read each artifact first if this session has not): repo-map.html to %s, and graphify-out/graph.json as "
-        "its published file graph.json to %s, republishing that page unchanged with it. Then run "
-        "`python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, docs/repo-map.json and "
-        "the tracked graphify-out files with the change." % (published["url"], published["codeGraphUrl"]))}))
+        "`/graphify --update` (it re-reads only changed files and calls no model when only code changed) and "
+        "`python3 scripts/repo-map.py --build`, then publish both with the Artifact tool (read each artifact first "
+        "if this session has not): repo-map.html to %s, and code-graph.html to %s with graphify-out/graph.json as "
+        "its file graph.json. Then run `python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, "
+        "code-graph.html, docs/repo-map.json and the tracked graphify-out files with the change."
+        % (published["url"], published["codeGraphUrl"]))}))
     return 0
+
+
+def code_graph(d):
+    """The code graph page, linking back to the published repo map."""
+    return CODE_GRAPH.read_text(encoding="utf-8").replace("{{REPO_MAP_URL}}", html.escape(d["links"]["repoMap"]))
 
 
 def main(argv):
     if argv == ["--build"]:
-        return main([str(ROOT / "repo-map.html")]) or main([str(ROOT / "REPO-MAP.md")])
+        return main([str(ROOT / "repo-map.html")]) or main([str(ROOT / "REPO-MAP.md")]) or main([str(ROOT / "code-graph.html")])
     if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook", "--build")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     d = data()
     page = TEMPLATE.read_text(encoding="utf-8")
-    d["fingerprint"] = fingerprint(d, page)
+    d["fingerprint"] = fingerprint(d, page + CODE_GRAPH.read_text(encoding="utf-8"))
     if argv[0] == "--fingerprint":
         print(d["fingerprint"])
         return 0
@@ -240,6 +251,9 @@ def main(argv):
             return stop_hook(d["fingerprint"])
         except Exception:  # a hook must never stop a session
             return 0
+    if Path(argv[0]).name == "code-graph.html":
+        Path(argv[0]).write_text(code_graph(d), encoding="utf-8")
+        return 0
     if argv[0].endswith(".md"):
         Path(argv[0]).write_text(markdown(d), encoding="utf-8")
         return 0
