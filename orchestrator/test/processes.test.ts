@@ -49,7 +49,7 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
 
 test("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
   writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
@@ -73,7 +73,7 @@ const checkpointOf = (root: string, stdout: string) =>
 
 test("a finished run leaves no checkpoints behind", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   // Each step's answer, picked by the structured output its --json-schema asks for; implement has none.
   const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
@@ -93,7 +93,7 @@ test("a finished run leaves no checkpoints behind", async () => {
 
 test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
   writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
