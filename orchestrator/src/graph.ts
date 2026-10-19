@@ -101,7 +101,7 @@ const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", 
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
-export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
 /**
  * The contract's workflow as a graph: brainstorm (asking one question at a time) -> approve spec -> plan ->

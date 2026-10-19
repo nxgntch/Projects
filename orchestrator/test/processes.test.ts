@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { paths, settings } from "../src/config.ts";
-import { shell } from "../src/tools.ts";
+import { changes, shell } from "../src/tools.ts";
 import { modelDeps } from "../src/workers.ts";
 
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
@@ -112,3 +112,10 @@ test("an interactive run is not cut off by the --auto step cap: the person reply
   expect(stderr).not.toContain("across replies");
   expect(asked).toBeGreaterThanOrEqual(want);
 }, 90000);
+
+test("changes shows new files with non-ASCII names", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  execSync("git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base", { cwd: root });
+  writeFileSync(join(root, "café.js"), "hello\n");
+  expect((await changes(root, "HEAD")).output).toContain("+hello");
+});

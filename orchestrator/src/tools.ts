@@ -75,7 +75,7 @@ const notDocs = `-- . ':(exclude)${paths.specs}' ':(exclude)${paths.plans}'`;
 export const changes = (root: string, base: string) =>
   shell(
     root,
-    `git diff ${base} ${notDocs}; git ls-files --others --exclude-standard ${notDocs} | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done; git diff --stat=200 ${base} ${notDocs}; git status --short ${notDocs}`,
+    `git diff ${base} ${notDocs}; git ls-files -z --others --exclude-standard ${notDocs} | xargs -0 -I{} git diff --no-index /dev/null {}; git diff --stat=200 ${base} ${notDocs}; git status --short ${notDocs}`,
     undefined,
     settings.diffChars,
   );

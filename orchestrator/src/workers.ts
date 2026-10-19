@@ -28,7 +28,7 @@ export const usage = (step: Step, input: number, output: number, usd?: number, t
   `  ${step}: ${input} tokens in, ${output} out` + (usd === undefined ? "" : `, about $${usd.toFixed(2)} at API prices`) + (turns === undefined ? "" : `, ${turns} turns`);
 
 /** Model names with this prefix run through the signed-in `claude` CLI (your Claude plan), not an API key. */
-export const CLAUDE_CODE = "claude-code:";
+const CLAUDE_CODE = "claude-code:";
 
 type Run = { messages: { content: unknown; usage_metadata?: { input_tokens: number; output_tokens: number } }[]; structuredResponse?: unknown };
 
@@ -85,7 +85,7 @@ function claudeCode(model: string, root: string): Ask {
           done(schema ? schema.parse(r.structured_output) : r.result);
         } catch (e) {
           const why = limit.timedOut() ? `timed out after ${settings.stepTimeoutSeconds}s` : `exited ${code}`;
-          fail(new Error(`claude ${why} on ${step}: ${err || out || e}`));
+          fail(new Error(`claude ${why} on ${step}: ${e instanceof SyntaxError ? err || out || e : e}`));
         }
       });
       child.stdin.end(prompt);
