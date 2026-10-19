@@ -75,9 +75,9 @@ stop() {
   re='"last_assistant_message"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
   [[ $input =~ $re ]] || return 0
   msg=${BASH_REMATCH[1]}
-  # Saying none is pending or counting the log is not an observation; 0005's "Observation for the task-observer log" still is.
+  # Only "none" is stripped (no/any/zero/0 observations): any other mention, counts included, may be an unwritten one (0005).
   printf '%s' "$msg" | tr '[:upper:]' '[:lower:]' \
-    | sed -E 's/(no|any|zero) (new |open |more |pending |other )?observations?//g; s/[0-9]+ (new |open )?observations?//g; s/observation[ -]log//g' \
+    | sed -E 's/(no|any|zero|0) (new |open |more |pending |other )?observations?//g' \
     | grep -q observation || return 0
   re='"session_id"[[:space:]]*:[[:space:]]*"([^"]*)"'
   [[ $input =~ $re ]] && sid=${BASH_REMATCH[1]} || return 0

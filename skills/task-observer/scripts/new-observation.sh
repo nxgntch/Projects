@@ -157,7 +157,7 @@ if ! (set -C; : > "$f") 2>/dev/null; then
 fi
 
 [ -z "$body" ] || printf '%s\n' "$body" | awk -v id="$prefix" 'NR>1 && !fmdone && /^---[[:space:]]*$/ {fmdone=1}
-  NR>1 && !fmdone && !set && /^id:/ {print "id: " id; set=1; next} {print}' > "$f" \
+  NR>1 && !fmdone && !set && /^id:/ {print "id: " id (/\r$/ ? "\r" : ""); set=1; next} {print}' > "$f" \
   || { echo "WRITE FAILED — $f was created but its body could not be written" >&2; exit 1; }
 
 # --- floor write, after the create: never lower (next_id > floor) ------------

@@ -54,10 +54,10 @@
     "semantic_hash": "e1808274fa8fa70c3bf1bd76275a58a6"
   },
   "hooks/observe.sh": {
-    "mtime": 1792448536.6411252,
-    "seen": 1792448579.3156803,
-    "ast_hash": "ce6f65eb9b3daa4dac3ad8aed2986dbb",
-    "semantic_hash": "ce6f65eb9b3daa4dac3ad8aed2986dbb"
+    "mtime": 1792448751.5659082,
+    "seen": 1792448760.2191157,
+    "ast_hash": "8dde25f1f4eb043308bf24e11a71640e",
+    "semantic_hash": "8dde25f1f4eb043308bf24e11a71640e"
   },
   "hooks/plan-inject.sh": {
     "mtime": 1792443718.606252,
@@ -324,10 +324,10 @@
     "semantic_hash": "a74621f4e3a472975b6338f40237c352"
   },
   "skills/task-observer/scripts/new-observation.sh": {
-    "mtime": 1792448429.5454125,
-    "seen": 1792448579.3157587,
-    "ast_hash": "155002a1d72c0748c9b95518e1e183a2",
-    "semantic_hash": "155002a1d72c0748c9b95518e1e183a2"
+    "mtime": 1792448751.5669408,
+    "seen": 1792448760.219192,
+    "ast_hash": "16d775bfcd2f831545c12e67ef7d63ef",
+    "semantic_hash": "16d775bfcd2f831545c12e67ef7d63ef"
   },
   "skills/task-observer/scripts/session-start-scan.sh": {
     "mtime": 1792443718.618738,
@@ -408,10 +408,10 @@
     "semantic_hash": "29e4e76c7b5644bfb1083ec870568b35"
   },
   "tests/test-observer.sh": {
-    "mtime": 1792448528.5899172,
-    "seen": 1792448579.315781,
-    "ast_hash": "8b46bcbe79b312682c27e66a2b2c1df5",
-    "semantic_hash": "8b46bcbe79b312682c27e66a2b2c1df5"
+    "mtime": 1792448740.5454764,
+    "seen": 1792448760.219216,
+    "ast_hash": "32ffc76c2ba9d62808c935f7ab3915d1",
+    "semantic_hash": "32ffc76c2ba9d62808c935f7ab3915d1"
   },
   "tests/test-orchestrator.sh": {
     "mtime": 1792074189.3188145,
@@ -1152,9 +1152,9 @@
     "semantic_hash": "fb29d0b55a4871b789f0f4b35db654d7"
   },
   "skills/task-observer/scripts/resolve-observation.sh": {
-    "mtime": 1792448477.1756663,
-    "seen": 1792448579.3157597,
-    "ast_hash": "b830cefd88f740ef353238c29c9b983d",
-    "semantic_hash": "b830cefd88f740ef353238c29c9b983d"
+    "mtime": 1792448751.566633,
+    "seen": 1792448760.2191937,
+    "ast_hash": "36b9ff72ef382ad0d98659fe2205703d",
+    "semantic_hash": "36b9ff72ef382ad0d98659fe2205703d"
   }
 }

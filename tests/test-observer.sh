@@ -210,7 +210,10 @@ stopin s9 "$said" | bash "$O" stop claude >/dev/null
 [ "$(wc -l < "$asked")" -le 100 ] && grep -qx s9 "$asked" || fail "the asked list grows without bound: $(wc -l < "$asked") lines"
 # A reply that only says none is pending, or counts the log, is not an unwritten observation; 0005's wording still is.
 [ "$(stopin s4 'Done. I did not log any new observations; none is pending.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply saying no observation is pending"
-[ "$(stopin s5 'There is 1 open observation; the observation log was reviewed.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply that only counts the log"
+[ "$(stopin s5 'Zero new observations; 0 open observations left.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply counting no observations"
+for m in '2 new observations for the log: a; b' 'Observation log entry (not written): x'; do
+  stopin "s-$m" "$m" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop missed an unwritten observation: $m"
+done
 stopin s6 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop no longer blocks an observation given only in the reply"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
@@ -251,6 +254,11 @@ for args in "$id4 done x" "$id4 actioned ''" "99 actioned x" "$id4 declined agai
 done
 if bash "$S/resolve-observation.sh" "$id4" actioned "$(printf 'a\nb')" >/dev/null 2>&1; then fail "accepted a resolution with a newline"; fi
 [ "$(cksum < "$p4")" = "$sum" ] || fail "a refused close changed the file"
+for b in '' '---\nid: 1\nstatus: open\n'; do
+  p6=$(bash "$S/new-observation.sh" no-close); printf -- "$b" > "$p6"; s6=$(cksum < "$p6")
+  if bash "$S/resolve-observation.sh" "$(basename "$p6" | cut -c1-4)" actioned x >/dev/null 2>&1; then fail "closed an entry with no closed frontmatter: '$b'"; fi
+  [ "$(cksum < "$p6")" = "$s6" ] || fail "a refused close changed an unclosed entry"
+done
 # checkpoint.sh appends one dated line, in skill-load.sh's date format.
 bash "$S/checkpoint.sh" || fail "checkpoint.sh failed"
 tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} no observations$' || fail "checkpoint line: $(tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log")"

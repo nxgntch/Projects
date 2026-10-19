@@ -57,11 +57,13 @@ tmp="$f.tmp"
 RES="\"$esc\"" awk -v st="$status" -v day="$today" '
   function put(k, v) { print k ": " v cr; seen[k] = 1 }
   NR==1 { cr = /\r$/ ? "\r" : ""; print; next }
-  !done && /^---\r?$/ { for (k in want) if (!(k in seen)) print k ": " want[k] cr; done = 1; print; next }
+  !done && /^---\r?$/ { for (i = 1; i <= 3; i++) if (!(key[i] in seen)) print key[i] ": " want[key[i]] cr; done = 1; print; next }
   !done && /^status:/ { put("status", st); next }
   !done && /^resolved:/ { put("resolved", day); next }
   !done && /^resolution:/ { put("resolution", res); next }
   { print }
-  BEGIN { res = ENVIRON["RES"]; want["status"] = st; want["resolved"] = day; want["resolution"] = res }
-' "$f" > "$tmp" && mv "$tmp" "$f" || { rm -f "$tmp"; echo "WRITE FAILED — $f is unchanged" >&2; exit 1; }
+  BEGIN { res = ENVIRON["RES"]; want["status"] = st; want["resolved"] = day; want["resolution"] = res
+          key[1] = "status"; key[2] = "resolved"; key[3] = "resolution" }
+  END { if (!done) exit 3 }
+' "$f" > "$tmp" && mv "$tmp" "$f" || { rm -f "$tmp"; echo "REFUSED — $f has no frontmatter closed by ---, or could not be written; it is unchanged" >&2; exit 1; }
 printf '%s\n' "$f"
