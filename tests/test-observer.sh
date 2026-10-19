@@ -208,6 +208,10 @@ stopin s2 "$said" | bash "$O" stop | json '["followup_message"]' | grep -q 'new-
 asked="$XDG_CACHE_HOME/pwf-observe/stop-asked"; seq 1 150 | sed 's/^/old/' >> "$asked"
 stopin s9 "$said" | bash "$O" stop claude >/dev/null
 [ "$(wc -l < "$asked")" -le 100 ] && grep -qx s9 "$asked" || fail "the asked list grows without bound: $(wc -l < "$asked") lines"
+# A reply that only says none is pending, or counts the log, is not an unwritten observation; 0005's wording still is.
+[ "$(stopin s4 'Done. I did not log any new observations; none is pending.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply saying no observation is pending"
+[ "$(stopin s5 'There is 1 open observation; the observation log was reviewed.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply that only counts the log"
+stopin s6 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop no longer blocks an observation given only in the reply"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
 # Entries resolved before today move to archive/; one resolved today stays.

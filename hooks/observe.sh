@@ -75,7 +75,10 @@ stop() {
   re='"last_assistant_message"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
   [[ $input =~ $re ]] || return 0
   msg=${BASH_REMATCH[1]}
-  printf '%s' "$msg" | grep -qi observation || return 0
+  # Saying none is pending or counting the log is not an observation; 0005's "Observation for the task-observer log" still is.
+  printf '%s' "$msg" | tr '[:upper:]' '[:lower:]' \
+    | sed -E 's/(no|any|zero) (new |open |more |pending |other )?observations?//g; s/[0-9]+ (new |open )?observations?//g; s/observation[ -]log//g' \
+    | grep -q observation || return 0
   re='"session_id"[[:space:]]*:[[:space:]]*"([^"]*)"'
   [[ $input =~ $re ]] && sid=${BASH_REMATCH[1]} || return 0
   # Outside the log root, which observe-sync pushes; one id per line, as sessions run side by side.
