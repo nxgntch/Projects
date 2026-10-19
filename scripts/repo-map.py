@@ -115,7 +115,8 @@ def mermaid(graph):
 
 def data():
     cfg = json.loads(text("config/config.json"))
-    tracked = git("ls-files").split()
+    # New files count before they are staged, so a map built before `git add` matches the commit that adds them.
+    tracked = git("ls-files", "--cached", "--others", "--exclude-standard").split()
     readme = text("README.md")
     published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
 

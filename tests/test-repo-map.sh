@@ -33,7 +33,7 @@ same("orchestrator steps", d["orchestrator"]["nodes"], re.findall(r'\.addNode\("
 fails += ["orchestrator step %s has no edge leaving it: graph.ts links the map did not read" % n for n in d["orchestrator"]["nodes"] if n not in {a for a, b in d["orchestrator"]["edges"]}]
 contract = open("hooks/contract.md", encoding="utf-8").read().split("## Default workflow", 1)[1].split("\n## ", 1)[0]
 same("workflow stages", [w["stage"] for w in d["workflow"]], [r.split("|")[1].strip() for r in contract.splitlines() if r.startswith("| ")][1:])
-tracked = subprocess.run(["git", "ls-files"], stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout.split()
+tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout.split()
 mapped = [p for f in d["folders"] for p in f["paths"]]
 for top in sorted({t.split("/")[0] for t in tracked if "/" in t}):
     if not any(p.rstrip("/").split("/")[0] == top for p in mapped):
@@ -115,6 +115,9 @@ echo '// changed' >> "$tmp/orchestrator/src/tools.ts"
 fp5=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
 [ "$fp5" != "$fp4" ] || fail "a code-only change did not change the fingerprint, so the code graph could go stale unnoticed"
 echo 'x = 1' > "$tmp/new_module.py"
+# A new file counts before it is staged, so a map built before `git add` matches the commit that adds it.
+python3 -I "$tmp/scripts/repo-map.py" "$TMP/probe.html"
+grep -q "\"counts\": {\"files\": $(git -C "$tmp" ls-files --cached --others --exclude-standard | wc -l | tr -d ' ')}" "$TMP/probe.html" || fail "an unstaged new file is not counted, so a map built before git add goes stale on commit"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp5" ] || fail "a new file did not change the fingerprint"
 # .graphifyignore keeps graphify off the map's built copies and the published record, which only repeat what it
 # already reads, and the fingerprint skips exactly the files it lists.
@@ -131,6 +134,7 @@ grep -q '^name: graphify' .claude/skills/graphify/SKILL.md 2>/dev/null || fail "
 grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify in cloud sessions"
 # graphify's update keeps the IDs other files link to; an upgrade of its skill must not drop this step.
 grep -q '^## Keep existing node IDs' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the step that keeps existing node IDs"
+grep -q 'include its node object with this exact ID' .agents/skills/graphify/references/update.md && grep -q 'listed node(s) missing from the chunks' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the check that every existing node of a re-read file is kept"
 # A hook must never stop a session: a missing published record leaves it quiet and exiting 0.
 rm "$tmp/docs/repo-map.json"
 quiet=$(hook '{}' 2>&1) || fail "the hook failed without docs/repo-map.json"

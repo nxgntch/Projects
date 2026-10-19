@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.17",
+    "version": "1.15.18",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -19,6 +19,7 @@
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
     { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
     { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
+    { "event": "Stop", "run": "observe.sh stop claude", "cursorRun": "observe.sh stop", "timeout": 5 },
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": ["user-prompt-submit.sh"],
@@ -92,7 +93,8 @@
       "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin.",
       "Adapted from ui-ux-pro-max 2.15.0 by Next Level Builder (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT licensed (see LICENSE); search paths and description changed for this plugin.",
       "Adapted from caveman 4.0.1 by Julius Brussee (https://github.com/JuliusBrussee/caveman), Apache-2.0 licensed (see LICENSE and NOTICE); renamed terse, not the official Caveman; status, aliases and the compress exemption changed for this plugin.",
-      "[ \"$CLAUDE_CODE_REMOTE\" = true ] && ! command -v graphify >/dev/null 2>&1 && command -v uv >/dev/null 2>&1 && uv tool install -q graphifyy >/dev/null 2>&1; exit 0"
+      "[ \"$CLAUDE_CODE_REMOTE\" = true ] && ! command -v graphify >/dev/null 2>&1 && command -v uv >/dev/null 2>&1 && uv tool install -q graphifyy >/dev/null 2>&1; exit 0",
+      "          npm install -g @anthropic-ai/claude-code@2.1.303"
     ]
   }
 }

@@ -30,6 +30,7 @@ BEFORE claiming any status or expressing satisfaction:
 
 1. IDENTIFY: What command proves this claim?
 2. RUN: Execute the FULL command (fresh, complete)
+   - As the gate runs it: meet its preconditions (stage, commit, build); never strip a guard or step to run it early
 3. READ: Full output, check exit code, count failures
 4. VERIFY: Does output confirm the claim?
    - If NO: State actual status with evidence
@@ -45,11 +46,12 @@ Each claim needs the evidence in its row:
 
 | Claim | Requires | Not Sufficient |
 |-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
+| Tests pass | Test command output: 0 failures | Previous run, "should pass", only the tests the change seems to touch |
 | Linter clean | Linter output: 0 errors | Partial check, extrapolation |
 | Build succeeds | Build command: exit 0 | Linter passing (it doesn't check compilation), logs look good |
 | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
 | Regression test works | Red-green: write → run (pass) → revert fix → run (MUST FAIL) → restore → run (pass) | Test passes once |
+| A gate passes (pre-push, CI, a hook) | The gate itself, unmodified, its preconditions met | A copy with a guard or step removed |
 | Agent completed | Check VCS diff, verify the changes, report the actual state | Agent reports "success" |
 | Requirements met | Re-read plan, line-by-line checklist, verify each, report gaps | Tests passing |
 

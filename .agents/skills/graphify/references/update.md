@@ -214,7 +214,7 @@ Clean up after: `rm -f graphify-out/.graphify_old.json`
 
 Added by this repo (keep it when graphify's skill is updated). A changed doc's re-extraction replaces every node whose `source_file` is that doc. If the subagent names an entity differently than last time, nodes in files that were not re-read lose their links to it, and Step 4's shrink guard refuses the export.
 
-Before dispatching, list the existing nodes of each re-read doc and add the list to that doc's subagent prompt, after FILE_LIST, as: "These nodes already exist for your files. When you extract the same entity, reuse its ID exactly."
+Before dispatching, list the existing nodes of each re-read doc and add the list to that doc's subagent prompt, after FILE_LIST, as: "These nodes already exist for your files. For each one the file still defines, include its node object with this exact ID."
 
 ```bash
 $(cat graphify-out/.graphify_python) -c "
@@ -228,6 +228,24 @@ for n in json.loads(Path('graphify-out/graph.json').read_text(encoding='utf-8'))
         print(n['source_file'], n['id'], '|', n.get('label', ''))
 "
 ```
+
+After the subagents finish and before Step B3, check that no listed node went missing: a node your chunks only link to is deleted by the merge, which replaces everything from a re-read file.
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import glob, json
+from pathlib import Path
+root = Path('INPUT_PATH').resolve()
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding='utf-8'))
+docs = {str(Path(f).resolve().relative_to(root)) for t in ('document', 'paper', 'image') for f in detect['files'].get(t, [])}
+have = {n['id'] for c in glob.glob('graphify-out/.graphify_chunk_*.json') for n in json.loads(Path(c).read_text(encoding='utf-8'))['nodes']}
+gone = [n for n in json.loads(Path('graphify-out/graph.json').read_text(encoding='utf-8'))['nodes'] if n.get('source_file') in docs and n['id'] not in have]
+for n in gone: print(n['source_file'], n['id'], '|', n.get('label', ''))
+print(len(gone), 'listed node(s) missing from the chunks')
+"
+```
+
+For each missing node its file still defines, add its node object from `graph.json` to that file's chunk, with `source_file` set to the file's FILE_LIST path; leave out only entities the file no longer has.
 
 If the shrink guard still refuses, force only when no file outside the re-read and deleted or excluded ones lost an edge. Run this after the merge (the old graph is in `.graphify_old.json`, the merged one in `.graphify_extract.json`), with REREAD set to the re-read and deleted or excluded paths, relative to INPUT_PATH:
 

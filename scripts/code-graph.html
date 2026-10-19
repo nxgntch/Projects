@@ -273,7 +273,7 @@ const AFFECTED_RELATIONS = new Set(['calls', 'indirect_call', 'references', 'imp
 const AFFECTED_DEFAULT_DEPTH = 2;
 const EGO_MAX = 16;
 const SEARCH_LIMIT = 40;
-const VISIBLE_MAX = 15;
+const VISIBLE_MAX = 5;
 
 let G = null;
 let current = null;
@@ -583,8 +583,8 @@ document.addEventListener('change', e => {
 window.addEventListener('resize', capLists);
 // Web fonts change row heights, so measure again once they have loaded.
 if (document.fonts) document.fonts.ready.then(capLists);
-// toggle does not bubble, so listen in the capture phase for any community opening.
-document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.comm[open]')) capList(e.target.querySelector('.hits')); }, true);
+// toggle does not bubble, so listen in the capture phase. Opening or closing a community changes the outer list's rows too.
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.comm')) capLists(); }, true);
 window.addEventListener('hashchange', () => {
   const id = decodeURIComponent(location.hash.slice(1));
   if (G && id !== current && G.nodes.has(id)) select(id, { updateHash: false });
