@@ -132,7 +132,16 @@ acquire_lock() {
         if { [ "${started_at}" -gt 0 ] 2>/dev/null \
                 && [ $((now - started_at)) -ge 5 ]; } \
             || [ "${attempts}" -ge 50 ]; then
-            printf "[phase-status] Timed out waiting for lock %s. No plan changes were made.\n" "${LOCK_DIR}" >&2
+            owner_pid="$(cat "${LOCK_DIR}/.owner" 2>/dev/null || true)"
+            owner_pid="${owner_pid#phase-status-}"; owner_pid="${owner_pid%%-*}"
+            # A run killed mid-edit never releases its lock: take it over once when its process is gone.
+            if [ -z "${reclaimed:-}" ] && [ -n "${owner_pid}" ] && ! kill -0 "${owner_pid}" 2>/dev/null; then
+                reclaimed=1
+                rm -f "${LOCK_DIR}/.owner"
+                claim_lock_owner && return 0
+            fi
+            printf "[phase-status] Timed out waiting for lock %s (held by PID %s; if no such process is running, delete %s). No plan changes were made.\n" \
+                "${LOCK_DIR}" "${owner_pid:-unknown}" "${LOCK_DIR}/.owner" >&2
             return 75
         fi
         sleep 0.1

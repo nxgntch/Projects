@@ -89,6 +89,13 @@ has "$(sh "$P/plan-doctor.sh")" "re-approve"
 cd "$(mktemp -d "$TMP/XXXXXX")"
 PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete
 grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md"
+# A lock left by a dead phase-status run is taken over; a live owner's lock is not.
+mkdir -p "$R/.pwf-locks/phase-status.lock"; echo phase-status-999999-0 > "$R/.pwf-locks/phase-status.lock/.owner"
+PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete || { echo "FAIL: phase-status did not reclaim a dead run's lock"; exit 1; }
+mkdir -p "$R/.pwf-locks/phase-status.lock"; echo "phase-status-$$-0" > "$R/.pwf-locks/phase-status.lock/.owner"
+rc=0; err=$(PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete 2>&1) || rc=$?
+[ "$rc" = 75 ] && has "$err" ".owner" || { echo "FAIL: a live owner's lock gave rc $rc: $err"; exit 1; }
+rm -rf "$R/.pwf-locks"
 PWF_PLAN_ROOT="$R" sh "$P/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ]
 python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
 PWF_PLAN_ROOT="$R" sh "$P/attest-plan.sh" >/dev/null && [ -f "$R/.plan-attestation" ] || { echo "FAIL: a pinned root plan is not attested in .plan-attestation"; exit 1; }
