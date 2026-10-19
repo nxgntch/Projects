@@ -180,4 +180,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `029132fa0690fc19`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `24395d5c4dc0f2da`; do not edit by hand.
