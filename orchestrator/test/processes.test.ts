@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { paths, settings } from "../src/config.ts";
-import { changes, shell } from "../src/tools.ts";
+import { changes, makeTools, shell } from "../src/tools.ts";
 import { modelDeps } from "../src/workers.ts";
 
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
@@ -118,4 +118,21 @@ test("changes shows new files with non-ASCII names", async () => {
   execSync("git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base", { cwd: root });
   writeFileSync(join(root, "café.js"), "hello\n");
   expect((await changes(root, "HEAD")).output).toContain("+hello");
+});
+
+test("the file tools refuse the folder core.hooksPath names", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hooks-"));
+  execSync("git init -q && git config core.hooksPath .githooks", { cwd: root });
+  const write = makeTools(root, async () => false).all.find((t) => t.name === "write_file")!;
+  await expect(write.invoke({ path: ".githooks/pre-commit", content: "#!/bin/sh\n" })).rejects.toThrow(/hooks folder/);
+  expect(await write.invoke({ path: "src/a.txt", content: "a" })).toBe("wrote src/a.txt");
+});
+
+test("changes shows new files whose path is longer than 255 bytes", async () => {
+  const root = mkdtempSync(join(tmpdir(), "changes-"));
+  execSync("git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base", { cwd: root });
+  const dir = join(root, ...Array(6).fill("d".repeat(50)));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "long.txt"), "deep\n");
+  expect((await changes(root, "HEAD")).output).toContain("+deep");
 });

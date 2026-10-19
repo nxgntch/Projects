@@ -1,4 +1,4 @@
-import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { lstatSync, realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -21,8 +21,9 @@ export function inside(root: string, path: string): string {
   for (const [r, f] of [[root, full], [real(root), real(full)]]) {
     const rel = relative(r, f);
     if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`${path} is outside the workspace`);
-    // A hook written there runs on the next commit, approved or not.
-    if (rel.split(sep)[0].toLowerCase() === ".git") throw new Error(`${path} is inside .git`);
+    // A hook written there runs on the next commit, approved or not. Windows also reaches it as GIT~1 or ".git.".
+    const first = rel.split(sep)[0].toLowerCase().replace(/[. ]+$/, "");
+    if (first === ".git" || /^git~\d+$/.test(first)) throw new Error(`${path} is inside .git`);
   }
   return full;
 }
@@ -75,7 +76,7 @@ const notDocs = `-- . ':(exclude)${paths.specs}' ':(exclude)${paths.plans}'`;
 export const changes = (root: string, base: string) =>
   shell(
     root,
-    `git diff ${base} ${notDocs}; git ls-files -z --others --exclude-standard ${notDocs} | xargs -0 -I{} git diff --no-index /dev/null {}; git diff --stat=200 ${base} ${notDocs}; git status --short ${notDocs}`,
+    `git diff ${base} ${notDocs}; git ls-files -z --others --exclude-standard ${notDocs} | xargs -0 sh -c 'for f; do git diff --no-index /dev/null "$f"; done' sh; git diff --stat=200 ${base} ${notDocs}; git status --short ${notDocs}`,
     undefined,
     settings.diffChars,
   );
@@ -124,6 +125,14 @@ export async function writeObservation(o: Observation, context: string): Promise
 
 /** Workspace tools; run_command asks `approve` before every command. */
 export function makeTools(root: string, approve: (command: string) => Promise<boolean>) {
+  // A repo can move its hooks out of .git (core.hooksPath); a file written there runs on the next commit too.
+  const hooksPath = spawnSync("git", ["config", "core.hooksPath"], { cwd: root, encoding: "utf8" }).stdout?.trim();
+  const hooks = hooksPath ? resolve(root, hooksPath) : null;
+  const writable = (path: string) => {
+    const full = inside(root, path);
+    if (hooks && (full === hooks || full.startsWith(hooks + sep))) throw new Error(`${path} is in the repo's hooks folder`);
+    return full;
+  };
   const Path = z.object({ path: z.string().describe("Path relative to the workspace root") });
   const read = tool(({ path }) => readFile(inside(root, path), "utf8"), {
     name: "read_file",
@@ -137,7 +146,7 @@ export function makeTools(root: string, approve: (command: string) => Promise<bo
   );
   const write = tool(
     async ({ path, content }) => {
-      const full = inside(root, path);
+      const full = writable(path);
       await mkdir(dirname(full), { recursive: true });
       await writeFile(full, content);
       return `wrote ${path}`;
@@ -146,7 +155,7 @@ export function makeTools(root: string, approve: (command: string) => Promise<bo
   );
   const edit = tool(
     async ({ path, oldText, newText }) => {
-      const full = inside(root, path);
+      const full = writable(path);
       const text = await readFile(full, "utf8");
       if (text.split(oldText).length !== 2) return `oldText must occur exactly once in ${path}`;
       await writeFile(full, text.replace(oldText, () => newText));

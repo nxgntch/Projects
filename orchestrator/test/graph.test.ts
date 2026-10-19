@@ -167,6 +167,9 @@ test("file tools refuse the repository's .git folder", () => {
   expect(() => inside("/work", "src/../.GIT/config")).toThrow(/is inside \.git/);
   expect(inside("/work", ".github/x.yml")).toBe("/work/.github/x.yml");
   expect(inside("/work", ".gitignore")).toBe("/work/.gitignore");
+  // Windows reaches .git by its 8.3 short name or with trailing dots or spaces.
+  expect(() => inside("/work", "GIT~1/hooks/pre-commit")).toThrow(/is inside \.git/);
+  expect(() => inside("/work", ".git./hooks/pre-commit")).toThrow(/is inside \.git/);
 });
 
 test("file tools refuse a path that a symlink inside the workspace points outside", () => {
