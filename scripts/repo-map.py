@@ -233,8 +233,10 @@ def stop_hook(current):
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
         "The repo map's or the code graph's sources changed since they were last published. Run "
-        "`/graphify --update` (it re-reads only changed files and calls no model when only code changed) and "
-        "`python3 scripts/repo-map.py --build`, then publish both with the Artifact tool (read each artifact first "
+        "`$(cat graphify-out/.graphify_python) scripts/refresh-graph.py prepare` (the `/graphify --update` run as one "
+        "script; it calls no model when only code changed); when it prints an extraction prompt, give it to one agent, "
+        "then run `refresh-graph.py finish --tokens <its token count>`, which also runs "
+        "`python3 scripts/repo-map.py --build`. Then publish both with the Artifact tool (read each artifact first "
         "if this session has not): repo-map.html to %s, and code-graph.html to %s with graphify-out/graph.json as "
         "its file graph.json. Then run `python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, "
         "code-graph.html, docs/repo-map.json and the tracked graphify-out files with the change."

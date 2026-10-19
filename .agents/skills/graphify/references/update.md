@@ -212,7 +212,7 @@ Clean up after: `rm -f graphify-out/.graphify_old.json`
 
 ## Keep existing node IDs
 
-Added by this repo (keep it when graphify's skill is updated). A changed doc's re-extraction replaces every node whose `source_file` is that doc. If the subagent names an entity differently than last time, nodes in files that were not re-read lose their links to it, and Step 4's shrink guard refuses the export.
+Added by this repo (keep it when graphify's skill is updated). In this repo `scripts/refresh-graph.py` runs these steps and both checks below (`prepare`, then `finish`). A changed doc's re-extraction replaces every node whose `source_file` is that doc. If the subagent names an entity differently than last time, nodes in files that were not re-read lose their links to it, and Step 4's shrink guard refuses the export.
 
 Before dispatching, list the existing nodes of each re-read doc and add the list to that doc's subagent prompt, after FILE_LIST, as: "These nodes already exist for your files. For each one the file still defines, include its node object with this exact ID."
 
