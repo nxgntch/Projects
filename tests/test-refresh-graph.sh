@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out is caught
-# before the merge, and a link that disappeared counts as safe only when its pair is still linked or one end was removed.
+# before the merge, a link that disappeared counts as safe only when its pair is still linked or one end was removed,
+# and a re-clustered group keeps the old name of the group whose members it mostly holds.
 set -e
 cd "$(dirname "$0")/.."
 python3 -I - <<'PY'
@@ -25,6 +26,14 @@ check(lost.get(("x", "y")) == "still linked", "a pair now linked from another fi
 check(lost.get(("x", "z")) == "lost", "a pair linked nowhere with both ends present was not 'lost': %r" % lost)
 check(lost.get(("x", "w")) == "endpoint removed", "a link to a removed node was not 'endpoint removed': %r" % lost)
 check(("a", "y") not in lost, "a link from a re-read file was reported: %r" % lost)
+node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
+before = [node(i, 4, "Repo Map Build") for i in "abc"] + [node("x", 5, "Old Two"), node("y", 5, "Old Two")]
+after = ([node(i, 9, "a") for i in "abcd"] + [node(i, 10, "e") for i in "efg"] + [node(i, 11, "Kept Name") for i in "hij"]
+         + [node("x", 12, "x"), node("y", 12, "x")])
+names, unnamed = rg.carry_names(before, after)
+check(names.get(9) == "Repo Map Build", "a cluster holding most of an old one's members did not keep its name: %r" % names)
+check(unnamed == [10], "only the new, auto-named cluster of 3+ nodes should need a name: %r" % unnamed)
+check(12 not in names and 12 not in unnamed, "a cluster of 2 nodes was renamed or listed: %r %r" % (names, unnamed))
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY

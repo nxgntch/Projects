@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -53,6 +54,31 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
             "endpoint removed" if s not in new_ids or t not in new_ids else "lost")
         out.append((f, s, t, r, status))
     return out
+
+
+def carry_names(old_nodes, new_nodes):
+    """Names for re-clustered communities: a community keeps an old name when it holds over half of that name's
+    old members and they are over half of its own. graphify matches names by community number only, so a
+    renumbering loses them. Returns (names by community, the 3+ node communities still auto-named)."""
+    old = {}
+    for n in old_nodes:
+        old.setdefault(n.get("community_name"), set()).add(n["id"])
+    new = {}
+    for n in new_nodes:
+        new.setdefault(n["community"], []).append(n)
+    names, unnamed = {}, []
+    for c, members in sorted(new.items()):
+        ids = {n["id"] for n in members}
+        if len(ids) <= 2:
+            continue  # graphify names a one- or two-node community after its file; that stays
+        for name, was in old.items():
+            both = len(ids & was)
+            if name and not str(name).startswith("Community ") and 2 * both > len(ids) and 2 * both > len(was):
+                names[c] = name
+        if c not in names and (members[0].get("community_name") in {n["label"] for n in members}
+                                              or str(members[0].get("community_name")).startswith("Community ")):
+            unnamed.append(c)
+    return names, unnamed
 
 
 def load(name):
@@ -177,7 +203,7 @@ def finish(tokens):
     comm = cluster(G)
     labels = {c: "Community %d" % c for c in comm}
     if not to_json(G, comm, str(OUT / "graph.json")):
-        sys.exit("ERROR: graphify refused to shrink graph.json (#479); see references/update.md, Keep existing node IDs.")
+        sys.exit("ERROR: graphify refused to shrink graph.json; see references/update.md, Keep existing node IDs.")
     (OUT / "GRAPH_REPORT.md").write_text(generate(G, comm, score_all(G, comm), labels, god_nodes(G), surprising_connections(G, comm),
                                                   det, {"input": tokens, "output": 0}, str(ROOT),
                                                   suggested_questions=suggest_questions(G, comm, labels)), encoding="utf-8")
@@ -197,12 +223,30 @@ def finish(tokens):
     cost["total_input_tokens"] += tokens
     cost_path.write_text(json.dumps(cost, indent=2, ensure_ascii=False), encoding="utf-8")
     subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    names, unnamed = carry_names(old["nodes"], load("graph.json")["nodes"])
+    labels_path = OUT / ".graphify_labels.json"
+    saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
+    changed = {str(c): n for c, n in names.items() if saved.get(str(c)) != n}
+    if changed:
+        saved.update(changed)
+        labels_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    groups = {}
+    for n in load("graph.json")["nodes"]:
+        groups.setdefault(n["community"], []).append(n.get("source_file"))
+    for c in unnamed:
+        top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
+        print("needs a name: community %d (%s)" % (c, top))
     for name in TEMP:
         if (OUT / name).exists():
             (OUT / name).unlink()
     for c in glob.glob(str(OUT / ".graphify_chunk_*.json")):
         os.remove(c)
     subprocess.check_call(["python3", "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
+    if unnamed:
+        print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "
+              "python3 scripts/repo-map.py --build.")
+    print("%d community name(s) carried over." % len(changed))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
     print("Next: publish both pages (docs/repo-map.json has the URLs), then python3 scripts/repo-map.py --record.")
