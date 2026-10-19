@@ -88,7 +88,8 @@ stop() {
   ts=$(grep -m 1 -o '"timestamp":"[^"]*"' "$t" 2>/dev/null | cut -d'"' -f4)
   [ -n "$ts" ] || return 0
   [ -z "$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -newermt "$ts" 2>/dev/null | head -n 1)" ] || return 0
-  mkdir -p "${asked%/*}" && printf '%s\n' "$sid" >> "$asked"
+  # The last 100 sessions are plenty to ask each one once.
+  mkdir -p "${asked%/*}" && { tail -n 99 "$asked" 2>/dev/null; printf '%s\n' "$sid"; } > "$asked.new" && mv "$asked.new" "$asked"
   reason=$(escape_for_json "[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh (and in full in your reply when this container is discarded), or say none is pending. Asked once per session.")
   if [ "${1:-}" = "claude" ]; then
     printf '{"decision":"block","reason":"%s"}\n' "$reason"

@@ -205,6 +205,9 @@ stopin s1 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block
 stopin s2 "$said" | bash "$O" stop | json '["followup_message"]' | grep -q 'new-observation.sh' || fail "cursor stop lacks the followup"
 [ "$(stopin s1 "$said" | bash "$O" stop claude)" = "" ] || fail "another session's stop made the first one's stop block again"
 [ -z "$(find "$PWF_OBSERVE_ROOT" -name '.stop-asked')" ] || fail "who-was-asked state sits in the log root, which observe-sync pushes"
+asked="$XDG_CACHE_HOME/pwf-observe/stop-asked"; seq 1 150 | sed 's/^/old/' >> "$asked"
+stopin s9 "$said" | bash "$O" stop claude >/dev/null
+[ "$(wc -l < "$asked")" -le 100 ] && grep -qx s9 "$asked" || fail "the asked list grows without bound: $(wc -l < "$asked") lines"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
 # Entries resolved before today move to archive/; one resolved today stays.

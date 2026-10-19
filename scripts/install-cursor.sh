@@ -5,7 +5,7 @@
 # --uninstall removes only our entries and links.
 set -euo pipefail
 # Git Bash: fail instead of silently copying the skills when symlinks are off.
-export MSYS=winsymlinks:nativestrict
+export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"  # keeps any MSYS options already set
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE="$HOME/.cursor"

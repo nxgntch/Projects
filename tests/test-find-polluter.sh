@@ -16,7 +16,7 @@ cd "$tmp/sp"
 if out=$(PATH="$tmp/sp/bin:$PATH" bash "$SCRIPT" polluted 'src/**/*.test.ts' 2>&1 </dev/null); then echo "FAIL: no polluter found among tests, one with a space in its path: $out"; exit 1; fi
 echo "$out" | grep -qF "Test: ./src/my tests/b.test.ts" || { echo "FAIL: the spaced test is not named as the polluter: $out"; exit 1; }
 # Dependencies' tests under node_modules are not the project's.
-mkdir -p "$tmp/sp/node_modules/dep" && touch "$tmp/sp/node_modules/dep/c.test.ts"
+mkdir -p "$tmp/sp/node_modules/dep" "$tmp/sp/src/pkg/node_modules/dep" && touch "$tmp/sp/node_modules/dep/c.test.ts" "$tmp/sp/src/pkg/node_modules/dep/d.test.ts"
 out=$(PATH="$tmp/sp/bin:$PATH" bash "$SCRIPT" none '**/*.test.ts' 2>&1 </dev/null) || true
 echo "$out" | grep -q "Found 2 test files" || { echo "FAIL: node_modules tests were included: $out"; exit 1; }
 # No matching test file: nothing runs.

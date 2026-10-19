@@ -143,6 +143,7 @@ TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 SUMMARY_ESC="$(json_escape "${SUMMARY}")"
 PHASE="$(printf '%s' "${PHASE}" | tr '\r\n' '  ' | cut -c1-80)"
+PHASE="$(utf8_trim_incomplete "${PHASE}")"
 PHASE_ESC="$(json_escape "${PHASE}")"
 
 # Git Bash splits a write past ~1 KB, and concurrent appends then interleave,

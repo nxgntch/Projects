@@ -136,7 +136,9 @@ acquire_lock() {
             owner_pid="${owner_pid#phase-status-}"; owner_pid="${owner_pid%%-*}"
             # A run killed mid-edit never releases its lock: take it over once when its process is gone.
             # mkdir .reclaim lets only one waiter do it, and it re-reads .owner so it never removes a fresh claim.
+            # kill -0 also fails for another user's live process (EPERM); ps -p, where present, settles it.
             if [ -z "${reclaimed:-}" ] && [ -n "${owner_pid}" ] && ! kill -0 "${owner_pid}" 2>/dev/null \
+                && ! { command -v ps >/dev/null 2>&1 && ps -p "${owner_pid}" >/dev/null 2>&1; } \
                 && mkdir "${LOCK_DIR}/.reclaim" 2>/dev/null; then
                 reclaimed=1
                 stale="$(cat "${LOCK_DIR}/.owner" 2>/dev/null || true)"

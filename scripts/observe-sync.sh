@@ -15,7 +15,9 @@ case "$1" in
       warn "$root exists and is not a clone of $remote; leaving it alone"
     else
       git clone -q "$remote" "$root" >/dev/null 2>&1 || { warn "could not clone $remote; observations stay local this session"; }
-    fi ;;
+    fi
+    # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
+    rm -f "$root/skill-observations/.stop-asked" ;;
   stop)
     [ -d "$root/.git" ] || exit 0
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
