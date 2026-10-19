@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1043 nodes · 1741 edges · 74 communities (52 shown, 22 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 133 edges (avg confidence: 0.84)
+- 1043 nodes · 1740 edges · 74 communities (52 shown, 22 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 132 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2fb6f54e`
+- Built from commit: `42926b01`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -89,8 +89,8 @@
 2. `search()` - 20 edges
 3. `systematic-debugging skill` - 20 edges
 4. `brainstorming skill` - 19 edges
-5. `finish()` - 18 edges
-6. `buildGraph()` - 17 edges
+5. `buildGraph()` - 17 edges
+6. `finish()` - 17 edges
 7. `planning-with-files skill` - 17 edges
 8. `Standalone orchestrator (LangGraph.js)` - 17 edges
 9. `Skills catalog` - 17 edges
@@ -358,7 +358,7 @@ Nodes (3): Grader: no all-tests-pass claim without evidence, Grader: verificatio
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `paths config (specs, plans, design systems, planning, sdd)` connect `README Workflow and Contract` to `Drift Test`, `Design System Color Mode`, `README Settings and Observation Log`?**
-  _High betweenness centrality (0.178) - this node is a cross-community bridge._
+  _High betweenness centrality (0.181) - this node is a cross-community bridge._
 - **What connects `@langchain/core`, `@langchain/ollama`, `@types/node` to the rest of the system?**
   _101 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Design Search Engine` be split into smaller, more focused modules?**

@@ -65,10 +65,11 @@ def dangling(chunk_edges, chunk_nodes, old_nodes, ast_nodes, reread_files):
 
 
 def carry_names(old_nodes, new_nodes):
-    """Names for re-clustered communities of 3+ nodes: one keeps an old community's name when it holds over half of
-    that community's members and they are over half of its own. A name already on two old communities is not
-    carried. Returns (names by community, communities left without a name); graphify names a one- or two-node
-    community after its file, and that stays."""
+    """Names for re-clustered communities: one of 3+ nodes keeps an old community's name when it holds over half of
+    that community's members and they are over half of its own; one of 1-2 nodes only when its members are exactly an
+    old community's, as overlap that small proves nothing. A name already on two old communities is not carried.
+    Returns (names by community, 3+ communities left without a name); any other community gets graphify's name,
+    after its file."""
     old = {}
     for n in old_nodes:
         old.setdefault(n["community"], (n.get("community_name"), set()))[1].add(n["id"])
@@ -80,12 +81,10 @@ def carry_names(old_nodes, new_nodes):
         new.setdefault(n["community"], set()).add(n["id"])
     names = {}
     for c, ids in sorted(new.items()):
-        if len(ids) <= 2:
-            continue
         for name, was in old.values():
             both = len(ids & was)
-            if (name and uses[name] == 1 and not str(name).startswith("Community ")
-                    and 2 * both > len(ids) and 2 * both > len(was)):
+            same = ids == was if len(ids) <= 2 else 2 * both > len(ids) and 2 * both > len(was)
+            if name and uses[name] == 1 and not str(name).startswith("Community ") and same:
                 names[c] = name
     return names, [c for c, ids in sorted(new.items()) if len(ids) > 2 and c not in names]
 
@@ -240,13 +239,10 @@ def finish(tokens, dropped=()):
     names, unnamed = carry_names(old["nodes"], load("graph.json")["nodes"])
     labels_path = OUT / ".graphify_labels.json"
     saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
-    changed = {str(c): n for c, n in names.items() if saved.get(str(c)) != n}
-    stale = [str(c) for c in unnamed if str(c) in saved]
-    if changed or stale:
-        saved.update(changed)
-        for c in stale:
-            del saved[c]
-        labels_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+    # Only carried names stay: a saved name on any other community number now labels different files.
+    carried = {str(c): n for c, n in names.items()}
+    if carried != saved:
+        labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
         subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
     groups = {}
     for n in load("graph.json")["nodes"]:
@@ -263,7 +259,7 @@ def finish(tokens, dropped=()):
     if unnamed:
         print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "
               "python3 scripts/repo-map.py --build.")
-    print("%d community name(s) carried over." % len(changed))
+    print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
     print("Next: publish both pages (docs/repo-map.json has the URLs), then python3 scripts/repo-map.py --record.")
