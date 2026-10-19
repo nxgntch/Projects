@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.14. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.15. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -13,14 +13,14 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
 | `config/` | 2 | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | 5 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template; `observe-sync.sh`: keeps the task-observer log in a git repo across sessions |
+| `scripts/` | 5 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template, and the code graph page from `code-graph.html`; `observe-sync.sh`: keeps the task-observer log in a git repo across sessions |
 | `orchestrator/` | 29 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 16 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
 | `evals/` | 25 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 2 | CI runs every test on each push and pull request; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 1 | `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
-| `graphify-out/` | 6 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; the skill is in `.agents/skills/graphify/` |
+| `graphify-out/`, `.agents/skills/graphify/` | 16 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 | `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `repo-map.html` | 6 | Files at the repo root |
 
@@ -130,7 +130,7 @@ flowchart LR
 | `test-orchestrator.sh` | The LangGraph.js orchestrator typechecks and its graph tests pass; needs the Node in orchestrator/package.json engines. |
 | `test-plan-dir.sh` | Hooks find a plan created the skill's default way: .planning/<date>-<slug>/ via init-session.sh. All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan. |
 | `test-plan-select.sh` | Hooks pick the one open plan, refuse clearly when several are open, cap what they inject, and the stop gate blocks only while a phase is in progress and the plan has changed since its last block. |
-| `test-repo-map.sh` | The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder, workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its own continuation, also asks for the code graph whenever it asks for the map (a graph change counts as a change), and goes quiet once --record stores the new fingerprint. |
+| `test-repo-map.sh` | The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder, workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint. |
 | `test-session-start.sh` | Session start injects the workflow contract in both formats, even with no plan; test-drift.sh checks its size budget. |
 | `test-single-copy.sh` | The workflow table, the ponytail rules and the plan-run ledger rules each exist in exactly one shipped file. |
 | `test-ui-ux.sh` | The vendored ui-ux-pro-max skill searches its local data and persists a design system. |
@@ -176,6 +176,8 @@ flowchart LR
 | `PWF_REVIEW_DAYS` | Days after the last task-observer review before session start offers the next one; default 7. |
 | `PWF_GATE_CAP` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate. (read by `check-complete.sh`) |
 
+Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
+
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `1525e6be4b680dcc`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `7d151e1f217b1b27`; do not edit by hand.
