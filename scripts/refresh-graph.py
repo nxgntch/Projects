@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Refresh graphify-out/graph.json for a change in two steps around its one model step (AGENTS.md, "What the repo
+map shows"). Run with graphify's interpreter:
+
+  $(cat graphify-out/.graphify_python) scripts/refresh-graph.py prepare
+      find changed files, re-read code, check the doc cache; when docs need a model re-read, write
+      graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
+  $(cat graphify-out/.graphify_python) scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
+      stop if a re-read doc lost a node (--drop names the ones its file really removed) or a link was lost,
+      then write the graph, keep community names and rebuild the map pages (python3 scripts/repo-map.py --build)
+
+Then publish both pages and run python3 scripts/repo-map.py --record. The steps are graphify's skill
+(.agents/skills/graphify/SKILL.md Steps 3-9, references/update.md), checks included.
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "graphify-out"
+SPEC = ROOT / ".claude" / "skills" / "graphify" / "references" / "extraction-spec.md"
+PROMPT = OUT / ".graphify_prompt.md"
+CHUNK = OUT / ".graphify_chunk_01.json"
+TEMP = (".graphify_detect.json", ".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
+        ".graphify_uncached.txt", ".graphify_semantic.json", ".graphify_extract.json", ".graphify_analysis.json",
+        ".graphify_old.json", ".graphify_prompt.md", ".needs_update")
+
+
+def missing_nodes(old_nodes, chunk_nodes, reread_files, dropped=()):
+    """Old nodes of re-read files that no chunk defines and that are not named in dropped: the merge would delete them."""
+    have = {n["id"] for n in chunk_nodes} | set(dropped)
+    return [n for n in old_nodes if n.get("source_file") in reread_files and n["id"] not in have]
+
+
+def lost_links(old_edges, new_edges, new_ids, reread_files):
+    """Links from files that were not re-read and are gone after the merge, each with its status:
+    'still linked' (the pair is linked from another file), 'endpoint removed' (one end left with its file),
+    or 'lost'."""
+    key = lambda e: (e.get("source_file"), e["source"], e["target"], e.get("relation"))
+    now = {key(e) for e in new_edges}
+    pairs = {frozenset((e["source"], e["target"])) for e in new_edges}  # one link per pair survives the merge
+    out = []
+    for e in old_edges:
+        f, s, t, r = key(e)
+        if f in reread_files or (f, s, t, r) in now:
+            continue
+        status = "still linked" if frozenset((s, t)) in pairs else (
+            "endpoint removed" if s not in new_ids or t not in new_ids else "lost")
+        out.append((f, s, t, r, status))
+    return out
+
+
+def dangling(chunk_edges, chunk_nodes, old_nodes, ast_nodes, reread_files):
+    """Link ends no node will exist for after the merge: not in a chunk, not made by this run's code pass, and
+    not an old node of a file that was not re-read."""
+    known = ({n["id"] for n in chunk_nodes} | {n["id"] for n in ast_nodes}
+             | {n["id"] for n in old_nodes if n.get("source_file") not in reread_files})
+    return sorted({x for e in chunk_edges for x in (e["source"], e["target"]) if x not in known})
+
+
+def carry_names(old_nodes, new_nodes):
+    """Names for re-clustered communities of 3+ nodes: one keeps an old community's name when it holds over half of
+    that community's members and they are over half of its own. A name already on two old communities is not
+    carried. Returns (names by community, communities left without a name); graphify names a one- or two-node
+    community after its file, and that stays."""
+    old = {}
+    for n in old_nodes:
+        old.setdefault(n["community"], (n.get("community_name"), set()))[1].add(n["id"])
+    uses = {}
+    for name, _ in old.values():
+        uses[name] = uses.get(name, 0) + 1
+    new = {}
+    for n in new_nodes:
+        new.setdefault(n["community"], set()).add(n["id"])
+    names = {}
+    for c, ids in sorted(new.items()):
+        if len(ids) <= 2:
+            continue
+        for name, was in old.values():
+            both = len(ids & was)
+            if (name and uses[name] == 1 and not str(name).startswith("Community ")
+                    and 2 * both > len(ids) and 2 * both > len(was)):
+                names[c] = name
+    return names, [c for c, ids in sorted(new.items()) if len(ids) > 2 and c not in names]
+
+
+def load(name):
+    return json.loads((OUT / name).read_text(encoding="utf-8"))
+
+
+def save(name, data):
+    (OUT / name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def rel(paths):
+    return {str(Path(p).resolve().relative_to(ROOT)) for p in paths}
+
+
+def edges(g):
+    return g.get("links", g.get("edges", []))
+
+
+def prepare():
+    from graphify.cache import check_semantic_cache
+    from graphify.detect import detect_incremental
+    from graphify.extract import collect_files, extract
+    from graphify.paths import out_path
+    from graphify.watch import _read_build_excludes, _read_build_gitignore
+    for f in glob.glob(str(OUT / ".graphify_chunk_*.json")) + [str(PROMPT)]:
+        if os.path.exists(f):
+            os.remove(f)
+    r = detect_incremental(ROOT, extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
+    save(".graphify_incremental.json", r)
+    new = r.get("new_files", {})
+    save(".graphify_detect.json", {"files": new, "all_files": r.get("files", {}), "total_files": r.get("new_total", 0),
+                                   "total_words": r.get("total_words", 0), "skipped_sensitive": r.get("skipped_sensitive", []),
+                                   "needs_graph": True})
+    if not r.get("new_total") and not r.get("deleted_files"):
+        print("No files changed since the last graph.")
+        return 0
+    shutil.copy(str(OUT / "graph.json"), str(OUT / ".graphify_old.json"))
+    code = []
+    for f in new.get("code", []):
+        code.extend(collect_files(Path(f)) if Path(f).is_dir() else [Path(f)])
+    save(".graphify_ast.json", extract(code, cache_root=ROOT, root=ROOT) if code else {"nodes": [], "edges": []})
+    docs = [f for t in ("document", "paper", "image") for f in new.get(t, [])]
+    cn, ce, ch, uncached = check_semantic_cache(docs, root=str(ROOT), prompt_file=str(SPEC))
+    save(".graphify_cached.json", {"nodes": cn, "edges": ce, "hyperedges": ch})
+    (OUT / ".graphify_uncached.txt").write_text("\n".join(uncached), encoding="utf-8")
+    if not uncached:
+        return finish(0)
+    # shortcut: one chunk for every re-read doc; split into chunks of 20-25 (SKILL.md Step B1) when a change re-reads more.
+    reread = rel(uncached)
+    existing = ["%s %s | %s" % (n["source_file"], n["id"], n.get("label", "")) for n in load("graph.json")["nodes"]
+                if n.get("source_file") in reread]
+    body = SPEC.read_text(encoding="utf-8").split("```", 2)[1].strip("\n")
+    keep = ("These nodes already exist for your files. For each one the file still defines, include its node object "
+            "with this exact ID (%d in all):\n%s" % (len(existing), "\n".join(existing)))
+    body = (body.replace("\nFILE_LIST\n", "\n%s\n\n%s\n" % ("\n".join(str(Path(u).resolve()) for u in uncached), keep), 1)
+            .replace("CHUNK_NUM", "1").replace("TOTAL_CHUNKS", "1").replace("DEEP_MODE (if", "DEEP_MODE=false (if")
+            .replace("CHUNK_PATH", str(CHUNK)))
+    # Printing the JSON as the reply as well as writing it doubled an extraction's tokens.
+    body += "\n\nOnce the file is written, reply with only its node, edge and hyperedge counts; do not print the JSON."
+    PROMPT.write_text(body + "\n", encoding="utf-8")
+    print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
+    print("Have one general-purpose agent read and follow %s (it writes the chunk file and replies with counts only), "
+          "then run: refresh-graph.py finish --tokens <its token count>" % PROMPT)
+    return 0
+
+
+def finish(tokens, dropped=()):
+    from graphify.analyze import god_nodes, suggest_questions, surprising_connections
+    from graphify.build import build_from_json, build_merge
+    from graphify.cache import save_semantic_cache
+    from graphify.cli import _stamped_manifest_files
+    from graphify.cluster import cluster, score_all
+    from graphify.detect import save_manifest
+    from graphify.diagnostics import diagnose_extraction
+    from graphify.export import to_json
+    from graphify.report import generate
+    old = load(".graphify_old.json")
+    shutil.copy(str(OUT / ".graphify_old.json"), str(OUT / "graph.json"))  # so finish can run again after a fix
+    inc, det = load(".graphify_incremental.json"), load(".graphify_detect.json")
+    uncached = [l for l in (OUT / ".graphify_uncached.txt").read_text(encoding="utf-8").splitlines() if l]
+    reread_docs = rel(uncached)
+    chunks = [json.loads(Path(c).read_text(encoding="utf-8")) for c in sorted(glob.glob(str(OUT / ".graphify_chunk_*.json")))]
+    if uncached and not chunks:
+        sys.exit("No extraction chunk in graphify-out/: run the agent with %s first." % PROMPT)
+    nodes = [n for c in chunks for n in c.get("nodes", [])]
+    gone = missing_nodes(old["nodes"], nodes, reread_docs, dropped)
+    if gone:
+        for n in gone:
+            print("missing: %s %s | %s" % (n["source_file"], n["id"], n.get("label", "")))
+        sys.exit("%d existing node(s) are missing from the chunks. Add each one its file still defines from graph.json "
+                 "to the chunk (source_file = the absolute path); name each one its file no longer has in "
+                 "--drop ID,ID; then run finish again." % len(gone))
+    new_edges = [e for c in chunks for e in c.get("edges", [])]
+    ast = load(".graphify_ast.json")
+    ends = dangling(new_edges, nodes, old["nodes"], ast["nodes"], reread_docs)
+    if ends:
+        sys.exit("The chunks link to nodes that exist nowhere: %s" % ", ".join(ends))
+    hyper = [h for c in chunks for h in c.get("hyperedges", [])]
+    cached = load(".graphify_cached.json")
+    seen, sem_nodes = set(), []
+    for n in cached["nodes"] + nodes:
+        if n["id"] not in seen:
+            seen.add(n["id"])
+            sem_nodes.append(n)
+    sem_edges = cached["edges"] + new_edges
+    for x in sem_nodes + sem_edges:
+        x.setdefault("_origin", "semantic")
+    ids = {n["id"] for n in ast["nodes"]}
+    merged = {"nodes": ast["nodes"] + [n for n in sem_nodes if n["id"] not in ids], "edges": ast["edges"] + sem_edges,
+              "hyperedges": cached.get("hyperedges", []) + hyper, "input_tokens": tokens, "output_tokens": 0}
+    G = build_merge([merged], graph_path=str(OUT / "graph.json"), prune_sources=list(inc.get("deleted_files", [])) or None,
+                    root=str(ROOT), directed=False)
+    out = {"nodes": [dict(d, id=n) for n, d in G.nodes(data=True)],
+           "edges": [dict({k: v for k, v in d.items() if k not in ("_src", "_tgt", "source", "target")},
+                          source=d.get("_src", u), target=d.get("_tgt", v)) for u, v, d in G.edges(data=True)],
+           "hyperedges": list(G.graph.get("hyperedges", [])), "input_tokens": tokens, "output_tokens": 0}
+    # Every check runs on the merged graph before anything is written, so a stop leaves graph.json, the cache and the
+    # manifest as they were and the next prepare still sees the change.
+    reread = rel([f for fl in inc.get("new_files", {}).values() for f in fl] + list(inc.get("deleted_files", [])))
+    lost = lost_links(edges(old), out["edges"], {n["id"] for n in out["nodes"]}, reread)
+    for f, s, t, r, status in lost:
+        print("link %s: %s -[%s]- %s (%s)" % (status, s, r, t, f))
+    if any(x[4] == "lost" for x in lost):
+        sys.exit("A file that was not re-read lost a link (above): rename the re-extracted nodes back to the IDs it used, "
+                 "restore anything the extraction missed, then run finish again.")
+    save_semantic_cache(nodes, new_edges, hyper, root=str(ROOT), allowed_source_files=uncached, prompt_file=str(SPEC))
+    stamped = _stamped_manifest_files(inc["files"], merged, ROOT)
+    dispatched = {f for t, fl in inc.get("new_files", {}).items() if t in ("document", "paper", "image") for f in fl}
+    save_manifest(stamped, root=str(ROOT), scan_corpus={f for fl in inc["files"].values() for f in fl},
+                  clear_semantic=(dispatched - {f for fl in stamped.values() for f in fl}) or None)
+    G = build_from_json(out, root=str(ROOT), directed=False)
+    if G.number_of_nodes() == 0:
+        sys.exit("ERROR: the graph is empty; graph.json is left as it was.")
+    comm = cluster(G)
+    labels = {c: "Community %d" % c for c in comm}
+    # The checks above are update.md's condition for forcing past graphify's shrink guard.
+    if not to_json(G, comm, str(OUT / "graph.json"), force=True):
+        sys.exit("ERROR: graphify did not write graph.json.")
+    (OUT / "GRAPH_REPORT.md").write_text(generate(G, comm, score_all(G, comm), labels, god_nodes(G), surprising_connections(G, comm),
+                                                  det, {"input": tokens, "output": 0}, str(ROOT),
+                                                  suggested_questions=suggest_questions(G, comm, labels)), encoding="utf-8")
+    health = diagnose_extraction(out, directed=False, root=str(ROOT))
+    cost_path = OUT / "cost.json"
+    cost = json.loads(cost_path.read_text(encoding="utf-8")) if cost_path.exists() else {"runs": [], "total_input_tokens": 0, "total_output_tokens": 0}
+    cost["runs"].append({"date": datetime.now(timezone.utc).isoformat(), "input_tokens": tokens, "output_tokens": 0,
+                         "files": det.get("total_files", 0)})
+    cost["total_input_tokens"] += tokens
+    cost_path.write_text(json.dumps(cost, indent=2, ensure_ascii=False), encoding="utf-8")
+    subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    names, unnamed = carry_names(old["nodes"], load("graph.json")["nodes"])
+    labels_path = OUT / ".graphify_labels.json"
+    saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
+    changed = {str(c): n for c, n in names.items() if saved.get(str(c)) != n}
+    stale = [str(c) for c in unnamed if str(c) in saved]
+    if changed or stale:
+        saved.update(changed)
+        for c in stale:
+            del saved[c]
+        labels_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    groups = {}
+    for n in load("graph.json")["nodes"]:
+        groups.setdefault(n["community"], []).append(n.get("source_file"))
+    for c in unnamed:
+        top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
+        print("needs a name: community %d (%s)" % (c, top))
+    for name in TEMP:
+        if (OUT / name).exists():
+            (OUT / name).unlink()
+    for c in glob.glob(str(OUT / ".graphify_chunk_*.json")):
+        os.remove(c)
+    subprocess.check_call(["python3", "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
+    if unnamed:
+        print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "
+              "python3 scripts/repo-map.py --build.")
+    print("%d community name(s) carried over." % len(changed))
+    print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
+          % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
+    print("Next: publish both pages (docs/repo-map.json has the URLs), then python3 scripts/repo-map.py --record.")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["prepare"] and len(argv) == 1:
+        return prepare()
+    opts = dict(zip(argv[1::2], argv[2::2]))
+    if (argv[:1] == ["finish"] and len(argv) % 2 == 1 and set(opts) <= {"--tokens", "--drop"}
+            and opts.get("--tokens", "0").isdigit()):
+        return finish(int(opts.get("--tokens", "0")), [d for d in opts.get("--drop", "").split(",") if d])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
