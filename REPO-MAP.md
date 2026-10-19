@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.13. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+241 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.14. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -130,7 +130,7 @@ flowchart LR
 | `test-orchestrator.sh` | The LangGraph.js orchestrator typechecks and its graph tests pass; needs the Node in orchestrator/package.json engines. |
 | `test-plan-dir.sh` | Hooks find a plan created the skill's default way: .planning/<date>-<slug>/ via init-session.sh. All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan. |
 | `test-plan-select.sh` | Hooks pick the one open plan, refuse clearly when several are open, cap what they inject, and the stop gate blocks only while a phase is in progress and the plan has changed since its last block. |
-| `test-repo-map.sh` | The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder, workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its own continuation, and goes quiet once --record stores the new fingerprint. |
+| `test-repo-map.sh` | The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder, workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its own continuation, also asks for the code graph whenever it asks for the map (a graph change counts as a change), and goes quiet once --record stores the new fingerprint. |
 | `test-session-start.sh` | Session start injects the workflow contract in both formats, even with no plan; test-drift.sh checks its size budget. |
 | `test-single-copy.sh` | The workflow table, the ponytail rules and the plan-run ledger rules each exist in exactly one shipped file. |
 | `test-ui-ux.sh` | The vendored ui-ux-pro-max skill searches its local data and persists a design system. |
@@ -155,7 +155,7 @@ flowchart LR
 | A skill, its description, or anything injected at session start | Stay within `checks.budgets` in `config/config.json`; raise a budget only on purpose | `test-drift.sh` |
 | The orchestrator's model, tools, limits, or which skill files each step uses | Only `orchestrator` in `config/config.json` (`prompts` name files under `skills/`), plus its schema in `orchestrator/src/config.ts` for a new key; needs no plugin version bump; dependencies via `npm install` in `orchestrator/`, committing `package-lock.json` | `test-drift.sh`, `test-orchestrator.sh` |
 | The task-observer observation file format | `orchestrator/src/tools.ts` `observationFile` (it writes the same format) | `test-orchestrator.sh` |
-| What the repo map shows | Nothing by hand: `scripts/repo-map.py` builds it from `config/config.json`, the README's Layout and Skills tables, `hooks/contract.md`, this table, each `SKILL.md` and each hook's and test's header comment; a new kind of map data goes into the script, never into the page. When the map's sources change, rebuild `repo-map.html` and `REPO-MAP.md` at the repo root (`python3 scripts/repo-map.py --build`) and refresh the graph (`graphify update .`), republish the page (the Stop hook in `.claude/settings.json` asks) and commit both with `docs/repo-map.json` and the tracked `graphify-out/` files; `.github/workflows/repo-map.yml` deploys the page to GitHub Pages on each push to main | `test-repo-map.sh` |
+| What the repo map shows | Nothing by hand: `scripts/repo-map.py` builds it from `config/config.json`, the README's Layout and Skills tables, `hooks/contract.md`, this table, each `SKILL.md` and each hook's and test's header comment; a new kind of map data goes into the script, never into the page. When the map's sources change, rebuild `repo-map.html` and `REPO-MAP.md` at the repo root (`python3 scripts/repo-map.py --build`) and refresh the graph (`graphify update .`), republish the page and, with it, the code graph page (`graphify-out/graph.json` as its `graph.json`; both URLs are in `docs/repo-map.json`, and the Stop hook in `.claude/settings.json` asks for both whenever either changes) and commit both with `docs/repo-map.json` and the tracked `graphify-out/` files; `.github/workflows/repo-map.yml` deploys the page to GitHub Pages on each push to main | `test-repo-map.sh` |
 | A skill's triggers or behaviour | Its case in `evals/` (or a new one: a request that never names the skill, a `tool_used: Skill` grader and an `llm` grader); the gate tag only in `evals.tag` in `config/config.json` | `claude plugin eval` (run locally, `evals/README.md`) |
 | Install steps for a tool | `config/install.md`, then sync (it writes them into `README.md` with the repo and plugin name from config) | `test-config.sh`, `test-drift.sh` |
 | A skill's `SKILL.md` | Follow the Skill format section below; inventory and compare before reshaping | `test-drift.sh` |
@@ -178,4 +178,4 @@ flowchart LR
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `045cbf5554b0727b`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `1525e6be4b680dcc`; do not edit by hand.

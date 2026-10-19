@@ -2,7 +2,7 @@
 # The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
-# own continuation, and goes quiet once --record stores the new fingerprint.
+# own continuation, also asks for the code graph whenever it asks for the map (a graph change counts as a change), and goes quiet once --record stores the new fingerprint.
 set -e
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
@@ -73,9 +73,14 @@ python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerpr
 out=$(hook '{}')
 url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$tmp/docs/repo-map.json")
 case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac
+# The code graph is published with the map: the request names its artifact, and new graph data changes the fingerprint.
+graph=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["codeGraphUrl"])' "$tmp/docs/repo-map.json")
+case "$out" in *"$url"*graph.json*"$graph"*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
 # The graph is refreshed and committed in the same step as the map.
 case "$out" in *'graphify update .'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
 [ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
 python3 -I "$tmp/scripts/repo-map.py" --record
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["fingerprint"] == "stale")' "$tmp/docs/repo-map.json" || fail "--record did not store the new fingerprint"
+echo ' ' >> "$tmp/graphify-out/graph.json"
+[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp2" ] || fail "new code graph data did not change the fingerprint"
 echo "repo map: the Stop hook asks once per change"

@@ -27,8 +27,10 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
-# Where the map is published and the fingerprint of the version there.
+# Where the map and the code graph are published and the fingerprint of the versions there.
 PUBLISHED = ROOT / "docs" / "repo-map.json"
+# The code graph page's data; its page is published from graph.json beside it.
+GRAPH = ROOT / "graphify-out" / "graph.json"
 
 
 def text(rel):
@@ -189,9 +191,11 @@ def markdown(d):
 
 
 def fingerprint(d, template):
-    """Changes exactly when the page would: the template and every value on it except when it was built."""
+    """Changes when the page would (the template and every value on it except when it was built) or the code
+    graph's data does, so the two pages are always republished together."""
     shown = {k: v for k, v in d.items() if k != "built"}
-    return hashlib.sha256((template + json.dumps(shown, sort_keys=True)).encode("utf-8")).hexdigest()[:16]
+    graph = GRAPH.read_bytes() if GRAPH.exists() else b""
+    return hashlib.sha256((template + json.dumps(shown, sort_keys=True)).encode("utf-8") + graph).hexdigest()[:16]
 
 
 def stop_hook(current):
@@ -205,10 +209,12 @@ def stop_hook(current):
         return 0
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
-        "The repo map's sources changed since it was last published. Run `python3 scripts/repo-map.py --build` "
-        "and `graphify update .`, publish repo-map.html with the Artifact tool to %s (read the artifact first if "
-        "this session has not), then run `python3 scripts/repo-map.py --record` and commit repo-map.html, "
-        "REPO-MAP.md, docs/repo-map.json and the tracked graphify-out files with the change." % published["url"])}))
+        "The repo map's or the code graph's sources changed since they were last published. Run "
+        "`graphify update .` and `python3 scripts/repo-map.py --build`, then publish both with the Artifact tool "
+        "(read each artifact first if this session has not): repo-map.html to %s, and graphify-out/graph.json as "
+        "its published file graph.json to %s, republishing that page unchanged with it. Then run "
+        "`python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, docs/repo-map.json and "
+        "the tracked graphify-out files with the change." % (published["url"], published["codeGraphUrl"]))}))
     return 0
 
 
