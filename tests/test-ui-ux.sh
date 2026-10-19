@@ -32,6 +32,23 @@ refused() { # <flag the run lacks> <search.py args>
 refused --design-system --domain ux --persist -p Demo
 refused --design-system --domain ux --variance 8
 refused --persist --design-system --page home
+refused --design-system --format markdown
+
+# Persist stays inside --output-dir, keeps non-Latin names apart, and --force is the only way to overwrite.
+O="$T/out"; ds() { (cd "$T" && python3 "$S" "saas dashboard" --design-system --persist --output-dir "$O" "$@" >/dev/null); }
+ds -p "../../x" || fail "persist with -p ../../x"
+[ -s "$O/design-system/x/MASTER.md" ] && [ ! -e "$T/x" ] && [ ! -e "$O/x" ] || fail "-p ../../x did not land at $O/design-system/x"
+ds -p 设计; ds -p ゲーム
+[ "$(ls "$O/design-system" | wc -l)" -eq 3 ] || fail "two non-Latin project names shared a folder: $(ls "$O/design-system")"
+echo EDITED >> "$O/design-system/x/MASTER.md"
+ds -p x; grep -q EDITED "$O/design-system/x/MASTER.md" || fail "a persist without --force overwrote MASTER.md"
+ds -p x --force; ! grep -q EDITED "$O/design-system/x/MASTER.md" || fail "--force did not overwrite MASTER.md"
+# A page file gets its own page type, and both files name the real paths.
+ds -p Acme --page pricing
+P="$O/design-system/acme/pages/pricing.md"
+grep -q 'Pricing / Plans' "$P" && ! grep -q 'Dashboard / Data View' "$P" || fail "the pricing page got the product's page type: $(grep -i 'page type' "$P")"
+grep -qF 'design-system/acme/pages/' "$O/design-system/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
+grep -qF 'design-system/acme/MASTER.md' "$P" || fail "the page file names a MASTER.md that does not exist"
 
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
 [ -z "$(ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null)" ] || fail "validate_data.py or data/*.json is shipped"

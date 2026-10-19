@@ -955,11 +955,12 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
 def safe_slug(name, fallback: str = "default") -> str:
     """Slugify a name into a single safe path segment.
 
-    Only [a-z0-9_-] survives; every other character (including '/', '\\' and
-    '.') collapses into '-'. This makes path traversal via project/page names
-    (e.g. "../../etc") impossible — the slug can never leave its parent dir.
+    Only letters, digits, '_' and '-' survive (in any script, so non-Latin names
+    stay apart); every other character (including '/', '\\' and '.') collapses
+    into '-'. This makes path traversal via project/page names (e.g. "../../etc")
+    impossible — the slug can never leave its parent dir.
     """
-    slug = re.sub(r'[^a-z0-9_-]+', '-', str(name).lower()).strip('-')
+    slug = re.sub(r'[^\w-]+', '-', str(name).lower()).strip('-')
     return slug or fallback
 
 
@@ -1087,7 +1088,8 @@ def format_master_md(design_system: dict) -> str:
     # Logic header
     lines.append("# Design System Master File")
     lines.append("")
-    lines.append("> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.")
+    slug = safe_slug(design_system.get("project_name") or "default")
+    lines.append(f"> **LOGIC:** When building a specific page, first check `design-system/{slug}/pages/[page-name].md`.")
     lines.append("> If that file exists, its rules **override** this Master file.")
     lines.append("> If not, strictly follow the rules below.")
     lines.append("")
@@ -1380,7 +1382,8 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append(f"> **Generated:** {timestamp}")
     lines.append(f"> **Page Type:** {page_overrides.get('page_type', 'General')}")
     lines.append("")
-    lines.append("> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/MASTER.md`).")
+    slug = safe_slug(design_system.get("project_name") or "default")
+    lines.append(f"> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/{slug}/MASTER.md`).")
     lines.append("> Only deviations from the Master are documented here. For all other rules, refer to the Master.")
     lines.append("")
     lines.append("---")
@@ -1493,8 +1496,10 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     ux_results = ux_search.get("results", [])
     landing_results = landing_search.get("results", [])
     
-    # Detect page type from search results or context
-    page_type = _detect_page_type(combined_context, style_results)
+    # The page name decides first: the product query alone would type every page alike.
+    page_type = _detect_page_type(page_lower, [])
+    if page_type == "General":
+        page_type = _detect_page_type(combined_context, style_results)
     
     # Build overrides from search results
     layout = {}
