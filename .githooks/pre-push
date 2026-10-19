@@ -2,7 +2,13 @@
 # Run every check before a push; a PR starts from a push, so this covers PRs too.
 cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
-for t in tests/*.sh; do
-  out=$(bash "$t" 2>&1) || { echo "$out"; echo "pre-push: $t failed; push stopped."; exit 1; }
+# The tests never write to the checkout (each works in its own temp dir), so they run side by side.
+out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
+tests=(tests/*.sh); pids=()
+for t in "${tests[@]}"; do bash "$t" >"$out/${t##*/}" 2>&1 & pids+=($!); done
+failed=0
+for i in "${!tests[@]}"; do
+  wait "${pids[i]}" || { cat "$out/${tests[i]##*/}"; echo "pre-push: ${tests[i]} failed; push stopped."; failed=1; }
 done
+[ "$failed" = 0 ] || exit 1
 echo "pre-push: all checks passed."

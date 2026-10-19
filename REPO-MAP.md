@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-246 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.17. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+247 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.17. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -14,7 +14,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
 | `config/` | 2 | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
 | `scripts/` | 6 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template, and the code graph page from `code-graph.html`; `observe-sync.sh`: keeps the task-observer log in a git repo across sessions |
-| `orchestrator/` | 29 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
+| `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 16 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
 | `evals/` | 25 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
@@ -180,4 +180,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `758f5a891e95ac9a`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `9d041aa8e762262d`; do not edit by hand.

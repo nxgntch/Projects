@@ -1,0 +1,114 @@
+// Tests that wait on real processes and time limits; a file of their own so vitest runs them beside graph.test.ts.
+import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
+import { execSync, spawn, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test, vi } from "vitest";
+import { paths, settings } from "../src/config.ts";
+import { shell } from "../src/tools.ts";
+import { modelDeps } from "../src/workers.ts";
+
+const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
+
+test("the cli creates the planning folder's .gitignore and keeps an existing one", () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo, so the run stops at its first step
+  mkdirSync(join(root, paths.planning));
+  writeFileSync(join(root, paths.planning, ".gitignore"), "*\n!keep.md\n");
+  expect(spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"]).status).toBe(1);
+  expect(readFileSync(join(root, paths.planning, ".gitignore"), "utf8")).toBe("*\n!keep.md\n");
+  const fresh = mkdtempSync(join(tmpdir(), "cli-"));
+  expect(spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", fresh, "--auto", "x"]).status).toBe(1);
+  expect(readFileSync(join(fresh, paths.planning, ".gitignore"), "utf8")).toBe("*\n");
+});
+
+test("a timed-out command is stopped with everything it started", async () => {
+  const started = Date.now();
+  const r = await shell(tmpdir(), "sleep 30 & wait", 1);
+  expect(Date.now() - started).toBeLessThan(5000);
+  expect(r.ok).toBe(false);
+  expect(r.output).toMatch(/timed out after 1s/);
+}, 10000);
+
+test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "claude"), "#!/bin/sh\nsleep 30 & wait\n", { mode: 0o755 });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  const saved = settings.stepTimeoutSeconds;
+  settings.stepTimeoutSeconds = 1;
+  try {
+    const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
+    const started = Date.now();
+    await expect(deps.plan({ spec: "s", feedback: null })).rejects.toThrow(/timed out after 1s on plan/);
+    expect(Date.now() - started).toBeLessThan(5000);
+  } finally {
+    settings.stepTimeoutSeconds = saved;
+    vi.unstubAllEnvs();
+  }
+}, 10000);
+
+test("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    timeout: 30000,
+    maxBuffer: 1 << 28,
+  });
+  const rounds = readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
+  expect(r.signal, `the --auto loop was still running after ${rounds} brainstorm rounds`).toBeNull();
+  expect(r.status).toBe(1);
+  expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
+  expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
+  // A stopped run keeps its checkpoints, so --thread can resume it.
+  expect(await checkpointOf(root, String(r.stdout))).toBeDefined();
+}, 40000);
+
+/** The checkpoint the cli stored for the run whose `Thread <id>;` line is in `stdout`, or undefined. */
+const checkpointOf = (root: string, stdout: string) =>
+  SqliteSaver.fromConnString(join(root, paths.planning, settings.checkpointFile)).getTuple({ configurable: { thread_id: String(stdout).match(/Thread (\S+);/)![1] } });
+
+test("a finished run leaves no checkpoints behind", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  // Each step's answer, picked by the structured output its --json-schema asks for; implement has none.
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    timeout: 30000,
+  });
+  expect(r.status, String(r.stderr)).toBe(0);
+  expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
+}, 40000);
+
+test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const want = settings.recursionLimit / 2 + 10; // rounds past the point the cap would stop a --auto run
+  const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  let asked = 0, stderr = "";
+  child.stderr.on("data", (d) => (stderr += d));
+  await new Promise<void>((done) => {
+    child.stdout.on("data", (d) => {
+      asked += (String(d).match(/Which pages\?/g) ?? []).length;
+      if (asked >= want) { child.kill(); return; }
+      if (String(d).includes("> ")) child.stdin.write("all of them\n");
+    });
+    child.on("exit", () => done());
+  });
+  expect(stderr).not.toContain("across replies");
+  expect(asked).toBeGreaterThanOrEqual(want);
+}, 90000);
