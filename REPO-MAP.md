@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-251 tracked files · 21 skills · 6 hooks wired · 15 test scripts · v1.15.18. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+254 tracked files · 21 skills · 6 hooks wired · 15 test scripts · v1.15.18. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -17,7 +17,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 16 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
-| `evals/` | 28 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `evals/` | 31 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
 | `graphify-out/`, `.agents/skills/graphify/` | 16 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
@@ -42,7 +42,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | Skill | Use | Lines | Supporting files |
 | --- | --- | --- | --- |
 | `brainstorming` | Turn an idea into an agreed design before building anything | 183 | 1 |
-| `writing-plans` | Break a design into small, testable tasks | 207 | 0 |
+| `writing-plans` | Break a design into small, testable tasks | 212 | 0 |
 | `executing-plans` | Work through a plan yourself, task by task | 230 | 3 |
 | `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 192 | 10 |
 | `dispatching-parallel-agents` | Run independent tasks at the same time | 55 | 0 |
@@ -181,4 +181,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `8c27e482b4cc3f51`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `b1368379c650abf1`; do not edit by hand.

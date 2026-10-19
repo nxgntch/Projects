@@ -1056,10 +1056,10 @@
     "semantic_hash": "da65da0707912bd9bf508704820992c3"
   },
   "skills/writing-plans/SKILL.md": {
-    "mtime": 1792386165.9832237,
-    "seen": 1792387761.0212002,
-    "ast_hash": "59a3f365cff05f6928fc0b9c76e4da7f",
-    "semantic_hash": "59a3f365cff05f6928fc0b9c76e4da7f"
+    "mtime": 1792425413.7752006,
+    "seen": 1792425680.7222364,
+    "ast_hash": "8abc1a54428ea57ecd5fc21fe08af339",
+    "semantic_hash": "8abc1a54428ea57ecd5fc21fe08af339"
   },
   "scripts/observe-sync.sh": {
     "mtime": 1792386165.9450705,
@@ -1108,5 +1108,23 @@
     "seen": 1792419235.8088555,
     "ast_hash": "4201e36a3519558c0db173c68c078d95",
     "semantic_hash": "4201e36a3519558c0db173c68c078d95"
+  },
+  "evals/plans-flagged-task-asks/graders/behaviour.md": {
+    "mtime": 1792425413.7866883,
+    "seen": 1792425680.7222297,
+    "ast_hash": "8c4be95884b5489fcf6049d1ed57df7b",
+    "semantic_hash": "8c4be95884b5489fcf6049d1ed57df7b"
+  },
+  "evals/plans-flagged-task-asks/graders/skill-fired.md": {
+    "mtime": 1792425413.7844343,
+    "seen": 1792425680.7222328,
+    "ast_hash": "17406704d1fff0fae79a99d22ebf56b9",
+    "semantic_hash": "17406704d1fff0fae79a99d22ebf56b9"
+  },
+  "evals/plans-flagged-task-asks/prompt.md": {
+    "mtime": 1792425487.8881829,
+    "seen": 1792425680.722234,
+    "ast_hash": "36a782f465facd1b7671530b3a4cdd8f",
+    "semantic_hash": "36a782f465facd1b7671530b3a4cdd8f"
   }
 }
