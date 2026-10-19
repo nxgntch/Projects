@@ -3,6 +3,7 @@
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
 # own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint.
+# The published pages are never behind: every file the code graph reads is in the fingerprint, and the record in docs/repo-map.json must match it, so a change fails here until the graph is refreshed and both pages republished.
 set -e
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
@@ -51,6 +52,12 @@ if not root or json.loads(root.group(1)).get("fingerprint") != sys.argv[2]:
 md = open("REPO-MAP.md", encoding="utf-8").read() if os.path.exists("REPO-MAP.md") else ""
 if "fingerprint `%s`" % sys.argv[2] not in md or any("`%s`" % s["name"] not in md for s in d["skills"]):
     fails.append("REPO-MAP.md is missing or stale: run python3 scripts/repo-map.py REPO-MAP.md")
+# docs/repo-map.json holds the fingerprint of what was last published, so any change to what the map shows or the
+# code graph reads fails here until the graph is refreshed and both pages are republished and recorded.
+rec = json.load(open("docs/repo-map.json", encoding="utf-8")).get("fingerprint")
+if rec != sys.argv[2]:
+    fails.append("the published pages are behind (docs/repo-map.json has %s, the repo is at %s): refresh the graph with the graphify skill's --update run, "
+                 "run python3 scripts/repo-map.py --build, republish both pages, then python3 scripts/repo-map.py --record" % (rec, sys.argv[2]))
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 print("repo map: built from the repo's sources")
@@ -99,6 +106,31 @@ echo ' ' >> "$tmp/graphify-out/graph.json"
 fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
 echo ' ' >> "$tmp/scripts/code-graph.html"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp3" ] || fail "editing the code graph template did not change the fingerprint"
+# Every file the code graph reads is in the fingerprint, so a code-only change or a new file asks for a graph refresh;
+# the map's built copies and the published record are not, so rebuilding and recording never change it.
+fp4=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
+for f in repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json; do echo ' ' >> "$tmp/$f"; done
+[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" = "$fp4" ] || fail "rebuilding or recording changed the fingerprint"
+echo '// changed' >> "$tmp/orchestrator/src/tools.ts"
+fp5=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
+[ "$fp5" != "$fp4" ] || fail "a code-only change did not change the fingerprint, so the code graph could go stale unnoticed"
+echo 'x = 1' > "$tmp/new_module.py"
+[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp5" ] || fail "a new file did not change the fingerprint"
+# .graphifyignore keeps graphify off the map's built copies and the published record, which only repeat what it
+# already reads, and the fingerprint skips exactly the files it lists.
+for f in repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json; do grep -qx "/$f" .graphifyignore 2>/dev/null || fail ".graphifyignore does not list /$f, so every refresh would re-read it"; done
+echo '/new_module.py' >> "$tmp/.graphifyignore"
+fp6=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); echo 'x = 2' > "$tmp/new_module.py"
+[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" = "$fp6" ] || fail "a file .graphifyignore lists still changed the fingerprint"
+# graphify hashes file bytes, so every checkout must hold the same bytes: LF line endings on every OS, or a
+# Windows checkout makes graphify re-read (and pay for) files that did not change.
+[ "$(git check-attr eol -- README.md | sed 's/.*: //')" = lf ] || fail ".gitattributes does not pin LF line endings, so graphify would see a Windows checkout's files as changed"
+# The republish request names the graphify skill; Claude Code loads a project's skills from .claude/skills/.
+grep -q '^name: graphify' .claude/skills/graphify/SKILL.md 2>/dev/null || fail "graphify's skill is not under .claude/skills/, so Claude Code cannot run the refresh the hook asks for"
+# Cloud sessions install graphify at session start, so the refresh the gate demands can run there.
+grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify in cloud sessions"
+# graphify's update keeps the IDs other files link to; an upgrade of its skill must not drop this step.
+grep -q '^## Keep existing node IDs' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the step that keeps existing node IDs"
 # A hook must never stop a session: a missing published record leaves it quiet and exiting 0.
 rm "$tmp/docs/repo-map.json"
 quiet=$(hook '{}' 2>&1) || fail "the hook failed without docs/repo-map.json"

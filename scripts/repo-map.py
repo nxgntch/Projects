@@ -33,6 +33,8 @@ CODE_GRAPH = Path(__file__).resolve().parent / "code-graph.html"
 PUBLISHED = ROOT / "docs" / "repo-map.json"
 # The code graph page's data; its page is published from graph.json beside it.
 GRAPH = ROOT / "graphify-out" / "graph.json"
+# The committed copies --build writes at the repo root.
+BUILT = ("repo-map.html", "REPO-MAP.md", "code-graph.html")
 
 
 def text(rel):
@@ -195,12 +197,27 @@ def markdown(d):
     return "\n".join(out)
 
 
+def graph_inputs():
+    """A hash of every file the code graph reads: tracked and new files, less graphify's output and what
+    .graphifyignore lists (the map's built copies and the published record), so a code-only change counts but
+    rebuilding and recording never do."""
+    ignore = ROOT / ".graphifyignore"
+    skip = {l.strip().lstrip("/") for l in (ignore.read_text(encoding="utf-8").splitlines() if ignore.exists() else []) if l.strip() and not l.startswith("#")}
+    out = str(GRAPH.parent.relative_to(ROOT)) + "/"
+    h = hashlib.sha256()
+    for f in sorted(git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")):
+        if f and f not in skip and not f.startswith(out):
+            p = ROOT / f
+            h.update(f.encode("utf-8") + b"\0" + (p.read_bytes() if p.is_file() else b"") + b"\0")
+    return h.hexdigest()
+
+
 def fingerprint(d, template):
-    """Changes when the page would (the template and every value on it except when it was built) or the code
-    graph's data does, so the two pages are always republished together."""
+    """Changes when the page would (the template and every value on it except when it was built), the code
+    graph's data does, or any file the graph reads does, so the two pages are always republished together."""
     shown = {k: v for k, v in d.items() if k != "built"}
     graph = GRAPH.read_bytes() if GRAPH.exists() else b""
-    return hashlib.sha256((template + json.dumps(shown, sort_keys=True)).encode("utf-8") + graph).hexdigest()[:16]
+    return hashlib.sha256((template + json.dumps(shown, sort_keys=True) + graph_inputs()).encode("utf-8") + graph).hexdigest()[:16]
 
 
 def stop_hook(current):
@@ -231,7 +248,7 @@ def code_graph(d):
 
 def main(argv):
     if argv == ["--build"]:
-        return main([str(ROOT / "repo-map.html")]) or main([str(ROOT / "REPO-MAP.md")]) or main([str(ROOT / "code-graph.html")])
+        return max(main([str(ROOT / name)]) for name in BUILT)
     if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook", "--build")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
