@@ -325,54 +325,29 @@ class BM25:
 # Data files are small and reused across multiple domain searches within a
 # single --design-system run; avoid re-reading + re-indexing the same file
 # repeatedly in one process.
-_csv_cache = {}   # filepath -> (signature, rows)
-_bm25_cache = {}  # (path, fields, scorer version) -> (file signature, index)
-
-
-def _file_signature(filepath):
-    stat = filepath.stat()
-    return stat.st_mtime_ns, stat.st_size
-
-
-def _load_csv_snapshot(filepath, attempts=3):
-    """Return rows and the verified signature of the bytes they came from."""
-    signature = _file_signature(filepath)
-    cached = _csv_cache.get(filepath)
-    if cached and cached[0] == signature:
-        return cached[1], signature
-
-    for _ in range(attempts):
-        before = _file_signature(filepath)
-        with open(filepath, 'r', encoding='utf-8') as f:
-            rows = list(csv.DictReader(f))
-        after = _file_signature(filepath)
-        if before == after:
-            _csv_cache[filepath] = (after, rows)
-            return rows, after
-    raise OSError(f"File changed while reading: {filepath}")
+_csv_cache = {}   # filepath -> rows
+_bm25_cache = {}  # (path, fields, scorer version, variant) -> index
 
 
 def _load_csv(filepath):
-    """Load CSV rows from a stable, signature-verified snapshot."""
-    return _load_csv_snapshot(filepath)[0]
+    """CSV rows, read once per process."""
+    if filepath not in _csv_cache:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            _csv_cache[filepath] = list(csv.DictReader(f))
+    return _csv_cache[filepath]
 
 
-def _get_bm25(filepath, search_cols, data, signature=None, cache_variant=""):
+def _get_bm25(filepath, search_cols, data, cache_variant=""):
     """Fitted index with cache identity covering fields and scorer version."""
     key = (filepath, tuple(search_cols), _INDEX_VERSION, cache_variant)
-    if signature is None:
-        cached_rows = _csv_cache.get(filepath)
-        signature = (cached_rows[0] if cached_rows and cached_rows[1] is data
-                     else _file_signature(filepath))
-    cached = _bm25_cache.get(key)
-    if cached and cached[0] == signature:
-        return cached[1]
+    if key in _bm25_cache:
+        return _bm25_cache[key]
 
     documents = [" ".join(str(row.get(column, "")) for column in search_cols)
                  for row in data]
     index = BM25()
     index.fit(documents)
-    _bm25_cache[key] = (signature, index)
+    _bm25_cache[key] = index
     return index
 
 
@@ -393,7 +368,7 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
         return [], None, {"reason": "missing-file"}
 
     try:
-        data, signature = _load_csv_snapshot(filepath)
+        data = _load_csv(filepath)
     except (csv.Error, OSError, UnicodeDecodeError):
         return [], None, {
             "reason": "read-error",
@@ -408,7 +383,7 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
         if not data:
             return [], None, {"reason": "empty-data"}
 
-    bm25 = _get_bm25(filepath, search_cols, data, signature, cache_variant)
+    bm25 = _get_bm25(filepath, search_cols, data, cache_variant)
     search_query, rewrites = _rewrite_query_for_domain(query, routing_domain, bm25)
     ranked = bm25.score(search_query)
     threshold = threshold or _NO_THRESHOLD
@@ -528,14 +503,11 @@ def _load_product_keywords():
 
 
 _DOMAIN_KEYWORDS = None
-_DOMAIN_KEYWORDS_SIGNATURE = None
 
 
 def _domain_keywords():
-    global _DOMAIN_KEYWORDS, _DOMAIN_KEYWORDS_SIGNATURE
-    product_path = DATA_DIR / CSV_CONFIG["product"]["file"]
-    signature = _file_signature(product_path) if product_path.exists() else None
-    if _DOMAIN_KEYWORDS is not None and _DOMAIN_KEYWORDS_SIGNATURE == signature:
+    global _DOMAIN_KEYWORDS
+    if _DOMAIN_KEYWORDS is not None:
         return _DOMAIN_KEYWORDS
 
     _DOMAIN_KEYWORDS = {
@@ -552,7 +524,6 @@ def _domain_keywords():
         "react": ["react", "next.js", "nextjs", "suspense", "memo", "usecallback", "useeffect", "rerender", "bundle", "waterfall", "barrel", "dynamic import", "rsc", "server component"],
         "web": ["aria", "focus", "outline", "semantic", "virtualize", "autocomplete", "form", "input type", "preconnect", "drag reorder", "single pointer", "touch target", "native accessibility"]
     }
-    _DOMAIN_KEYWORDS_SIGNATURE = signature
     return _DOMAIN_KEYWORDS
 
 
