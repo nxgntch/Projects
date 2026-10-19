@@ -168,7 +168,7 @@ apply_v3_mode() {
         printf 'autonomous\n' > "${_mode_dir}/.mode"
     fi
 
-    # (c) auto-attest the plan just set up, named by --target so inherited PLAN_ID/PWF_PLAN_ROOT cannot redirect it.
+    # (c) auto-attest the plan just set up, named by --target (and PWF_PLAN_ROOT=$PWD) so inherited selectors cannot redirect it.
     _attest="${SCRIPT_DIR}/${ATTESTATION_COMMAND}"
     if [ ! -f "${_attest}" ]; then
         ATTESTATION_REASON="${ATTESTATION_COMMAND} was not found beside init-session.sh"
@@ -187,7 +187,7 @@ apply_v3_mode() {
             _attest_rc=$?
         fi
     else
-        if _attest_output="$(sh "${_attest}" --target root 2>&1)"; then
+        if _attest_output="$(PWF_PLAN_ROOT="$PWD" sh "${_attest}" --target root 2>&1)"; then
             ATTESTATION_OK=1
             ATTESTATION_REASON=""
             return 0

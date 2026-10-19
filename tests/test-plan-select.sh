@@ -118,6 +118,11 @@ bash "$INIT" "Open One" >/dev/null 2>&1
 bash "$INIT" --autonomous >/dev/null 2>&1 || true
 [ -f .plan-attestation ] || fail "root --autonomous left the root plan unattested"
 [ ! -e .planning/*-open-one/.attestation ] || fail "root --autonomous attested the open slug plan"
+# ...and not another project's root plan named by an inherited PWF_PLAN_ROOT.
+OTHER=$(mktemp -d "$TMP/XXXXXX"); (cd "$OTHER" && git init -q && bash "$INIT" >/dev/null 2>&1)
+cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
+PWF_PLAN_ROOT="$OTHER" bash "$INIT" --autonomous >/dev/null 2>&1 || true
+[ -f .plan-attestation ] && [ ! -e "$OTHER/.plan-attestation" ] || fail "an inherited PWF_PLAN_ROOT redirected root --autonomous attestation"
 
 # No shared pointer: list-plans.sh lists every plan and checks the root.
 L="$ROOT/skills/planning-with-files/scripts/list-plans.sh"

@@ -246,10 +246,10 @@
     "semantic_hash": "728b8575d13eb07e3829735a965e5bb7"
   },
   "skills/planning-with-files/scripts/init-session.sh": {
-    "mtime": 1792444303.660147,
-    "seen": 1792444905.3779395,
-    "ast_hash": "4fc87967d75c73f3cc21608372997105",
-    "semantic_hash": "4fc87967d75c73f3cc21608372997105"
+    "mtime": 1792445320.7204857,
+    "seen": 1792445378.2990625,
+    "ast_hash": "3663538990ae811335346b1d67cff99d",
+    "semantic_hash": "3663538990ae811335346b1d67cff99d"
   },
   "skills/planning-with-files/scripts/ledger-append.sh": {
     "mtime": 1792444291.5381598,
@@ -264,10 +264,10 @@
     "semantic_hash": "7198f53f01d7af0efcc226dd342db1a6"
   },
   "skills/planning-with-files/scripts/phase-status.sh": {
-    "mtime": 1792444355.5128858,
-    "seen": 1792444905.377943,
-    "ast_hash": "263306933822f715cb52ec10d51bb59e",
-    "semantic_hash": "263306933822f715cb52ec10d51bb59e"
+    "mtime": 1792445297.7783709,
+    "seen": 1792445378.2990685,
+    "ast_hash": "433fd1270d00649ad0e45591b2bc4568",
+    "semantic_hash": "433fd1270d00649ad0e45591b2bc4568"
   },
   "skills/planning-with-files/scripts/plan-doctor.sh": {
     "mtime": 1792443718.6142995,
@@ -420,16 +420,16 @@
     "semantic_hash": "fe13a3eb13fad585adc8a4e26ece358d"
   },
   "tests/test-plan-dir.sh": {
-    "mtime": 1792444342.822613,
-    "seen": 1792444905.3779786,
-    "ast_hash": "7d6c9f31aecfe07cb11cae72a1f479b7",
-    "semantic_hash": "7d6c9f31aecfe07cb11cae72a1f479b7"
+    "mtime": 1792445271.3014178,
+    "seen": 1792445378.299115,
+    "ast_hash": "b44d1a2232976c994f4cb2cab92fa256",
+    "semantic_hash": "b44d1a2232976c994f4cb2cab92fa256"
   },
   "tests/test-plan-select.sh": {
-    "mtime": 1792444273.75628,
-    "seen": 1792444905.3779798,
-    "ast_hash": "d7e174326018ca377117873860caa9c9",
-    "semantic_hash": "d7e174326018ca377117873860caa9c9"
+    "mtime": 1792445271.3010666,
+    "seen": 1792445378.2991164,
+    "ast_hash": "65aa557ae4159544456ba9666a054642",
+    "semantic_hash": "65aa557ae4159544456ba9666a054642"
   },
   "tests/test-repo-map.sh": {
     "mtime": 1792444782.7464783,

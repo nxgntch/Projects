@@ -95,6 +95,10 @@ PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete || { echo "FAIL: phase-sta
 mkdir -p "$R/.pwf-locks/phase-status.lock"; echo "phase-status-$$-0" > "$R/.pwf-locks/phase-status.lock/.owner"
 rc=0; err=$(PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete 2>&1) || rc=$?
 [ "$rc" = 75 ] && has "$err" ".owner" || { echo "FAIL: a live owner's lock gave rc $rc: $err"; exit 1; }
+# Another waiter mid-reclaim (.reclaim held) wins: this run must not also take the lock.
+mkdir -p "$R/.pwf-locks/phase-status.lock/.reclaim"; echo phase-status-999999-0 > "$R/.pwf-locks/phase-status.lock/.owner"
+rc=0; PWF_PLAN_ROOT="$R" sh "$P/phase-status.sh" 1 complete 2>/dev/null || rc=$?
+[ "$rc" = 75 ] || { echo "FAIL: phase-status reclaimed a lock another waiter was reclaiming (rc $rc)"; exit 1; }
 rm -rf "$R/.pwf-locks"
 PWF_PLAN_ROOT="$R" sh "$P/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ]
 python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
