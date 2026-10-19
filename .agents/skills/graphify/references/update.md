@@ -74,7 +74,7 @@ print('code_only:', code_only)
 
 If `code_only` is True: print `[graphify update] Code-only changes detected - skipping semantic extraction (no LLM needed)`, run Step 3A (AST) on the changed files, then follow only Part B's **Fast path** to overwrite `.graphify_semantic.json` with an empty result and run Part C to create `.graphify_extract.json` from the fresh AST result. Skip semantic cache checks/writes and subagents (Steps B0–B3); do not reuse semantic sidecars from a prior run. Continue to the incremental merge and Steps 4–8 only after Part C has completed.
 
-If `code_only` is False (any changed file is a doc/paper/image/video): **first, if any changed file is in `new_files['video']`, run `references/transcribe.md` (Step 2.5) on those files, then rewrite `.graphify_detect.json` to move the resulting transcript paths into `files['document']` and drop `files['video']`** — otherwise raw `.mp4/.mp3` paths are fed to semantic subagents as unreadable media (#1392). Then run the full Steps 3A–3C pipeline as normal.
+If `code_only` is False (any changed file is a doc/paper/image/video): **first, if any changed file is in `new_files['video']`, run `references/transcribe.md` (Step 2.5) on those files, then rewrite `.graphify_detect.json` to move the resulting transcript paths into `files['document']` and drop `files['video']`** — otherwise raw `.mp4/.mp3` paths are fed to semantic subagents as unreadable media (#1392). Then run the full Steps 3A–3C pipeline as normal. Before dispatching the semantic subagents, follow **Keep existing node IDs** below.
 
 
 If no new files exist (only deletions), create an empty extraction so the merge step can prune:
@@ -176,7 +176,7 @@ print('[graphify update] Manifest saved.')
 "
 ```
 
-Then run Steps 4–8 on the merged graph as normal.
+Then run Steps 4–8 on the merged graph as normal. If Step 4's export refuses to shrink the graph, run the edge check in **Keep existing node IDs** before any `force=True`.
 
 After Step 4, show the graph diff:
 
@@ -209,6 +209,44 @@ Before the merge step, save the old graph: `cp graphify-out/graph.json graphify-
 Clean up after: `rm -f graphify-out/.graphify_old.json`
 
 ---
+
+## Keep existing node IDs
+
+Added by this repo (keep it when graphify's skill is updated). A changed doc's re-extraction replaces every node whose `source_file` is that doc. If the subagent names an entity differently than last time, nodes in files that were not re-read lose their links to it, and Step 4's shrink guard refuses the export.
+
+Before dispatching, list the existing nodes of each re-read doc and add the list to that doc's subagent prompt, after FILE_LIST, as: "These nodes already exist for your files. When you extract the same entity, reuse its ID exactly."
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding='utf-8'))
+root = Path('INPUT_PATH').resolve()
+docs = {str(Path(f).resolve().relative_to(root)) for t in ('document', 'paper', 'image') for f in detect['files'].get(t, [])}
+for n in json.loads(Path('graphify-out/graph.json').read_text(encoding='utf-8'))['nodes']:
+    if n.get('source_file') in docs:
+        print(n['source_file'], n['id'], '|', n.get('label', ''))
+"
+```
+
+If the shrink guard still refuses, force only when no file outside the re-read and deleted or excluded ones lost an edge. Run this after the merge (the old graph is in `.graphify_old.json`, the merged one in `.graphify_extract.json`), with REREAD set to the re-read and deleted or excluded paths, relative to INPUT_PATH:
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from collections import Counter
+from pathlib import Path
+REREAD = set()  # e.g. {'README.md', 'AGENTS.md'}
+old = json.loads(Path('graphify-out/.graphify_old.json').read_text(encoding='utf-8'))
+new = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding='utf-8'))
+a = Counter(e.get('source_file') for e in old.get('links', old.get('edges', [])) if e.get('source_file') not in REREAD)
+b = Counter(e.get('source_file') for e in new['edges'] if e.get('source_file') not in REREAD)
+lost = {f: (a[f], b[f]) for f in a if b[f] < a[f]}
+print('files that lost edges (old, new):', lost or 'none')
+"
+```
+
+A file listed there lost links: rename the re-extracted nodes back to the IDs its edges used (match them by label), restore any entity the subagent missed, merge again, and re-run the check. Edges into deleted or newly excluded files are the only loss that is safe to force past.
 
 ## For --cluster-only
 

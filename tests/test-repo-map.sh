@@ -127,6 +127,10 @@ fp6=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); echo 'x = 2' > "$tmp
 [ "$(git check-attr eol -- README.md | sed 's/.*: //')" = lf ] || fail ".gitattributes does not pin LF line endings, so graphify would see a Windows checkout's files as changed"
 # The republish request names the graphify skill; Claude Code loads a project's skills from .claude/skills/.
 grep -q '^name: graphify' .claude/skills/graphify/SKILL.md 2>/dev/null || fail "graphify's skill is not under .claude/skills/, so Claude Code cannot run the refresh the hook asks for"
+# Cloud sessions install graphify at session start, so the refresh the gate demands can run there.
+grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify in cloud sessions"
+# graphify's update keeps the IDs other files link to; an upgrade of its skill must not drop this step.
+grep -q '^## Keep existing node IDs' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the step that keeps existing node IDs"
 # A hook must never stop a session: a missing published record leaves it quiet and exiting 0.
 rm "$tmp/docs/repo-map.json"
 quiet=$(hook '{}' 2>&1) || fail "the hook failed without docs/repo-map.json"

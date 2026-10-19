@@ -1,13 +1,13 @@
 # Graph Report - Projects  (2026-10-19)
 
 ## Corpus Check
-- 7 files · ~119,645 words
+- 3 files · ~119,781 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
 - 955 nodes · 1512 edges · 77 communities (49 shown, 28 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 101 edges (avg confidence: 0.82)
-- Token cost: 97,753 input · 0 output
+- Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - Design Search Engine
@@ -88,18 +88,18 @@
 2. `hooks/contract.md workflow contract` - 20 edges
 3. `buildGraph()` - 18 edges
 4. `brainstorming skill` - 18 edges
-5. `planning-with-files skill` - 17 edges
-6. `README.md (Projects plugin)` - 17 edges
+5. `README.md (Projects plugin)` - 17 edges
+6. `planning-with-files skill` - 17 edges
 7. `systematic-debugging skill` - 16 edges
 8. `DesignSystemGenerator` - 15 edges
 9. `Standalone orchestrator (LangGraph.js)` - 15 edges
-10. `subagent-driven-development skill` - 14 edges
+10. `executing-plans skill` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Strict zod schema for orchestrator config` --references--> `Standalone orchestrator (LangGraph.js)`  [INFERRED]
-  docs/specs/2026-10-15-config-drift-remediation-design.md → README.md
 - `Verification is code (verify command per task)` --conceptually_related_to--> `systematic-debugging skill`  [INFERRED]
   docs/specs/2026-10-15-langgraph-orchestrator-design.md → evals/debugging-root-cause/graders/behaviour.md
+- `Strict zod schema for orchestrator config` --references--> `Standalone orchestrator (LangGraph.js)`  [INFERRED]
+  docs/specs/2026-10-15-config-drift-remediation-design.md → README.md
 - `Inventory, map, compare method` --semantically_similar_to--> `Never water down (inventory and compare)`  [INFERRED] [semantically similar]
   docs/specs/2026-10-16-skill-format-design.md → AGENTS.md
 - `Orchestrator terse cost experiment` --references--> `Standalone orchestrator (LangGraph.js)`  [EXTRACTED]
@@ -118,15 +118,15 @@
 - **Skill behaviour eval cases** — evals_brainstorming_before_building_prompt, evals_debugging_root_cause_prompt, evals_ponytail_review_verdict_prompt, evals_ponytail_smallest_change_prompt, evals_receiving_review_feedback_prompt, evals_requesting_review_before_merge_prompt, evals_tdd_test_first_prompt, evals_verification_no_unproven_claims_prompt [EXTRACTED 1.00]
 - **Executing-plans task loop (task-start, TDD steps, task-done to ledger)** — skills_executing_plans_scripts_task_start, skills_executing_plans_scripts_task_done, skills_executing_plans_skill_ledger, skills_executing_plans_skill_completion_contract [EXTRACTED 1.00]
 - **Planning-with-files template set** — skills_planning_with_files_templates_findings, skills_planning_with_files_templates_progress, skills_planning_with_files_templates_analytics_task_plan, skills_planning_with_files_templates_analytics_findings, skills_planning_with_files_templates_loop [EXTRACTED 1.00]
+- **Repo map and code graph refresh and publish flow** — agents_repo_map_pipeline, agents_graphify_update, agents_stop_hook_republish, agents_pages_deploy, tests_test_repo_map, readme_repo_map, readme_graphify [EXTRACTED 1.00]
 - **SDD subagent prompt templates** — skills_subagent_driven_development_implementer_prompt, skills_subagent_driven_development_task_reviewer_prompt, skills_subagent_driven_development_re_review_prompt, skills_requesting_code_review_code_reviewer [EXTRACTED 1.00]
 - **Skills that consult the graphify graph** — skills_ponytail_audit_skill, skills_ponytail_review_skill, skills_brainstorming_skill, skills_systematic_debugging_skill, skills_writing_plans_skill [EXTRACTED 1.00]
 - **task-observer reference files** — skills_task_observer_references_acting, skills_task_observer_references_file_format, skills_task_observer_references_review, skills_task_observer_references_signals [EXTRACTED 1.00]
 - **ui-ux-pro-max reference files** — skills_ui_ux_pro_max_references_quick_reference, skills_ui_ux_pro_max_references_pro_rules, skills_ui_ux_pro_max_references_design_system_options, skills_ui_ux_pro_max_references_search_guide [EXTRACTED 1.00]
-- **Evidence-first discipline skills** — skills_test_driven_development_skill_iron_law, skills_verification_before_completion_skill_iron_law, skills_systematic_debugging_root_cause_tracing_trace_backward [INFERRED 0.75]
-- **Ponytail skill family** — skills_ponytail_skill, skills_ponytail_audit_skill, skills_ponytail_debt_skill, skills_ponytail_review_skill [INFERRED 0.85]
 - **Workflow contract division of ownership (process, what/when, how little code)** — readme_workflow_contract, readme_obra_superpowers, skill_planning_with_files, skill_ponytail [EXTRACTED 1.00]
-- **Repo map and code graph refresh and publish flow** — agents_repo_map_pipeline, agents_graphify_update, agents_stop_hook_republish, agents_pages_deploy, tests_test_repo_map, readme_repo_map, readme_graphify [EXTRACTED 1.00]
+- **Evidence-first discipline skills** — skills_test_driven_development_skill_iron_law, skills_verification_before_completion_skill_iron_law, skills_systematic_debugging_root_cause_tracing_trace_backward [INFERRED 0.75]
 - **Standalone orchestrator run lifecycle** — readme_orchestrator, readme_orchestrator_checkpoint, readme_orchestrator_review_policy, readme_orchestrator_observe_step, readme_orchestrator_auto, agents_orchestrator_config [INFERRED 0.85]
+- **Ponytail skill family** — skills_ponytail_skill, skills_ponytail_audit_skill, skills_ponytail_debt_skill, skills_ponytail_review_skill [INFERRED 0.85]
 
 ## Communities (77 total, 28 thin omitted)
 
@@ -331,7 +331,7 @@ Nodes (4): Builder check prompt, Triage of builder questions (answered, minor, t
   AGENTS.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **108 isolated node(s):** `HOME`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_NAME`, `GIT_COMMITTER_EMAIL`, `GIT_COMMITTER_NAME` (+103 more)
+- **108 isolated node(s):** `@langchain/core`, `@langchain/ollama`, `@types/node`, `typescript`, `HOME` (+103 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 383 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -340,7 +340,7 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `README.md (Projects plugin)` connect `Plan Execution Scripts` to `Orchestrator Baseline`, `Debugging and Observer Docs`, `Change Rules and CI`, `Planning Gate Scripts`, `Workflow Outputs and Paths`, `Brainstorming and Parallel Agents (brainstorming skill)`, `Brainstorming and Parallel Agents (Builder check prompt)`, `Settings and Install Steps`, `Planning Gate Scripts (ponytail-audit skill)`?**
   _High betweenness centrality (0.268) - this node is a cross-community bridge._
-- **What connects `HOME`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_NAME` to the rest of the system?**
+- **What connects `@langchain/core`, `@langchain/ollama`, `@types/node` to the rest of the system?**
   _108 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Design Search Engine` be split into smaller, more focused modules?**
   _Cohesion score 0.05217391304347826 - nodes in this community are weakly interconnected._
