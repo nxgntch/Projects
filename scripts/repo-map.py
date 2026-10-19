@@ -6,6 +6,7 @@
   python3 scripts/repo-map.py --build          rebuild the committed copies: repo-map.html, REPO-MAP.md and code-graph.html
   python3 scripts/repo-map.py --fingerprint    print the hash that changes whenever the page would
   python3 scripts/repo-map.py --record         after publishing: store that hash in docs/repo-map.json
+  python3 scripts/repo-map.py --stop-hook      Claude Code Stop hook: ask once per change for a republish
 
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
@@ -220,6 +221,26 @@ def fingerprint(d, template):
     return hashlib.sha256((template + json.dumps(shown, sort_keys=True) + graph_inputs()).encode("utf-8") + graph).hexdigest()[:16]
 
 
+def stop_hook(current):
+    """Ask the session to republish when the map's sources changed since the last publish, once per change."""
+    if json.load(sys.stdin).get("stop_hook_active"):
+        return 0
+    published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
+    note = Path(git("rev-parse", "--git-path", "repo-map-notified").strip())
+    note = note if note.is_absolute() else ROOT / note
+    if current in (published["fingerprint"], note.read_text().strip() if note.exists() else None):
+        return 0
+    note.write_text(current + "\n")
+    print(json.dumps({"decision": "block", "reason": (
+        "The repo map's or the code graph's sources changed since they were last published. Run "
+        "`/graphify --update` (it re-reads only changed files and calls no model when only code changed) and "
+        "`python3 scripts/repo-map.py --build`, then publish both with the Artifact tool (read each artifact first "
+        "if this session has not): repo-map.html to %s, and code-graph.html to %s with graphify-out/graph.json as "
+        "its file graph.json. Then run `python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, "
+        "code-graph.html, docs/repo-map.json and the tracked graphify-out files with the change."
+        % (published["url"], published["codeGraphUrl"]))}))
+    return 0
+
 
 def code_graph(d):
     """The code graph page, linking back to the published repo map."""
@@ -229,9 +250,15 @@ def code_graph(d):
 def main(argv):
     if argv == ["--build"]:
         return max(main([str(ROOT / name)]) for name in BUILT)
-    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--build")):
+    if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook", "--build")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
+    if argv[0] == "--stop-hook":
+        try:
+            d = data()
+            return stop_hook(fingerprint(d, TEMPLATE.read_text(encoding="utf-8") + CODE_GRAPH.read_text(encoding="utf-8")))
+        except Exception:  # a hook must never stop a session
+            return 0
     d = data()
     page = TEMPLATE.read_text(encoding="utf-8")
     d["fingerprint"] = fingerprint(d, page + CODE_GRAPH.read_text(encoding="utf-8"))
