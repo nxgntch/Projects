@@ -157,6 +157,21 @@ test("file tools refuse paths outside the workspace", () => {
   expect(() => inside("/work", "/etc/passwd")).toThrow(/outside the workspace/);
 });
 
+test("slug stays short enough for a file name", () => {
+  expect(slug("a".repeat(300))).toHaveLength(80);
+  expect(slug("ab ".repeat(40))).not.toMatch(/-$/);
+});
+
+test("file tools refuse the repository's .git folder", () => {
+  expect(() => inside("/work", ".git/hooks/pre-commit")).toThrow(/is inside \.git/);
+  expect(() => inside("/work", "src/../.GIT/config")).toThrow(/is inside \.git/);
+  expect(inside("/work", ".github/x.yml")).toBe("/work/.github/x.yml");
+  expect(inside("/work", ".gitignore")).toBe("/work/.gitignore");
+  // Windows reaches .git by its 8.3 short name or with trailing dots or spaces.
+  expect(() => inside("/work", "GIT~1/hooks/pre-commit")).toThrow(/is inside \.git/);
+  expect(() => inside("/work", ".git./hooks/pre-commit")).toThrow(/is inside \.git/);
+});
+
 test("file tools refuse a path that a symlink inside the workspace points outside", () => {
   const root = mkdtempSync(join(tmpdir(), "inside-"));
   symlinkSync(mkdtempSync(join(tmpdir(), "outside-")), join(root, "docs"));
@@ -673,7 +688,9 @@ test("an empty question with no spec asks the default question instead of asking
 test("a claude-code step's structured answer must pass the step's schema", async () => {
   try {
     const { deps } = fakeClaude(0, { ...validPlan, tasks: [{ title: "t", brief: "b", verify: "  " }] });
-    await expect(deps.plan({ spec: "s", feedback: null }), "a plan with a blank check was accepted").rejects.toThrow(/on plan/);
+    const e = await deps.plan({ spec: "s", feedback: null }).then(() => null, (x: Error) => x);
+    expect(e?.message, "a plan with a blank check was accepted").toMatch(/on plan/);
+    expect(e?.message, "the schema's reason was hidden behind claude's raw JSON").not.toContain('"is_error"');
   } finally {
     vi.unstubAllEnvs();
   }

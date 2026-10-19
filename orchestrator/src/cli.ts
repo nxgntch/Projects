@@ -32,7 +32,8 @@ const rl = createInterface({ input: process.stdin, output: process.stdout });
 // readline takes Ctrl+C from the terminal; pass it on so the run stops.
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));
 const approve = async (command: string) =>
-  opts.auto ? (console.log(`Declined \`${command}\` (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run \`${command}\`? [y/N] `)).trim());
+  // JSON.stringify shows control characters, so a command cannot redraw the prompt.
+  opts.auto ? (console.log(`Declined ${JSON.stringify(command)} (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run ${JSON.stringify(command)}? [y/N] `)).trim());
 const saver = SqliteSaver.fromConnString(db);
 const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), saver);
 

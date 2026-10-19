@@ -16,6 +16,7 @@ fi
 
 plan=$1
 n=$2
+case $n in ''|*[!0-9]*) echo "task number must be digits: $n" >&2; exit 2 ;; esac
 [ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
 
 if [ $# -eq 3 ]; then
@@ -31,7 +32,10 @@ awk -v n="$n" '
   /^```/ { infence = !infence }
   !infence && /^#+[ \t]+Task[ \t]+[0-9]+/ {
     intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
+    match($0, /^#+/); level = RLENGTH
   }
+  # Any other heading at or above the task heading level ends the task.
+  !infence && intask && /^#+[ \t]/ && !/^#+[ \t]+Task[ \t]+[0-9]+/ { match($0, /^#+/); if (RLENGTH <= level) intask = 0 }
   intask { print }
 ' "$plan" > "$out"
 

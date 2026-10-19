@@ -37,15 +37,19 @@ check(rg.dangling(chunk_edges, [{"id": "doc_a"}], old, [{"id": "new_fn"}], {"REA
 
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
 before = ([node(i, 4, "Repo Map Build") for i in "abc"] + [node(i, 5, "Old Two") for i in "xy"]
-          + [node(i, 6, "Dup") for i in "klm"] + [node(i, 7, "Dup") for i in "stu"] + [node(i, 8, "Kept Name") for i in "hij"])
+          + [node(i, 6, "Dup") for i in "klm"] + [node(i, 7, "Dup") for i in "stu"] + [node(i, 8, "Kept Name") for i in "hij"]
+          + [node("n1", 30, "Small Moved")] + [node("o1", 31, "Small Gone")])
 after = ([node(i, 9, "a") for i in "abcd"] + [node(i, 4, "Repo Map Build") for i in "pqr"] + [node(i, 10, "e") for i in "efg"]
          + [node(i, 11, "Kept Name") for i in ("h2", "i2", "j2")] + [node(i, 12, "x") for i in "xy"]
-         + [node(i, 20, "Dup") for i in "klm"] + [node(i, 21, "Dup") for i in "stuv"])
+         + [node(i, 20, "Dup") for i in "klm"] + [node(i, 21, "Dup") for i in "stuv"]
+         + [node("n1", 32, "n1")] + [node("p1", 30, "p1")])
 names, unnamed = rg.carry_names(before, after)
 check(names.get(9) == "Repo Map Build", "a community holding most of an old one's members did not keep its name: %r" % names)
 check({4, 10, 11} <= set(unnamed) and not {4, 10, 11} & set(names),
       "communities matching no old one kept a stale name or were not listed: %r %r" % (names, unnamed))
-check(12 not in names and 12 not in unnamed, "a community of 2 nodes was renamed or listed: %r %r" % (names, unnamed))
+check(names.get(12) == "Old Two" and 12 not in unnamed, "a 2-node community with unchanged members lost its name, or was listed: %r %r" % (names, unnamed))
+check(names.get(32) == "Small Moved", "a 1-node community that moved to a new id lost its name: %r" % names)
+check(30 not in names and 30 not in unnamed, "a small community now holding other nodes kept the old name, or was listed: %r %r" % (names, unnamed))
 check(len(set(names.values())) == len(names), "one name sits on two communities: %r" % names)
 check(20 not in names and 21 not in names and {20, 21} <= set(unnamed),
       "a name two old communities shared is corrupt and must not be carried; both should be listed: %r %r" % (names, unnamed))

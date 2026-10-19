@@ -456,10 +456,6 @@ class DesignSystemGenerator:
 
         return results[0]
 
-    def _extract_results(self, search_result: dict) -> list:
-        """Extract results list from search result dict."""
-        return search_result.get("results", [])
-
     def generate(self, query: str, project_name: str = None,
                  variance: int = None, motion: int = None, density: int = None) -> dict:
         """Generate complete design system recommendation.
@@ -495,10 +491,10 @@ class DesignSystemGenerator:
         search_results["product"] = product_result  # Reuse product search
 
         # Step 4: Select best matches from each domain using priority
-        style_results = self._extract_results(search_results.get("style", {}))
-        color_results = self._extract_results(search_results.get("color", {}))
-        typography_results = self._extract_results(search_results.get("typography", {}))
-        landing_results = self._extract_results(search_results.get("landing", {}))
+        style_results = search_results.get("style", {}).get("results", [])
+        color_results = search_results.get("color", {}).get("results", [])
+        typography_results = search_results.get("typography", {}).get("results", [])
+        landing_results = search_results.get("landing", {}).get("results", [])
 
         best_style = self._select_best_match(style_results, effective_style_priority)
         # Resolve the mode from the style + query first, then pick a palette that
@@ -638,7 +634,6 @@ def hex_to_ansi(hex_color: str) -> str:
 
 def ansi_ljust(s: str, width: int) -> str:
     """Like str.ljust but accounts for zero-width ANSI escape sequences."""
-    import re
     visible_len = len(re.sub(r'\033\[[0-9;]*m', '', s))
     pad = width - visible_len
     return s + (" " * max(0, pad))
@@ -960,11 +955,12 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
 def safe_slug(name, fallback: str = "default") -> str:
     """Slugify a name into a single safe path segment.
 
-    Only [a-z0-9_-] survives; every other character (including '/', '\\' and
-    '.') collapses into '-'. This makes path traversal via project/page names
-    (e.g. "../../etc") impossible — the slug can never leave its parent dir.
+    Only letters, digits, '_' and '-' survive (in any script, so non-Latin names
+    stay apart); every other character (including '/', '\\' and '.') collapses
+    into '-'. This makes path traversal via project/page names (e.g. "../../etc")
+    impossible — the slug can never leave its parent dir.
     """
-    slug = re.sub(r'[^a-z0-9_-]+', '-', str(name).lower()).strip('-')
+    slug = re.sub(r'[^\w-]+', '-', str(name).lower()).strip('-')
     return slug or fallback
 
 
@@ -1092,7 +1088,8 @@ def format_master_md(design_system: dict) -> str:
     # Logic header
     lines.append("# Design System Master File")
     lines.append("")
-    lines.append("> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.")
+    slug = safe_slug(design_system.get("project_name") or "default")
+    lines.append(f"> **LOGIC:** When building a specific page, first check `design-system/{slug}/pages/[page-name].md`.")
     lines.append("> If that file exists, its rules **override** this Master file.")
     lines.append("> If not, strictly follow the rules below.")
     lines.append("")
@@ -1385,7 +1382,8 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append(f"> **Generated:** {timestamp}")
     lines.append(f"> **Page Type:** {page_overrides.get('page_type', 'General')}")
     lines.append("")
-    lines.append("> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/MASTER.md`).")
+    slug = safe_slug(design_system.get("project_name") or "default")
+    lines.append(f"> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/{slug}/MASTER.md`).")
     lines.append("> Only deviations from the Master are documented here. For all other rules, refer to the Master.")
     lines.append("")
     lines.append("---")
@@ -1484,8 +1482,6 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     Uses the existing search infrastructure to find relevant style, UX, and layout
     data instead of hardcoded page types.
     """
-    from core import search
-    
     page_lower = page_name.lower()
     query_lower = (page_query or "").lower()
     combined_context = f"{page_lower} {query_lower}"
@@ -1500,24 +1496,22 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     ux_results = ux_search.get("results", [])
     landing_results = landing_search.get("results", [])
     
-    # Detect page type from search results or context
-    page_type = _detect_page_type(combined_context, style_results)
+    # The page name decides first: the product query alone would type every page alike.
+    page_type = _detect_page_type(page_lower, [])
+    if page_type == "General":
+        page_type = _detect_page_type(combined_context, style_results)
     
     # Build overrides from search results
     layout = {}
     spacing = {}
-    typography = {}
     colors = {}
     components = []
-    unique_components = []
     recommendations = []
     
     # Extract style-based overrides
     if style_results:
         style = style_results[0]
-        style_name = style.get("Style Category", "")
         keywords = style.get("Keywords", "")
-        best_for = style.get("Best For", "")
         effects = style.get("Effects & Animation", "")
         
         # Infer layout from style keywords
@@ -1575,10 +1569,8 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         "page_type": page_type,
         "layout": layout,
         "spacing": spacing,
-        "typography": typography,
         "colors": colors,
         "components": components,
-        "unique_components": unique_components,
         "recommendations": recommendations
     }
 
@@ -1607,7 +1599,6 @@ def _detect_page_type(context: str, style_results: list) -> str:
     
     # Fallback: try to infer from style results
     if style_results:
-        style_name = style_results[0].get("Style Category", "").lower()
         best_for = style_results[0].get("Best For", "").lower()
         
         if "dashboard" in best_for or "data" in best_for:

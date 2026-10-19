@@ -98,7 +98,7 @@ if __name__ == "__main__":
     # Design system generation
     parser.add_argument("--design-system", "-ds", action="store_true", help="Generate complete design system recommendation")
     parser.add_argument("--project-name", "-p", type=str, default=None, help="Project name for design system output")
-    parser.add_argument("--format", "-f", choices=["ascii", "markdown"], default="ascii", help="Output format for design system (ignored if --json)")
+    parser.add_argument("--format", "-f", choices=["ascii", "markdown"], help="Output format for design system (ignored if --json)")
     # Persistence (Master + Overrides pattern)
     parser.add_argument("--persist", action="store_true", help="Save design system to design-system/<project-slug>/MASTER.md (creates hierarchical structure)")
     parser.add_argument("--page", type=str, default=None, help="Create page-specific override file in design-system/<project-slug>/pages/")
@@ -111,8 +111,8 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    # An option its mode never reads is an error, not a silent no-op (persisting also needs --design-system).
-    for need, opts in (("design_system", ("persist", "page", "output_dir", "force", "variance", "motion", "density")),
+    # A design-system or persist option without its mode is an error, not a silent no-op.
+    for need, opts in (("design_system", ("persist", "page", "output_dir", "force", "variance", "motion", "density", "format")),
                        ("persist", ("page", "output_dir", "force"))):
         stray = ["--" + o.replace("_", "-") for o in opts if getattr(args, o) not in (None, False)]
         if stray and not getattr(args, need):
@@ -130,7 +130,7 @@ if __name__ == "__main__":
         result = generate_design_system(
             args.query,
             args.project_name,
-            args.format,
+            args.format or "ascii",
             persist=args.persist,
             page=args.page,
             output_dir=args.output_dir,

@@ -37,4 +37,19 @@ out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/three" bash "$S" start 2>&1) ||
 [ -z "$out" ] && [ ! -e "$TMP/three" ] || fail "start without a remote did something: $out"
 out=$(PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/four" bash "$S" start 2>&1) || fail "an unreachable remote failed the session"
 [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && [ ! -d "$TMP/four/.git" ] || fail "an unreachable remote did not give exactly one warning: $out"
+# A failed push is retried by the next stop, even with nothing new to commit.
+export PWF_OBSERVE_ROOT="$TMP/one"
+mv "$TMP/remote.git" "$TMP/away.git"; echo c > "$TMP/one/skill-observations/observation-log/0004-c.md"; bash "$S" stop 2>/dev/null
+mv "$TMP/away.git" "$TMP/remote.git"; bash "$S" stop 2>/dev/null
+git -C "$TMP/remote.git" show HEAD:skill-observations/observation-log/0004-c.md >/dev/null 2>&1 || fail "a commit whose push failed was never pushed"
+# A checkpoint line alone is not worth a commit and a push.
+n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/one/skill-observations/checkpoints.log"; bash "$S" stop
+[ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change"
+# An old per-session .stop-asked that earlier versions pushed is removed from the remote.
+echo s0 > "$TMP/one/skill-observations/.stop-asked"; git -C "$TMP/one" add -A; git -C "$TMP/one" commit -qm old; git -C "$TMP/one" push -q 2>/dev/null
+bash "$S" start; bash "$S" stop
+! git -C "$TMP/remote.git" cat-file -e HEAD:skill-observations/.stop-asked 2>/dev/null || fail "the old .stop-asked is still in the remote"
+# A failed clone leaves an existing empty folder alone.
+mkdir "$TMP/five"; PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/five" bash "$S" start 2>/dev/null
+[ -d "$TMP/five" ] || fail "a failed clone deleted a folder it did not create"
 echo "observe-sync: the log round-trips through its git remote"

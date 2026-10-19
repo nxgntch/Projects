@@ -132,7 +132,23 @@ acquire_lock() {
         if { [ "${started_at}" -gt 0 ] 2>/dev/null \
                 && [ $((now - started_at)) -ge 5 ]; } \
             || [ "${attempts}" -ge 50 ]; then
-            printf "[phase-status] Timed out waiting for lock %s. No plan changes were made.\n" "${LOCK_DIR}" >&2
+            owner_pid="$(cat "${LOCK_DIR}/.owner" 2>/dev/null || true)"
+            owner_pid="${owner_pid#phase-status-}"; owner_pid="${owner_pid%%-*}"
+            # A run killed mid-edit never releases its lock: take it over once when its process is gone.
+            # mkdir .reclaim lets only one waiter do it, and it re-reads .owner so it never removes a fresh claim.
+            # kill -0 also fails for another user's live process (EPERM); ps -p, where present, settles it.
+            if [ -z "${reclaimed:-}" ] && [ -n "${owner_pid}" ] && ! kill -0 "${owner_pid}" 2>/dev/null \
+                && ! { command -v ps >/dev/null 2>&1 && ps -p "${owner_pid}" >/dev/null 2>&1; } \
+                && mkdir "${LOCK_DIR}/.reclaim" 2>/dev/null; then
+                reclaimed=1
+                stale="$(cat "${LOCK_DIR}/.owner" 2>/dev/null || true)"
+                case "${stale}" in "phase-status-${owner_pid}-"*) rm -f "${LOCK_DIR}/.owner" ;; esac
+                claim_lock_owner; got=$?
+                rmdir "${LOCK_DIR}/.reclaim" 2>/dev/null || true
+                [ "${got}" -eq 0 ] && return 0
+            fi
+            printf "[phase-status] Timed out waiting for lock %s (held by PID %s; if no such process is running, delete %s). No plan changes were made.\n" \
+                "${LOCK_DIR}" "${owner_pid:-unknown}" "${LOCK_DIR}/.owner" >&2
             return 75
         fi
         sleep 0.1

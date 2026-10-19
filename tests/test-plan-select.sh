@@ -104,6 +104,26 @@ out=$(echo '{}' | bash "$CC" --gate "$FP/task_plan.md"); case "$out" in *"phase 
 PWF_PLAN_ROOT="$FP" sh "$S/phase-status.sh" 1 pending >/dev/null || { echo "FAIL: phase-status refused Phase 1"; exit 1; }
 [ "$(sed -n '5p;7p' "$FP/task_plan.md")" = "$(printf '**Status:** in_progress\n**Status:** pending')" ] || { echo "FAIL: phase-status edited the fenced example: $(cat "$FP/task_plan.md")"; exit 1; }
 
+# A phase whose status is misspelled or missing keeps its plan open (only all-complete is finished).
+for st in '**Status:** in-progress' ''; do
+  cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
+  bash "$INIT" "Odd Status" >/dev/null 2>&1; P=$(echo .planning/*-odd-status/task_plan.md)
+  finish "$P"; python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("**Status:** complete", sys.argv[2], 1))' "$P" "$st"
+  [ -n "$(sh "$S/resolve-plan-dir.sh")" ] || fail "a plan with phase status '$st' was treated as finished"
+done
+
+# Root-mode --autonomous attests the root plan, not another open plan.
+cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
+bash "$INIT" "Open One" >/dev/null 2>&1
+bash "$INIT" --autonomous >/dev/null 2>&1 || true
+[ -f .plan-attestation ] || fail "root --autonomous left the root plan unattested"
+[ ! -e .planning/*-open-one/.attestation ] || fail "root --autonomous attested the open slug plan"
+# ...and not another project's root plan named by an inherited PWF_PLAN_ROOT.
+OTHER=$(mktemp -d "$TMP/XXXXXX"); (cd "$OTHER" && git init -q && bash "$INIT" >/dev/null 2>&1)
+cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q
+PWF_PLAN_ROOT="$OTHER" bash "$INIT" --autonomous >/dev/null 2>&1 || true
+[ -f .plan-attestation ] && [ ! -e "$OTHER/.plan-attestation" ] || fail "an inherited PWF_PLAN_ROOT redirected root --autonomous attestation"
+
 # No shared pointer: list-plans.sh lists every plan and checks the root.
 L="$ROOT/skills/planning-with-files/scripts/list-plans.sh"
 cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q

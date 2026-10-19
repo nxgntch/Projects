@@ -39,4 +39,17 @@ fi
 x=$(printf '%0100d' 0); sh "$L" note "$(printf '%s\n' "$x" "$x" "$x" "$x" "$x")" --agent cap >/dev/null
 python3 -I -c 'import json,sys; n = len(json.load(open(sys.argv[1]))["summary"]); assert n <= 200, f"{n} chars"' ".planning/$PLAN_ID/ledger-cap.jsonl" ||
   { echo "FAIL: a multi-line summary is not capped at 200 characters"; exit 1; }
+# A long --phase is capped too, so the line stays within one 1 KB write.
+sh "$L" progress "x" --phase "$(printf 'p%.0s' $(seq 1 1500))" --agent phase >/dev/null
+[ "$(tail -n 1 ".planning/$PLAN_ID/ledger-phase.jsonl" | wc -c)" -le 1024 ] || { echo "FAIL: a long --phase broke the 1 KB line limit"; exit 1; }
+# The phase cap never splits a multibyte character (GNU cut -c counts bytes).
+sh "$L" progress "x" --phase "x$(printf 'é%.0s' $(seq 1 100))" --agent phasemb >/dev/null
+python3 -I -c 'import json,sys; json.loads(open(sys.argv[1], "rb").read().decode("utf-8"))' ".planning/$PLAN_ID/ledger-phasemb.jsonl" ||
+  { echo "FAIL: the --phase cap left invalid UTF-8"; exit 1; }
+# With no open plan (the only one finished), nothing is written, least of all in the project root.
+F="$TMP/finished"; mkdir "$F"; cd "$F"; git init -q
+bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Done Task" >/dev/null 2>&1
+sed 's/\*\*Status:\*\* [a-z_]*/**Status:** complete/' .planning/*/task_plan.md > t && mv t .planning/*/task_plan.md
+if (unset PLAN_ID; sh "$L" progress "late" >/dev/null 2>&1); then echo "FAIL: ledger-append succeeded with no open plan"; exit 1; fi
+[ ! -e ledger-main.jsonl ] || { echo "FAIL: ledger-append wrote ledger-main.jsonl into the project root"; exit 1; }
 echo PASS

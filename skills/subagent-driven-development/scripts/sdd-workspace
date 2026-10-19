@@ -66,7 +66,8 @@ owns() {
     [ "$(cat "$1/plan-path")" = "$plan_id" ]
   else
     mkdir -p "$1"
-    printf '%s\n' "$plan_id" > "$1/plan-path"
+    # No-clobber, so of two plans claiming one workspace at once only one wins.
+    (set -C; printf '%s\n' "$plan_id" > "$1/plan-path") 2>/dev/null || [ "$(cat "$1/plan-path")" = "$plan_id" ]
   fi
 }
 

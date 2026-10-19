@@ -14,12 +14,16 @@ case "$1" in
     elif [ -e "$root" ] && [ -n "$(ls -A "$root" 2>/dev/null)" ]; then
       warn "$root exists and is not a clone of $remote; leaving it alone"
     else
-      git clone -q "$remote" "$root" >/dev/null 2>&1 || { rm -rf "$root"; warn "could not clone $remote; observations stay local this session"; }
-    fi ;;
+      git clone -q "$remote" "$root" >/dev/null 2>&1 || { warn "could not clone $remote; observations stay local this session"; }
+    fi
+    # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
+    rm -f "$root/skill-observations/.stop-asked" ;;
   stop)
     [ -d "$root/.git" ] || exit 0
-    [ -n "$(git -C "$root" status --porcelain)" ] || exit 0
-    git -C "$root" add -A && git -C "$root" commit -q -m "observations $(date -u +%F)" || warn "could not commit in $root"
+    # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
+    [ -n "$(git -C "$root" status --porcelain -- . ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
+    [ -z "$(git -C "$root" status --porcelain)" ] \
+      || { git -C "$root" add -A && git -C "$root" commit -q -m "observations $(date -u +%F)"; } || warn "could not commit in $root"
     git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 && exit 0
     git -C "$root" pull -q --rebase >/dev/null 2>&1 && git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 \
       || warn "could not push to $remote; the commit stays in $root" ;;
