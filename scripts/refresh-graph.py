@@ -56,6 +56,14 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
     return out
 
 
+def dangling(chunk_edges, chunk_nodes, old_nodes, ast_nodes, reread_files):
+    """Link ends no node will exist for after the merge: not in a chunk, not made by this run's code pass, and
+    not an old node of a file that was not re-read."""
+    known = ({n["id"] for n in chunk_nodes} | {n["id"] for n in ast_nodes}
+             | {n["id"] for n in old_nodes if n.get("source_file") not in reread_files})
+    return sorted({x for e in chunk_edges for x in (e["source"], e["target"]) if x not in known})
+
+
 def carry_names(old_nodes, new_nodes):
     """Names for re-clustered communities: a community keeps an old name when it holds over half of that name's
     old members and they are over half of its own. graphify matches names by community number only, so a
@@ -136,9 +144,12 @@ def prepare():
     body = (body.replace("\nFILE_LIST\n", "\n%s\n\n%s\n" % ("\n".join(str(Path(u).resolve()) for u in uncached), keep), 1)
             .replace("CHUNK_NUM", "1").replace("TOTAL_CHUNKS", "1").replace("DEEP_MODE (if", "DEEP_MODE=false (if")
             .replace("CHUNK_PATH", str(CHUNK)))
+    # Printing the JSON as the reply as well as writing it doubled an extraction's tokens.
+    body += "\n\nOnce the file is written, reply with only its node, edge and hyperedge counts; do not print the JSON."
     PROMPT.write_text(body + "\n", encoding="utf-8")
     print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
-    print("Give one general-purpose agent the prompt in %s, then run: refresh-graph.py finish --tokens <its token count>" % PROMPT)
+    print("Have one general-purpose agent read and follow %s (it writes the chunk file and replies with counts only), "
+          "then run: refresh-graph.py finish --tokens <its token count>" % PROMPT)
     return 0
 
 
@@ -167,11 +178,11 @@ def finish(tokens):
             print("missing: %s %s | %s" % (n["source_file"], n["id"], n.get("label", "")))
         sys.exit("%d existing node(s) are missing from the chunks. Add each one its file still defines from graph.json "
                  "to the chunk (source_file = the absolute path), then run finish again." % len(gone))
-    known = {n["id"] for n in nodes} | {n["id"] for n in old["nodes"] if n.get("source_file") not in reread_docs}
-    dangling = sorted({x for c in chunks for e in c.get("edges", []) for x in (e["source"], e["target"]) if x not in known})
-    if dangling:
-        sys.exit("The chunks link to nodes that exist nowhere: %s" % ", ".join(dangling))
     new_edges = [e for c in chunks for e in c.get("edges", [])]
+    ast = load(".graphify_ast.json")
+    ends = dangling(new_edges, nodes, old["nodes"], ast["nodes"], reread_docs)
+    if ends:
+        sys.exit("The chunks link to nodes that exist nowhere: %s" % ", ".join(ends))
     hyper = [h for c in chunks for h in c.get("hyperedges", [])]
     save_semantic_cache(nodes, new_edges, hyper, root=str(ROOT), allowed_source_files=uncached, prompt_file=str(SPEC))
     cached = load(".graphify_cached.json")
@@ -183,7 +194,6 @@ def finish(tokens):
     sem_edges = cached["edges"] + new_edges
     for x in sem_nodes + sem_edges:
         x.setdefault("_origin", "semantic")
-    ast = load(".graphify_ast.json")
     ids = {n["id"] for n in ast["nodes"]}
     merged = {"nodes": ast["nodes"] + [n for n in sem_nodes if n["id"] not in ids], "edges": ast["edges"] + sem_edges,
               "hyperedges": cached.get("hyperedges", []) + hyper, "input_tokens": tokens, "output_tokens": 0}

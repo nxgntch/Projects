@@ -26,6 +26,9 @@ check(lost.get(("x", "y")) == "still linked", "a pair now linked from another fi
 check(lost.get(("x", "z")) == "lost", "a pair linked nowhere with both ends present was not 'lost': %r" % lost)
 check(lost.get(("x", "w")) == "endpoint removed", "a link to a removed node was not 'endpoint removed': %r" % lost)
 check(("a", "y") not in lost, "a link from a re-read file was reported: %r" % lost)
+chunk_edges = [edge("doc_a", "new_fn", "/r/README.md"), edge("doc_a", "ghost", "/r/README.md")]
+check(rg.dangling(chunk_edges, [{"id": "doc_a"}], old, [{"id": "new_fn"}], {"README.md"}) == ["ghost"],
+      "a link to a node this run's code pass made was called dangling, or a link to nothing was missed")
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
 before = [node(i, 4, "Repo Map Build") for i in "abc"] + [node("x", 5, "Old Two"), node("y", 5, "Old Two")]
 after = ([node(i, 9, "a") for i in "abcd"] + [node(i, 10, "e") for i in "efg"] + [node(i, 11, "Kept Name") for i in "hij"]
