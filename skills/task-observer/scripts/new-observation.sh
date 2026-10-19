@@ -3,9 +3,12 @@
 # as one command that cannot be split.
 #
 # Usage:
-#   bash scripts/new-observation.sh <slug>
+#   bash scripts/new-observation.sh <slug> [-]
 #
 #   <slug>            kebab-case, no id prefix, no extension ("short-slug")
+#   -                 read the whole file from stdin: its first frontmatter id:
+#                     line gets the issued id; a body without status: or with an
+#                     empty siblings_checked: is refused before any id is claimed
 #
 # The log root is the absolute path in PWF_OBSERVE_ROOT: the directory that
 # holds skill-observations/. It is never resolved from the cwd.
@@ -49,6 +52,24 @@ if [ ! -d "$d" ] || [ ! -d "$d/archive" ]; then
 fi
 
 today=$(date +%F)
+
+body=
+case ${2-} in
+  ("") ;;
+  (-)
+    body=$(cat)
+    why=$(printf '%s\n' "$body" | awk 'NR==1 {if (!/^---[[:space:]]*$/) {print "the first line is not ---"; bad=1; exit}; next}
+      /^---[[:space:]]*$/ {done=1; exit}
+      /^id:/ {id=1}
+      /^status:[[:space:]]*[^[:space:]]/ {st=1}
+      /^siblings_checked:/ {v=$0; sub(/^siblings_checked:[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); sb=(v != "" && v != "\"\"")}
+      END {if (bad) exit; if (!done) print "the frontmatter is not closed with ---"; else if (!id) print "no id: line";
+           else if (!st) print "no status: value"; else if (!sb) print "siblings_checked: is missing or empty"}')
+    if [ -n "$why" ]; then
+      echo "BODY REFUSED — $why" >&2; exit 1
+    fi ;;
+  (*) echo "usage: new-observation.sh <slug> [-]  (- reads the file from stdin)" >&2; exit 1 ;;
+esac
 
 # --- archival sweep: stale resolved files move before the id is read --------
 n_files=$(find "$d" -maxdepth 1 -name '[0-9]*.md' ! -empty | wc -l | tr -d ' ')   # a zero-byte file gives awk no line to count
@@ -134,6 +155,10 @@ f="$d/${prefix}-${slug}.md"
 if ! (set -C; : > "$f") 2>/dev/null; then
   echo "CREATE FAILED — $f exists or is unwritable" >&2; exit 1
 fi
+
+[ -z "$body" ] || printf '%s\n' "$body" | awk -v id="$prefix" 'NR>1 && !fmdone && /^---[[:space:]]*$/ {fmdone=1}
+  NR>1 && !fmdone && !set && /^id:/ {print "id: " id; set=1; next} {print}' > "$f" \
+  || { echo "WRITE FAILED — $f was created but its body could not be written" >&2; exit 1; }
 
 # --- floor write, after the create: never lower (next_id > floor) ------------
 # The floor takes the highest CLAIMED number, not only this run's: a writer

@@ -64,7 +64,7 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 
 Rule 2 sets when to write.
 
-- **Create.** `bash scripts/new-observation.sh <slug>` (kebab-case, no id) is the only way to create a file. It archives entries resolved before today, derives the next id from the active files, the archive and `.id-floor`, creates the empty file and prints its absolute path: write the body there, copying the id from its `NNNN-` prefix into `id:`. Run it before each file; never reuse an id from the scan or plan a range. A non-zero exit is a stop signal: read its message and re-probe; never create the file another way.
+- **Create.** `bash scripts/new-observation.sh <slug>` (kebab-case, no id) is the only way to create a file. It archives entries resolved before today, derives the next id from the active files, the archive and `.id-floor`, creates the file and prints its absolute path. Pass the whole file on stdin with `-` as a second argument and `id:` is filled in; without it the file is empty: write the body there, copying the id from its `NNNN-` prefix into `id:`. Run it before each file; never reuse an id from the scan or plan a range. A non-zero exit is a stop signal: read its message and re-probe; never create the file another way.
 - **Checkpoints are writes.** After every 3rd completed todo, every deliverable handed over (a file, a report, a finished batch), and every failed write to an external system (`permission denied`, an interrupt), write the pending observations or append a `no observations` line to `skill-observations/checkpoints.log`; after a failed write, do it first, before even deciding what to do. Asking yourself whether anything is pending does not count.
 - **Per-skill lookup.** In Claude Code the plugin's hook runs it after each Skill call. In other tools, or when a slash command started the skill (no Skill call), run `bash scripts/skill-load.sh <skill-name>` yourself in the same batch as loading the skill. It prints `<skill-name>: N open observations` and their files: read those bodies and apply what they say to this task only; changing the skill is the review's job.
 - **Subagents** of a session running this skill write nothing: their findings go in their report, and the controller logs them.
@@ -103,7 +103,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - [references/file-format.md](references/file-format.md): the observation file format (File format), the folder tree, and the Before writing checks.
 - `references/acting.md`: before an action Rule 1 allows, or before closing only part of a multi-skill entry: partly applied entries and carriers, where changes go.
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
-- `scripts/new-observation.sh <slug>`: the only way to create an observation file (How to log).
+- `scripts/new-observation.sh <slug> [-]`: the only way to create an observation file (How to log).
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
 
 For `signals.md`, `review.md` and `acting.md`: load the file first; never improvise those episodes from this one.

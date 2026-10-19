@@ -219,4 +219,15 @@ p4=$(bash "$S/new-observation.sh" done-today)
 printf -- '---\nid: %s\ntitle: today\nstatus: actioned\nresolved: %s\nsiblings_checked: "none"\n---\n' "$(basename "$p4" | cut -c1-4)" "$(date +%F)" > "$p4"
 bash "$S/new-observation.sh" after-sweep >/dev/null
 [ -f "$log/archive/$(basename "$p3")" ] && [ ! -e "$p3" ] && [ -f "$p4" ] || fail "archive sweep"
+# new-observation.sh <slug> - writes the whole file from stdin, fills id:, and refuses a body that would fail the skill's Check.
+export PWF_OBSERVE_ROOT="$T/stdin root"; bash "$S/init-workspace.sh" >/dev/null
+L2="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+fm='---\nid: 0\ntitle: t\nstatus: open\nskill: [x]\nsiblings_checked: "none"\n---\n'
+p3=$(printf -- "$fm"'\nid: keep\n---\n**Issue:** i\n' | bash "$S/new-observation.sh" from-stdin -) || fail "new-observation.sh - refused a valid body"
+[ "$(sed -n 2p "$p3")" = "id: 0001" ] && grep -qx 'id: keep' "$p3" && grep -qx '\*\*Issue:\*\* i' "$p3" || fail "stdin body not written with its id: $(cat "$p3")"
+n=$(ls "$L2" | wc -l)
+for bad in 'id: 0\nstatus: open\nsiblings_checked: "x"\n---\n' '---\nid: 0\nsiblings_checked: "x"\n---\n' '---\nid: 0\nstatus: open\nsiblings_checked: ""\n---\n' '---\nstatus: open\nsiblings_checked: "x"\n---\n'; do
+  if printf -- "$bad" | bash "$S/new-observation.sh" bad-body - >/dev/null 2>&1; then fail "accepted a bad body: $bad"; fi
+done
+[ "$(ls "$L2" | wc -l)" = "$n" ] || fail "a refused body still created a file"
 echo PASS
