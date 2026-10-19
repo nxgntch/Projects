@@ -108,7 +108,10 @@ input[type="search"]:focus { border-color: var(--accent); }
 .comm summary::after { content: "+"; margin-left: 6px; font: 400 .9rem var(--mono); color: var(--muted); }
 .comm[open] summary::after { content: "–"; }
 .comm-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.comm .hits { max-height: 320px; overflow-y: auto; padding-bottom: 8px; }
+.comm .hits { overflow-y: auto; padding-bottom: 8px; }
+/* Long lists scroll; capLists() sets each one's height to its first VISIBLE_MAX items. */
+.comm-list, .rows.capped, .comm .hits { position: relative; overflow-y: auto; scrollbar-gutter: stable; }
+.comm-list { display: grid; }
 .comm.flash summary { background: var(--accent-soft); border-radius: 5px; }
 
 /* Node sheet */
@@ -270,6 +273,7 @@ const AFFECTED_RELATIONS = new Set(['calls', 'indirect_call', 'references', 'imp
 const AFFECTED_DEFAULT_DEPTH = 2;
 const EGO_MAX = 16;
 const SEARCH_LIMIT = 40;
+const VISIBLE_MAX = 15;
 
 let G = null;
 let current = null;
@@ -386,7 +390,7 @@ function linkList(title, links, end, dir, emptyText) {
   const name = l => G.nodes.get(l[end]).label || '';
   const sorted = [...links].sort((a, b) => String(a.relation).localeCompare(String(b.relation)) || name(a).localeCompare(name(b)));
   return `<section class="links"><h3>${title} <span class="count">${fmt(links.length)}</span></h3>
-    <ul class="rows">${sorted.map(l => linkRow(l, l[end], dir)).join('')}</ul></section>`;
+    <ul class="rows capped">${sorted.map(l => linkRow(l, l[end], dir)).join('')}</ul></section>`;
 }
 
 const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -472,6 +476,7 @@ function renderSheet() {
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
   $('#panel').setAttribute('aria-labelledby', 'tab-' + tab);
   $('#panel').innerHTML = tab === 'explain' ? explainHTML(n) : tab === 'affected' ? affectedHTML(n) : pathHTML(n);
+  capLists();
 }
 
 function select(id, { updateHash = true } = {}) {
@@ -504,10 +509,18 @@ function renderHeader() {
 function renderIndex() {
   $('#index').innerHTML = `<h2 class="side-title">Communities <span class="count">${fmt(G.communities.length)}</span></h2>
     <p class="side-note">Clusters graphify found, largest first. Open one to see its members, best-connected first.</p>`
-    + G.communities.map(c => `<details class="comm" id="comm-${esc(c.id)}"><summary><span class="dot" style="background:${c.color}"></span>
+    + '<div class="comm-list">' + G.communities.map(c => `<details class="comm" id="comm-${esc(c.id)}"><summary><span class="dot" style="background:${c.color}"></span>
       <span class="comm-name">${esc(c.name)}</span><span class="count">${fmt(c.members.length)}</span></summary>
-      <ul class="hits">${c.members.map(id => nodeRow(G.nodes.get(id), id === current)).join('')}</ul></details>`).join('');
+      <ul class="hits">${c.members.map(id => nodeRow(G.nodes.get(id), id === current)).join('')}</ul></details>`).join('') + '</div>';
 }
+
+// Show at most VISIBLE_MAX items of a list at once; the rest scroll. Rows wrap, so measure rather than guess a height.
+function capList(list) {
+  list.style.maxHeight = '';
+  const items = list.children;
+  if (items.length > VISIBLE_MAX) list.style.maxHeight = items[VISIBLE_MAX].offsetTop + 'px';
+}
+const capLists = () => document.querySelectorAll('.comm-list, .rows.capped, .comm[open] .hits').forEach(capList);
 
 function renderHits() {
   const { total, items } = search($('#q').value);
@@ -567,6 +580,11 @@ document.addEventListener('change', e => {
   if (e.target.id === 'depth') { depth = Number(e.target.value); renderSheet(); }
   if (e.target.id === 'undirected') { undirected = e.target.checked; renderSheet(); }
 });
+window.addEventListener('resize', capLists);
+// Web fonts change row heights, so measure again once they have loaded.
+if (document.fonts) document.fonts.ready.then(capLists);
+// toggle does not bubble, so listen in the capture phase for any community opening.
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.comm[open]')) capList(e.target.querySelector('.hits')); }, true);
 window.addEventListener('hashchange', () => {
   const id = decodeURIComponent(location.hash.slice(1));
   if (G && id !== current && G.nodes.has(id)) select(id, { updateHash: false });

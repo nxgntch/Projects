@@ -235,6 +235,12 @@ def main(argv):
     if len(argv) != 1 or (argv[0].startswith("-") and argv[0] not in ("--fingerprint", "--record", "--stop-hook", "--build")):
         print(__doc__.strip(), file=sys.stderr)
         return 2
+    if argv[0] == "--stop-hook":
+        try:
+            d = data()
+            return stop_hook(fingerprint(d, TEMPLATE.read_text(encoding="utf-8") + CODE_GRAPH.read_text(encoding="utf-8")))
+        except Exception:  # a hook must never stop a session
+            return 0
     d = data()
     page = TEMPLATE.read_text(encoding="utf-8")
     d["fingerprint"] = fingerprint(d, page + CODE_GRAPH.read_text(encoding="utf-8"))
@@ -246,11 +252,6 @@ def main(argv):
         published["fingerprint"] = d["fingerprint"]
         PUBLISHED.write_text(json.dumps(published, indent=2) + "\n", encoding="utf-8")
         return 0
-    if argv[0] == "--stop-hook":
-        try:
-            return stop_hook(d["fingerprint"])
-        except Exception:  # a hook must never stop a session
-            return 0
     if Path(argv[0]).name == "code-graph.html":
         Path(argv[0]).write_text(code_graph(d), encoding="utf-8")
         return 0

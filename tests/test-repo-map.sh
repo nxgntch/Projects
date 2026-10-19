@@ -99,4 +99,8 @@ echo ' ' >> "$tmp/graphify-out/graph.json"
 fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
 echo ' ' >> "$tmp/scripts/code-graph.html"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp3" ] || fail "editing the code graph template did not change the fingerprint"
+# A hook must never stop a session: a missing published record leaves it quiet and exiting 0.
+rm "$tmp/docs/repo-map.json"
+quiet=$(hook '{}' 2>&1) || fail "the hook failed without docs/repo-map.json"
+[ -z "$quiet" ] || fail "the hook printed without docs/repo-map.json: $quiet"
 echo "repo map: the Stop hook asks once per change"
