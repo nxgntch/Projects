@@ -55,7 +55,7 @@ Before a factual claim from an observation enters a skill ("X is always Y", a sc
 **6. Re-list, then mark.**
 - Before writing any status, list `observation-log/` again and compare it with the step 1 list (`comm -13` on the two sorted lists).
 - Arrivals are open and untriaged: fold one in when its skill's change is still open in this run, otherwise leave it open and list it under "arrived during this run".
-- Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path). A partly applied entry gets a carrier for the rest (`references/acting.md`).
+- Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path) (`scripts/resolve-observation.sh` sets all three). A partly applied entry gets a carrier for the rest (`references/acting.md`).
 - Edit only those fields, in that one file; `new-observation.sh` archives them on a later day.
 
 **7. Timestamp.** Write today's date to `skill-observations/last-review-date.txt`, then `completed YYYY-MM-DD` to `skill-observations/review-started.txt`. A write whose outcome is unknown is reported as unconfirmed and checked on the next read, never left for the user to check.
