@@ -84,7 +84,7 @@ case $out in *init-workspace.sh*) ;; *) fail "scan missing-log message: $out" ;;
 
 # A relative root is refused by every script and creates nothing in the cwd.
 cd "$T"
-for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill-load.sh x"; do
+for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill-load.sh x" "resolve-observation.sh 1 actioned x"; do
   set -- $cmd; s=$1; shift
   PWF_OBSERVE_ROOT=rel must_fail bash "$S/$s" "$@"
 done
@@ -99,7 +99,7 @@ cd "$R"
 
 # The skill text names every script and reference, keeps the upstream template and points at nothing left upstream.
 k=skills/task-observer
-for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
+for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh scripts/resolve-observation.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
   grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
 done
 grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/references/file-format.md" || fail "references/file-format.md lacks the upstream status line"
@@ -230,4 +230,21 @@ for bad in 'id: 0\nstatus: open\nsiblings_checked: "x"\n---\n' '---\nid: 0\nsibl
   if printf -- "$bad" | bash "$S/new-observation.sh" bad-body - >/dev/null 2>&1; then fail "accepted a bad body: $bad"; fi
 done
 [ "$(ls "$L2" | wc -l)" = "$n" ] || fail "a refused body still created a file"
+# resolve-observation.sh closes an entry: only its frontmatter's status, resolved and resolution change.
+p4=$(printf -- '---\nid: 0\ntitle: t\nstatus: open\nskill: [x]\nsiblings_checked: "none"\nresolved:\nresolution:\n---\nstatus: open\n' | bash "$S/new-observation.sh" resolve-me -)
+id4=$(basename "$p4" | cut -c1-4)
+bash "$S/resolve-observation.sh" "$id4" actioned 'done in `x`, see "y" \ $(echo hi)' >/dev/null || fail "resolve-observation.sh refused a valid close"
+grep -qx 'status: actioned' "$p4" && grep -qx "resolved: $(date +%F)" "$p4" || fail "status or resolved not set: $(cat "$p4")"
+grep -qxF 'resolution: "done in `x`, see \"y\" \\ $(echo hi)"' "$p4" || fail "resolution not stored literally: $(grep resolution "$p4")"
+[ "$(grep -c '^status: open' "$p4")" = 1 ] || fail "the body's status: line was changed"
+bash "$S/session-start-scan.sh" | grep -q "$(basename "$p4") | status: actioned" || fail "the scan does not read the closed entry as actioned"
+p5=$(printf -- '---\nid: 0\ntitle: t\nstatus: open\nskill: [x]\nsiblings_checked: "none"\n---\n' | bash "$S/new-observation.sh" crlf-entry -); sed 's/$/\r/' "$p5" > "$p5.t" && mv "$p5.t" "$p5"
+bash "$S/resolve-observation.sh" "$(basename "$p5" | cut -c1-4)" declined "not worth it" >/dev/null || fail "a CRLF entry was refused"
+bash "$S/session-start-scan.sh" | grep -q "$(basename "$p5") | status: declined" || fail "a closed CRLF entry does not scan as declined"
+sum=$(cksum < "$p4")
+for args in "$id4 done x" "$id4 actioned ''" "99 actioned x" "$id4 declined again"; do
+  eval "set -- $args"; if bash "$S/resolve-observation.sh" "$@" >/dev/null 2>&1; then fail "resolve-observation.sh accepted: $args"; fi
+done
+if bash "$S/resolve-observation.sh" "$id4" actioned "$(printf 'a\nb')" >/dev/null 2>&1; then fail "accepted a resolution with a newline"; fi
+[ "$(cksum < "$p4")" = "$sum" ] || fail "a refused close changed the file"
 echo PASS

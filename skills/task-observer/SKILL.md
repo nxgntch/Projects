@@ -84,7 +84,7 @@ Act only as Rule 1 allows. When Rule 1 allows acting, or before closing only par
 
 When acting:
 - Read the full body before resolving, dismissing, fixing or citing; a title is an index entry. A fix you did not make resolves an entry point by point, naming the line that covers each.
-- Set `status: actioned`, `resolved:` and `resolution:` (what was done, where it now lives) in the same turn. A fix that lands as ordinary work, or is found already in place, closes the entry the same way.
+- Close it in the same turn with `bash scripts/resolve-observation.sh <id> actioned "<what was done, where it now lives>"` (it sets `status:`, `resolved:` and `resolution:`). A fix that lands as ordinary work, or is found already in place, closes the entry the same way.
 
 ### With the other skills
 
@@ -105,5 +105,6 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
 - `scripts/new-observation.sh <slug> [-]`: the only way to create an observation file (How to log).
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
+- `scripts/resolve-observation.sh <id> <status> "<resolution>"`: closes an entry (Surfacing and acting).
 
 For `signals.md`, `review.md` and `acting.md`: load the file first; never improvise those episodes from this one.
