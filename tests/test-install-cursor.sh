@@ -21,8 +21,8 @@ import json,sys
 h=json.load(open(sys.argv[1]))["hooks"]; root=sys.argv[2]
 cmds=[e["command"] for v in h.values() for e in v]
 assert "echo foreign" in cmds and sys.argv[3] in cmds, cmds
-for s in sys.argv[4:]:
-    assert sum(f"{root}/hooks/{s}" in c for c in cmds)==1, (s,cmds)
+for s in set(sys.argv[4:]):  # one entry per config row, so a script with two rows (observe.sh) has two
+    assert sum(f"{root}/hooks/{s}" in c for c in cmds)==sys.argv[4:].count(s), (s,cmds)
 assert not any("/old/clone/" in c for c in cmds), cmds
 PY
 [ ! -L "$HOME/.cursor/skills/gone" ]

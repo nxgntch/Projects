@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-247 tracked files · 21 skills · 5 hooks wired · 15 test scripts · v1.15.18. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+250 tracked files · 21 skills · 6 hooks wired · 15 test scripts · v1.15.18. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -17,7 +17,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 16 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test before a push |
-| `evals/` | 25 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `evals/` | 28 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 2 | CI runs every test on each push and pull request; each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
 | `graphify-out/`, `.agents/skills/graphify/` | 16 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
@@ -49,7 +49,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `using-git-worktrees` | Start feature work in its own isolated checkout | 106 | 0 |
 | `test-driven-development` | Write the failing test first, then the code | 166 | 1 |
 | `systematic-debugging` | Find a bug's root cause before fixing it | 144 | 5 |
-| `verification-before-completion` | Run the checks and show their output before saying "done" | 73 | 0 |
+| `verification-before-completion` | Run the checks and show their output before saying "done" | 75 | 0 |
 | `requesting-code-review` | Get a review before merging | 40 | 1 |
 | `receiving-code-review` | Check review feedback before acting on it | 65 | 0 |
 | `finishing-a-development-branch` | Decide how to merge, open a PR or clean up finished work | 217 | 0 |
@@ -70,7 +70,8 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | SessionStart | `plan-inject.sh` |  | planning-with-files: plan injection at session start. Claude Code and Codex run it from hooks/hooks.json; Cursor's session-start.sh wraps its output. Critical for session recovery after /clear — dumps actual content, not just advice. |
 | SessionStart | `superpowers-session-start.sh claude` |  | Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`). Lives beside planning-with-files hooks; does not replace plan injection. |
 | PostToolUse | `post-tool-use.sh claude` | Write\|Edit | planning-with-files: Post-tool-use hook for Cursor, or Claude Code/Codex with `claude`. Injects a reminder after file modifications using each tool's context field. |
-| PostToolUse | `observe.sh skill claude` | Skill | task-observer hooks. Always exits 0: a hook must never stop a session. observe.sh status session start: one line on the log's review state, or nothing observe.sh skill [claude] after a Skill call (hook JSON on stdin): the skill's open observations, else {} The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log. |
+| PostToolUse | `observe.sh skill claude` | Skill | task-observer hooks. Always exits 0: a hook must never stop a session. observe.sh status session start: one line on the log's review state, or nothing observe.sh skill [claude] after a Skill call (hook JSON on stdin): the skill's open observations, else {} observe.sh stop [claude] Stop (hook JSON on stdin): once a session, block when the reply mentions an observation but no observation file changed since the session began The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log. |
+| Stop | `observe.sh stop claude` |  | task-observer hooks. Always exits 0: a hook must never stop a session. observe.sh status session start: one line on the log's review state, or nothing observe.sh skill [claude] after a Skill call (hook JSON on stdin): the skill's open observations, else {} observe.sh stop [claude] Stop (hook JSON on stdin): once a session, block when the reply mentions an observation but no observation file changed since the session began The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log. |
 | Stop | `stop.sh claude` |  | planning-with-files: Stop hook for Cursor, or Claude Code/Codex with `claude`. While a phase is in progress, Cursor gets a followup_message and Claude Code/Codex get one stop block, again only once the plan has changed. A gated plan (.mode has "gate") defers to the skill's completion gate instead. Always exits 0 — uses JSON stdout for control. |
 
 ## One config folder writes the rest
@@ -180,4 +181,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `3c092d838ed3c40e`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `577720768d4b1560`; do not edit by hand.

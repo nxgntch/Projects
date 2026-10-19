@@ -19,6 +19,7 @@
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
     { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
     { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
+    { "event": "Stop", "run": "observe.sh stop claude", "cursorRun": "observe.sh stop", "timeout": 5 },
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": ["user-prompt-submit.sh"],

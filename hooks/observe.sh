@@ -2,6 +2,8 @@
 # task-observer hooks. Always exits 0: a hook must never stop a session.
 #   observe.sh status          session start: one line on the log's review state, or nothing
 #   observe.sh skill [claude]  after a Skill call (hook JSON on stdin): the skill's open observations, else {}
+#   observe.sh stop [claude]   Stop (hook JSON on stdin): once a session, block when the reply mentions an
+#                              observation but no observation file changed since the session began
 # The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log.
 
 case "$0" in
@@ -64,9 +66,40 @@ skill() {
   fi
 }
 
+stop() {
+  local input re msg t ts sid asked reason
+  input=$(cat)
+  [ -n "$d" ] && [ -d "$d/observation-log" ] || return 0
+  re='"stop_hook_active"[[:space:]]*:[[:space:]]*true'
+  [[ $input =~ $re ]] && return 0
+  re='"last_assistant_message"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
+  [[ $input =~ $re ]] || return 0
+  msg=${BASH_REMATCH[1]}
+  printf '%s' "$msg" | grep -qi observation || return 0
+  re='"session_id"[[:space:]]*:[[:space:]]*"([^"]*)"'
+  [[ $input =~ $re ]] && sid=${BASH_REMATCH[1]} || return 0
+  asked="$d/.stop-asked"
+  [ "$(cat "$asked" 2>/dev/null)" = "$sid" ] && return 0
+  # The session began at the transcript's first timestamp; a file written since then is the log doing its job.
+  re='"transcript_path"[[:space:]]*:[[:space:]]*"([^"]*)"'
+  [[ $input =~ $re ]] || return 0
+  t=${BASH_REMATCH[1]//\\\\/\\}
+  ts=$(grep -m 1 -o '"timestamp":"[^"]*"' "$t" 2>/dev/null | cut -d'"' -f4)
+  [ -n "$ts" ] || return 0
+  [ -z "$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -newermt "$ts" 2>/dev/null | head -n 1)" ] || return 0
+  printf '%s\n' "$sid" > "$asked"
+  reason=$(escape_for_json "[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh (and in full in your reply when this container is discarded), or say none is pending. Asked once per session.")
+  if [ "${1:-}" = "claude" ]; then
+    printf '{"decision":"block","reason":"%s"}\n' "$reason"
+  else
+    printf '{"followup_message":"%s"}\n' "$reason"
+  fi
+}
+
 case "${1:-}" in
   status) status ;;
   skill) skill "${2:-}" ;;
-  *) echo "usage: observe.sh status | skill [claude]" >&2 ;;
+  stop) stop "${2:-}" ;;
+  *) echo "usage: observe.sh status | skill [claude] | stop [claude]" >&2 ;;
 esac
 exit 0
