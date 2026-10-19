@@ -21,6 +21,8 @@ export function inside(root: string, path: string): string {
   for (const [r, f] of [[root, full], [real(root), real(full)]]) {
     const rel = relative(r, f);
     if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`${path} is outside the workspace`);
+    // A hook written there runs on the next commit, approved or not.
+    if (rel.split(sep)[0].toLowerCase() === ".git") throw new Error(`${path} is inside .git`);
   }
   return full;
 }

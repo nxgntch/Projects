@@ -157,6 +157,13 @@ test("file tools refuse paths outside the workspace", () => {
   expect(() => inside("/work", "/etc/passwd")).toThrow(/outside the workspace/);
 });
 
+test("file tools refuse the repository's .git folder", () => {
+  expect(() => inside("/work", ".git/hooks/pre-commit")).toThrow(/is inside \.git/);
+  expect(() => inside("/work", "src/../.GIT/config")).toThrow(/is inside \.git/);
+  expect(inside("/work", ".github/x.yml")).toBe("/work/.github/x.yml");
+  expect(inside("/work", ".gitignore")).toBe("/work/.gitignore");
+});
+
 test("file tools refuse a path that a symlink inside the workspace points outside", () => {
   const root = mkdtempSync(join(tmpdir(), "inside-"));
   symlinkSync(mkdtempSync(join(tmpdir(), "outside-")), join(root, "docs"));
