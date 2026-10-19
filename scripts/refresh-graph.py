@@ -99,7 +99,7 @@ def save(name, data):
 
 
 def rel(paths):
-    return {str(Path(p).resolve().relative_to(ROOT)) for p in paths}
+    return {Path(p).resolve().relative_to(ROOT).as_posix() for p in paths}
 
 
 def edges(g):
@@ -213,14 +213,14 @@ def finish(tokens, dropped=()):
     if any(x[4] == "lost" for x in lost):
         sys.exit("A file that was not re-read lost a link (above): rename the re-extracted nodes back to the IDs it used, "
                  "restore anything the extraction missed, then run finish again.")
+    G = build_from_json(out, root=str(ROOT), directed=False)
+    if G.number_of_nodes() == 0:
+        sys.exit("ERROR: the graph is empty; graph.json is left as it was.")
     save_semantic_cache(nodes, new_edges, hyper, root=str(ROOT), allowed_source_files=uncached, prompt_file=str(SPEC))
     stamped = _stamped_manifest_files(inc["files"], merged, ROOT)
     dispatched = {f for t, fl in inc.get("new_files", {}).items() if t in ("document", "paper", "image") for f in fl}
     save_manifest(stamped, root=str(ROOT), scan_corpus={f for fl in inc["files"].values() for f in fl},
                   clear_semantic=(dispatched - {f for fl in stamped.values() for f in fl}) or None)
-    G = build_from_json(out, root=str(ROOT), directed=False)
-    if G.number_of_nodes() == 0:
-        sys.exit("ERROR: the graph is empty; graph.json is left as it was.")
     comm = cluster(G)
     labels = {c: "Community %d" % c for c in comm}
     # The checks above are update.md's condition for forcing past graphify's shrink guard.

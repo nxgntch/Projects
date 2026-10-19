@@ -113,10 +113,15 @@ def mermaid(graph):
     return "\n".join(["flowchart LR"] + ["  %s --> %s" % (shape.get(a, a), shape.get(b, b)) for a, b in graph["edges"]])
 
 
+def files():
+    """Tracked and new (unstaged, not ignored) files; -z keeps names with spaces or accents whole."""
+    return [f for f in git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0") if f]
+
+
 def data():
     cfg = json.loads(text("config/config.json"))
     # New files count before they are staged, so a map built before `git add` matches the commit that adds them.
-    tracked = git("ls-files", "--cached", "--others", "--exclude-standard").split()
+    tracked = files()
     readme = text("README.md")
     published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
 
@@ -206,8 +211,8 @@ def graph_inputs():
     skip = {l.strip().lstrip("/") for l in (ignore.read_text(encoding="utf-8").splitlines() if ignore.exists() else []) if l.strip() and not l.startswith("#")}
     out = str(GRAPH.parent.relative_to(ROOT)) + "/"
     h = hashlib.sha256()
-    for f in sorted(git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")):
-        if f and f not in skip and not f.startswith(out):
+    for f in sorted(files()):
+        if f not in skip and not f.startswith(out):
             p = ROOT / f
             h.update(f.encode("utf-8") + b"\0" + (p.read_bytes() if p.is_file() else b"") + b"\0")
     return h.hexdigest()
