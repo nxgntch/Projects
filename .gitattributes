@@ -1,0 +1,2 @@
+# graphify hashes file bytes: LF on every OS keeps its manifest stable across machines.
+* text=auto eol=lf
