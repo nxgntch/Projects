@@ -9,17 +9,17 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | Folder | Files | What |
 | --- | --- | --- |
 | `skills/` | 115 | Every skill, one copy |
-| `hooks/` | 10 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `hooks/` | 10 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
 | `config/` | 2 | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
 | `scripts/` | 6 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template, and the code graph page from `code-graph.html`; `observe-sync.sh`: keeps the task-observer log in a git repo across sessions |
 | `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 16 | `for t in tests/*.sh; do bash "$t"; done` |
-| `.githooks/` | 1 | `pre-push` runs every test before a push |
+| `.githooks/` | 1 | `pre-push` runs every test, side by side, before a push |
 | `evals/` | 31 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and publishes it as the GitHub Pages site |
-| `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins and skills this repo doesn't use, for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
+| `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
 | `graphify-out/`, `.agents/skills/graphify/` | 16 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 | `.gitattributes`, `.gitignore`, `.graphifyignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `code-graph.html`, `repo-map.html` | 9 | Files at the repo root |
@@ -157,7 +157,7 @@ flowchart LR
 | The orchestrator's model, tools, limits, or which skill files each step uses | Only `orchestrator` in `config/config.json` (`prompts` name files under `skills/`), plus its schema in `orchestrator/src/config.ts` for a new key; needs no plugin version bump; dependencies via `npm install` in `orchestrator/`, committing `package-lock.json` | `test-drift.sh`, `test-orchestrator.sh` |
 | The task-observer observation file format | `orchestrator/src/tools.ts` `observationFile` (it writes the same format) | `test-orchestrator.sh` |
 | What the repo map shows | Nothing by hand: `scripts/repo-map.py` builds it from `config/config.json`, the README's Layout and Skills tables, `hooks/contract.md`, this table, each `SKILL.md` and each hook's and test's header comment; a new kind of map data goes into the script, never into the page. Every file the graph reads counts as a source (`.graphifyignore` lists the ones it skips), and `test-repo-map.sh` fails until `docs/repo-map.json` matches, so a change carries its refresh and republish; Claude Code loads graphify's skill from `.claude/skills/graphify` and the CLI install is in the README's graphify section. When the map's or the code graph's sources change, refresh the graph with the graphify skill's `--update` run (it re-reads only changed files), rebuild `repo-map.html`, `REPO-MAP.md` and `code-graph.html` at the repo root (`python3 scripts/repo-map.py --build`), republish the repo map and the code graph together (`code-graph.html` with `graphify-out/graph.json` as its `graph.json`; both URLs are in `docs/repo-map.json`, and the Stop hook in `.claude/settings.json` asks for both whenever either changes) and commit them with `docs/repo-map.json` and the tracked `graphify-out/` files; `.github/workflows/repo-map.yml` deploys the page to GitHub Pages on each push to main | `test-repo-map.sh` |
-| A skill's triggers or behaviour | Its case in `evals/` (or a new one: a request that never names the skill, a `tool_used: Skill` grader and an `llm` grader); the gate tag only in `evals.tag` in `config/config.json` | `claude plugin eval` (run locally, `evals/README.md`) |
+| A skill's triggers or behaviour | Its case in `evals/` (or a new one: a request that never names the skill, a `tool_used: Skill` grader and an `llm` grader); the gate tag only in `evals.tag` in `config/config.json` | `claude plugin eval` (run locally, `evals/README.md`; CI runs the gate cases on pull requests, `.github/workflows/evals.yml`) |
 | Install steps for a tool | `config/install.md`, then sync (it writes them into `README.md` with the repo and plugin name from config) | `test-config.sh`, `test-drift.sh` |
 | A skill's `SKILL.md` | Follow the Skill format section below; inventory and compare before reshaping | `test-drift.sh` |
 
@@ -181,4 +181,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `bc7a8dd16ec3d136`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `9d9d2f4d405f1083`; do not edit by hand.
