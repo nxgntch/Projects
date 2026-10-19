@@ -59,5 +59,28 @@
   },
   "env": {
     "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/skill-observations.git"
-  }
+  },
+  "deniedMcpServers": [
+    {
+      "serverUrl": "https://mcp.slack.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.notion.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.figma.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.linear.app/*"
+    },
+    {
+      "serverUrl": "https://mcp.asana.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.hubspot.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.atlassian.com/*"
+    }
+  ]
 }
