@@ -46,7 +46,7 @@ Each claim needs the evidence in its row:
 
 | Claim | Requires | Not Sufficient |
 |-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
+| Tests pass | Test command output: 0 failures | Previous run, "should pass", only the tests the change seems to touch |
 | Linter clean | Linter output: 0 errors | Partial check, extrapolation |
 | Build succeeds | Build command: exit 0 | Linter passing (it doesn't check compilation), logs look good |
 | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |

@@ -1,0 +1,21 @@
+name: evals
+# Runs the gate-tagged skill evals (evals/README.md) on a pull request that changes a skill, an eval or the config.
+on:
+  pull_request:
+    paths: ['skills/**', 'evals/**', 'config/config.json']
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: orchestrator/package.json
+      - env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Without the secret (a fork, or before it is added), skip rather than fail.
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::notice::ANTHROPIC_API_KEY is not set; skill evals skipped"; exit 0; fi
+          npm install -g @anthropic-ai/claude-code@2.1.303
+          tag=$(python3 -c 'import json; print(json.load(open("config/config.json"))["evals"]["tag"])')
+          claude plugin eval . --trust-plugin --ablation none --tag "$tag" --runs 3 --threshold 0.8

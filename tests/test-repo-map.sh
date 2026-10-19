@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder,
+# The repo map page is built from the repo's own sources: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
-# the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
-# own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint.
-# The published pages are never behind: every file the code graph reads is in the fingerprint, and the record in docs/repo-map.json must match it, so a change fails here until the graph is refreshed and both pages republished.
+# the fingerprint the daily refresh compares with docs/repo-map.json. --build writes the map, REPO-MAP.md and the code
+# graph page, which link to each other; --record stores the fingerprint; every file the code graph reads is in it.
+# A change does not refresh or republish: the daily refresh on main does (AGENTS.md), so stale copies pass here.
 set -e
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
@@ -44,35 +44,20 @@ if d["counts"]["files"] != len(tracked):
 # unchanged sources gives the same one, so only a real change to what the map shows republishes it.
 if d.get("fingerprint") != sys.argv[2] or not re.fullmatch(r"[0-9a-f]{16}", sys.argv[2]):
     fails.append("page fingerprint %r, --fingerprint printed %r" % (d.get("fingerprint"), sys.argv[2]))
-# The copy at the repo root is the same build, current with the sources.
-root = re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', open("repo-map.html", encoding="utf-8").read(), re.S) if os.path.exists("repo-map.html") else None
-if not root or json.loads(root.group(1)).get("fingerprint") != sys.argv[2]:
-    fails.append("repo-map.html at the repo root is missing or stale: run python3 scripts/repo-map.py repo-map.html")
-# REPO-MAP.md, the copy GitHub renders in the repo, is current too and names every skill.
-md = open("REPO-MAP.md", encoding="utf-8").read() if os.path.exists("REPO-MAP.md") else ""
-if "fingerprint `%s`" % sys.argv[2] not in md or any("`%s`" % s["name"] not in md for s in d["skills"]):
-    fails.append("REPO-MAP.md is missing or stale: run python3 scripts/repo-map.py REPO-MAP.md")
-# docs/repo-map.json holds the fingerprint of what was last published, so any change to what the map shows or the
-# code graph reads fails here until the graph is refreshed and both pages are republished and recorded.
-rec = json.load(open("docs/repo-map.json", encoding="utf-8")).get("fingerprint")
-if rec != sys.argv[2]:
-    fails.append("the published pages are behind (docs/repo-map.json has %s, the repo is at %s): refresh the graph with the graphify skill's --update run, "
-                 "run python3 scripts/repo-map.py --build, republish both pages, then python3 scripts/repo-map.py --record" % (rec, sys.argv[2]))
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 print("repo map: built from the repo's sources")
 PY
 
-# The Stop hook runs on a copy, so recording and its once-per-change note never touch this checkout.
+# Building and recording run on a copy, so they never touch this checkout.
 tmp=$(mktemp -d "$TMP/XXXXXX")
 tar -c --exclude=node_modules --exclude=.planning . | tar -x -C "$tmp"
-(cd "$tmp" && rm -f "$(git rev-parse --git-path repo-map-notified)")  # this checkout's own once-per-change note
-hook() { echo "$1" | python3 -I "$tmp/scripts/repo-map.py" --stop-hook; }
-# One command rebuilds both committed copies; then --record quiets the hook.
+# One command rebuilds the committed copies; REPO-MAP.md names every skill.
 rm -f "$tmp/repo-map.html" "$tmp/REPO-MAP.md"
 python3 -I "$tmp/scripts/repo-map.py" --build
 fp2=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
 grep -q "\"fingerprint\": \"$fp2\"" "$tmp/repo-map.html" && grep -q "fingerprint \`$fp2\`" "$tmp/REPO-MAP.md" || fail "--build did not write current repo-map.html and REPO-MAP.md"
+for s in skills/*/SKILL.md; do n=${s#skills/}; n=${n%/SKILL.md}; grep -qF "\`$n\`" "$tmp/REPO-MAP.md" || fail "REPO-MAP.md does not name skill $n"; done
 # The code graph page is built beside the map from its template, links back to the map, and the map links to it.
 cg="$tmp/code-graph.html"
 [ -f "$cg" ] || fail "--build did not write code-graph.html"
@@ -85,20 +70,7 @@ import json, re, sys
 d = json.loads(re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', open(sys.argv[1], encoding="utf-8").read(), re.S).group(1))
 sys.exit(d.get("links", {}).get("codeGraph") != json.load(open(sys.argv[2]))["codeGraphUrl"])
 PY
-cmp -s "$cg" code-graph.html || fail "the committed code-graph.html is not current; run python3 scripts/repo-map.py --build"
-python3 -I "$tmp/scripts/repo-map.py" --record
-[ -z "$(hook '{}')" ] || fail "the hook asked for a republish although the published map is current"
 python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerprint"]="stale"; json.dump(d, open(p,"w"))' "$tmp/docs/repo-map.json"
-[ -z "$(hook '{"stop_hook_active": true}')" ] || fail "the hook asked again inside its own continuation"
-out=$(hook '{}')
-url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$tmp/docs/repo-map.json")
-case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac
-# The code graph is published with the map: the request names its artifact, and new graph data changes the fingerprint.
-graph=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["codeGraphUrl"])' "$tmp/docs/repo-map.json")
-case "$out" in *"$url"*code-graph.html*"$graph"*graph.json*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
-# The graph is refreshed and committed in the same step as the map.
-case "$out" in *'/graphify --update'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
-[ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
 python3 -I "$tmp/scripts/repo-map.py" --record
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["fingerprint"] == "stale")' "$tmp/docs/repo-map.json" || fail "--record did not store the new fingerprint"
 echo ' ' >> "$tmp/graphify-out/graph.json"
@@ -128,14 +100,11 @@ fp6=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); echo 'x = 2' > "$tmp
 # graphify hashes file bytes, so every checkout must hold the same bytes: LF line endings on every OS, or a
 # Windows checkout makes graphify re-read (and pay for) files that did not change.
 [ "$(git check-attr eol -- README.md | sed 's/.*: //')" = lf ] || fail ".gitattributes does not pin LF line endings, so graphify would see a Windows checkout's files as changed"
-# The republish request names the graphify skill; Claude Code loads a project's skills from .claude/skills/.
-grep -q '^name: graphify' .claude/skills/graphify/SKILL.md 2>/dev/null || fail "graphify's skill is not under .claude/skills/, so Claude Code cannot run the refresh the hook asks for"
-# Cloud sessions install graphify at session start, so the refresh the gate demands can run there.
+# The daily refresh runs the graphify skill; Claude Code loads a project's skills from .claude/skills/.
+grep -q '^name: graphify' .claude/skills/graphify/SKILL.md 2>/dev/null || fail "graphify's skill is not under .claude/skills/, so Claude Code cannot run the refresh"
+# Cloud sessions install graphify at session start, so the daily refresh can run there.
 grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify in cloud sessions"
 # graphify's update keeps the IDs other files link to; an upgrade of its skill must not drop this step.
 grep -q '^## Keep existing node IDs' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the step that keeps existing node IDs"
-# A hook must never stop a session: a missing published record leaves it quiet and exiting 0.
-rm "$tmp/docs/repo-map.json"
-quiet=$(hook '{}' 2>&1) || fail "the hook failed without docs/repo-map.json"
-[ -z "$quiet" ] || fail "the hook printed without docs/repo-map.json: $quiet"
-echo "repo map: the Stop hook asks once per change"
+grep -q 'include its node object with this exact ID' .agents/skills/graphify/references/update.md && grep -q 'listed node(s) missing from the chunks' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the check that every existing node of a re-read file is kept"
+echo "repo map: built, fingerprinted and recorded on a copy"

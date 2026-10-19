@@ -29,11 +29,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/repo-map.py\" --stop-hook",
-            "timeout": 30
-          },
-          {
-            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/observe-sync.sh\" stop",
             "timeout": 60
           }
