@@ -68,8 +68,9 @@ Then findings in three groups, most important first, skipping empty groups:
 - **Nice to have:** small speed-ups, shorter forms.
 
 Number findings across groups so the user can say "fix 2 and 5". At most 20;
-say how many smaller ones you left out. Each finding has all four parts, one or
-two short sentences each:
+say how many smaller ones you left out, counted from the list of them (all found,
+minus those the shown findings cover, merged ones included), and name them in
+one line. Each finding has all four parts, one or two short sentences each:
 
 2. **Orders land on the wrong day** (`billing/close_day.py:L40-52`)
    - **What this is:** At midnight this job bills all orders of that day.
@@ -93,8 +94,9 @@ Before you report:
 
 - Every finding needs a concrete case: "this input or situation leads to this
   wrong result". No case, no finding.
-- Before calling code unused, grep the whole tree, including tests, fixtures,
-  config, and string or dynamic references.
+- Before calling code unused or untested, grep the whole tree, including every
+  test file, fixtures, config, and string or dynamic references.
+- Every `file:line` you cite exists; findings from subagents included.
 - A `shortcut:` (or older `ponytail:`) comment that names its limit is a
   decision, not a finding, unless the expected load already crosses it.
 - Propose the smallest fix that works; prefer fixes that delete code. Never add
