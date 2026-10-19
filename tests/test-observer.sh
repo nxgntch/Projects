@@ -7,6 +7,7 @@ R=$PWD; S=$R/skills/task-observer/scripts
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export PWF_OBSERVE_ROOT="$T/obs root"   # a space: every script must quote the root
 d="$PWF_OBSERVE_ROOT/skill-observations"
+export XDG_CACHE_HOME="$T/cache"   # observe.sh stop: who was asked
 fail() { echo "FAIL: $*"; exit 1; }
 must_fail() { if "$@" >/dev/null 2>&1; then fail "expected non-zero: $*"; fi; }
 
@@ -188,6 +189,10 @@ i=0; for st in open actioned declined superseded '"parked"'; do i=$((i+1))
 done
 bash "$O" status | grep -q '^\[task-observer\] 1 open observations;' || fail "status counted a closed status as open: $(bash "$O" status)"
 [ "$(bash "$S/skill-load.sh" ponytail | head -n 1)" = "ponytail: 1 open observations" ] || fail "skill-load.sh counted a closed status as open"
+# A lookup that read nothing reports it instead of passing for "0 open".
+(export PWF_OBSERVE_ROOT="$T/h broken"; bash "$S/init-workspace.sh" >/dev/null
+  printf -- '\n---\nid: 99\nstatus: open\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0099-bad.md"
+  echo "$in" | bash "$O" skill claude | grep -q 'LOOKUP BROKEN') || fail "the Skill hook hid a broken lookup"
 # Stop: once a session, a reply that mentions an observation with no observation file written since the session began is blocked.
 touch -d 2001-01-01T00:00:00 "$PWF_OBSERVE_ROOT"/skill-observations/observation-log/*.md   # written before the session below began
 tr="$T/transcript.jsonl"; echo '{"type":"user","timestamp":"2002-01-01T00:00:00.000Z"}' > "$tr"
@@ -198,6 +203,8 @@ said='Done.\n\nObservation for the task-observer log: a \"quoted\" gap.'
 stopin s1 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop did not block an observation that was never written"
 [ "$(stopin s1 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked twice in one session"
 stopin s2 "$said" | bash "$O" stop | json '["followup_message"]' | grep -q 'new-observation.sh' || fail "cursor stop lacks the followup"
+[ "$(stopin s1 "$said" | bash "$O" stop claude)" = "" ] || fail "another session's stop made the first one's stop block again"
+[ -z "$(find "$PWF_OBSERVE_ROOT" -name '.stop-asked')" ] || fail "who-was-asked state sits in the log root, which observe-sync pushes"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
 # Entries resolved before today move to archive/; one resolved today stays.
