@@ -1,15 +1,24 @@
 <title>{{TITLE}}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
-/* Layout: a transit map of the repo in the code graph's colours (navy ground in every mode, Tableau 10 lines); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
+/* Layout: a transit map of the repo in the Projects Code Graph page's colours (sage ground, teal accent, its line colours); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
 :root {
-  --bg: rgb(15 15 26); --surface: rgb(26 26 46); --ink: rgb(224 224 224); --muted: rgb(170 170 170); --rule: rgb(42 42 78); --accent: rgb(118 183 178);
-  --c1: rgb(78 121 167); --c2: rgb(242 142 43); --c3: rgb(225 87 89); --c4: rgb(118 183 178); --c5: rgb(89 161 79); --c6: rgb(176 122 161); color-scheme: dark;
-  --f-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --f-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --f-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --bg: rgb(238 242 240); --surface: rgb(251 252 251); --ink: rgb(20 32 28); --muted: rgb(86 101 95); --rule: rgb(211 220 216); --accent: rgb(10 107 98);
+  --c1: rgb(31 138 125); --c2: rgb(194 98 47); --c3: rgb(74 111 194); --c4: rgb(168 67 127); --c5: rgb(111 143 34); --c6: rgb(180 138 18);
+  --f-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: rgb(15 21 19); --surface: rgb(22 30 27); --ink: rgb(226 235 231); --muted: rgb(146 163 157); --rule: rgb(42 54 50); --accent: rgb(94 199 183);
+  --c1: rgb(63 179 163); --c2: rgb(224 129 78); --c3: rgb(122 154 230); --c4: rgb(208 106 166); --c5: rgb(148 184 74); --c6: rgb(216 173 60); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: rgb(15 21 19); --surface: rgb(22 30 27); --ink: rgb(226 235 231); --muted: rgb(146 163 157); --rule: rgb(42 54 50); --accent: rgb(94 199 183);
+  --c1: rgb(63 179 163); --c2: rgb(224 129 78); --c3: rgb(122 154 230); --c4: rgb(208 106 166); --c5: rgb(148 184 74); --c6: rgb(216 173 60); color-scheme: dark }
 
 body { background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
@@ -311,7 +320,8 @@ addEventListener("load", () => {
   const s = document.createElement("script");
   s.src = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
   s.onload = () => {
-    mermaid.initialize({ startOnLoad: false, theme: "dark" });
+    const t = document.documentElement.dataset.theme;
+    mermaid.initialize({ startOnLoad: false, theme: t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "neutral" });
     const fold = $("orchestrator").querySelector("details");
     const draw = () => mermaid.run({ nodes: [fold.querySelector("pre.mermaid")] });
     if (fold.open) draw(); else fold.addEventListener("toggle", draw, { once: true });
