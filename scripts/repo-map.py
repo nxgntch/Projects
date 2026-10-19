@@ -215,11 +215,12 @@ def stop_hook(current):
     note.write_text(current + "\n")
     print(json.dumps({"decision": "block", "reason": (
         "The repo map's or the code graph's sources changed since they were last published. Run "
-        "`graphify update .` and `python3 scripts/repo-map.py --build`, then publish both with the Artifact tool "
-        "(read each artifact first if this session has not): repo-map.html to %s, and graphify-out/graph.json as "
-        "its published file graph.json to %s, republishing that page unchanged with it. Then run "
-        "`python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, docs/repo-map.json and "
-        "the tracked graphify-out files with the change." % (published["url"], published["codeGraphUrl"]))}))
+        "`/graphify --update` (it re-reads only changed files and calls no model when only code changed) and "
+        "`python3 scripts/repo-map.py --build`, then publish both with the Artifact tool (read each artifact first "
+        "if this session has not): repo-map.html to %s, and code-graph.html to %s with graphify-out/graph.json as "
+        "its file graph.json. Then run `python3 scripts/repo-map.py --record` and commit repo-map.html, REPO-MAP.md, "
+        "code-graph.html, docs/repo-map.json and the tracked graphify-out files with the change."
+        % (published["url"], published["codeGraphUrl"]))}))
     return 0
 
 

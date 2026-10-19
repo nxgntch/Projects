@@ -88,9 +88,9 @@ url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])
 case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac
 # The code graph is published with the map: the request names its artifact, and new graph data changes the fingerprint.
 graph=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["codeGraphUrl"])' "$tmp/docs/repo-map.json")
-case "$out" in *"$url"*graph.json*"$graph"*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
+case "$out" in *"$url"*code-graph.html*"$graph"*graph.json*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
 # The graph is refreshed and committed in the same step as the map.
-case "$out" in *'graphify update .'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
+case "$out" in *'/graphify --update'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
 [ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
 python3 -I "$tmp/scripts/repo-map.py" --record
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["fingerprint"] == "stale")' "$tmp/docs/repo-map.json" || fail "--record did not store the new fingerprint"
