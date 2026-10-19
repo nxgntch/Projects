@@ -4,6 +4,8 @@
 # skills into the matching skills/ folder. Re-run after `git pull` to update;
 # --uninstall removes only our entries and links.
 set -euo pipefail
+# Git Bash: fail instead of silently copying the skills when symlinks are off.
+export MSYS=winsymlinks:nativestrict
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE="$HOME/.cursor"
