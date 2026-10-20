@@ -102,7 +102,7 @@ for d in sys.argv[2:]:
     after = [l for l in body[titles[0] + 1:] if l.strip()]
     if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
     intro = "\n".join(body[titles[0] + 1:]).split("\n## ")[0].strip()
-    intro = re.sub(r"`[^`]*`", "x", intro)
+    intro = re.sub(r"\b(e\.g|i\.e|vs|etc)\.", "x", re.sub(r"`[^`]*`", "x", intro))
     if "\n\n" in intro or re.search(r'[.!?]\s+[A-Z*"(]', " ".join(intro.split())): bad(f, "the line under the title must be one sentence")
     if not re.fullmatch(r"Rules,Method,Check(,Red flags)?(,Files)?", ",".join(heads)): bad(f, "headings are %s, need Rules, Method, Check [, Red flags] [, Files]" % heads)
     if "Red flags" in heads and not red: bad(f, "Red flags needs a '| Thought | Reality |' table")
@@ -118,7 +118,7 @@ for desc in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
 done
 # An intro of more than one sentence, or when-to-use text in the body, is refused (AGENTS.md "Skill format").
 skill_fx() { mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: Use when x\n---\n\n# S\n\n%s\n\n## Rules\n\n1. %s\n\n## Method\n\nm\n\n## Check\n\nc\n' "$1" "$2" > "$fx/s/SKILL.md"; }
-skill_fx 'Use `a. B` here, e.g. the c one.' 'Use `bash` for scripts.'; skill_format "$fx/s" >/dev/null || fail "the skill format check refused a one-sentence intro or an ordinary rule"
+skill_fx 'Use `a. B` here, e.g. the c one, vs. React, e.g. Git, i.e. Node, etc. Deno.' 'Use `bash` for scripts.'; skill_format "$fx/s" >/dev/null || fail "the skill format check refused a one-sentence intro or an ordinary rule"
 for intro in 'One. Two.' 'One?  Two.' "$(printf 'One.\n\nTwo.')"; do
   skill_fx "$intro" r; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted intro: $intro"
 done
