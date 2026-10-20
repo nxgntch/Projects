@@ -187,4 +187,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `bafb5fb0e0e63c02`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `9b5394ad2d43acb7`; do not edit by hand.
