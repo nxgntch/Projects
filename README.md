@@ -140,7 +140,7 @@ graphify (Graphify-Labs/graphify) is a separate tool; this plugin doesn't
 install or run it. This repo commits its own graph (`graphify-out/`) and
 graphify's skill (`.agents/skills/graphify/`).
 
-- **Install:** `uv tool install graphifyy`
+- **Install:** `uv tool install graphifyy==0.9.93`
 - **Build or refresh:** `graphify update .` reads code only, with no LLM; docs
   and other files need graphify's own skill. For a change here,
   `scripts/refresh-graph.py` runs that skill's update in two commands
