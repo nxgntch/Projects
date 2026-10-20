@@ -5,7 +5,16 @@
       "mcp__claude-code-remote__add_repo"
     ]
   },
+  "extraKnownMarketplaces": {
+    "projects": {
+      "source": {
+        "source": "github",
+        "repo": "nxgntch/Projects"
+      }
+    }
+  },
   "enabledPlugins": {
+    "projects@projects": true,
     "pdf-viewer@knowledge-work-plugins": false,
     "cowork-plugin-management@knowledge-work-plugins": false,
     "adobe-for-creativity@synced": false,
