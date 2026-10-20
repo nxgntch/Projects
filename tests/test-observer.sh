@@ -157,12 +157,14 @@ done
 # The review is offered at PWF_REVIEW_DAYS (default 7) days and not before.
 echo "$(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 ! due || fail "review offered on the day of the last one"
-old=$(date -d '30 days ago' +%F 2>/dev/null || date -v-30d +%F)
-echo "$old" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
-due || fail "no review offered after 30 days"
+days=$(get settings.hooks.PWF_REVIEW_DAYS | sed -n 's/.*default \([0-9]*\).*/\1/p')
+[ -n "$days" ] || fail "PWF_REVIEW_DAYS's description names no default"
+ago() { date -d "$1 days ago" +%F 2>/dev/null || date -v-"$1"d +%F; }
+ago "$days" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"; due || fail "no review offered $days days after the last"
 ! PWF_REVIEW_DAYS=60 due || fail "PWF_REVIEW_DAYS=60 did not hold the offer back"
 PWF_REVIEW_DAYS=abc due || fail "a non-numeric PWF_REVIEW_DAYS did not fall back to 7"
 PWF_REVIEW_DAYS= due || fail "an empty PWF_REVIEW_DAYS did not fall back to 7"
+ago $((days - 1)) > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"; ! due || fail "review offered before $days days"
 
 # A review that started and never completed is due; a completed one is not.
 date +%F > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"

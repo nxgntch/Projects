@@ -19,6 +19,7 @@ def same(what, got, want):
     if set(got) != set(want):
         fails.append("%s: map has %s, repo has %s" % (what, sorted(set(got) - set(want)), sorted(set(want) - set(got))))
 same("skills", [s["name"] for s in d["skills"]], [os.path.basename(os.path.dirname(p)) for p in glob.glob("skills/*/SKILL.md")])
+fails += ["skill %s has no row in the README Skills table, so the map shows no use" % s["name"] for s in d["skills"] if not s["use"]]
 for s in d["skills"]:
     if "\\" in s["description"] or s["description"][:1] == '"':
         fails.append("skill %s description keeps YAML quoting: %s" % (s["name"], s["description"][:60]))
