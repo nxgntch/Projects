@@ -92,8 +92,11 @@ Before you report:
 
 - Every finding needs a concrete case: "this input or situation leads to this
   wrong result". No case, no finding.
-- Re-read the lines and confirm: the caller exists, the value can really be
-  empty, the code really is unused.
+- Re-read the lines and confirm the caller exists and the value can really be
+  empty.
+- Before calling code unused or untested, grep the whole tree, including every
+  test file, fixtures, config, and string or dynamic references.
+- Every `file:line` you cite exists; findings from subagents included.
 - A `shortcut:` (or older `ponytail:`) comment that names its limit is a
   decision, not a finding, unless the expected load already crosses it.
 - Propose the smallest fix that works; prefer fixes that delete code. Never add
