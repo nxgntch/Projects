@@ -1,19 +1,19 @@
 {
   ".agents/plugins/marketplace.json": {
-    "mtime": 1792458571.8080869,
-    "seen": 1792462391.8657923,
+    "mtime": 1792466886.214465,
+    "seen": 1792467196.722923,
     "ast_hash": "33e7a2ca96b955ef9416d63a18028c82",
     "semantic_hash": "33e7a2ca96b955ef9416d63a18028c82"
   },
   ".claude-plugin/marketplace.json": {
-    "mtime": 1792458571.8075416,
-    "seen": 1792462391.8657992,
+    "mtime": 1792466886.2136664,
+    "seen": 1792467196.7229304,
     "ast_hash": "0f096203e171a8e0abb21f0c20e49801",
     "semantic_hash": "0f096203e171a8e0abb21f0c20e49801"
   },
   ".claude-plugin/plugin.json": {
-    "mtime": 1792458571.807187,
-    "seen": 1792462391.8658025,
+    "mtime": 1792466886.2130797,
+    "seen": 1792467196.7229345,
     "ast_hash": "954a1946b705a1f8b1a766eabf4c31db",
     "semantic_hash": "954a1946b705a1f8b1a766eabf4c31db"
   },
@@ -24,8 +24,8 @@
     "semantic_hash": "41fa51848e07e6b177b309bcf3ce674c"
   },
   ".codex-plugin/plugin.json": {
-    "mtime": 1792458571.8078153,
-    "seen": 1792462391.865806,
+    "mtime": 1792466886.2140849,
+    "seen": 1792467196.7229433,
     "ast_hash": "94279c87fbf6301679db54e09a431c57",
     "semantic_hash": "94279c87fbf6301679db54e09a431c57"
   },
@@ -42,8 +42,8 @@
     "semantic_hash": "b46a8c7b7bfd6439dcc0f64eb731e6ea"
   },
   "hooks/hooks.json": {
-    "mtime": 1792458571.8082545,
-    "seen": 1792462391.8658102,
+    "mtime": 1792466886.214498,
+    "seen": 1792467196.722951,
     "ast_hash": "0628bda8031203515a0b9cce83ff4272",
     "semantic_hash": "0628bda8031203515a0b9cce83ff4272"
   },
@@ -828,22 +828,22 @@
     "semantic_hash": "7ef3a13041226b264a5e98816e989433"
   },
   "skills/ponytail-audit/SKILL.md": {
-    "mtime": 1792454864.5479474,
-    "seen": 1792455239.2616467,
-    "ast_hash": "60165e6964fcbaa7a90a60a2761ac902",
-    "semantic_hash": "60165e6964fcbaa7a90a60a2761ac902"
+    "mtime": 1792466886.1741798,
+    "seen": 1792467196.7231114,
+    "ast_hash": "92ddfe8bfce66ac5df9999581224c431",
+    "semantic_hash": "92ddfe8bfce66ac5df9999581224c431"
   },
   "skills/ponytail-debt/SKILL.md": {
-    "mtime": 1792458473.4167614,
-    "seen": 1792462391.8659756,
-    "ast_hash": "c4f849006afe6f84ee7e9df2adb7d797",
-    "semantic_hash": "c4f849006afe6f84ee7e9df2adb7d797"
+    "mtime": 1792466886.1750798,
+    "seen": 1792467196.7231133,
+    "ast_hash": "c6be61b9289397c91e76752783773e5e",
+    "semantic_hash": "c6be61b9289397c91e76752783773e5e"
   },
   "skills/ponytail-review/SKILL.md": {
-    "mtime": 1792458428.35511,
-    "seen": 1792462391.8659773,
-    "ast_hash": "cb8edd9e8539340756956644f75f2e31",
-    "semantic_hash": "cb8edd9e8539340756956644f75f2e31"
+    "mtime": 1792466886.1746373,
+    "seen": 1792467196.7231152,
+    "ast_hash": "d9735b24250d3bc847f646653ae345e7",
+    "semantic_hash": "d9735b24250d3bc847f646653ae345e7"
   },
   "skills/ponytail/SKILL.md": {
     "mtime": 1792454864.5476296,
@@ -1062,10 +1062,10 @@
     "semantic_hash": "4af702a90fecdb99110c3310187f094c"
   },
   "tests/test-observe-sync.sh": {
-    "mtime": 1792463036.2674754,
-    "seen": 1792463121.7916949,
-    "ast_hash": "3adfd1cc428e6c079eaecef3f618f24e",
-    "semantic_hash": "3adfd1cc428e6c079eaecef3f618f24e"
+    "mtime": 1792466752.282282,
+    "seen": 1792467196.7230887,
+    "ast_hash": "529671040c92764e359fa43eeaad6b79",
+    "semantic_hash": "529671040c92764e359fa43eeaad6b79"
   },
   "scripts/code-graph.html": {
     "mtime": 1792434915.4422262,
@@ -1188,10 +1188,10 @@
     "semantic_hash": "ace5b515c4900f5a6d633c887318ad5f"
   },
   "hooks/observe-sync.sh": {
-    "mtime": 1792463036.2666368,
-    "seen": 1792463121.7915092,
-    "ast_hash": "c67e61f11a60e3f2454fdaddd06465b2",
-    "semantic_hash": "c67e61f11a60e3f2454fdaddd06465b2"
+    "mtime": 1792466766.8941758,
+    "seen": 1792467196.722956,
+    "ast_hash": "592245bb1340a7c8de384fa0b21e2c09",
+    "semantic_hash": "592245bb1340a7c8de384fa0b21e2c09"
   },
   "evals/ponytail-audit-report/graders/behaviour.md": {
     "mtime": 1792458935.5196488,
@@ -1224,9 +1224,9 @@
     "semantic_hash": "2a5ffae2bde4f94611b48de4e23504c0"
   },
   "evals/ponytail-debt-ledger/prompt.md": {
-    "mtime": 1792458784.6604364,
-    "seen": 1792462391.8659732,
-    "ast_hash": "6cf4a0c57f8ca294c2776ab2bd9941e8",
-    "semantic_hash": "6cf4a0c57f8ca294c2776ab2bd9941e8"
+    "mtime": 1792467053.2758152,
+    "seen": 1792467196.7231095,
+    "ast_hash": "d1425b377e671d49222a3390036a59e1",
+    "semantic_hash": "d1425b377e671d49222a3390036a59e1"
   }
 }

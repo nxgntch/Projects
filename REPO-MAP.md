@@ -55,8 +55,8 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `finishing-a-development-branch` | Decide how to merge, open a PR or clean up finished work | 217 | 0 |
 | `planning-with-files` | Keep `task_plan.md`, `findings.md` and `progress.md` on disk across sessions | 75 | 17 |
 | `ponytail` | Make the smallest change that fully solves the task | 54 | 0 |
-| `ponytail-review` | Review one change for over-engineering | 104 | 0 |
-| `ponytail-audit` | Rank bloat across the whole repo | 105 | 0 |
+| `ponytail-review` | Review one change for over-engineering | 105 | 0 |
+| `ponytail-audit` | Rank bloat across the whole repo | 106 | 0 |
 | `ponytail-debt` | List the shortcuts ponytail left behind | 43 | 0 |
 | `task-observer` | Log friction and corrections, then propose skill fixes | 114 | 10 |
 | `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 131 | 44 |
@@ -187,4 +187,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `81ba05f0840a9f9f`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `36b363f5cf070967`; do not edit by hand.
