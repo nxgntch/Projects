@@ -5,7 +5,7 @@ description: Use when encountering any bug, error, test or CI failure, or unexpe
 
 # Systematic Debugging
 
-**Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
+Find the root cause of a bug before attempting any fix.
 
 ## Rules
 
@@ -30,6 +30,7 @@ description: Use when encountering any bug, error, test or CI failure, or unexpe
 - Issue seems simple (simple bugs have root causes too)
 - You're in a hurry (rushing guarantees rework)
 - Manager wants it fixed NOW (systematic is faster than thrashing)
+5. **Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
 
 ## Method
 

@@ -5,7 +5,7 @@ description: Use when receiving code review feedback, before implementing sugges
 
 # Code Review Reception
 
-Verify before implementing. Ask before assuming. Technical correctness over social comfort.
+Evaluate review feedback on its technical merit before implementing any of it.
 
 ## Rules
 
@@ -15,6 +15,7 @@ Verify before implementing. Ask before assuming. Technical correctness over soci
 
    ✅ "Fix 1-6", you understand 1,2,3,6 → "I understand 1,2,3,6. Need clarification on 4 and 5 before proceeding." ❌ Implement 1,2,3,6 now and ask about 4,5 later.
 4. **YAGNI:** if a reviewer asks to "implement properly", grep for actual usage. Unused → "This endpoint isn't called. Remove it (YAGNI)?"; used → implement properly. Your human partner's rule: "You and reviewer both report to me. If we don't need this feature, don't add it."
+5. Verify before implementing. Ask before assuming. Technical correctness over social comfort.
 
 ## Method
 
