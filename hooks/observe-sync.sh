@@ -8,7 +8,8 @@ remote="${PWF_OBSERVE_REMOTE:-}"
 root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
 clone="${PWF_OBSERVE_CLONE:-$root}"
 [ -n "$remote" ] || exit 0
-warn() { echo "observe-sync: $*" >&2; exit 0; }
+# stdout: a SessionStart hook that exits 0 shows the agent its stdout, never its stderr.
+warn() { echo "observe-sync: $*"; exit 0; }
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then

@@ -1062,10 +1062,10 @@
     "semantic_hash": "4af702a90fecdb99110c3310187f094c"
   },
   "tests/test-observe-sync.sh": {
-    "mtime": 1792509224.4196126,
-    "seen": 1792509239.991981,
-    "ast_hash": "75c47afa500ab38e23f49e4ae1b8a1dc",
-    "semantic_hash": "75c47afa500ab38e23f49e4ae1b8a1dc"
+    "mtime": 1792510050.454957,
+    "seen": 1792510114.4767377,
+    "ast_hash": "b185047469b46bd511821f2865df0a87",
+    "semantic_hash": "b185047469b46bd511821f2865df0a87"
   },
   "scripts/code-graph.html": {
     "mtime": 1792434915.4422262,
@@ -1188,10 +1188,10 @@
     "semantic_hash": "ace5b515c4900f5a6d633c887318ad5f"
   },
   "hooks/observe-sync.sh": {
-    "mtime": 1792509224.4196126,
-    "seen": 1792509239.991844,
-    "ast_hash": "0271379eaf54200d3c738f936c44eb98",
-    "semantic_hash": "0271379eaf54200d3c738f936c44eb98"
+    "mtime": 1792510051.4124217,
+    "seen": 1792510114.476639,
+    "ast_hash": "6f524619d4dcefcb7504f03d308aad82",
+    "semantic_hash": "6f524619d4dcefcb7504f03d308aad82"
   },
   "evals/ponytail-audit-report/graders/behaviour.md": {
     "mtime": 1792458935.5196488,
