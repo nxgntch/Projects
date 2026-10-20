@@ -290,14 +290,19 @@ done
 # exact text of the line to checks.authorizedUpstream in config/config.json.
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
-          git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b' \
-            -- $SCRIPTS | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+          git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:' \
+            -- $SCRIPTS .claude/settings.json .github/workflows 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   ok=0
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+# An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
+while IFS= read -r a; do
+  [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac
+done <<< "$AUTHORIZED"
 
 # Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
 # Vendored data and quoted hex colours are not tracker numbers.
