@@ -37,6 +37,7 @@ out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/three" bash "$S" start 2>&1) ||
 [ -z "$out" ] && [ ! -e "$TMP/three" ] || fail "start without a remote did something: $out"
 out=$(PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/four" bash "$S" start 2>&1) || fail "an unreachable remote failed the session"
 [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && [ ! -d "$TMP/four/.git" ] || fail "an unreachable remote did not give exactly one warning: $out"
+printf '%s\n' "$out" | grep -q 'fatal:' || fail "the clone warning dropped git's error: $out"
 # A failed push is retried by the next stop, even with nothing new to commit.
 export PWF_OBSERVE_ROOT="$TMP/one"
 mv "$TMP/remote.git" "$TMP/away.git"; echo c > "$TMP/one/skill-observations/observation-log/0004-c.md"; bash "$S" stop 2>/dev/null
