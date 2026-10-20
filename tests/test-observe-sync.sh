@@ -2,14 +2,10 @@
 # hooks/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it,
 # stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable
 # one it does nothing and never fails a session.
-set -e
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-fail() { echo "FAIL: $*"; exit 1; }
-cd "$(dirname "$0")/.."
+. "$(dirname "$0")/lib.bash"
 S=hooks/observe-sync.sh
 git init -q --bare "$TMP/remote.git"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-export PWF_OBSERVE_REMOTE="$TMP/remote.git"; unset PWF_OBSERVE_CLONE PWF_PLANS_ROOT
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"
 
 # Session 1: start clones the (empty) remote into the log root; stop pushes a new observation.
 export PWF_OBSERVE_ROOT="$TMP/one"
@@ -43,6 +39,9 @@ export PWF_OBSERVE_ROOT="$TMP/one"
 mv "$TMP/remote.git" "$TMP/away.git"; echo c > "$TMP/one/skill-observations/observation-log/0004-c.md"; bash "$S" stop 2>/dev/null
 mv "$TMP/away.git" "$TMP/remote.git"; bash "$S" stop 2>/dev/null
 git -C "$TMP/remote.git" show HEAD:skill-observations/observation-log/0004-c.md >/dev/null 2>&1 || fail "a commit whose push failed was never pushed"
+# A start that cannot pull warns once and works from the local copy.
+mv "$TMP/remote.git" "$TMP/away.git"; out=$(bash "$S" start); mv "$TMP/away.git" "$TMP/remote.git"
+[ "$(printf '%s\n' "$out" | grep -c 'could not pull')" = 1 ] || fail "a start that could not pull did not warn once: $out"
 # A checkpoint line alone is not worth a commit and a push.
 n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/one/skill-observations/checkpoints.log"; bash "$S" stop
 [ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change"
@@ -53,6 +52,9 @@ bash "$S" start; bash "$S" stop
 # A failed clone leaves an existing empty folder alone.
 mkdir "$TMP/five"; PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/five" bash "$S" start 2>/dev/null
 [ -d "$TMP/five" ] || fail "a failed clone deleted a folder it did not create"
+# A log root that holds other files and is no clone is left alone, with a warning.
+mkdir "$TMP/eight"; echo k > "$TMP/eight/x"
+has "$(PWF_OBSERVE_ROOT="$TMP/eight" bash "$S" start)" "not a clone"; [ "$(cat "$TMP/eight/x")" = k ] || fail "start changed a root that is no clone"
 # A log root inside the clone (PWF_OBSERVE_CLONE): start clones there, stop pushes what lands under the root, and a checkpoint line alone still pushes nothing.
 export PWF_OBSERVE_CLONE="$TMP/six" PWF_OBSERVE_ROOT="$TMP/six/observation"
 bash "$S" start
@@ -90,7 +92,7 @@ echo h > "$TMP/seven/skill-observations/observation-log/0009-h.md"; bash "$S" st
 git -C "$TMP/remote.git" cat-file -e HEAD:skill-observations/observation-log/0009-h.md 2>/dev/null || fail "stop did not push to the default branch from a clone on another branch"
 # The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
 for e in SessionStart Stop; do
-  python3 -I -c 'import json,sys; h=json.load(open("hooks/hooks.json"))["hooks"][sys.argv[1]]; sys.exit(not any("observe-sync.sh" in x["command"] for g in h for x in g["hooks"]))' "$e" || fail "hooks/hooks.json does not run observe-sync.sh on $e"
+  python3 -I -c 'import json,sys; h=json.load(open(sys.argv[2]))["hooks"][sys.argv[1]]; sys.exit(not any("observe-sync.sh" in x["command"] for g in h for x in g["hooks"]))' "$e" "$(get plugin.hooksFile)" || fail "hooks/hooks.json does not run observe-sync.sh on $e"
 done
 ! grep -q observe-sync .claude/settings.json || fail "the project settings still run observe-sync.sh, so a session in this repo syncs twice"
 echo "observe-sync: the log round-trips through its git remote"

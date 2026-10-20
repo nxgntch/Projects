@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Session start injects the workflow contract in both formats, even with no plan; test-drift.sh checks its size budget.
-set -e
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX"); cd "$T"
-bash "$ROOT/hooks/superpowers-session-start.sh" claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Default workflow" in c, "no contract"; assert "using-superpowers" in c'
-bash "$ROOT/hooks/superpowers-session-start.sh" | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["additional_context"]; assert "Default workflow" in c, "no contract"'
+c=$(bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
+has "$c" "Default workflow"; has "$c" using-superpowers
+has "$(bash "$ROOT/hooks/superpowers-session-start.sh" | json '["additional_context"]')" "Default workflow"
 # A broken PATH (no bash, no cat to find) still injects the contract.
-PY="$(command -v python3)"
-PATH=/nonexistent "$BASH" "$ROOT/hooks/superpowers-session-start.sh" claude 2>/dev/null | "$PY" -I -c 'import json,sys; assert "Default workflow" in json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]'
-# The code-graph rule is injected only where a graph exists.
+has "$(PATH=/nonexistent "$BASH" "$ROOT/hooks/superpowers-session-start.sh" claude 2>/dev/null | json '["hookSpecificOutput"]["additionalContext"]')" "Default workflow"
+# The code-graph rule is injected only where a graph exists, in the cwd or (Cursor's user-level hooks) CURSOR_PROJECT_DIR.
 G=$(mktemp -d "$TMP/XXXXXX"); mkdir -p "$G/graphify-out"; touch "$G/graphify-out/graph.json"
-(cd "$G" && bash "$ROOT/hooks/superpowers-session-start.sh" claude) | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "## Code graph" in c and "## Implementation" in c'
+c=$(cd "$G" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
+has "$c" "## Code graph"; has "$c" "## Implementation"
+has "$(cd / && CURSOR_PROJECT_DIR="$G" bash "$ROOT/hooks/superpowers-session-start.sh" | json '["additional_context"]')" "## Code graph"
 N=$(mktemp -d "$TMP/XXXXXX")
-(cd "$N" && bash "$ROOT/hooks/superpowers-session-start.sh" claude) | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "## Code graph" not in c, "code-graph rule without a graph"; assert "## Implementation (ponytail)" in c and "## Planning on disk" in c'
+c=$(cd "$N" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
+lacks "$c" "## Code graph"; has "$c" "## Implementation (ponytail)"; has "$c" "## Planning on disk"
 echo PASS

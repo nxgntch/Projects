@@ -1,22 +1,19 @@
 #!/usr/bin/env bash
 # config/config.json is the one source: every generated file matches it, a hand edit is caught, a bad key fails loudly.
-set -e
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
+. "$(dirname "$0")/lib.bash"
 python3 -I scripts/sync-config.py --check
 
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 copy() { T="$(mktemp -d "$TMP/copy.XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$T"; cd "$T"; }
 
 copy
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
-out=$(python3 -I scripts/sync-config.py --check 2>&1) && { echo "FAIL: hand edit not caught"; exit 1; }
+out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "hand edit not caught"
 echo "$out" | grep -q 'stale: .codex-plugin/plugin.json'
 echo "$out" | grep -q 'edit config/config.json'
 
 copy
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' config/config.json && rm config/config.json.bak
-if python3 -I scripts/sync-config.py --check >/dev/null; then echo "FAIL: config edit not caught"; exit 1; fi
+refuses python3 -I scripts/sync-config.py --check
 python3 -I scripts/sync-config.py >/dev/null
 python3 -I scripts/sync-config.py --check
 ( . tests/lib.bash; [ "$(get plugin.version)" = "9.9.9" ] )
@@ -40,12 +37,12 @@ for r in cfg["hooks"]:
         assert event in {x["event"] for x in cfg["hooks"] if x["run"].split()[0] == script}, (r["run"], event)
 # Every config key is read by the generator, the Cursor installer or the drift test.
 src = "".join(open(f).read() for f in ["scripts/sync-config.py", "scripts/install-cursor.sh", "tests/test-drift.sh"])
-keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"])
+keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"]) \
+    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"])
 dead = sorted(k for k in keys if not re.search(r"[\s\"'.]%s\b" % re.escape(k), src))
 assert not dead, "config keys nothing reads: %s" % dead
 PY
 
-cd "$ROOT"; . tests/lib.bash
-if get nope.key >/dev/null; then echo "FAIL: get returns 0 for a missing key (nope.key)"; exit 1; fi
+refuses get nope.key
 grep -q "\"version\": \"$(get plugin.version)\"" .claude-plugin/plugin.json
 echo PASS

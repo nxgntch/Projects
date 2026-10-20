@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 # The task-observer scripts resolve one log root (PWF_OBSERVE_ROOT), create and read the observation log, and refuse a relative root.
-set -e
-cd "$(dirname "$0")/.."
-unset CLAUDE_CODE_REMOTE PWF_OBSERVE_REMOTE PWF_OBSERVE_CLONE
-R=$PWD; S=$R/skills/task-observer/scripts
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+. "$(dirname "$0")/lib.bash"
+R=$ROOT; S=$R/skills/task-observer/scripts; T=$TMP; N=$(get plugin.name)
 export PWF_OBSERVE_ROOT="$T/obs root"   # a space: every script must quote the root
 d="$PWF_OBSERVE_ROOT/skill-observations"
-export XDG_CACHE_HOME="$T/cache"   # observe.sh stop: who was asked
-fail() { echo "FAIL: $*"; exit 1; }
-must_fail() { if "$@" >/dev/null 2>&1; then fail "expected non-zero: $*"; fi; }
 
 # init-workspace.sh is idempotent and writes the "never" review date.
 bash "$S/init-workspace.sh" >/dev/null
@@ -21,15 +15,15 @@ bash "$S/init-workspace.sh" >/dev/null
 # new-observation.sh hands out the next id and refuses a bad slug.
 p1=$(bash "$S/new-observation.sh" first-one); case $p1 in */0001-first-one.md) ;; *) fail "first path: $p1" ;; esac
 p2=$(bash "$S/new-observation.sh" second); case $p2 in */0002-second.md) ;; *) fail "second path: $p2" ;; esac
-must_fail bash "$S/new-observation.sh" Bad_Slug
+refuses bash "$S/new-observation.sh" Bad_Slug
 
 # The files are created empty; the scan and the skill lookup read headers only.
 printf -- '---\nid: 0001\ntitle: first\nstatus: open\nskill: [ponytail]\nsiblings_checked: "none"\n---\n' > "$p1"
 printf -- '---\nid: 0002\ntitle: second\nstatus: open\nskill: [other]\nsiblings_checked: "none"\n---\n' > "$p2"
-[ "$(bash "$S/skill-load.sh" projects:ponytail)" = "$(printf 'projects:ponytail: 1 open observations\n0001-first-one.md')" ] || fail "skill-load.sh output"
+[ "$(bash "$S/skill-load.sh" "$N:ponytail")" = "$(printf '%s:ponytail: 1 open observations\n0001-first-one.md' "$N")" ] || fail "skill-load.sh output"
 bash "$S/session-start-scan.sh" | grep -q 'parsed: 2' || fail "scan did not parse 2 headers"
 # The Skill hook reads the skill name from its JSON (spaced or not) and passes the lookup on.
-echo '{"tool_input":{"skill": "projects:ponytail","args":"x"}}' | bash "$R/hooks/observe.sh" skill claude | grep -q 'projects:ponytail: 1 open observations\\n0001-first-one.md' || fail "observe.sh skill lost the lookup"
+echo '{"tool_input":{"skill": "'"$N"':ponytail","args":"x"}}' | bash "$R/hooks/observe.sh" skill claude | grep -q "$N:ponytail: 1 open observations\\\\n0001-first-one.md" || fail "observe.sh skill lost the lookup"
 [ "$(echo '{"tool_input":{}}' | bash "$R/hooks/observe.sh" skill claude)" = '{}' ] || fail "observe.sh skill without a name"
 # The scan prints one line per entry with the four fields session start reads; --full prints whole headers.
 export PWF_OBSERVE_ROOT="$T/scan root"; bash "$S/init-workspace.sh" >/dev/null
@@ -56,11 +50,26 @@ got=$(bash "$S/session-start-scan.sh" | grep -E '^[0-9]{4}-[^ ]* \| status: ' ||
 [ "$got" = "$want" ] || fail "scan entry lines: $got"
 ! bash "$S/session-start-scan.sh" | grep -q siblings_checked || fail "the scan printed a field session start does not read"
 bash "$S/session-start-scan.sh" --full | grep -qxF 'siblings_checked: "none"' || fail "--full lacks the whole header"
-must_fail bash "$S/session-start-scan.sh" --bogus
+printf '%s\n' "$(bash "$S/session-start-scan.sh")" | grep -q '^LOST ENTRIES.*0004-d\.md' || fail "the scan did not report the entry with no header as lost"
+# Files present and no header parsed is a broken scan (exit 1), never an empty log.
+export PWF_OBSERVE_ROOT="$T/broken scan"; bash "$S/init-workspace.sh" >/dev/null
+printf 'x\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
+st=0; out=$(bash "$S/session-start-scan.sh") || st=$?; [ "$st" = 1 ] && has "$out" "SCAN COMMAND BROKEN" || fail "a scan that parsed no header exited $st: $out"
+refuses bash "$S/session-start-scan.sh" --bogus
 # A skill: line holding only a comment still reads the block list below it.
 export PWF_OBSERVE_ROOT="$T/block root"; bash "$S/init-workspace.sh" >/dev/null
 printf -- '---\nid: 1\ntitle: b\nstatus: open\nskill:   # first entry primary\n  - ponytail\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-b.md"
 [ "$(bash "$S/skill-load.sh" ponytail)" = "$(printf 'ponytail: 1 open observations\n0001-b.md')" ] || fail "a comment-only skill: line hid its block list"
+# A skill's lookup matches its whole name: a ponytail-review entry is not ponytail's.
+printf -- '---\nid: 2\ntitle: r\nstatus: open\nskill: [ponytail-review]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0002-r.md"
+[ "$(bash "$S/skill-load.sh" ponytail | head -n 1)" = "ponytail: 1 open observations" ] || fail "skill-load.sh matched ponytail-review for ponytail"
+# Writers side by side never share an id, and an id below archive/.id-floor is never issued again.
+export PWF_OBSERVE_ROOT="$T/ids root"; bash "$S/init-workspace.sh" >/dev/null
+L3="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+for i in $(seq 10); do bash "$S/new-observation.sh" "c$i" >/dev/null 2>&1 & done; wait
+[ "$(ls "$L3" | grep -E '^[0-9]{4}-c' | cut -c1-4 | sort -u | wc -l)" = 10 ] || fail "parallel writers shared an id: $(ls "$L3")"
+echo 41 > "$L3/archive/.id-floor"
+case $(bash "$S/new-observation.sh" floor 2>/dev/null) in */0042-floor.md) ;; *) fail "the next id ignored .id-floor" ;; esac
 # A README.md in the log is no entry: the lookup reads [0-9]*.md only, as the scan and new-observation.sh do.
 export PWF_OBSERVE_ROOT="$T/readme root"; bash "$S/init-workspace.sh" >/dev/null
 for body in '# Notes\n' '---\nskill: [x]\n---\n'; do
@@ -92,13 +101,13 @@ case $out in *init-workspace.sh*) ;; *) fail "scan missing-log message: $out" ;;
 cd "$T"
 for cmd in init-workspace.sh "new-observation.sh x" session-start-scan.sh "skill-load.sh x" "resolve-observation.sh 1 actioned x" checkpoint.sh; do
   set -- $cmd; s=$1; shift
-  PWF_OBSERVE_ROOT=rel must_fail bash "$S/$s" "$@"
+  PWF_OBSERVE_ROOT=rel refuses bash "$S/$s" "$@"
 done
 [ ! -e rel ] || fail "a relative root created a folder"
 # With a log present under the cwd, only the absolute-path guard stops new-observation.sh and skill-load.sh.
 mkdir -p rel/skill-observations/observation-log/archive
-PWF_OBSERVE_ROOT=rel must_fail bash "$S/new-observation.sh" x
-PWF_OBSERVE_ROOT=rel must_fail bash "$S/skill-load.sh" x
+PWF_OBSERVE_ROOT=rel refuses bash "$S/new-observation.sh" x
+PWF_OBSERVE_ROOT=rel refuses bash "$S/skill-load.sh" x
 [ -z "$(find rel -name '[0-9]*.md')" ] || fail "a relative root wrote an observation"
 [ ! -e rel/skill-observations/checkpoints.log ] || fail "a relative root wrote a checkpoint"
 cd "$R"
@@ -113,8 +122,7 @@ grep -q '^siblings_checked:' "$k/references/file-format.md" || fail "references/
 if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
 # hooks/observe.sh: the review state at session start and the per-skill lookup after each Skill call.
 O=hooks/observe.sh
-in='{"tool_name":"Skill","tool_input":{"skill":"projects:ponytail","args":"x"}}'
-json() { python3 -I -c "import json,sys; print(json.load(sys.stdin)$1)"; }
+in='{"tool_name":"Skill","tool_input":{"skill":"'"$N"':ponytail","args":"x"}}'
 mklog() { # <last-review-date>: a log at $PWF_OBSERVE_ROOT with one open entry naming ponytail and one actioned
   bash "$S/init-workspace.sh" >/dev/null
   printf -- '---\nid: 0001\ntitle: x\nstatus: open            # open | actioned\nskill: [ponytail]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
@@ -143,7 +151,7 @@ CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This clou
 bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Default workflow" in c and "[task-observer]" in c, "session start lacks the contract or the status"' || fail "session start"
 
 # Nothing to apply, no skill name, a name the lookup refuses: {} every time.
-for body in '{"tool_input":{"skill":"projects:other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do
+for body in '{"tool_input":{"skill":"'"$N"':other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do
   [ "$(echo "$body" | bash "$O" skill claude)" = '{}' ] || fail "lookup is not {} for $body"
 done
 
@@ -221,6 +229,9 @@ for m in '2 new observations for the log: a; b' 'Observation log entry (not writ
   stopin "s-$m" "$m" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop missed an unwritten observation: $m"
 done
 stopin s6 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop no longer blocks an observation given only in the reply"
+# A Windows transcript_path (backslashes, as JSON escapes them) still finds the transcript.
+w="$T/win\\tr.jsonl"; cp "$tr" "$w"
+tr="${w//\\/\\\\}" stopin s7 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop lost a backslashed transcript_path"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
 # Entries resolved before today move to archive/; one resolved today stays.
@@ -269,6 +280,6 @@ done
 bash "$S/checkpoint.sh" || fail "checkpoint.sh failed"
 tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} no observations$' || fail "checkpoint line: $(tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log")"
 bash "$S/checkpoint.sh" "$(printf 'a\nb')"; tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -q ' a b$' || fail "a note's line break was not flattened"
-PWF_OBSERVE_ROOT="$T/no log here" must_fail bash "$S/checkpoint.sh"
+PWF_OBSERVE_ROOT="$T/no log here" refuses bash "$S/checkpoint.sh"
 [ ! -e "$T/no log here" ] || fail "checkpoint.sh created a log root"
 echo PASS

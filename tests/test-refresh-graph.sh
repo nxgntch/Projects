@@ -4,8 +4,7 @@
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives. With graphify installed (not on CI), a change that
 # removes code and deletes a doc also refreshes end to end on a copy.
-set -e
-cd "$(dirname "$0")/.."
+. "$(dirname "$0")/lib.bash"
 python3 -I - <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("refresh_graph", "scripts/refresh-graph.py")
@@ -59,9 +58,9 @@ PY
 
 PY_G=$(cat graphify-out/.graphify_python 2>/dev/null || true)
 if [ -n "$PY_G" ] && "$PY_G" -c 'import graphify' 2>/dev/null; then
-  T=$(mktemp -d); O=$(mktemp); trap 'rm -rf "$T" "$O"' EXIT  # the log stays outside the copy, or it is a new doc to read
-  tar -c --exclude=node_modules --exclude=.planning --exclude=.superpowers . | tar -x -C "$T"
-  git -C "$T" add -A && git -C "$T" -c user.email=t@t -c user.name=t commit -qm base --allow-empty
+  T=$(mktemp -d "$TMP/XXXXXX"); O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
+  tar -c --exclude=node_modules --exclude="$PLANNING" --exclude="$(get paths.sdd | cut -d/ -f1)" . | tar -x -C "$T"
+  git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty
   python3 -I - "$T/skills/ui-ux-pro-max/scripts/core.py" <<'EDIT'
 import re, sys
 p = sys.argv[1]

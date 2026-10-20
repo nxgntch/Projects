@@ -4,10 +4,7 @@
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
 # own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint.
 # The published pages are never behind: every file the code graph reads is in the fingerprint, and the record in docs/repo-map.json must match it, so a change fails here until the graph is refreshed and both pages republished.
-set -e
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-fail() { echo "FAIL: $*"; exit 1; }
-cd "$(dirname "$0")/.."
+. "$(dirname "$0")/lib.bash"
 out="$(mktemp -d "$TMP/XXXXXX")/repo-map.html"
 python3 -I scripts/repo-map.py "$out"
 fp=$(python3 -I scripts/repo-map.py --fingerprint)
@@ -65,7 +62,7 @@ PY
 
 # The Stop hook runs on a copy, so recording and its once-per-change note never touch this checkout.
 tmp=$(mktemp -d "$TMP/XXXXXX")
-tar -c --exclude=node_modules --exclude=.planning . | tar -x -C "$tmp"
+tar -c --exclude=node_modules --exclude="$PLANNING" . | tar -x -C "$tmp"
 (cd "$tmp" && rm -f "$(git rev-parse --git-path repo-map-notified)")  # this checkout's own once-per-change note
 hook() { echo "$1" | python3 -I "$tmp/scripts/repo-map.py" --stop-hook; }
 # One command rebuilds both committed copies; then --record quiets the hook.
@@ -78,7 +75,7 @@ cg="$tmp/code-graph.html"
 [ -f "$cg" ] || fail "--build did not write code-graph.html"
 ! grep -qE '\{\{[A-Z_]+\}\}' "$cg" || fail "code-graph.html left a template placeholder unfilled"
 ! grep -qi '<!doctype' "$cg" || fail "code-graph.html carries a page wrapper; the publish adds its own"
-map_url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$tmp/docs/repo-map.json")
+map_url=$(json '["url"]' < "$tmp/docs/repo-map.json")
 grep -qF "href=\"$map_url\"" "$cg" || fail "code-graph.html does not link the repo map at $map_url"
 python3 -I - "$tmp/repo-map.html" "$tmp/docs/repo-map.json" <<'PY' || fail "repo-map.html does not link the code graph"
 import json, re, sys
@@ -91,16 +88,16 @@ python3 -I "$tmp/scripts/repo-map.py" --record
 python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerprint"]="stale"; json.dump(d, open(p,"w"))' "$tmp/docs/repo-map.json"
 [ -z "$(hook '{"stop_hook_active": true}')" ] || fail "the hook asked again inside its own continuation"
 out=$(hook '{}')
-url=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$tmp/docs/repo-map.json")
+url=$(json '["url"]' < "$tmp/docs/repo-map.json")
 case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac
 # The code graph is published with the map: the request names its artifact, and new graph data changes the fingerprint.
-graph=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["codeGraphUrl"])' "$tmp/docs/repo-map.json")
+graph=$(json '["codeGraphUrl"]' < "$tmp/docs/repo-map.json")
 case "$out" in *"$url"*code-graph.html*"$graph"*graph.json*) ;; *) fail "the republish request does not publish the code graph to $graph: $out" ;; esac
 # The graph is refreshed and committed in the same step as the map.
 case "$out" in *'/graphify --update'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
 [ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
 python3 -I "$tmp/scripts/repo-map.py" --record
-python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["fingerprint"] == "stale")' "$tmp/docs/repo-map.json" || fail "--record did not store the new fingerprint"
+[ "$(json '["fingerprint"]' < "$tmp/docs/repo-map.json")" != stale ] || fail "--record did not store the new fingerprint"
 echo ' ' >> "$tmp/graphify-out/graph.json"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp2" ] || fail "new code graph data did not change the fingerprint"
 fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
@@ -108,8 +105,8 @@ echo ' ' >> "$tmp/scripts/code-graph.html"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp3" ] || fail "editing the code graph template did not change the fingerprint"
 # Every file the code graph reads is in the fingerprint, so a code-only change or a new file asks for a graph refresh;
 # the map's built copies and the published record are not, so rebuilding and recording never change it.
-fp4=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
-for f in repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json; do echo ' ' >> "$tmp/$f"; done
+fp4=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); built="repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json"
+for f in $built; do echo ' ' >> "$tmp/$f"; done
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" = "$fp4" ] || fail "rebuilding or recording changed the fingerprint"
 echo '// changed' >> "$tmp/orchestrator/src/tools.ts"
 fp5=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
@@ -121,7 +118,7 @@ grep -q "\"counts\": {\"files\": $(git -C "$tmp" ls-files -z --cached --others -
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp5" ] || fail "a new file did not change the fingerprint"
 # .graphifyignore keeps graphify off the map's built copies and the published record, which only repeat what it
 # already reads, and the fingerprint skips exactly the files it lists.
-for f in repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json; do grep -qx "/$f" .graphifyignore 2>/dev/null || fail ".graphifyignore does not list /$f, so every refresh would re-read it"; done
+for f in $built; do grep -qx "/$f" .graphifyignore 2>/dev/null || fail ".graphifyignore does not list /$f, so every refresh would re-read it"; done
 echo '/new_module.py' >> "$tmp/.graphifyignore"
 fp6=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); echo 'x = 2' > "$tmp/new_module.py"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" = "$fp6" ] || fail "a file .graphifyignore lists still changed the fingerprint"
