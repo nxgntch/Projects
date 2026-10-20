@@ -22,6 +22,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
    - **Focused:** one problem domain ("Fix agent-tool-abort.test.ts", not "Fix all the tests").
    - **Self-contained:** paste the error messages and test names; the agent doesn't know where to look.
    - **Constrained:** e.g. "Do NOT change production code" or "Fix tests only", or it may refactor everything.
+   - **Isolated:** an agent that runs the project's scripts or hooks runs them with the project's settings unset and HOME and caches in a temp folder (or through the project's test harness); "don't edit files" does not stop a script from writing the live state its environment points at.
    - **Specific about output:** ask for the root cause and the changes, not just "fix it".
 
    ```markdown
@@ -53,3 +54,5 @@ description: Use when facing 2+ independent tasks that can be worked on without 
 ## Check
 
 Before you integrate: you read each summary, checked whether agents edited the same code, ran the full suite, and spot-checked for systematic errors.
+
+Before you dispatch: every agent that runs project scripts has that isolated environment.
