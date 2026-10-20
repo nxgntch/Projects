@@ -1,6 +1,6 @@
 ---
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [ponytail-debt, known-gap]
+tags: [ponytail-debt, gate]
 ---
 
 Before we ship, which deliberate shortcuts did we leave in this code that we'll need to come back to?
