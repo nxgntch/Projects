@@ -10,10 +10,12 @@ clone="${PWF_OBSERVE_CLONE:-$root}"
 [ -n "$remote" ] || exit 0
 # stdout: a SessionStart hook that exits 0 shows the agent its stdout, never its stderr.
 warn() { echo "observe-sync: $*"; exit 0; }
+# The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
+branch() { b=$(git -C "$clone" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == "ref:" && $3 == "HEAD" { sub("refs/heads/", "", $2); print $2 }'); echo "${b:-$(git -C "$clone" branch --show-current)}"; }
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
-      err=$(git -C "$clone" pull -q --rebase 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
+      err=$(git -C "$clone" pull -q --rebase origin "$(branch)" 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
     elif [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
       warn "$clone exists and is not a clone of $remote; leaving it alone"
     else
@@ -33,8 +35,9 @@ case "$1" in
     [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}" ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
     [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
       || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; } || warn "could not commit in $root"
-    git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 && exit 0
-    git -C "$root" pull -q --rebase >/dev/null 2>&1 && git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 \
+    b=$(branch)
+    git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 && exit 0
+    git -C "$root" pull -q --rebase origin "$b" >/dev/null 2>&1 && git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 \
       || warn "could not push to $remote; the commit stays in $root" ;;
 esac
 exit 0
