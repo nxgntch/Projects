@@ -16,6 +16,8 @@ Environment variables, set before you start your coding tool.
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 | `PWF_OBSERVE_ROOT` | Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused. |
 | `PWF_REVIEW_DAYS` | Days after the last task-observer review before session start offers the next one; default 7. |
+| `PWF_OBSERVE_REMOTE` | Git URL of a repo that holds the task-observer log: set, the hooks clone or pull it into PWF_OBSERVE_CLONE at session start and push new observations at stop; unset, no sync. |
+| `PWF_OBSERVE_CLONE` | Absolute path of the clone of PWF_OBSERVE_REMOTE, for a log root that is a folder inside the clone; unset, the log root is the clone. |
 
 ## Read by planning scripts
 

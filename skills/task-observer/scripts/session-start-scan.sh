@@ -130,6 +130,11 @@ pr=absent; [ -f "$p" ] && pr=$(awk "$pa"' a && /^### / {n++} END {print (h ? n+0
 [ "$pr" = unparsed ] && echo "NOTE: the principles file has no '## Active Principles' heading — 'could not parse', not 'no principles'; read it directly"
 
 # --- the guard: files present and nothing parsed is a broken command ----------
+# The sync pushes only a root inside its clone (hooks/observe-sync.sh stop).
+clone="${PWF_OBSERVE_CLONE:-$root}"
+if [ -n "${PWF_OBSERVE_REMOTE:-}" ] && ! { [ -d "$clone/.git" ] && [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
+  echo "NOTE: PWF_OBSERVE_REMOTE is set but $root is not inside the clone at $clone (PWF_OBSERVE_CLONE), so this log will not sync: point PWF_OBSERVE_CLONE at the clone that holds it, or push the observations by hand"
+fi
 if [ "$n" -gt 0 ] && [ "$parsed" -eq 0 ]; then echo "SCAN COMMAND BROKEN — $n files present, 0 headers parsed"; exit 1; fi
 
 # --- findings ----------------------------------------------------------------

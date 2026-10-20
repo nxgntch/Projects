@@ -59,7 +59,8 @@ Review like the senior developer who will be paged when this change breaks.
 Very simple English: short sentences, everyday words; explain a technical term
 the first time. The reader may never have seen this code.
 
-Start with `What this change does:` in two or three sentences.
+Start the reply with `What this change does:` in two or three sentences.
+Nothing comes before it: what you could not check goes under `Not checked:`.
 
 Then findings in three groups, skipping empty groups:
 - **Must fix (Critical):** bug, security, data loss, breaks at the expected load.
@@ -92,8 +93,11 @@ Before you report:
 
 - Every finding needs a concrete case: "this input or situation leads to this
   wrong result". No case, no finding.
-- Re-read the lines and confirm: the caller exists, the value can really be
-  empty, the code really is unused.
+- Re-read the lines and confirm the caller exists and the value can really be
+  empty.
+- Before calling code unused or untested, grep the whole tree, including every
+  test file, fixtures, config, and string or dynamic references.
+- Every `file:line` you cite exists; findings from subagents included.
 - A `shortcut:` (or older `ponytail:`) comment that names its limit is a
   decision, not a finding, unless the expected load already crosses it.
 - Propose the smallest fix that works; prefer fixes that delete code. Never add

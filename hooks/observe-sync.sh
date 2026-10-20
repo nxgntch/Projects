@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Keep the task-observer log in a git repo so it outlives a cloud container (tests/test-observe-sync.sh).
+# The plugin's own SessionStart and Stop hooks run it, so it syncs whatever folder a session starts in.
+#   observe-sync.sh start   clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (unset: the log root), or pull it if already there
+#   observe-sync.sh stop    commit new observations and push them
+# Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session.
+remote="${PWF_OBSERVE_REMOTE:-}"
+root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+clone="${PWF_OBSERVE_CLONE:-$root}"
+[ -n "$remote" ] || exit 0
+warn() { echo "observe-sync: $*" >&2; exit 0; }
+case "$1" in
+  start)
+    if [ -d "$clone/.git" ]; then
+      git -C "$clone" pull -q --rebase >/dev/null 2>&1 || warn "could not pull $remote; working from the local copy"
+    elif [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
+      warn "$clone exists and is not a clone of $remote; leaving it alone"
+    else
+      git clone -q "$remote" "$clone" >/dev/null 2>&1 || { warn "could not clone $remote; observations stay local this session"; }
+    fi
+    # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
+    rm -f "$root/skill-observations/.stop-asked" ;;
+  stop)
+    # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
+    top=$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)
+    [ -d "$clone/.git" ] && [ -n "$top" ] && [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] || exit 0
+    # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
+    [ -n "$(git -C "$root" status --porcelain -- . ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
+    # "-- ." keeps the commit to the log root when it is a folder inside the clone.
+    [ -z "$(git -C "$root" status --porcelain -- .)" ] \
+      || { git -C "$root" add -A -- . && git -C "$root" commit -q -m "observations $(date -u +%F)" -- .; } || warn "could not commit in $root"
+    git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 && exit 0
+    git -C "$root" pull -q --rebase >/dev/null 2>&1 && git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 \
+      || warn "could not push to $remote; the commit stays in $root" ;;
+esac
+exit 0

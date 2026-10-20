@@ -31,11 +31,6 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/repo-map.py\" --stop-hook",
             "timeout": 30
-          },
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/observe-sync.sh\" stop",
-            "timeout": 60
           }
         ]
       }
@@ -43,11 +38,6 @@
     "SessionStart": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/observe-sync.sh\" start",
-            "timeout": 60
-          },
           {
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" = true ] && ! command -v graphify >/dev/null 2>&1 && command -v uv >/dev/null 2>&1 && uv tool install -q graphifyy >/dev/null 2>&1; exit 0",
@@ -58,7 +48,7 @@
     ]
   },
   "env": {
-    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/skill-observations.git"
+    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/Projects_log.git"
   },
   "deniedMcpServers": [
     {

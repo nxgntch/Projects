@@ -2,24 +2,24 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-265 tracked files · 21 skills · 6 hooks wired · 17 test scripts · v1.15.22. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+271 tracked files · 21 skills · 8 hooks wired · 17 test scripts · v1.15.23. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
 | Folder | Files | What |
 | --- | --- | --- |
 | `skills/` | 117 | Every skill, one copy |
-| `hooks/` | 10 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `hooks/` | 11 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
 | `config/` | 2 | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | 7 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template, and the code graph page from `code-graph.html`; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step; `observe-sync.sh`: keeps the task-observer log in a git repo across sessions |
+| `scripts/` | 6 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template, and the code graph page from `code-graph.html`; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 18 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test, side by side, before a push |
-| `evals/` | 37 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `evals/` | 43 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and publishes it as the GitHub Pages site |
-| `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
+| `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with |
 | `graphify-out/`, `.agents/skills/graphify/` | 16 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
 | `docs/` | 9 | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 | `.gitattributes`, `.gitignore`, `.graphifyignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `REPO-MAP.md`, `code-graph.html`, `repo-map.html` | 9 | Files at the repo root |
@@ -55,9 +55,9 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `finishing-a-development-branch` | Decide how to merge, open a PR or clean up finished work | 217 | 0 |
 | `planning-with-files` | Keep `task_plan.md`, `findings.md` and `progress.md` on disk across sessions | 75 | 17 |
 | `ponytail` | Make the smallest change that fully solves the task | 54 | 0 |
-| `ponytail-review` | Review one change for over-engineering | 101 | 0 |
-| `ponytail-audit` | Rank bloat across the whole repo | 105 | 0 |
-| `ponytail-debt` | List the shortcuts ponytail left behind | 41 | 0 |
+| `ponytail-review` | Review one change for over-engineering | 105 | 0 |
+| `ponytail-audit` | Rank bloat across the whole repo | 106 | 0 |
+| `ponytail-debt` | List the shortcuts ponytail left behind | 43 | 0 |
 | `task-observer` | Log friction and corrections, then propose skill fixes | 114 | 10 |
 | `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 131 | 44 |
 | `terse` | Get short, direct replies that keep every technical detail | 101 | 2 |
@@ -69,9 +69,11 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | --- | --- | --- | --- |
 | SessionStart | `plan-inject.sh` |  | planning-with-files: plan injection at session start. Claude Code and Codex run it from hooks/hooks.json; Cursor's session-start.sh wraps its output. Critical for session recovery after /clear — dumps actual content, not just advice. |
 | SessionStart | `superpowers-session-start.sh claude` |  | Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`). Lives beside planning-with-files hooks; does not replace plan injection. |
+| SessionStart | `observe-sync.sh start` |  | Keep the task-observer log in a git repo so it outlives a cloud container (tests/test-observe-sync.sh). The plugin's own SessionStart and Stop hooks run it, so it syncs whatever folder a session starts in. observe-sync.sh start clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (unset: the log root), or pull it if already there observe-sync.sh stop commit new observations and push them Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session. |
 | PostToolUse | `post-tool-use.sh claude` | Write\|Edit | planning-with-files: Post-tool-use hook for Cursor, or Claude Code/Codex with `claude`. Injects a reminder after file modifications using each tool's context field. |
 | PostToolUse | `observe.sh skill claude` | Skill | task-observer hooks. Always exits 0: a hook must never stop a session. observe.sh status session start: one line on the log's review state, or nothing observe.sh skill [claude] after a Skill call (hook JSON on stdin): the skill's open observations, else {} observe.sh stop [claude] Stop (hook JSON on stdin): once a session, block when the reply mentions an observation but no observation file changed since the session began The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log. |
 | Stop | `observe.sh stop claude` |  | task-observer hooks. Always exits 0: a hook must never stop a session. observe.sh status session start: one line on the log's review state, or nothing observe.sh skill [claude] after a Skill call (hook JSON on stdin): the skill's open observations, else {} observe.sh stop [claude] Stop (hook JSON on stdin): once a session, block when the reply mentions an observation but no observation file changed since the session began The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log. |
+| Stop | `observe-sync.sh stop` |  | Keep the task-observer log in a git repo so it outlives a cloud container (tests/test-observe-sync.sh). The plugin's own SessionStart and Stop hooks run it, so it syncs whatever folder a session starts in. observe-sync.sh start clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (unset: the log root), or pull it if already there observe-sync.sh stop commit new observations and push them Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session. |
 | Stop | `stop.sh claude` |  | planning-with-files: Stop hook for Cursor, or Claude Code/Codex with `claude`. While a phase is in progress, Cursor gets a followup_message and Claude Code/Codex get one stop block, again only once the plan has changed. A gated plan (.mode has "gate") defers to the skill's completion gate instead. Always exits 0 — uses JSON stdout for control. |
 
 ## One config folder writes the rest
@@ -126,7 +128,7 @@ flowchart LR
 | `test-find-polluter.sh` | find-polluter.sh refuses to run when the path it watches for already exists, instead of reporting every test clean. |
 | `test-install-cursor.sh` | Cursor installer: merges our hooks once, keeps foreign hooks (even another plugin's stop.sh), links skills, uninstalls cleanly; installed stop hook finds the project via CURSOR_PROJECT_DIR from any cwd; a moved clone's old entries and broken skill links are cleaned up on re-run. |
 | `test-ledger.sh` | ledger-append.sh keeps one whole JSON line per entry when several agents append to one ledger at once, and caps each summary at 200 characters. |
-| `test-observe-sync.sh` | scripts/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it, stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable one it does nothing and never fails a session. |
+| `test-observe-sync.sh` | hooks/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it, stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable one it does nothing and never fails a session. |
 | `test-observer.sh` | The task-observer scripts resolve one log root (PWF_OBSERVE_ROOT), create and read the observation log, and refuse a relative root. |
 | `test-orchestrator.sh` | The LangGraph.js orchestrator typechecks and its graph tests pass; needs the Node in orchestrator/package.json engines. |
 | `test-plan-dir.sh` | Hooks find a plan created the skill's default way: .planning/<date>-<slug>/ via init-session.sh. All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan. |
@@ -177,10 +179,12 @@ flowchart LR
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 | `PWF_OBSERVE_ROOT` | Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused. |
 | `PWF_REVIEW_DAYS` | Days after the last task-observer review before session start offers the next one; default 7. |
+| `PWF_OBSERVE_REMOTE` | Git URL of a repo that holds the task-observer log: set, the hooks clone or pull it into PWF_OBSERVE_CLONE at session start and push new observations at stop; unset, no sync. |
+| `PWF_OBSERVE_CLONE` | Absolute path of the clone of PWF_OBSERVE_REMOTE, for a log root that is a folder inside the clone; unset, the log root is the clone. |
 | `PWF_GATE_CAP` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate. (read by `check-complete.sh`) |
 
 Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `a28ab092a2961179`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `36b363f5cf070967`; do not edit by hand.
