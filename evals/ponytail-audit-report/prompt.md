@@ -1,6 +1,6 @@
 ---
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [ponytail-audit, known-gap]
+tags: [ponytail-audit, gate]
 ---
 
 I just inherited this tiny project. Go through all of it and tell me what's wrong and what I can delete.

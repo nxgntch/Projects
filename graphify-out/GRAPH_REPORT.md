@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e55b44a2`
+- Built from commit: `b4715265`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -28,9 +28,9 @@
 - README Skills and Layout
 - Drift Test
 - Orchestrator Graph and Types
-- Repo Map Builder
+- repo-map.py
 - Orchestrator Workers and Tools
-- Orchestrator Package Config
+- orchestrator/package.json
 - Implementer Dispatch and Inline Runs
 - Writing Plans Skill
 - Design System Text Formatting
@@ -63,7 +63,7 @@
 - Worktrees and Finishing a Branch
 - Plan Dir Test
 - Plugin Marketplace
-- Repo Map Builder
+- main
 - planning-with-files skill
 - Signals catalogue
 - Observation Review and Resolve
@@ -71,8 +71,8 @@
 - Design Reasoning Contract
 - Review Stage and Its Eval
 - Terse Skill
-- Orchestrator Package Config
-- Planning Templates
+- dependencies
+- ponytail skill
 - Plan Run Ledger
 - Plan Select Test
 - Sample Project Package
@@ -90,7 +90,7 @@
 - Ponytail Smallest Change Eval
 - TDD Test First Eval
 - Observe Sync Script
-- Planning Templates
+- analytics findings template
 - Session Start Scan
 - Test Lib
 - Plan Inject Hook
@@ -215,7 +215,7 @@ Nodes (14): AGENTS.md (Working on this repo), checks.budgets, orchestrator confi
 Cohesion: 0.18
 Nodes (13): allChecks(), Answer, buildGraph(), Deps, planned(), quote(), seconds(), slug() (+5 more)
 
-### Community 14 - "Repo Map Builder"
+### Community 14 - "repo-map.py"
 Cohesion: 0.18
 Nodes (10): data(), files(), frontmatter(), git(), header(), orchestrator(), stop_hook(), sync_config() (+2 more)
 
@@ -223,7 +223,7 @@ Nodes (10): data(), files(), frontmatter(), git(), header(), orchestrator(), sto
 Cohesion: 0.16
 Nodes (18): Observation, Plan, Review, observationFile(), writeObservation(), Ask, Brainstorm, claudeCode() (+10 more)
 
-### Community 16 - "Orchestrator Package Config"
+### Community 16 - "orchestrator/package.json"
 Cohesion: 0.11
 Nodes (18): devDependencies, @types/node, typescript, vitest, name, private, scripts, check (+10 more)
 
@@ -347,7 +347,7 @@ Nodes (8): has(), lacks(), refuses(), selected(), test-plan-dir.sh script, start
 Cohesion: 0.25
 Nodes (7): description, name, owner, name, url, plugins, $schema
 
-### Community 49 - "Repo Map Builder"
+### Community 49 - "main"
 Cohesion: 0.32
 Nodes (4): code_graph(), main(), markdown(), mermaid()
 
@@ -371,11 +371,11 @@ Nodes (7): Grader: sets up independent review, not ready yet, Grader: requesting
 Cohesion: 0.29
 Nodes (3): task-observer upstream (Eoghan Henn, rebelytics), terse skill, caveman (upstream, Julius Brussee)
 
-### Community 57 - "Orchestrator Package Config"
+### Community 57 - "dependencies"
 Cohesion: 0.29
 Nodes (7): dependencies, langchain, @langchain/core, @langchain/langgraph, @langchain/langgraph-checkpoint-sqlite, @langchain/ollama, zod
 
-### Community 58 - "Planning Templates"
+### Community 58 - "ponytail skill"
 Cohesion: 0.33
 Nodes (5): Task Plan Template, Autonomous Task Plan Template, Mode file and gate authority, Skipped (ponytail) section, ponytail skill
 
@@ -427,7 +427,7 @@ Nodes (3): Grader: smallest change behaviour, Grader: ponytail skill fired, eval
 Cohesion: 0.67
 Nodes (3): Grader: test shown first or skip admitted, Grader: test-driven-development skill fired, eval case: tdd-test-first (Implement slugify (known-gap))
 
-### Community 76 - "Planning Templates"
+### Community 76 - "analytics findings template"
 Cohesion: 0.67
 Nodes (3): analytics findings template, analytics task plan template, findings template
 
