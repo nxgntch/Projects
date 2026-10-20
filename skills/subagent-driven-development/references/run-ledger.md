@@ -58,6 +58,12 @@ file, not only in todos: todos are a live view; the ledger is the record.
   place and start your own, fresh.
 - Create the ledger with its identity as the first line:
   `# SDD ledger — plan: <plan file path>`.
+- If the planning-with-files `task_plan.md` (projects:planning-with-files
+  resolves it) names this plan on its `Plan file:` line, set the phase that
+  runs this plan to `in_progress` and its `## Next Step` to
+  `Run <plan file>; resume from the SDD ledger`, in the same call as creating
+  the ledger. The ledger stays the record; this pointer never needs a
+  per-task edit.
 - After compaction, trust the ledger and `git log` over your own
   recollection: the commits it names exist even when you don't remember them.
 - `git clean -fdx` will destroy the workspace (it's git-ignored scratch); if
@@ -80,5 +86,8 @@ decisions you took on their behalf.
 When the final whole-branch review is clean and its fixes are committed,
 delete this plan's workspace (`rm -rf <workspace>`) — the git history is the
 record now. Sibling directories belong to other plans; leave them alone.
+
+If Setup pointed a `task_plan.md` at this run, mark that phase `complete` and
+set its `## Next Step` to the finishing step.
 
 Use projects:finishing-a-development-branch.
