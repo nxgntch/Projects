@@ -21,7 +21,7 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
+**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`, or the folder `bash scripts/plans-dir` prints when `PWF_PLANS_ROOT` is set
 - (User preferences for plan location override this default)
 - With a planning-with-files plan, set its `task_plan.md` `Plan file:` line to this path
 
@@ -178,7 +178,7 @@ committed ignored files (check its tests or hooks first).
 
 **When no execution method has already been supplied:**
 
-**"Plan complete and saved to `docs/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
+**"Plan complete and saved to `<the path you saved>`. Please review the plan. Which execution approach would you prefer?**
 
 - **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
 - **Inline** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
@@ -187,7 +187,7 @@ committed ignored files (check its tests or hooks first).
 
 **When an execution method has already been supplied:**
 
-**"Plan complete and saved to `docs/plans/<filename>.md`. Please review the plan. Does it capture what you want?"**
+**"Plan complete and saved to `<the path you saved>`. Please review the plan. Does it capture what you want?"**
 
 **If Subagent-driven chosen:**
 - **REQUIRED SUB-SKILL:** Use projects:subagent-driven-development
@@ -212,3 +212,7 @@ After writing the complete plan, check it against the spec with fresh eyes. This
 **6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code: it must fail with the message the plan expects, not exit silently (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line).
 
 Fix issues inline; no re-review. A spec requirement with no task gets a task.
+
+## Files
+
+- `scripts/plans-dir`: run before saving a plan; prints the folder to save in (`docs/plans`, or `$PWF_PLANS_ROOT/<repo>` when set) and warns when it will not sync.

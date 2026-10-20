@@ -188,6 +188,8 @@ for pair in brainstorming:$SPECS writing-plans:$PLANS; do
   [ -n "$p" ] && grep -qF "$p" hooks/contract.md && grep -qF "${p##*/}\`, $state" docs/README.md ||
     fail "${pair%%:*} saves to ${p:-?} ($state); hooks/contract.md or docs/README.md disagrees"
 done
+# plans-dir's default folder is paths.plans.
+grep -qF 'dir="$top/'"$PLANS"'"' skills/writing-plans/scripts/plans-dir || fail "plans-dir's default is not paths.plans ($PLANS)"
 
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
