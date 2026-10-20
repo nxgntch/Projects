@@ -61,6 +61,12 @@ echo d > "$TMP/six/observation/skill-observations/observation-log/0005-d.md"; ba
 git -C "$TMP/remote.git" show HEAD:observation/skill-observations/observation-log/0005-d.md >/dev/null 2>&1 || fail "stop did not push an observation under a root inside the clone"
 n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/six/observation/skill-observations/checkpoints.log"; bash "$S" stop
 [ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change under a root inside the clone"
+# Stop commits only what is under the log root: a change elsewhere in the clone stays out.
+echo r > "$TMP/six/README.md"; echo f > "$TMP/six/observation/skill-observations/observation-log/0007-f.md"; bash "$S" stop
+git -C "$TMP/remote.git" cat-file -e HEAD:observation/skill-observations/observation-log/0007-f.md 2>/dev/null || fail "stop did not push the observation beside an outside change"
+! git -C "$TMP/remote.git" cat-file -e HEAD:README.md 2>/dev/null || fail "stop pushed a change outside the log root"
+# A log root that does not exist yet: stop does nothing and prints nothing.
+out=$(PWF_OBSERVE_ROOT="$TMP/six/missing" bash "$S" stop 2>&1); [ -z "$out" ] || fail "stop printed with a missing log root: $out"
 # A root outside PWF_OBSERVE_CLONE, inside another repo, is never committed or pushed.
 git init -q "$TMP/proj"; mkdir "$TMP/proj/obs"; echo x > "$TMP/proj/app.py"; echo e > "$TMP/proj/obs/0006-e.md"
 PWF_OBSERVE_ROOT="$TMP/proj/obs" bash "$S" stop 2>/dev/null
