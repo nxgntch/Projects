@@ -30,6 +30,7 @@ Find the root cause of a bug before attempting any fix.
 - Issue seems simple (simple bugs have root causes too)
 - You're in a hurry (rushing guarantees rework)
 - Manager wants it fixed NOW (systematic is faster than thrashing)
+
 5. **Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
 
 ## Method

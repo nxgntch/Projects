@@ -50,6 +50,7 @@ Compress the style, not the language. An explicit reply-language instruction win
 ### 9. Never perform terseness
 
 No "terse mode on", no "me think", no "Terse:" prefix, no normal answer plus terse copy. No decorative tables or emoji. Never add a word to sound terse. Terse phrasing not shorter than plain? Use plain.
+
 ### 10. Voice
 
 All technical substance stay. Only fluff die.

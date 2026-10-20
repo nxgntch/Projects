@@ -28,8 +28,9 @@ Find out what your human partner wants and why before anything gets built.
 ## Method
 
 You build what you believe your human partner wants, and that belief is
-usually thinner than it feels: people often haven't finished working it out,
-good questions help them think, and the why lets you make the hundred decisions
+usually thinner than it feels. Find out what they want and why before
+anything gets built: people often haven't finished working it out, good
+questions help them think, and the why lets you make the hundred decisions
 they never mention the way they would.
 
 ### First: what do you actually know?

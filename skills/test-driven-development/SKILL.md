@@ -5,7 +5,7 @@ description: Use when writing or changing code (any feature, function or bugfix,
 
 # Test-Driven Development (TDD)
 
-Build every feature and bugfix test-first.
+Write a failing test before any production code you add or change.
 
 ## Rules
 
