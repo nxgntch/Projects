@@ -318,6 +318,11 @@ for d in evals/*/; do
   grep -qE "^tags: \[$n, ($(get evals.tag)|known-gap)\]$" "$d/prompt.md" || fail "$d: prompt.md tags must be [$n, $(get evals.tag)] or [$n, known-gap]"
 done
 grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case carries evals.tag ($(get evals.tag))"
+# Every skill has an eval case, so a change to its triggers or behaviour has a case to update (AGENTS.md).
+for f in skills/*/SKILL.md; do
+  n=$(basename "$(dirname "$f")")
+  grep -qE "(\)\?|\")$n\"'$" evals/*/graders/skill-fired.md || fail "skill $n has no eval case: add evals/<case>/ (evals/README.md)"
+done
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
