@@ -80,6 +80,14 @@ mkdir -p "$TMP/proj/plans"; echo q > "$TMP/proj/plans/y.md"
 PWF_PLANS_ROOT="$TMP/proj/plans" bash "$S" stop
 [ -z "$(git -C "$TMP/proj" log --oneline 2>/dev/null)" ] || fail "stop committed a plans folder outside the clone"
 unset PWF_OBSERVE_CLONE
+# A clone on its own branch with no upstream (a cloud session checks repos out that way): start pulls the remote's default branch and stop pushes to it.
+export PWF_OBSERVE_ROOT="$TMP/seven"
+bash "$S" start; git -C "$TMP/seven" checkout -q -b session
+echo g > "$TMP/one/skill-observations/observation-log/0008-g.md"; PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop
+out=$(bash "$S" start); [ -z "$out" ] || fail "start warned in a clone on a branch with no upstream: $out"
+[ -f "$TMP/seven/skill-observations/observation-log/0008-g.md" ] || fail "start did not pull the default branch into a clone on another branch"
+echo h > "$TMP/seven/skill-observations/observation-log/0009-h.md"; bash "$S" stop
+git -C "$TMP/remote.git" cat-file -e HEAD:skill-observations/observation-log/0009-h.md 2>/dev/null || fail "stop did not push to the default branch from a clone on another branch"
 # The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
 for e in SessionStart Stop; do
   python3 -I -c 'import json,sys; h=json.load(open("hooks/hooks.json"))["hooks"][sys.argv[1]]; sys.exit(not any("observe-sync.sh" in x["command"] for g in h for x in g["hooks"]))' "$e" || fail "hooks/hooks.json does not run observe-sync.sh on $e"
