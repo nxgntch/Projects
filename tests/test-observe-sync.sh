@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 S=hooks/observe-sync.sh
 git init -q --bare "$TMP/remote.git"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-export PWF_OBSERVE_REMOTE="$TMP/remote.git"; unset PWF_OBSERVE_CLONE
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"; unset PWF_OBSERVE_CLONE PWF_PLANS_ROOT
 
 # Session 1: start clones the (empty) remote into the log root; stop pushes a new observation.
 export PWF_OBSERVE_ROOT="$TMP/one"
@@ -72,6 +72,13 @@ out=$(PWF_OBSERVE_ROOT="$TMP/six/missing" bash "$S" stop 2>&1); [ -z "$out" ] ||
 git init -q "$TMP/proj"; mkdir "$TMP/proj/obs"; echo x > "$TMP/proj/app.py"; echo e > "$TMP/proj/obs/0006-e.md"
 PWF_OBSERVE_ROOT="$TMP/proj/obs" bash "$S" stop 2>/dev/null
 [ -z "$(git -C "$TMP/proj" log --oneline 2>/dev/null)" ] || fail "stop committed in a repo that is not PWF_OBSERVE_CLONE"
+# A plans folder inside the clone (PWF_PLANS_ROOT) is pushed with the log; one outside the clone is not.
+mkdir -p "$TMP/six/plans/Projects"; echo p > "$TMP/six/plans/Projects/2026-01-01-x.md"
+PWF_PLANS_ROOT="$TMP/six/plans" bash "$S" stop
+git -C "$TMP/remote.git" cat-file -e HEAD:plans/Projects/2026-01-01-x.md 2>/dev/null || fail "stop did not push a plan under PWF_PLANS_ROOT"
+mkdir -p "$TMP/proj/plans"; echo q > "$TMP/proj/plans/y.md"
+PWF_PLANS_ROOT="$TMP/proj/plans" bash "$S" stop
+[ -z "$(git -C "$TMP/proj" log --oneline 2>/dev/null)" ] || fail "stop committed a plans folder outside the clone"
 unset PWF_OBSERVE_CLONE
 # The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
 for e in SessionStart Stop; do
