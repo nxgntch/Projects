@@ -21,13 +21,13 @@ comment (ponytail Rule 9; older code: `ponytail:`).
 
 Grep comment markers, skipping `.git` and everything `.gitignore` ignores:
 
-`git grep --no-index --exclude-standard -nE '(#|//|/[*]|--) ?(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
+`git grep --no-index --exclude-standard -nE '(#|//|/[*]|-- ) ?(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
 
-`--` also covers `<!--`.
+`-- ` also covers `<!-- `; its space keeps flags like `--shortcut:` out.
 
 A marker word the user names (`/projects:ponytail-debt TODO`) replaces `shortcut|ponytail`.
 The prefix keeps prose mentions out.
-Each hit is one row. Skip hits that are not a deferral, like a note about a keyboard shortcut.
+Each hit is one row. Skip hits that are not a deferral, like a note about a keyboard shortcut or an example in a test fixture or eval prompt.
 
 ### Output
 
