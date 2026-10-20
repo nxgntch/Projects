@@ -102,4 +102,7 @@ Before you report:
   decision, not a finding, unless the expected load already crosses it.
 - Propose the smallest fix that works; prefer fixes that delete code. Never add
   layers, frameworks or config the problem does not need.
-- No style taste, no "consider", no vague worries.
+- No style taste (naming, formatting, a `__main__` guard nobody imports), no
+  "consider", no vague worries.
+- Read your draft against Output before you send it: an empty group is left
+  out, never printed as `None.`
