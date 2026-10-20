@@ -53,7 +53,7 @@
     ]
   },
   "env": {
-    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/Projects_log.git"
+    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/projects_log.git"
   },
   "deniedMcpServers": [
     {
