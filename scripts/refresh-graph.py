@@ -105,15 +105,22 @@ def edges(g):
     return g.get("links", g.get("edges", []))
 
 
+def clean():
+    """Remove this run's temp files and extraction chunks from OUT; never the graph or its labels."""
+    for name in TEMP:
+        if (OUT / name).exists():
+            (OUT / name).unlink()
+    for c in glob.glob(str(OUT / ".graphify_chunk_*.json")):
+        os.remove(c)
+
+
 def prepare():
     from graphify.cache import check_semantic_cache
     from graphify.detect import detect_incremental
     from graphify.extract import collect_files, extract
     from graphify.paths import out_path
     from graphify.watch import _read_build_excludes, _read_build_gitignore
-    for f in glob.glob(str(OUT / ".graphify_chunk_*.json")) + [str(PROMPT)]:
-        if os.path.exists(f):
-            os.remove(f)
+    clean()  # a stale .graphify_old.json would make a later finish restore an old graph
     r = detect_incremental(ROOT, extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
     save(".graphify_incremental.json", r)
     new = r.get("new_files", {})
@@ -154,6 +161,9 @@ def prepare():
 
 
 def finish(tokens, dropped=()):
+    if not (OUT / ".graphify_old.json").exists():
+        print("nothing to finish: run refresh-graph.py prepare first", file=sys.stderr)
+        return 2
     from graphify.analyze import god_nodes, suggest_questions, surprising_connections
     from graphify.build import build_from_json, build_merge
     from graphify.cache import save_semantic_cache
@@ -250,11 +260,7 @@ def finish(tokens, dropped=()):
     for c in unnamed:
         top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
         print("needs a name: community %d (%s)" % (c, top))
-    for name in TEMP:
-        if (OUT / name).exists():
-            (OUT / name).unlink()
-    for c in glob.glob(str(OUT / ".graphify_chunk_*.json")):
-        os.remove(c)
+    clean()
     subprocess.check_call(["python3", "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
     if unnamed:
         print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "

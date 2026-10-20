@@ -2,7 +2,8 @@
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out is caught
 # before the merge (unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
-# community's members, so no stale or doubled name survives. With graphify installed (not on CI), a change that
+# community's members, so no stale or doubled name survives. clean() removes only the run's temp files, and finish with
+# nothing pending says to run prepare first. With graphify installed (not on CI), a change that
 # removes code and deletes a doc also refreshes end to end on a copy.
 . "$(dirname "$0")/lib.bash"
 python3 -I - <<'PY'
@@ -52,6 +53,17 @@ check(30 not in names and 30 not in unnamed, "a small community now holding othe
 check(len(set(names.values())) == len(names), "one name sits on two communities: %r" % names)
 check(20 not in names and 21 not in names and {20, 21} <= set(unnamed),
       "a name two old communities shared is corrupt and must not be carried; both should be listed: %r %r" % (names, unnamed))
+import tempfile, io, contextlib
+from pathlib import Path
+rg.OUT = Path(tempfile.mkdtemp())
+for n in rg.TEMP + (".graphify_chunk_01.json", "graph.json", ".graphify_labels.json"):
+    (rg.OUT / n).write_text("{}")
+rg.clean()
+check(sorted(p.name for p in rg.OUT.iterdir()) == [".graphify_labels.json", "graph.json"], "clean() left a temp file or removed the graph")
+err = io.StringIO()
+with contextlib.redirect_stdout(err), contextlib.redirect_stderr(err):
+    code = rg.finish(0)
+check(code == 2 and "run refresh-graph.py prepare first" in err.getvalue(), "finish with nothing pending did not say so: %r %r" % (code, err.getvalue()))
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
