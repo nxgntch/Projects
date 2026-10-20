@@ -58,7 +58,7 @@
     ]
   },
   "env": {
-    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/skill-observations.git"
+    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/Projects_log.git"
   },
   "deniedMcpServers": [
     {

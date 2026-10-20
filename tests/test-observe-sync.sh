@@ -52,4 +52,14 @@ bash "$S" start; bash "$S" stop
 # A failed clone leaves an existing empty folder alone.
 mkdir "$TMP/five"; PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/five" bash "$S" start 2>/dev/null
 [ -d "$TMP/five" ] || fail "a failed clone deleted a folder it did not create"
+# A log root inside the clone (PWF_OBSERVE_CLONE): start clones there, stop pushes what lands under the root, and a checkpoint line alone still pushes nothing.
+export PWF_OBSERVE_CLONE="$TMP/six" PWF_OBSERVE_ROOT="$TMP/six/observation"
+bash "$S" start
+[ -d "$TMP/six/.git" ] || fail "start did not clone the remote into PWF_OBSERVE_CLONE"
+mkdir -p "$TMP/six/observation/skill-observations/observation-log"
+echo d > "$TMP/six/observation/skill-observations/observation-log/0005-d.md"; bash "$S" stop
+git -C "$TMP/remote.git" show HEAD:observation/skill-observations/observation-log/0005-d.md >/dev/null 2>&1 || fail "stop did not push an observation under a root inside the clone"
+n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/six/observation/skill-observations/checkpoints.log"; bash "$S" stop
+[ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change under a root inside the clone"
+unset PWF_OBSERVE_CLONE
 echo "observe-sync: the log round-trips through its git remote"

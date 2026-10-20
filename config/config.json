@@ -63,7 +63,7 @@
     "scripts": {
       "PWF_GATE_CAP": { "script": "check-complete.sh", "does": "How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate." }
     },
-    "internal": ["PWF_ROOT_PIN", "PWF_OBSERVE_REMOTE"]
+    "internal": ["PWF_ROOT_PIN", "PWF_OBSERVE_REMOTE", "PWF_OBSERVE_CLONE"]
   },
   "evals": {
     "tag": "gate"
@@ -86,8 +86,8 @@
     },
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],
     "authorizedUpstream": [
-      "git -C \"$root\" pull -q --rebase >/dev/null 2>&1 || warn \"could not pull $remote; working from the local copy\"",
-      "git clone -q \"$remote\" \"$root\" >/dev/null 2>&1 || { warn \"could not clone $remote; observations stay local this session\"; }",
+      "git -C \"$clone\" pull -q --rebase >/dev/null 2>&1 || warn \"could not pull $remote; working from the local copy\"",
+      "git clone -q \"$remote\" \"$clone\" >/dev/null 2>&1 || { warn \"could not clone $remote; observations stay local this session\"; }",
       "git -C \"$root\" pull -q --rebase >/dev/null 2>&1 && git -C \"$root\" push -q -u origin HEAD >/dev/null 2>&1 \\",
       "  s.src = \"https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js\";",
       "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin.",
