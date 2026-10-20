@@ -12,11 +12,12 @@ warn() { echo "observe-sync: $*" >&2; exit 0; }
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
-      git -C "$clone" pull -q --rebase >/dev/null 2>&1 || warn "could not pull $remote; working from the local copy"
+      err=$(git -C "$clone" pull -q --rebase 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
     elif [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
       warn "$clone exists and is not a clone of $remote; leaving it alone"
     else
-      git clone -q "$remote" "$clone" >/dev/null 2>&1 || { warn "could not clone $remote; observations stay local this session"; }
+      # git's last error line says why, e.g. a cloud session refusing a repo not attached to it.
+      err=$(git clone -q "$remote" "$clone" 2>&1) || warn "could not clone $remote ($(echo "$err" | tail -1)); observations stay local this session"
     fi
     # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
     rm -f "$root/skill-observations/.stop-asked" ;;
