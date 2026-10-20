@@ -215,4 +215,4 @@ Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
 ## Files
 
-- `scripts/plans-dir`: run before saving a plan; prints the folder to save in (`docs/plans`, or `$PWF_PLANS_ROOT/<repo>` when set) and warns when it will not sync.
+- `scripts/plans-dir`: run before saving a plan; prints the folder to save in (`docs/plans`, or `$PWF_PLANS_ROOT/<repo>` when set) and warns when it will not sync or when run from the repo that holds `PWF_PLANS_ROOT`; run it from the repo the plan is for.

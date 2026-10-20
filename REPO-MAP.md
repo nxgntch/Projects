@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-273 tracked files · 21 skills · 8 hooks wired · 18 test scripts · v1.15.28. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+273 tracked files · 21 skills · 8 hooks wired · 18 test scripts · v1.15.29. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -183,10 +183,10 @@ flowchart LR
 | `PWF_OBSERVE_REMOTE` | Git URL of a repo that holds the task-observer log: set, the hooks clone or pull it into PWF_OBSERVE_CLONE at session start and push new observations at stop; unset, no sync. |
 | `PWF_OBSERVE_CLONE` | Absolute path of the clone of PWF_OBSERVE_REMOTE, for a log root that is a folder inside the clone; unset, the log root is the clone. |
 | `PWF_GATE_CAP` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate. (read by `check-complete.sh`) |
-| `PWF_PLANS_ROOT` | Absolute folder that holds plans, one subfolder per repo; unset, plans stay in docs/plans. Synced with the observation log when inside its clone. (read by `plans-dir`) |
+| `PWF_PLANS_ROOT` | Absolute folder that holds plans, one subfolder per repo; unset, plans stay in docs/plans. Synced with the observation log when inside its clone. Run plans-dir from the repo the plan is for. (read by `plans-dir`) |
 
 Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `0c86a47c67a50312`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `bed7a80a7d02d822`; do not edit by hand.
