@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Keep the task-observer log in a git repo so it outlives a cloud container (tests/test-observe-sync.sh).
-#   observe-sync.sh start   clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (default: the log root), or pull it if already there
+# The plugin's own SessionStart and Stop hooks run it, so it syncs whatever folder a session starts in.
+#   observe-sync.sh start   clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (unset: the log root), or pull it if already there
 #   observe-sync.sh stop    commit new observations and push them
 # Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session.
 remote="${PWF_OBSERVE_REMOTE:-}"

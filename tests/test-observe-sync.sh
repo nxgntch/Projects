@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# scripts/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it,
+# hooks/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it,
 # stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable
 # one it does nothing and never fails a session.
 set -e
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 cd "$(dirname "$0")/.."
-S=scripts/observe-sync.sh
+S=hooks/observe-sync.sh
 git init -q --bare "$TMP/remote.git"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export PWF_OBSERVE_REMOTE="$TMP/remote.git"
@@ -62,4 +62,9 @@ git -C "$TMP/remote.git" show HEAD:observation/skill-observations/observation-lo
 n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/six/observation/skill-observations/checkpoints.log"; bash "$S" stop
 [ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change under a root inside the clone"
 unset PWF_OBSERVE_CLONE
+# The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
+for e in SessionStart Stop; do
+  python3 -I -c 'import json,sys; h=json.load(open("hooks/hooks.json"))["hooks"][sys.argv[1]]; sys.exit(not any("observe-sync.sh" in x["command"] for g in h for x in g["hooks"]))' "$e" || fail "hooks/hooks.json does not run observe-sync.sh on $e"
+done
+! grep -q observe-sync .claude/settings.json || fail "the project settings still run observe-sync.sh, so a session in this repo syncs twice"
 echo "observe-sync: the log round-trips through its git remote"

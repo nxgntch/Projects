@@ -230,8 +230,10 @@ done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [
 # Retired hook scripts stay named in config on purpose; a skill's own files (SKILL.md, README.md) share names with others, so are not checked.
 for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' 'scripts/*'); do
   echo "$RETIRED" | grep -qx "${f##*/}" && continue
-  ! git grep -nwF -e "${f##*/}" -- skills hooks scripts config tests README.md AGENTS.md docs/README.md ||
-    fail "${f##*/} was deleted; the lines above still name it"
+  # A moved file keeps its name, so only its old path is stale.
+  name=${f##*/}; [ -z "$(git ls-files -- "*/$name")" ] || name=$f
+  ! git grep -nwF -e "$name" -- skills hooks scripts config tests README.md AGENTS.md docs/README.md ||
+    fail "$name was deleted; the lines above still name it"
 done
 
 # Every skill file an orchestrator step uses as its prompt exists.
