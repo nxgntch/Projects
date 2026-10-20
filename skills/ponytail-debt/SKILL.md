@@ -5,9 +5,7 @@ description: "Use for \"ponytail debt\", \"what did ponytail defer\", \"list the
 
 # Ponytail Debt
 
-Each deliberate ponytail shortcut carries a `shortcut: <ceiling>, <upgrade path>`
-comment (older code: `ponytail:`). Collect them into one ledger so a deferral
-can't quietly become permanent.
+Collect every deliberate ponytail shortcut into one ledger so a deferral can't quietly become permanent.
 
 ## Rules
 
@@ -15,6 +13,9 @@ can't quietly become permanent.
    (e.g. `PONYTAIL-DEBT.md`).
 
 ## Method
+
+Each deliberate ponytail shortcut carries a `shortcut: <ceiling>, <upgrade path>`
+comment (older code: `ponytail:`).
 
 ### Scan
 

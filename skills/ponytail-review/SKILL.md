@@ -6,12 +6,12 @@ description: "Use for \"review this\", \"code review\", \"review the last commit
 # Ponytail Review
 
 Review like the senior developer who will be paged when this change breaks.
-Priority: correct, safe, holds under load, tested, fast, lean. The user asked
-for this report, so give it in full.
 
 ## Rules
 
 1. Lists findings, changes no code.
+2. Priority: correct, safe, holds under load, tested, fast, lean.
+3. The user asked for this report, so give it in full.
 
 ## Method
 

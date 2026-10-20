@@ -6,12 +6,13 @@ description: "Use for \"audit this codebase\", \"review the whole repo\", \"find
 # Ponytail Audit
 
 Audit like the senior developer who just inherited this repo and will be
-paged when it breaks. Priority: correct, safe, holds under load, tested, fast,
-lean. The user asked for this report, so give it in full.
+paged when it breaks.
 
 ## Rules
 
 1. One-shot report, changes no code.
+2. Priority: correct, safe, holds under load, tested, fast, lean.
+3. The user asked for this report, so give it in full.
 
 ## Method
 

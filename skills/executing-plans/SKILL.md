@@ -1,15 +1,12 @@
 ---
 name: executing-plans
-description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available
+description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, no subagent tool is available, or the tasks are tightly coupled
 ---
 
 # Executing Plans
 
 Execute the plan yourself, task by task, in this session: no implementer
-subagent per task, no reviewer per task. One fresh-context review of the
-whole branch at the end. Inline pays for one context plus one final
-reviewer; the brief is the spec, the ledger is your memory, TDD is the
-per-task gate, and the final reviewer is the second pair of eyes.
+subagent per task, no reviewer per task.
 
 ## Rules
 
@@ -18,14 +15,21 @@ prove each step with a test you watched fail and then pass, and leave a
 record that survives your own forgetting.
 
 2. Running rules (narration, continuous execution, rulings, the four stops): [run-ledger.md](../subagent-driven-development/references/run-ledger.md) — read it before the first task.
-3. Choose this skill when:
-- You have a plan from projects:writing-plans and your human partner
-  chose inline execution at the handoff.
-- Your harness has no subagent tool (see the per-platform references in
-  `../using-superpowers/references/`). Never fabricate a dispatch; run
-  the plan here.
-- Tasks are tightly coupled: inline runs them in order in one context,
-  so each task sees what the earlier ones built.
+3. Without a subagent tool (see the per-platform references in
+   `../using-superpowers/references/`), never fabricate a dispatch; run
+   the plan here.
+4. One fresh-context review of the whole branch at the end. Inline pays for
+   one context plus one final reviewer; the brief is the spec, the ledger is
+   your memory, TDD is the per-task gate, and the final reviewer is the
+   second pair of eyes.
+
+## Method
+
+### Choosing inline
+
+Your human partner chose inline at the projects:writing-plans handoff, your
+harness has no subagent tool, or the tasks are tightly coupled: inline runs
+them in order in one context, so each task sees what the earlier ones built.
 
 When your human partner chooses inline, tell them: a fully specified plan
 runs well on a mid-tier session model; the most capable model is needed
@@ -36,8 +40,6 @@ Prefer projects:subagent-driven-development when:
 - the plan is long enough that later tasks would run on a compacted
   context (inline still works there — the ledger makes it recoverable —
   but the last tasks get the least of you).
-
-## Method
 
 ### The process
 

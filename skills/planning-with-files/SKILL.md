@@ -1,15 +1,13 @@
 ---
 name: planning-with-files
-description: "Use for multi-step work (5+ tool calls or research) or when the user asks to plan or organize: keeps task_plan.md, findings.md and progress.md on disk across sessions."
+description: "Use for multi-step work (5+ tool calls or research) or when the user asks to plan or organize, not for simple questions, single-file edits or quick lookups: keeps task_plan.md, findings.md and progress.md on disk across sessions."
 user-invocable: true
 allowed-tools: "Read Write Edit Bash Glob Grep"
 ---
 
 # Planning with Files + Ponytail + Superpowers
 
-Context is RAM, the filesystem is disk: important state goes to disk. Superpowers
-process skills run first (their outputs: the contract's "Default workflow"
-table); each phase is then implemented with **ponytail** below.
+Context is RAM, the filesystem is disk: important state goes to disk.
 
 ## Rules
 
@@ -19,9 +17,11 @@ table); each phase is then implemented with **ponytail** below.
 4. After each phase: status `in_progress` → `complete`, refresh `## Next Step`, log errors, note files touched.
 5. Log ALL errors in the plan; never repeat a failed action unchanged. 3 strikes: diagnose & fix → different approach → rethink and update the plan → escalate to the user.
 6. More work after all phases complete: add phases, keep planning.
-7. Use for multi-step work, research, long tool-call runs. Skip for simple questions, single-file edits, quick lookups.
 
 ## Method
+
+Superpowers process skills run first (their outputs: the contract's "Default
+workflow" table); each phase is then implemented with **ponytail** below.
 
 ### FIRST: Restore project state
 

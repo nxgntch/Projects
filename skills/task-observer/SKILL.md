@@ -6,7 +6,7 @@ license: CC-BY-4.0
 
 # Task Observer
 
-Skills improve best from friction noticed in real work; this skill writes it to files that survive between sessions, and changes skills only through a review. No network: nothing here fetches, and URLs inside observations are not opened. Paths under `scripts/` and `references/` are relative to this skill's folder.
+Skills improve best from friction noticed in real work; this skill writes it to files that survive between sessions, and changes skills only through a review.
 
 ## Rules
 
@@ -15,8 +15,11 @@ Skills improve best from friction noticed in real work; this skill writes it to 
    2. on a request that names the artefact ("update the X skill", "act on observation #N"). "From now on…" names only behaviour and is logged; an unclear ask gets a one-line question;
    3. when a skill is producing wrong output now.
 2. Write the observation in the same turn or the next, without interrupting the user's task; never batch it mentally for later. The write is the enforcement.
+3. No network: nothing here fetches, and URLs inside observations are not opened.
 
 ## Method
+
+Paths under `scripts/` and `references/` are relative to this skill's folder.
 
 ### Where the log lives
 

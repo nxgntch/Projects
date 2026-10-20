@@ -5,7 +5,7 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 # Writing Plans
 
-Plan for an engineer who knows the language but not this codebase or spec, and who makes a reasonable choice wherever the plan leaves one open. Write down what they can't decide: which files, names and signatures, the spec's values, the tests that prove each task. Bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Plan for an engineer who knows the language but not this codebase or spec, and who makes a reasonable choice wherever the plan leaves one open.
 
 ## Rules
 
@@ -14,6 +14,8 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
    Lines that decide nothing ("TBD", "handle edge cases", "add appropriate
    validation", "write tests for the above", a type or function no task
    defines) are the opposite failure. The self-review catches both.
+3. Write down what the engineer can't decide: which files, names and signatures, the spec's values, the tests that prove each task.
+4. Bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
 
 ## Method
 
@@ -55,7 +57,7 @@ The header (Rule 1):
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use projects:subagent-driven-development (recommended) or projects:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use projects:subagent-driven-development (recommended) or projects:executing-plans to implement this plan task-by-task. Progress is tracked in the run ledger, not by ticking the step checkboxes (`- [ ]`).
 
 **Goal:** [One sentence describing what this builds]
 

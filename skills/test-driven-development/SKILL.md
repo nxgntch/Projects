@@ -5,7 +5,7 @@ description: Use when writing or changing code (any feature, function or bugfix,
 
 # Test-Driven Development (TDD)
 
-Write the test first. Watch it fail. Write minimal code to pass.
+Write a failing test before any production code you add or change.
 
 ## Rules
 
@@ -29,6 +29,7 @@ Write the test first. Watch it fail. Write minimal code to pass.
 4. **Always:** new features, bug fixes, refactoring, behavior changes. **Exceptions (ask your human partner):** throwaway prototypes, generated code, configuration files. Thinking "skip TDD just this once"? Stop. That's rationalization.
 5. Bug found? Never fix bugs without a test.
 6. Production code without a test that failed first is not TDD. No exceptions without your human partner's permission.
+7. Write the test first. Watch it fail. Write minimal code to pass.
 
 ## Method
 

@@ -5,7 +5,7 @@ description: Use when starting feature work that needs isolation from the curren
 
 # Using Git Worktrees
 
-Ensure work happens in an isolated workspace: detect existing isolation first, then use your platform's native worktree tool, then fall back to git worktrees. Never fight the harness.
+Ensure work happens in an isolated workspace: detect existing isolation first, then use your platform's native worktree tool, then fall back to git worktrees.
 
 ## Rules
 
@@ -14,6 +14,7 @@ Ensure work happens in an isolated workspace: detect existing isolation first, t
 3. **In the git worktree fallback (1b), MUST verify a project-local worktree directory is ignored before creating the worktree.** If NOT ignored: add it to .gitignore and commit that first, or the worktree contents get committed into the repo.
 4. Honor a worktree preference already declared in your instructions without asking. Otherwise ask for consent before creating a worktree.
 5. **If baseline tests fail:** report failures and ask whether to proceed or investigate — a dirty baseline makes every later failure ambiguous, and proceeding past it is your human partner's call.
+6. Never fight the harness.
 
 ## Method
 

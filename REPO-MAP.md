@@ -2,7 +2,7 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-259 tracked files · 21 skills · 6 hooks wired · 17 test scripts · v1.15.21. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+265 tracked files · 21 skills · 6 hooks wired · 17 test scripts · v1.15.22. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
@@ -17,7 +17,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | 18 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test, side by side, before a push |
-| `evals/` | 31 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
+| `evals/` | 37 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and publishes it as the GitHub Pages site |
 | `.claude/` | 2 | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its Stop hook asks a session to republish the repo map when the map's sources changed; its SessionStart and Stop hooks pull and push the task-observer log through `PWF_OBSERVE_REMOTE` (`scripts/observe-sync.sh`) |
 | `graphify-out/`, `.agents/skills/graphify/` | 16 | Knowledge graph of this repo built by graphify: `graph.html` (open in a browser), `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
@@ -41,26 +41,26 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 
 | Skill | Use | Lines | Supporting files |
 | --- | --- | --- | --- |
-| `brainstorming` | Turn an idea into an agreed design before building anything | 183 | 1 |
-| `writing-plans` | Break a design into small, testable tasks | 212 | 0 |
-| `executing-plans` | Work through a plan yourself, task by task | 230 | 3 |
+| `brainstorming` | Turn an idea into an agreed design before building anything | 185 | 1 |
+| `writing-plans` | Break a design into small, testable tasks | 214 | 0 |
+| `executing-plans` | Work through a plan yourself, task by task | 232 | 3 |
 | `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 192 | 10 |
 | `dispatching-parallel-agents` | Run independent tasks at the same time | 55 | 0 |
-| `using-git-worktrees` | Start feature work in its own isolated checkout | 106 | 0 |
-| `test-driven-development` | Write the failing test first, then the code | 166 | 1 |
-| `systematic-debugging` | Find a bug's root cause before fixing it | 144 | 5 |
+| `using-git-worktrees` | Start feature work in its own isolated checkout | 107 | 0 |
+| `test-driven-development` | Write the failing test first, then the code | 167 | 1 |
+| `systematic-debugging` | Find a bug's root cause before fixing it | 146 | 5 |
 | `verification-before-completion` | Run the checks and show their output before saying "done" | 75 | 0 |
 | `requesting-code-review` | Get a review before merging | 40 | 1 |
-| `receiving-code-review` | Check review feedback before acting on it | 65 | 0 |
+| `receiving-code-review` | Check review feedback before acting on it | 66 | 0 |
 | `finishing-a-development-branch` | Decide how to merge, open a PR or clean up finished work | 217 | 0 |
 | `planning-with-files` | Keep `task_plan.md`, `findings.md` and `progress.md` on disk across sessions | 75 | 17 |
-| `ponytail` | Make the smallest change that fully solves the task | 51 | 0 |
+| `ponytail` | Make the smallest change that fully solves the task | 54 | 0 |
 | `ponytail-review` | Review one change for over-engineering | 101 | 0 |
-| `ponytail-audit` | Rank bloat across the whole repo | 104 | 0 |
-| `ponytail-debt` | List the shortcuts ponytail left behind | 40 | 0 |
-| `task-observer` | Log friction and corrections, then propose skill fixes | 111 | 10 |
+| `ponytail-audit` | Rank bloat across the whole repo | 105 | 0 |
+| `ponytail-debt` | List the shortcuts ponytail left behind | 41 | 0 |
+| `task-observer` | Log friction and corrections, then propose skill fixes | 114 | 10 |
 | `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 131 | 44 |
-| `terse` | Get short, direct replies that keep every technical detail | 97 | 2 |
+| `terse` | Get short, direct replies that keep every technical detail | 101 | 2 |
 | `using-superpowers` | Pick the right skill when unsure | 49 | 2 |
 
 ## Hooks
@@ -183,4 +183,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `51f3155777d847d5`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `a28ab092a2961179`; do not edit by hand.
