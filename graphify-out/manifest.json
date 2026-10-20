@@ -330,10 +330,10 @@
     "semantic_hash": "16d775bfcd2f831545c12e67ef7d63ef"
   },
   "skills/task-observer/scripts/session-start-scan.sh": {
-    "mtime": 1792458673.350981,
-    "seen": 1792462391.865928,
-    "ast_hash": "13e861f17412951980062db3d20a56a1",
-    "semantic_hash": "13e861f17412951980062db3d20a56a1"
+    "mtime": 1792463036.267132,
+    "seen": 1792463121.7916784,
+    "ast_hash": "569d85a0c42c567c6bf69313fcc3b402",
+    "semantic_hash": "569d85a0c42c567c6bf69313fcc3b402"
   },
   "skills/task-observer/scripts/skill-load.sh": {
     "mtime": 1792456781.933545,
@@ -408,10 +408,10 @@
     "semantic_hash": "29e4e76c7b5644bfb1083ec870568b35"
   },
   "tests/test-observer.sh": {
-    "mtime": 1792458650.5923343,
-    "seen": 1792462391.865949,
-    "ast_hash": "de33e40f083bceb92e5cff27d2583bce",
-    "semantic_hash": "de33e40f083bceb92e5cff27d2583bce"
+    "mtime": 1792463005.484335,
+    "seen": 1792463121.791696,
+    "ast_hash": "f02d3cb6c4ca2503b8ae736f024b9af7",
+    "semantic_hash": "f02d3cb6c4ca2503b8ae736f024b9af7"
   },
   "tests/test-orchestrator.sh": {
     "mtime": 1792456781.9704254,
@@ -1062,10 +1062,10 @@
     "semantic_hash": "4af702a90fecdb99110c3310187f094c"
   },
   "tests/test-observe-sync.sh": {
-    "mtime": 1792458602.9550722,
-    "seen": 1792462391.8659477,
-    "ast_hash": "8e074ba28e2c781e8e4c747311d992c9",
-    "semantic_hash": "8e074ba28e2c781e8e4c747311d992c9"
+    "mtime": 1792463036.2674754,
+    "seen": 1792463121.7916949,
+    "ast_hash": "3adfd1cc428e6c079eaecef3f618f24e",
+    "semantic_hash": "3adfd1cc428e6c079eaecef3f618f24e"
   },
   "scripts/code-graph.html": {
     "mtime": 1792434915.4422262,
@@ -1188,10 +1188,10 @@
     "semantic_hash": "ace5b515c4900f5a6d633c887318ad5f"
   },
   "hooks/observe-sync.sh": {
-    "mtime": 1792458558.600274,
-    "seen": 1792462391.8658135,
-    "ast_hash": "8e14095401c9dbe0737914111963d674",
-    "semantic_hash": "8e14095401c9dbe0737914111963d674"
+    "mtime": 1792463036.2666368,
+    "seen": 1792463121.7915092,
+    "ast_hash": "c67e61f11a60e3f2454fdaddd06465b2",
+    "semantic_hash": "c67e61f11a60e3f2454fdaddd06465b2"
   },
   "evals/ponytail-audit-report/graders/behaviour.md": {
     "mtime": 1792458935.5196488,
