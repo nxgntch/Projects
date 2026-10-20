@@ -2,7 +2,7 @@
 # The task-observer scripts resolve one log root (PWF_OBSERVE_ROOT), create and read the observation log, and refuse a relative root.
 set -e
 cd "$(dirname "$0")/.."
-unset CLAUDE_CODE_REMOTE PWF_OBSERVE_REMOTE
+unset CLAUDE_CODE_REMOTE PWF_OBSERVE_REMOTE PWF_OBSERVE_CLONE
 R=$PWD; S=$R/skills/task-observer/scripts
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export PWF_OBSERVE_ROOT="$T/obs root"   # a space: every script must quote the root
@@ -35,11 +35,12 @@ echo '{"tool_input":{"skill": "projects:ponytail","args":"x"}}' | bash "$R/hooks
 export PWF_OBSERVE_ROOT="$T/scan root"; bash "$S/init-workspace.sh" >/dev/null
 L="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 ! bash "$S/session-start-scan.sh" | grep -q ' | status: ' || fail "an empty log printed an entry line"
-# A remote with a log root outside any git clone: the scan says the log will not sync; a root inside a clone gets no note.
+# A remote with a log root the sync cannot push (outside any clone, or inside one PWF_OBSERVE_CLONE does not name): the scan says it will not sync.
 git init -q "$T/clone"
 for r in "$T/nosync" "$T/clone/observation"; do PWF_OBSERVE_ROOT="$r" bash "$S/init-workspace.sh" >/dev/null; done
 PWF_OBSERVE_ROOT="$T/nosync" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q '^NOTE: PWF_OBSERVE_REMOTE is set' || fail "scan did not warn that a log outside a clone will not sync"
-! PWF_OBSERVE_ROOT="$T/clone/observation" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q 'will not sync' || fail "scan warned about a log inside a clone"
+PWF_OBSERVE_ROOT="$T/clone/observation" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q 'will not sync' || fail "scan did not warn that a root inside a clone syncs only with PWF_OBSERVE_CLONE set"
+! PWF_OBSERVE_ROOT="$T/clone/observation" PWF_OBSERVE_CLONE="$T/clone" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q 'will not sync' || fail "scan warned about a log inside its clone"
 # The scan reports this log alone: another project's log under the root's parent is not listed.
 mkdir -p "$T/other/skill-observations/observation-log"
 out=$(bash "$S/session-start-scan.sh")

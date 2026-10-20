@@ -21,7 +21,9 @@ case "$1" in
     # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
     rm -f "$root/skill-observations/.stop-asked" ;;
   stop)
-    [ -d "$clone/.git" ] || exit 0
+    # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
+    top=$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)
+    [ -d "$clone/.git" ] && [ -n "$top" ] && [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] || exit 0
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
     [ -n "$(git -C "$root" status --porcelain -- . ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
     [ -z "$(git -C "$root" status --porcelain)" ] \

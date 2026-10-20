@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 S=hooks/observe-sync.sh
 git init -q --bare "$TMP/remote.git"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-export PWF_OBSERVE_REMOTE="$TMP/remote.git"
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"; unset PWF_OBSERVE_CLONE
 
 # Session 1: start clones the (empty) remote into the log root; stop pushes a new observation.
 export PWF_OBSERVE_ROOT="$TMP/one"
@@ -61,6 +61,10 @@ echo d > "$TMP/six/observation/skill-observations/observation-log/0005-d.md"; ba
 git -C "$TMP/remote.git" show HEAD:observation/skill-observations/observation-log/0005-d.md >/dev/null 2>&1 || fail "stop did not push an observation under a root inside the clone"
 n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/six/observation/skill-observations/checkpoints.log"; bash "$S" stop
 [ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change under a root inside the clone"
+# A root outside PWF_OBSERVE_CLONE, inside another repo, is never committed or pushed.
+git init -q "$TMP/proj"; mkdir "$TMP/proj/obs"; echo x > "$TMP/proj/app.py"; echo e > "$TMP/proj/obs/0006-e.md"
+PWF_OBSERVE_ROOT="$TMP/proj/obs" bash "$S" stop 2>/dev/null
+[ -z "$(git -C "$TMP/proj" log --oneline 2>/dev/null)" ] || fail "stop committed in a repo that is not PWF_OBSERVE_CLONE"
 unset PWF_OBSERVE_CLONE
 # The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
 for e in SessionStart Stop; do
