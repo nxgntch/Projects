@@ -14,7 +14,7 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
    Lines that decide nothing ("TBD", "handle edge cases", "add appropriate
    validation", "write tests for the above", a type or function no task
    defines) are the opposite failure. The self-review catches both.
-3. Write down what they can't decide: which files, names and signatures, the spec's values, the tests that prove each task.
+3. Write down what the engineer can't decide: which files, names and signatures, the spec's values, the tests that prove each task.
 4. Bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
 
 ## Method
