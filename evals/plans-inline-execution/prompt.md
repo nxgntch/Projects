@@ -1,9 +1,9 @@
 ---
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [executing-plans, known-gap]
+tags: [executing-plans, gate]
 ---
 
-This plan is approved. Implement it yourself here, task by task; don't hand tasks to helper agents.
+Execute this approved implementation plan yourself in this session, task by task; don't hand tasks to subagents. There's no repo here, so give me each file's code in your reply, in the order you'd write it.
 
 ### Task 1: `to_csv_row(record: dict) -> str` in `export.py`
 - [ ] Step 1: write `test_to_csv_row` asserting `to_csv_row({"a": 1, "b": "x"}) == "1,x"`
