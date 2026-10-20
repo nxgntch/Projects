@@ -2,20 +2,20 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-271 tracked files · 21 skills · 8 hooks wired · 17 test scripts · v1.15.25. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+273 tracked files · 21 skills · 8 hooks wired · 18 test scripts · v1.15.26. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
 | Folder | Files | What |
 | --- | --- | --- |
-| `skills/` | 117 | Every skill, one copy |
+| `skills/` | 118 | Every skill, one copy |
 | `hooks/` | 11 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
 | `config/` | 2 | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
 | `scripts/` | 6 | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map page from this repo's own files, with `repo-map.html` as its template, and the code graph page from `code-graph.html`; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | 30 | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
-| `tests/` | 18 | `for t in tests/*.sh; do bash "$t"; done` |
+| `tests/` | 19 | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | 1 | `pre-push` runs every test, side by side, before a push |
 | `evals/` | 43 | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | 3 | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and publishes it as the GitHub Pages site |
@@ -42,7 +42,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | Skill | Use | Lines | Supporting files |
 | --- | --- | --- | --- |
 | `brainstorming` | Turn an idea into an agreed design before building anything | 185 | 1 |
-| `writing-plans` | Break a design into small, testable tasks | 214 | 0 |
+| `writing-plans` | Break a design into small, testable tasks | 218 | 1 |
 | `executing-plans` | Work through a plan yourself, task by task | 232 | 3 |
 | `subagent-driven-development` | Hand each plan task to a fresh subagent, with review between tasks | 192 | 10 |
 | `dispatching-parallel-agents` | Run independent tasks at the same time | 55 | 0 |
@@ -133,6 +133,7 @@ flowchart LR
 | `test-orchestrator.sh` | The LangGraph.js orchestrator typechecks and its graph tests pass; needs the Node in orchestrator/package.json engines. |
 | `test-plan-dir.sh` | Hooks find a plan created the skill's default way: .planning/<date>-<slug>/ via init-session.sh. All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan. |
 | `test-plan-select.sh` | Hooks pick the one open plan, refuse clearly when several are open, cap what they inject, and the stop gate blocks only while a phase is in progress and the plan has changed since its last block. |
+| `test-plans-dir.sh` | skills/writing-plans/scripts/plans-dir prints the folder to save a plan in: <toplevel>/docs/plans when PWF_PLANS_ROOT is unset, $PWF_PLANS_ROOT/<repo> when set, refuses a relative root, and warns when a synced log's clone (PWF_OBSERVE_REMOTE set) does not hold the folder. |
 | `test-refresh-graph.sh` | scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out is caught before the merge (unless named in --drop), a link that disappeared counts as safe only when its node pair is still linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that community's members, so no stale or doubled name survives. With graphify installed (not on CI), a change that removes code and deletes a doc also refreshes end to end on a copy. |
 | `test-repo-map.sh` | The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder, workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint. The published pages are never behind: every file the code graph reads is in the fingerprint, and the record in docs/repo-map.json must match it, so a change fails here until the graph is refreshed and both pages republished. |
 | `test-sdd.sh` | The SDD and executing-plans scripts: workspace ownership, task briefs, task-done and review-package refusals. |
@@ -182,9 +183,10 @@ flowchart LR
 | `PWF_OBSERVE_REMOTE` | Git URL of a repo that holds the task-observer log: set, the hooks clone or pull it into PWF_OBSERVE_CLONE at session start and push new observations at stop; unset, no sync. |
 | `PWF_OBSERVE_CLONE` | Absolute path of the clone of PWF_OBSERVE_REMOTE, for a log root that is a folder inside the clone; unset, the log root is the clone. |
 | `PWF_GATE_CAP` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate. (read by `check-complete.sh`) |
+| `PWF_PLANS_ROOT` | Absolute folder that holds plans, one subfolder per repo; unset, plans stay in docs/plans. Synced with the observation log when inside its clone. (read by `plans-dir`) |
 
 Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `9b5394ad2d43acb7`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `4595ef2de30d0247`; do not edit by hand.

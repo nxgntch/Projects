@@ -26,11 +26,13 @@ case "$1" in
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
     top=$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)
     [ -d "$clone/.git" ] && [ -n "$top" ] && [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] || exit 0
+    # "-- ." keeps the commit to the log root when it is a folder inside the clone; a PWF_PLANS_ROOT inside the same clone rides along.
+    spec=(.)
+    [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$PWF_PLANS_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] && spec+=("$PWF_PLANS_ROOT")
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
-    [ -n "$(git -C "$root" status --porcelain -- . ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
-    # "-- ." keeps the commit to the log root when it is a folder inside the clone.
-    [ -z "$(git -C "$root" status --porcelain -- .)" ] \
-      || { git -C "$root" add -A -- . && git -C "$root" commit -q -m "observations $(date -u +%F)" -- .; } || warn "could not commit in $root"
+    [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}" ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
+    [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
+      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; } || warn "could not commit in $root"
     git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 && exit 0
     git -C "$root" pull -q --rebase >/dev/null 2>&1 && git -C "$root" push -q -u origin HEAD >/dev/null 2>&1 \
       || warn "could not push to $remote; the commit stays in $root" ;;

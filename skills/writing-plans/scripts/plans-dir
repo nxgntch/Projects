@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Print the folder to save a plan in, creating it: $PWF_PLANS_ROOT/<repo> when set, else <toplevel>/docs/plans.
+# With PWF_PLANS_ROOT and PWF_OBSERVE_REMOTE set and the folder outside the log's clone, warn on stderr that it will not sync.
+set -e
+top=$(git rev-parse --show-toplevel)
+if [ -n "${PWF_PLANS_ROOT:-}" ]; then
+  case $PWF_PLANS_ROOT in /*) ;; *) echo "plans-dir: PWF_PLANS_ROOT must be an absolute path: $PWF_PLANS_ROOT" >&2; exit 2 ;; esac
+  # shortcut: two repos with the same folder name share one plans folder.
+  dir="$PWF_PLANS_ROOT/$(basename "$top")"
+else
+  dir="$top/docs/plans"
+fi
+mkdir -p "$dir"
+clone="${PWF_OBSERVE_CLONE:-${PWF_OBSERVE_ROOT:-$HOME/.projects}}"
+if [ -n "${PWF_PLANS_ROOT:-}" ] && [ -n "${PWF_OBSERVE_REMOTE:-}" ] && ! { [ -d "$clone/.git" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
+  echo "NOTE: PWF_OBSERVE_REMOTE is set but $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE), so plans saved there will not sync" >&2
+fi
+echo "$dir"
