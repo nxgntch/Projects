@@ -1,6 +1,6 @@
 ---
 name: ponytail-debt
-description: "Use for \"ponytail debt\", \"what did ponytail defer\", \"list the shortcuts\", /projects:ponytail-debt: lists `shortcut:` comments, changes nothing."
+description: "Use for \"ponytail debt\", \"what did ponytail defer\", \"list the shortcuts\", \"which shortcuts did we leave\", or any ask for the deliberate shortcuts or deferrals left in code, /projects:ponytail-debt: lists `shortcut:` comments, changes nothing."
 ---
 
 # Ponytail Debt
@@ -40,4 +40,4 @@ says when to upgrade gets a `no-trigger` tag: those silently rot.
 
 ## Check
 
-End with `<N> markers, <M> with no trigger.` Nothing found: `No shortcut debt. Clean ledger.`
+End the reply with `<N> markers, <M> with no trigger.` as its last line. Nothing found: `No shortcut debt. Clean ledger.`

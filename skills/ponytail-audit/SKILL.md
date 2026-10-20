@@ -60,7 +60,8 @@ paged when it breaks.
 Very simple English: short sentences, everyday words; explain a technical term
 the first time. The reader may never have seen this code.
 
-Start with `What this repo does:` in two or three sentences, and the load you assumed.
+Start the reply with `What this repo does:` in two or three sentences, and the load you assumed.
+Nothing comes before it: what you could not read goes under `Not checked:`.
 
 Then findings in three groups, most important first, skipping empty groups:
 - **Must fix:** bug, security, data loss, breaks at the expected load.
