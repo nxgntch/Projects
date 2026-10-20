@@ -23,6 +23,7 @@ st=0; bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/x.md" >/dev/null 2>&1 || st=$
 wa=$(bash "$SDD/sdd-workspace" docs/a/plan.md); wb=$(bash "$SDD/sdd-workspace" docs/b/plan.md)
 [ "$wa" != "$wb" ] || fail "docs/a/plan.md and docs/b/plan.md share workspace $wa"
 [ "$(bash "$SDD/sdd-workspace" docs/a/plan.md)" = "$wa" ] || fail "the same plan got a second workspace"
+[ -z "$(git status --porcelain --untracked-files=all -- "$(get paths.sdd)")" ] || fail "the SDD workspace shows in git status"
 
 # task-start reads task-brief's report; task-done records only a passing run.
 out=$(bash "$EP/task-start" docs/a/plan.md 1)

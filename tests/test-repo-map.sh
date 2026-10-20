@@ -99,13 +99,12 @@ case "$out" in *'/graphify --update'*graphify-out*) ;; *) fail "the republish re
 python3 -I "$tmp/scripts/repo-map.py" --record
 f=$(json '["fingerprint"]' < "$tmp/docs/repo-map.json"); [ "$f" != stale ] || fail "--record did not store the new fingerprint"
 echo ' ' >> "$tmp/graphify-out/graph.json"
-[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp2" ] || fail "new code graph data did not change the fingerprint"
-fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)
+fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); [ "$fp3" != "$fp2" ] || fail "new code graph data did not change the fingerprint"
 echo ' ' >> "$tmp/scripts/code-graph.html"
-[ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp3" ] || fail "editing the code graph template did not change the fingerprint"
+fp4=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); [ "$fp4" != "$fp3" ] || fail "editing the code graph template did not change the fingerprint"
 # Every file the code graph reads is in the fingerprint, so a code-only change or a new file asks for a graph refresh;
 # the map's built copies and the published record are not, so rebuilding and recording never change it.
-fp4=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint); built="repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json"
+built="repo-map.html REPO-MAP.md code-graph.html docs/repo-map.json"
 for f in $built; do echo ' ' >> "$tmp/$f"; done
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" = "$fp4" ] || fail "rebuilding or recording changed the fingerprint"
 echo '// changed' >> "$tmp/orchestrator/src/tools.ts"

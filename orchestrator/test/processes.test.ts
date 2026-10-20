@@ -2,7 +2,7 @@
 // The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -131,6 +131,13 @@ test("the file tools refuse the folder core.hooksPath names", async () => {
   const write = makeTools(root, async () => false).all.find((t) => t.name === "write_file")!;
   await expect(write.invoke({ path: ".githooks/pre-commit", content: "#!/bin/sh\n" })).rejects.toThrow(/hooks folder/);
   expect(await write.invoke({ path: "src/a.txt", content: "a" })).toBe("wrote src/a.txt");
+});
+
+test("run_command runs nothing the user declines", async () => {
+  const root = mkdtempSync(join(tmpdir(), "run-"));
+  const run = makeTools(root, async () => false).all.find((t) => t.name === "run_command")!;
+  expect(await run.invoke({ command: "touch ran" })).toBe("The user declined this command.");
+  expect(readdirSync(root)).toEqual([]);
 });
 
 test("changes shows new files whose path is longer than 255 bytes", async () => {

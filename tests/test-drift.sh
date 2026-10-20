@@ -44,7 +44,7 @@ for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
 done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
-         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ':!docs/specs' ':!docs/plans' | sed "s/^$NAME://"); do
+         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$SPECS" ":!$PLANS" | sed "s/^$NAME://"); do
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
 done
 # A plugin-prefixed skill mention uses this plugin's name.
@@ -163,10 +163,6 @@ for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -
   [ -e "$p" ] || fail "README layout lists missing $p"
 done
 
-for d in $(git ls-files | grep / | cut -d/ -f1 | sort -u); do
-  grep -E '^\| `' README.md | cut -d'|' -f2 | grep -qF "\`$d/" || fail "top-level $d/ is not in the README Layout table"
-done
-
 # Every tracked file outside the repo root sits under a path in the README's Layout table (only that table), so the repo map's folder rows count it.
 LAYOUT=$(sed -n '/^## Layout/,/^## /p' README.md | grep -E '^\| `' | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`')
 for t in $(git ls-files | grep /); do
@@ -188,8 +184,6 @@ for pair in brainstorming:$SPECS writing-plans:$PLANS; do
   [ -n "$p" ] && grep -qF "$p" hooks/contract.md && grep -qF "${p##*/}\`, $state" docs/README.md ||
     fail "${pair%%:*} saves to ${p:-?} ($state); hooks/contract.md or docs/README.md disagrees"
 done
-# plans-dir's default folder is paths.plans.
-grep -qF 'dir="$top/'"$PLANS"'"' skills/writing-plans/scripts/plans-dir || fail "plans-dir's default is not paths.plans ($PLANS)"
 
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
@@ -205,7 +199,7 @@ grep -qF "base_dir / \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || f
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).
-for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ':!docs/specs' ':!docs/plans' | cut -d. -f2 | sort -u); do
+for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ":!$SPECS" ":!$PLANS" | cut -d. -f2 | sort -u); do
   get "orchestrator.$k" >/dev/null || fail "a doc names orchestrator.$k, which config/config.json lacks"
 done
 

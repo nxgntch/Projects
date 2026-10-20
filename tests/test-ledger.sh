@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ledger-append.sh keeps one whole JSON line per entry when several agents append to one ledger at once, and caps each summary at 200 characters.
 . "$(dirname "$0")/lib.bash"
-L="$ROOT/skills/planning-with-files/scripts/ledger-append.sh"
+L="$PWF/ledger-append.sh"
 cd "$TMP"; git init -q
-bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Ledger Task" >/dev/null 2>&1
+init_plan "Ledger Task"
 export PLAN_ID; PLAN_ID="$(ls "$PLANNING")"
 files=$(printf 'src/file%04d.py,' $(seq 1 100))
 for i in $(seq 1 40); do sh "$L" progress "entry $i" --files "$files" >/dev/null 2>&1 & done
@@ -48,7 +48,7 @@ sh "$L" note x --agent ../../evil >/dev/null
 [ -f "$PLANNING/$PLAN_ID/ledger-evil.jsonl" ] && [ -z "$(find "$TMP" -maxdepth 1 -name '*.jsonl')" ] || fail "an --agent path was not cut to its name"
 # With no open plan (the only one finished), nothing is written, least of all in the project root.
 F="$TMP/finished"; mkdir "$F"; cd "$F"; git init -q
-bash "$ROOT/skills/planning-with-files/scripts/init-session.sh" "Done Task" >/dev/null 2>&1
+init_plan "Done Task"
 sed 's/\*\*Status:\*\* [a-z_]*/**Status:** complete/' "$PLANNING"/*/task_plan.md > t && mv t "$PLANNING"/*/task_plan.md
 refuses env -u PLAN_ID sh "$L" progress "late"
 [ ! -e ledger-main.jsonl ] || fail "ledger-append wrote ledger-main.jsonl into the project root"

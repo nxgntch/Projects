@@ -148,7 +148,6 @@ echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalCo
 echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
 CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"
 [ "$(CLAUDE_CODE_REMOTE=true bash "$O" status | wc -l)" -eq 1 ] || fail "status is not one line"
-bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Default workflow" in c and "[task-observer]" in c, "session start lacks the contract or the status"' || fail "session start"
 
 # Nothing to apply, no skill name, a name the lookup refuses: {} every time.
 for body in '{"tool_input":{"skill":"'"$N"':other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do

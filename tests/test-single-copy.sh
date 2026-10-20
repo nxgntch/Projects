@@ -8,8 +8,7 @@ SCOPE=(. ":!$(get paths.specs)" ":!$PLANS" ':!tests' ':!REPO-MAP.md' ':!repo-map
 [ "$(git grep -l 'The best code is the code never written' -- "${SCOPE[@]}")" = "skills/ponytail/SKILL.md" ]
 # No long line of either source is pasted elsewhere.
 for src in skills/ponytail/SKILL.md hooks/contract.md skills/subagent-driven-development/references/run-ledger.md; do
-  grep -E '.{60,}' "$src" | while IFS= read -r l; do
-    git grep -lF -e "$l" -- "${SCOPE[@]}" | grep -vqx "$src" && fail "$src copied: $l" || true
-  done
+  hit=$(grep -E '.{60,}' "$src" | git grep -lF -f - -- "${SCOPE[@]}" | grep -vx "$src" || true)
+  [ -z "$hit" ] || fail "$src copied into: $hit"
 done
 echo PASS

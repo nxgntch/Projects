@@ -91,8 +91,6 @@ out=$(bash "$S" start); [ -z "$out" ] || fail "start warned in a clone on a bran
 echo h > "$TMP/seven/skill-observations/observation-log/0009-h.md"; bash "$S" stop
 git -C "$TMP/remote.git" cat-file -e HEAD:skill-observations/observation-log/0009-h.md 2>/dev/null || fail "stop did not push to the default branch from a clone on another branch"
 # The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
-for e in SessionStart Stop; do
-  python3 -I -c 'import json,sys; h=json.load(open(sys.argv[2]))["hooks"][sys.argv[1]]; sys.exit(not any("observe-sync.sh" in x["command"] for g in h for x in g["hooks"]))' "$e" "$(get plugin.hooksFile)" || fail "hooks/hooks.json does not run observe-sync.sh on $e"
-done
+for a in start stop; do get hooks.run | grep -qx "observe-sync.sh $a" || fail "the plugin's hooks do not run observe-sync.sh $a"; done
 ! grep -q observe-sync .claude/settings.json || fail "the project settings still run observe-sync.sh, so a session in this repo syncs twice"
 echo "observe-sync: the log round-trips through its git remote"

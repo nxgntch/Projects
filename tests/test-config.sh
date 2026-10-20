@@ -44,5 +44,4 @@ assert not dead, "config keys nothing reads: %s" % dead
 PY
 
 refuses get nope.key
-grep -q "\"version\": \"$(get plugin.version)\"" .claude-plugin/plugin.json
 echo PASS

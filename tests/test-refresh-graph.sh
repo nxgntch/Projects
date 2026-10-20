@@ -69,7 +69,7 @@ cut = re.sub(r"\ndef _legacy_successor_guidance\(.*?(?=\ndef |\nclass |\Z)", "\n
 assert cut != s, "the fixture function is gone from core.py; pick another"
 open(p, "w", encoding="utf-8").write(cut)
 EDIT
-  rm "$T/docs/specs/2026-10-14-central-config-design.md"
+  rm "$T/$(get paths.specs)/2026-10-14-central-config-design.md"
   (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; echo "FAIL: a change that removes code and deletes a doc did not refresh"; exit 1; }
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || { echo "FAIL: the removed function or the deleted doc is still in graph.json"; exit 1; }
   (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) | grep -q 'No files changed' || { echo "FAIL: a second prepare saw changes again"; exit 1; }

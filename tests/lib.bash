@@ -10,6 +10,9 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 CONFIG_DUMP="$(python3 -I scripts/sync-config.py --dump)"
 get() { printf '%s\n' "$CONFIG_DUMP" | awk -F'\t' -v k="$1" '$1 == k { f = 1; sub(/^[^\t]*\t/, ""); print } END { exit !f }'; }
 PLANNING=$(get paths.planning)   # the plan folder most tests make plans in
+PWF="$ROOT/skills/planning-with-files/scripts"
+init_plan() { bash "$PWF/init-session.sh" "$@" >/dev/null 2>&1; }   # init-session.sh, quietly
+repo() { cd "$(mktemp -d "$TMP/${1-}XXXXXX")"; git init -q; }   # a new git repo in TMP as the cwd; $1 prefixes its name
 # Every setting config/config.json lists, the host's markers, the real log and caches under HOME, and a global git
 # config (a signing or hooks setting) would make a result depend on whose machine runs it. A python3 shim (pyenv,
 # asdf, mise: it reads HOME) gives way to the interpreter it runs, and git trusts any owner, as a global safe.directory did.

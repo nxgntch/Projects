@@ -32,6 +32,12 @@ bash "$ROOT/scripts/install-cursor.sh" --uninstall >/dev/null
 [ -L "$HOME/.cursor/skills/myskill" ]
 python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]; assert [e["command"] for v in h.values() for e in v]==["echo foreign",sys.argv[2]], h' "$HOME/.cursor/hooks.json" "$OTHER"
 [ ! -e "$HOME/.cursor/skills/ponytail" ]
+# --project installs into ./.cursor, the stop hook keeps the config's loop limit, and a malformed hooks.json is left as it is.
+mkdir "$TMP/pp"; (cd "$TMP/pp" && bash "$ROOT/scripts/install-cursor.sh" --project >/dev/null)
+[ -L "$TMP/pp/.cursor/skills/ponytail" ] || fail "--project did not install into ./.cursor"
+[ "$(json '["hooks"]["stop"]' < "$TMP/pp/.cursor/hooks.json" | grep -o "'loop_limit': [0-9]*")" = "'loop_limit': $(get hooks.cursorLoopLimit)" ] || fail "the Cursor stop hook lost its loop_limit"
+echo '{' > "$HOME/.cursor/hooks.json"; refuses bash "$ROOT/scripts/install-cursor.sh"
+[ "$(cat "$HOME/.cursor/hooks.json")" = '{' ] || fail "a malformed hooks.json was overwritten"
 # A hook dropped from the config but listed in retiredHookScripts is still cleaned up.
 C="$(mktemp -d "$TMP/XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$C"
 python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredHookScripts"]=["old-hook.sh"]; json.dump(c,open(p,"w"))' "$C/config/config.json"
