@@ -97,7 +97,7 @@ case "$out" in *"$url"*code-graph.html*"$graph"*graph.json*) ;; *) fail "the rep
 case "$out" in *'/graphify --update'*graphify-out*) ;; *) fail "the republish request does not refresh and commit the graphify graph: $out" ;; esac
 [ -z "$(hook '{}')" ] || fail "the hook asked twice for the same change"
 python3 -I "$tmp/scripts/repo-map.py" --record
-[ "$(json '["fingerprint"]' < "$tmp/docs/repo-map.json")" != stale ] || fail "--record did not store the new fingerprint"
+f=$(json '["fingerprint"]' < "$tmp/docs/repo-map.json"); [ "$f" != stale ] || fail "--record did not store the new fingerprint"
 echo ' ' >> "$tmp/graphify-out/graph.json"
 [ "$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)" != "$fp2" ] || fail "new code graph data did not change the fingerprint"
 fp3=$(python3 -I "$tmp/scripts/repo-map.py" --fingerprint)

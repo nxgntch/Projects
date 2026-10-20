@@ -55,7 +55,7 @@ printf '%s\n' "$(bash "$S/session-start-scan.sh")" | grep -q '^LOST ENTRIES.*000
 export PWF_OBSERVE_ROOT="$T/broken scan"; bash "$S/init-workspace.sh" >/dev/null
 printf 'x\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
 st=0; out=$(bash "$S/session-start-scan.sh") || st=$?; [ "$st" = 1 ] && has "$out" "SCAN COMMAND BROKEN" || fail "a scan that parsed no header exited $st: $out"
-refuses bash "$S/session-start-scan.sh" --bogus
+PWF_OBSERVE_ROOT="$T/scan root" refuses bash "$S/session-start-scan.sh" --bogus
 # A skill: line holding only a comment still reads the block list below it.
 export PWF_OBSERVE_ROOT="$T/block root"; bash "$S/init-workspace.sh" >/dev/null
 printf -- '---\nid: 1\ntitle: b\nstatus: open\nskill:   # first entry primary\n  - ponytail\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-b.md"
@@ -67,7 +67,7 @@ printf -- '---\nid: 2\ntitle: r\nstatus: open\nskill: [ponytail-review]\n---\n' 
 export PWF_OBSERVE_ROOT="$T/ids root"; bash "$S/init-workspace.sh" >/dev/null
 L3="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 for i in $(seq 10); do bash "$S/new-observation.sh" "c$i" >/dev/null 2>&1 & done; wait
-[ "$(ls "$L3" | grep -E '^[0-9]{4}-c' | cut -c1-4 | sort -u | wc -l)" = 10 ] || fail "parallel writers shared an id: $(ls "$L3")"
+[ "$(ls "$L3" | grep -E '^[0-9]{4}-c' | cut -c1-4 | sort -u | wc -l)" -eq 10 ] || fail "parallel writers shared an id: $(ls "$L3")"
 echo 41 > "$L3/archive/.id-floor"
 case $(bash "$S/new-observation.sh" floor 2>/dev/null) in */0042-floor.md) ;; *) fail "the next id ignored .id-floor" ;; esac
 # A README.md in the log is no entry: the lookup reads [0-9]*.md only, as the scan and new-observation.sh do.
@@ -230,7 +230,7 @@ for m in '2 new observations for the log: a; b' 'Observation log entry (not writ
 done
 stopin s6 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop no longer blocks an observation given only in the reply"
 # A Windows transcript_path (backslashes, as JSON escapes them) still finds the transcript.
-w="$T/win\\tr.jsonl"; cp "$tr" "$w"
+w="$T/win\\tr.jsonl"; mkdir -p "$T/win"; cp "$tr" "$w"   # on Windows the backslash is a folder
 tr="${w//\\/\\\\}" stopin s7 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop lost a backslashed transcript_path"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"

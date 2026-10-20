@@ -13,5 +13,5 @@ B="$(mktemp -d "$TMP/XXXXXX")"
 for d in /usr/bin /bin; do ln -sf "$d"/* "$B/"; done; rm -f "$B"/python* "$B"/py
 has "$(CURSOR_PROJECT_DIR="$P" PATH="$B" bash "$ROOT/hooks/session-start.sh" | json '["additional_context"]')" "ACTIVE PLAN"
 printf '# T\001itle\n### Phase 1\n**Status:** pending\n' > "$P/task_plan.md"
-CURSOR_PROJECT_DIR="$P" bash "$ROOT/hooks/session-start.sh" | json '' >/dev/null
+CURSOR_PROJECT_DIR="$P" PATH="$B" bash "$ROOT/hooks/session-start.sh" | json '' >/dev/null
 echo PASS

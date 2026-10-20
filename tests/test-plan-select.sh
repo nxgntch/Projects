@@ -33,13 +33,16 @@ SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && bash "$INIT" "
 cap=$(get settings.hooks.PWF_INJECT_BYTES | sed -n 's/.*default \([0-9]*\).*/\1/p')
 N=$(mktemp -d "$TMP/XXXXXX"); printf '# T\n## Goal\n%s\n### Phase 1\n**Status:** in_progress\n' "$(python3 -I -c "print('q' * $((cap * 2)))")" > "$N/task_plan.md"
 n=$(cd "$N" && bash "$H/plan-inject.sh" | tr -cd q | wc -c); [ "$n" -gt 100 ] && [ "$n" -le "$cap" ] || fail "the default cut kept $n of $((cap * 2)) bytes, not up to $cap"
-[ "$(cd "$N" && PWF_INJECT_BYTES=100 bash "$H/plan-inject.sh" | tr -cd q | wc -c)" -le 100 ] || fail "PWF_INJECT_BYTES=100 did not cut the plan"
+n=$(cd "$N" && PWF_INJECT_BYTES=100 bash "$H/plan-inject.sh" | tr -cd q | wc -c); [ "$n" -gt 0 ] && [ "$n" -le 100 ] || fail "PWF_INJECT_BYTES=100 kept $n plan bytes"
+# A huge progress.md line never reaches the injection.
+python3 -I -c 'print("x" * 200000)' >> "$PLANNING"/*-alpha-task/progress.md
+[ "$(bash "$H/plan-inject.sh" | wc -c)" -lt "$cap" ] || fail "a huge progress.md line reached the injection"
 # A root plan with a nested project's plan below it is ambiguous: nothing is injected.
 N=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > "$N/task_plan.md"; mkdir -p "$N/sub/$PLANNING/x"; cp "$N/task_plan.md" "$N/sub/$PLANNING/x/"
 out=$(cd "$N" && bash "$H/plan-inject.sh"); has "$out" "Ambiguous plan"; has "$out" "(sub)"; lacks "$out" "ACTIVE PLAN"
 # A plan with no phase headings: no stop block (no false "0/0 phases done"), and its first lines are injected.
 N=$(mktemp -d "$TMP/XXXXXX"); printf '# Plan\n- do x\n' > "$N/task_plan.md"
-[ -z "$(cd "$N" && echo '{}' | bash "$H/stop.sh" claude)" ] || fail "stop blocked a plan with no phases"
+out=$(cd "$N" && echo '{}' | bash "$H/stop.sh" claude); [ -z "$out" ] || fail "stop blocked a plan with no phases: $out"
 (cd "$N" && bash "$H/plan-inject.sh") | grep -qx -- '- do x' || fail "a plan with no phases was not injected"
 
 # A finished plan doesn't compete with a new one.

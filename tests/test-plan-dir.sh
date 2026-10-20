@@ -20,9 +20,9 @@ out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\old-progress.md"
 # The session-start injection is the compact summary unless PWF_INJECT=full.
 [ "$(bash "$ROOT/hooks/plan-inject.sh" | wc -c)" -lt "$(PWF_INJECT=full bash "$ROOT/hooks/plan-inject.sh" | wc -c)" ]
 # PLANNING_DISABLED=1 turns every planning hook off, each with its no-plan reply (checked before a stop blocks once).
-[ -z "$(PLANNING_DISABLED=1 bash "$ROOT/hooks/plan-inject.sh")" ] && [ "$(PLANNING_DISABLED=1 bash "$ROOT/hooks/session-start.sh")" = '{}' ] &&
-  [ "$(PLANNING_DISABLED=1 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null)" = '{}' ] &&
-  [ -z "$(echo '{}' | PLANNING_DISABLED=1 bash "$ROOT/hooks/stop.sh" claude)" ] || fail "PLANNING_DISABLED=1 left a planning hook on"
+a=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/plan-inject.sh"); b=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/session-start.sh")
+c=$(PLANNING_DISABLED=1 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null); d=$(echo '{}' | PLANNING_DISABLED=1 bash "$ROOT/hooks/stop.sh" claude)
+[ "$a|$b|$c|$d" = '|{}|{}|' ] || fail "PLANNING_DISABLED=1 left a planning hook on: $a|$b|$c|$d"
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
 P="$ROOT/skills/planning-with-files/scripts"
 
@@ -75,7 +75,7 @@ out=$(stop '{}'); case "$out" in '{"followup_message":'*) ;; *) fail "Cursor gat
 sh "$P/ledger-append.sh" progress x >/dev/null
 has "$(stop '{"stop_hook_active": false, "x": true}' claude)" '"decision":"block"'
 sh "$P/ledger-append.sh" progress y >/dev/null
-[ -z "$(echo '{}' | PWF_GATE_CAP=2 bash "$ROOT/hooks/stop.sh" claude)" ] || fail "the gate blocked past PWF_GATE_CAP"
+out=$(echo '{}' | PWF_GATE_CAP=2 bash "$ROOT/hooks/stop.sh" claude); [ -z "$out" ] || fail "the gate blocked past PWF_GATE_CAP: $out"
 has "$(echo '{}' | PWF_GATE_CAP=3 bash "$ROOT/hooks/stop.sh" claude)" '"decision":"block"'
 # plan-doctor runs the plugin's own SessionStart hook, found beside the skill even through a Cursor-style symlink.
 D=$(mktemp -d "$TMP/with space.XXXXXX"); cd "$D"; git init -q
@@ -126,7 +126,8 @@ bash "$P/init-session.sh" "Other" >/dev/null 2>&1
 printf '### Phase 1\n**Status:** pending\n' > task_plan.md
 refuses sh "$P/phase-status.sh" 1 complete
 grep -q 'pending' task_plan.md
-# A mistyped PLAN_ID attests nothing (it once locked another plan and exited 0).
-refuses env PLAN_ID=typo sh "$P/attest-plan.sh"
-[ -z "$(find . -name '*attestation')" ] || fail "a mistyped PLAN_ID attested a plan"
+# A mistyped PLAN_ID attests nothing, even beside the one plan it could fall back to (it once locked that plan and exited 0).
+cd "$(mktemp -d "$TMP/XXXXXX")"; git init -q; bash "$P/init-session.sh" "Only" >/dev/null 2>&1
+rc=0; err=$(PLAN_ID=typo sh "$P/attest-plan.sh" 2>&1) || rc=$?
+[ "$rc" != 0 ] && has "$err" "PLAN_ID=typo" && [ -z "$(find . -name '*attestation')" ] || fail "a mistyped PLAN_ID attested a plan (exit $rc): $err"
 echo PASS

@@ -355,7 +355,8 @@ for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*
   s=${f#hooks/}; echo "$RETIRED" | grep -qx "$s" || fail "hooks/$s was removed; add it to retiredHookScripts in config/config.json"
 done
 # A hook script dropped from the config's hooks, file kept or not, is retired too, so the Cursor installer removes it.
-for s in $(git show "$base:config/config.json" | python3 -I -c 'import json,sys; print("\n".join({r[k].split()[0] for r in json.load(sys.stdin)["hooks"] for k in ("run", "cursorRun") if k in r}))'); do
+old=$(git show "$base:config/config.json" | python3 -I -c 'import json,sys; print("\n".join({r[k].split()[0] for r in json.load(sys.stdin)["hooks"] for k in ("run", "cursorRun") if k in r}))')
+for s in $old; do
   echo "$RUNS $CURSOR_RUNS $RETIRED" | tr ' ' '\n' | grep -qx "$s" || fail "$s left the config's hooks; add it to retiredHookScripts in config/config.json"
 done
 # The orchestrator is not shipped, so its config section alone needs no version bump.
