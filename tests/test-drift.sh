@@ -97,9 +97,13 @@ for d in sys.argv[2:]:
             cur = l[3:].strip(); heads.append(cur)
         elif cur == "Red flags" and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", l):
             red = True
+        if re.match(r"\s*([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|Choose this skill when|When to use)\b", l): bad(f, "when-to-use text belongs in the description")
     if len(titles) != 1: bad(f, "needs exactly one '# ' title")
     after = [l for l in body[titles[0] + 1:] if l.strip()]
     if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
+    intro = "\n".join(body[titles[0] + 1:]).split("\n## ")[0].strip()
+    intro = re.sub(r"`[^`]*`", "x", intro)
+    if "\n\n" in intro or re.search(r'[.!?]\s+[A-Z*"(]', " ".join(intro.split())): bad(f, "the line under the title must be one sentence")
     if not re.fullmatch(r"Rules,Method,Check(,Red flags)?(,Files)?", ",".join(heads)): bad(f, "headings are %s, need Rules, Method, Check [, Red flags] [, Files]" % heads)
     if "Red flags" in heads and not red: bad(f, "Red flags needs a '| Thought | Reality |' table")
     if any(n != "SKILL.md" for _, _, ns in os.walk(d) for n in ns) and "Files" not in heads: bad(f, "the folder has other files, so it needs a Files section")
@@ -111,6 +115,15 @@ fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
 for desc in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
   mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: %s\n---\n\n# S\n\nP.\n\n## Rules\n\n1. r\n\n## Method\n\nm\n\n## Check\n\nc\n' "$desc" > "$fx/s/SKILL.md"
   ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted description: $desc"
+done
+# An intro of more than one sentence, or when-to-use text in the body, is refused (AGENTS.md "Skill format").
+skill_fx() { mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: Use when x\n---\n\n# S\n\n%s\n\n## Rules\n\n1. %s\n\n## Method\n\nm\n\n## Check\n\nc\n' "$1" "$2" > "$fx/s/SKILL.md"; }
+skill_fx 'Use `a. B` here, e.g. the c one.' 'Use `bash` for scripts.'; skill_format "$fx/s" >/dev/null || fail "the skill format check refused a one-sentence intro or an ordinary rule"
+for intro in 'One. Two.' 'One?  Two.' "$(printf 'One.\n\nTwo.')"; do
+  skill_fx "$intro" r; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted intro: $intro"
+done
+for rule in 'Use for x.' 'Choose this skill when x.'; do
+  skill_fx P. "$rule"; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted when-to-use rule: $rule"
 done
 for d in skills/*/; do
   n=$(basename "$d")
