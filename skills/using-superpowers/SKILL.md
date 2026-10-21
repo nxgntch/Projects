@@ -1,6 +1,6 @@
 ---
 name: using-superpowers
-description: Use when unsure which skill applies or in what order, or how skill tool names map to your harness
+description: Use when unsure which skill applies or in what order, when asked which skills to use for a task, or how skill tool names map to your harness
 ---
 
 # Using Superpowers

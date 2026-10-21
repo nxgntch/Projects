@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Use when writing or changing code (any feature, function or bugfix, including code the user will paste in), alongside ponytail, before writing implementation code
+description: Use when writing or changing code (any feature, function or bugfix, including code the user will paste in) or adding tests to existing code, alongside ponytail, before writing implementation code
 ---
 
 # Test-Driven Development (TDD)
