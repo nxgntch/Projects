@@ -323,6 +323,13 @@ for f in skills/*/SKILL.md; do
   grep -qE "(\)\?|\")$n\"'$" evals/*/graders/skill-fired.md || fail "skill $n has no eval case: add evals/<case>/ (evals/README.md)"
 done
 
+# Eval cases run with read-only tools (allowed_tools in each prompt.md), so a behaviour grader that names a tool action
+# says what the agent cannot do, or the judge fails the skill's correct "I can't run that here" (evals/README.md).
+for g in evals/*/graders/behaviour.md; do
+  grep -qiE 'run(s|ning)? (the |a )?(tests?|test suite)|subagent|\bcommit(s|ted)?\b|creat(e|es|ing) (a |the )?(file|branch|worktree)|\bgit\b' "$g" || continue
+  grep -q '^The agent here has no ' "$g" || fail "$g names a tool action but not what the sandbox lacks: open with \"The agent here has no ...\""
+done
+
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
 # Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container. Carriage returns from a Windows checkout are not counted, so local runs match CI.
