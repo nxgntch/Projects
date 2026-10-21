@@ -51,9 +51,7 @@ case "$#:${1-}" in
   (*) echo "usage: bash scripts/session-start-scan.sh [--full]" >&2; exit 2 ;;
 esac
 
-
 . "$(dirname "$0")/observe-env.sh"
-
 # A Windows drive path (C:/... or C:\...) is absolute there and is used as
 # given: Git Bash's find, awk and dirname accept it, and the paths the scan
 # prints keep the form the pin used.
@@ -70,7 +68,7 @@ fi
 # n: numbered, non-empty files — what the parse can read. Counted from the
 # literal path, independent of $d, so the guard below compares two numbers
 # derived by different means.
-n=$(find "$LOG_DIR" -maxdepth 1 -name '[0-9]*.md' ! -empty | wc -l | tr -d ' ')
+n=$(find "$OBS_DIR/observation-log" -maxdepth 1 -name '[0-9]*.md' ! -empty | wc -l | tr -d ' ')
 # parsed: files whose header opens on line 1 (after a UTF-8 BOM, if any) and
 # closes with a second `---`. Counted by its own command, never inside the
 # printing loop.

@@ -6,9 +6,9 @@
 # Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session.
 remote="${PWF_OBSERVE_REMOTE:-}"
 . "$(dirname "$0")/../skills/task-observer/scripts/observe-env.sh"
-observe_root
-clone="${PWF_OBSERVE_CLONE:-$root}"
 [ -n "$remote" ] || exit 0
+observe_root || exit 0   # a relative root must not clone into the cwd
+clone="${PWF_OBSERVE_CLONE:-$root}"
 # stdout: a SessionStart hook that exits 0 shows the agent its stdout, never its stderr.
 warn() { echo "observe-sync: $*"; exit 0; }
 # The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
@@ -24,7 +24,7 @@ case "$1" in
       err=$(git clone -q "$remote" "$clone" 2>&1) || warn "could not clone $remote ($(echo "$err" | tail -1)); observations stay local this session"
     fi
     # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
-    rm -f "$root/skill-observations/.stop-asked" ;;
+    rm -f "$OBS_DIR/.stop-asked" ;;
   stop)
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
     in_clone "$clone" "$root" || exit 0

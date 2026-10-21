@@ -291,6 +291,7 @@ done
 export PWF_OBSERVE_ROOT="$T/quoted root"; bash "$S/init-workspace.sh" >/dev/null && bash "$S/checkpoint.sh" || fail "init-workspace.sh or checkpoint.sh failed under a root with a space"
 Q="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 printf -- '---\nid: 1\ntitle: q\nstatus: "actioned"\nskill: [x]\nresolved: 2020-01-01\n---\n' > "$Q/0001-q.md"
-if bash "$S/resolve-observation.sh" 1 declined x >/dev/null 2>&1; then fail "resolve-observation.sh re-resolved a quoted actioned entry"; fi
+err=$(bash "$S/resolve-observation.sh" 1 declined x 2>&1) && fail "resolve-observation.sh re-resolved a quoted actioned entry"
+has "$err" "is already actioned" || fail "the refusal did not say the entry is already actioned: $err"
 bash "$S/new-observation.sh" after-q >/dev/null; [ -e "$Q/archive/0001-q.md" ] || fail "a quoted status: \"actioned\" entry was not archived"
 echo PASS

@@ -15,7 +15,7 @@
 #
 # Prints the created file's absolute path on stdout (one line) and exits 0.
 # Any guard firing prints its message on stderr and exits 1 with NO file
-# created. Write the observation body into the printed path, with the id
+# created (a relative log root exits 2). Write the observation body into the printed path, with the id
 # from its NNNN- prefix in the `id:` field — copied, never retyped.
 #
 # Deriving the id and creating the file are one command, so an id can't be
@@ -28,8 +28,8 @@
 set -u
 
 slug="${1:-}"
-
 . "$(dirname "$0")/observe-env.sh"
+
 if [ -z "$slug" ]; then
   echo "usage: new-observation.sh <slug>  (log root: PWF_OBSERVE_ROOT)" >&2; exit 1
 fi

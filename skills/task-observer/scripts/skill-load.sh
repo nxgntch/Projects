@@ -48,7 +48,6 @@
 
 set -u
 
-
 . "$(dirname "$0")/observe-env.sh"
 name="${1:-}"
 

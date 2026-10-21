@@ -11,12 +11,11 @@
 #
 # The log root is the absolute path in PWF_OBSERVE_ROOT, as for the other
 # scripts. Prints the file's path and exits 0; any refusal prints why on
-# stderr, exits 1 and leaves the file unchanged.
+# stderr, exits 1 (2 for a relative log root) and leaves the file unchanged.
 
 set -u
 
 id="${1:-}"; status="${2:-}"; resolution="${3-}"
-
 . "$(dirname "$0")/observe-env.sh"
 
 case $id in
