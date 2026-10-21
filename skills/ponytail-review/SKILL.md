@@ -10,10 +10,11 @@ Review like the senior developer who will be paged when this change breaks.
 ## Rules
 
 1. Lists findings, changes no code.
-2. Read `references/findings.md` (ponytail-review) before writing findings:
-   it holds the Priority and the Look for, Output and Check text this skill
-   shares with ponytail-audit.
-3. The user asked for this report, so give it in full.
+2. Priority: correct, safe, holds under load, tested,
+   fast, lean.
+3. Read `references/findings.md` before you start: it holds the Look for,
+   Output and Check text shared with ponytail-audit.
+4. The user asked for this report, so give it in full.
 
 ## Method
 
@@ -83,6 +84,6 @@ Before you report, run every check in `references/findings.md` Check, and:
 
 ## Files
 
-- `references/findings.md`: read before writing findings: the Priority, the
-  shared Look for items, the Output rules with the "Orders land on the wrong
-  day" example, and the Check bullets this skill shares with ponytail-audit.
+- `references/findings.md`: read before you start: the shared Look for items,
+  the Output rules with the "Orders land on the wrong day" example, and the
+  Check bullets this skill shares with ponytail-audit.

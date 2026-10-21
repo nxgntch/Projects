@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The workflow table, the ponytail rules and the plan-run ledger rules each exist in exactly one file: shipped or not
-# (CLAUDE.md, docs, evals, the orchestrator), only dated specs and plans, tests and generated copies may repeat them.
+# The workflow table, the ponytail rules, the plan-run ledger rules and the shared review findings text each exist in
+# exactly one file: shipped or not (CLAUDE.md, docs, evals, the orchestrator), only dated specs and plans, tests and
+# generated copies may repeat them.
 . "$(dirname "$0")/lib.bash"
 PLANS=$(get paths.plans)
 SCOPE=(. ":!$(get paths.specs)" ":!$PLANS" ':!tests' ':!graphify-out')

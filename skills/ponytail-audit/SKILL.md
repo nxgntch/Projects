@@ -11,10 +11,11 @@ paged when it breaks.
 ## Rules
 
 1. One-shot report, changes no code.
-2. Read `../ponytail-review/references/findings.md` before writing findings:
-   it holds the Priority and the Look for, Output and Check text shared with
-   ponytail-review.
-3. The user asked for this report, so give it in full.
+2. Priority: correct, safe, holds under load, tested,
+   fast, lean.
+3. Read `../ponytail-review/references/findings.md` before you start: it
+   holds the Look for, Output and Check text shared with ponytail-review.
+4. The user asked for this report, so give it in full.
 
 ## Method
 
@@ -87,7 +88,6 @@ Before you report, run every check in
 
 ## Files
 
-- `../ponytail-review/references/findings.md`: read before writing findings:
-  the Priority, the shared Look for items, the Output rules with the "Orders
-  land on the wrong day" example, and the Check bullets this skill shares with
-  ponytail-review.
+- `../ponytail-review/references/findings.md`: read before you start: the
+  shared Look for items, the Output rules with the "Orders land on the wrong
+  day" example, and the Check bullets this skill shares with ponytail-review.

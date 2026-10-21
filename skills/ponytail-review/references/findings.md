@@ -2,10 +2,6 @@
 
 The findings text ponytail-review and ponytail-audit share; each SKILL.md adds its own items, output lines and checks.
 
-## Priority
-
-Priority: correct, safe, holds under load, tested, fast, lean.
-
 ## Look for
 
 The list runs 1 to 6 in this order. Each SKILL.md gives its own Risk (2) and
@@ -51,5 +47,5 @@ Before you report:
   layers, frameworks or config the problem does not need.
 - No style taste (naming, formatting, a `__main__` guard nobody imports), no
   "consider", no vague worries.
-- Read your draft against Output before you send it: an empty group is left
-  out, never printed as `None.`
+- Read your draft against Output, in this file and in your SKILL.md, before you
+  send it: an empty group is left out, never printed as `None.`
