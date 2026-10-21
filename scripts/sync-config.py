@@ -87,8 +87,8 @@ def pin(text, versions):
 
 
 def pinned_files(cfg, files):
-    """Tracked files whose pins differ from config versions, as path -> text; config/ and dated specs and plans keep what they say."""
-    skip = ("config/", cfg["paths"]["specs"] + "/", cfg["paths"]["plans"] + "/")
+    """Tracked files whose pins differ from config versions, as path -> text; config/, tests/ and dated specs and plans keep what they say."""
+    skip = ("config/", "tests/", cfg["paths"]["specs"] + "/", cfg["paths"]["plans"] + "/")
     listed = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode("utf-8").split("\0")
     out = {}
     for path in listed:

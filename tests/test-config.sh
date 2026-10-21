@@ -46,15 +46,14 @@ PY
 refuses get nope.key
 
 copy
-g=graphifyy # kept out of "name==1.2.3" form so sync does not repin this file
-sed -i.bak "s/$g==[0-9.]*/$g==0.0.1/" README.md && rm README.md.bak
+sed -i.bak 's/graphifyy==[0-9.]*/graphifyy==0.0.1/' README.md && rm README.md.bak
 out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "a hand-edited pin was not caught"
 has "$out" 'stale: README.md'
-sed -i.bak "s/\"$g\": \"[^\"]*\"/\"$g\": \"9.9.9\"/" config/config.json && rm config/config.json.bak
-spec=$(git ls-files docs/specs | head -1); echo "$g==0.0.2" >> "$spec"
+sed -i.bak 's/"graphifyy": "[^"]*"/"graphifyy": "9.9.9"/' config/config.json && rm config/config.json.bak
+spec=$(git ls-files docs/specs | head -1); echo 'graphifyy==0.0.2' >> "$spec"
 python3 -I scripts/sync-config.py >/dev/null
-grep -qF "$g==9.9.9" .claude/settings.json && grep -qF "$g==9.9.9" README.md || fail "versions.graphifyy not rendered"
+grep -qF 'graphifyy==9.9.9' .claude/settings.json && grep -qF 'graphifyy==9.9.9' README.md || fail "versions.graphifyy not rendered"
 [ "$(cat .agents/skills/graphify/.graphify_version)" = 9.9.9 ] || fail ".graphify_version not rendered"
-grep -qF "$g==0.9.93" config/config.json || fail "sync rewrote an owner authorization"
-grep -qF "$g==0.0.2" "$spec" || fail "sync rewrote a dated spec"
+grep -qF 'graphifyy==0.9.93' config/config.json || fail "sync rewrote an owner authorization"
+grep -qF 'graphifyy==0.0.2' "$spec" || fail "sync rewrote a dated spec"
 echo PASS
