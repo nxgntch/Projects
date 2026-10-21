@@ -7,8 +7,9 @@ SCOPE=(. ":!$(get paths.specs)" ":!$PLANS" ':!tests' ':!graphify-out')
 [ "$(git grep -l "\`writing-plans\`.*$PLANS" -- "${SCOPE[@]}")" = "hooks/contract.md" ]
 [ "$(git grep -l 'The best code is the code never written' -- "${SCOPE[@]}")" = "skills/ponytail/SKILL.md" ]
 # No long line of either source is pasted elsewhere.
-for src in skills/ponytail/SKILL.md hooks/contract.md skills/subagent-driven-development/references/run-ledger.md; do
+for src in skills/ponytail/SKILL.md hooks/contract.md skills/subagent-driven-development/references/run-ledger.md skills/ponytail-review/references/findings.md; do
   hit=$(grep -E '.{60,}' "$src" | git grep -lF -f - -- "${SCOPE[@]}" | grep -vx "$src" || true)
   [ -z "$hit" ] || fail "$src copied into: $hit"
 done
+hit=$(grep -E '.{60,}' skills/ponytail-review/SKILL.md | grep -cxF -f - skills/ponytail-audit/SKILL.md || true); [ "$hit" = 0 ] || fail "ponytail-review and ponytail-audit share $hit long lines"
 echo PASS
