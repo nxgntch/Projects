@@ -37,6 +37,11 @@ def missing_nodes(old_nodes, chunk_nodes, reread_files, dropped=()):
     return [n for n in old_nodes if n.get("source_file") in reread_files and n["id"] not in have]
 
 
+def unextracted(reread_docs, chunk_files):
+    """Re-read docs that no chunk node comes from: the extraction skipped them, so the next prepare would ask again."""
+    return sorted(set(reread_docs) - set(chunk_files))
+
+
 def lost_links(old_edges, new_edges, new_ids, reread_files):
     """Links from files that were not re-read and are gone after the merge, each with its status:
     'still linked' (the pair is linked from another file), 'endpoint removed' (one end left with its file),
@@ -199,6 +204,10 @@ def finish(tokens, dropped=()):
     if uncached and not chunks:
         sys.exit("No extraction chunk in graphify-out/: run the agent with %s first." % PROMPT)
     nodes = [n for c in chunks for n in c.get("nodes", [])]
+    skipped = unextracted(reread_docs, rel(n["source_file"] for n in nodes if n.get("source_file")))
+    if skipped:
+        sys.exit("The chunks have no node from: %s. Extract each one (source_file = the absolute path); then run "
+                 "finish again." % ", ".join(skipped))
     gone = missing_nodes(old["nodes"], nodes, reread_docs, dropped)
     if gone:
         for n in gone:
@@ -249,7 +258,7 @@ def finish(tokens, dropped=()):
                   clear_semantic=(dispatched - {f for fl in stamped.values() for f in fl}) or None)
     comm = cluster(G)
     labels = {c: "Community %d" % c for c in comm}
-    # The checks above are graphify's update flow's condition for forcing past graphify's shrink guard.
+    # The checks above are the condition graphify's update flow sets for forcing past its shrink guard.
     if not to_json(G, comm, str(OUT / "graph.json"), force=True):
         sys.exit("ERROR: graphify did not write graph.json.")
     (OUT / "GRAPH_REPORT.md").write_text(generate(G, comm, score_all(G, comm), labels, god_nodes(G), surprising_connections(G, comm),

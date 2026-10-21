@@ -44,8 +44,9 @@ PLAN_ROOT="${PWD}/${PWF_PLANNING}"
 # holding /workspace/project with its own .planning) resolves the parent's
 # plan on every call and never sees the nested one. PWF_PLAN_ROOT names the
 # project root whose .planning must be used, in place of the ${PWD}
-# default. A pin that is not a directory fails CLOSED: the resolver emits nothing, so no caller can be handed the
-# ambiguous cwd plan the pin was escaping (the injection routes own the
+# default. A pin that is not a directory fails CLOSED: the resolver emits
+# nothing, so no caller can be handed the ambiguous cwd plan the pin was
+# escaping (the injection routes own the
 # user-facing notice; stdout here is the data channel and must stay clean).
 # With the variable unset, behavior is byte-identical to the legacy shape.
 PWF_ROOT_PIN=""

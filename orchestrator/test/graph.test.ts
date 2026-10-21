@@ -418,6 +418,11 @@ test("the config paths reject a missing designSystem", () => {
   expect(() => parsePaths(missing)).toThrow(/designSystem/);
 });
 
+test("the config paths reject an empty planning folder, which would put the run's .gitignore at the repo root", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../config/config.json", import.meta.url), "utf8")).paths;
+  expect(() => parsePaths({ ...raw, planning: "" })).toThrow(/planning/);
+});
+
 test("usage lines count the step's turns", () => {
   expect(usage("plan", 1200, 300, 0.2, 4)).toBe("  plan: 1200 tokens in, 300 out, about $0.20 at API prices, 4 turns");
 });

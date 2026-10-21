@@ -37,7 +37,7 @@ const Settings = z.strictObject({
 export const parseSettings = (raw: unknown) => Settings.parse(raw);
 export const settings = parseSettings(cfg.orchestrator);
 
-const Paths = z.object({ specs: z.string(), plans: z.string(), planning: z.string(), designSystem: z.string() });
+const Paths = z.object({ specs: z.string(), plans: z.string(), planning: z.string().min(1), designSystem: z.string() });
 export const parsePaths = (raw: unknown) => Paths.parse(raw);
 export const paths = parsePaths(cfg.paths);
 
