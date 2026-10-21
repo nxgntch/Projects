@@ -31,13 +31,13 @@ if [ "${1:-}" = "--plan-file" ]; then
     PLAN_FILE_MODE=1
     shift
 fi
-PLAN_ROOT="${1:-${PWD}/.planning}"
 # Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
 # Started through pwf_resolve, the caller has already loaded plan-paths.sh.
 if [ -z "${_pwf_in_process:-}" ]; then
     [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
     . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 fi
+PLAN_ROOT="${1:-${PWD}/${PWF_PLANNING}}"
 
 # --- PWF_PLAN_ROOT: absolute plan-root binding. ---
 # A thread whose cwd is a shared PARENT of the real project (e.g. /workspace
@@ -60,7 +60,7 @@ if [ -n "${PWF_PLAN_ROOT:-}" ]; then
     esac
     if [ "$_pwf_pin_absolute" = "1" ] && [ -d "${PWF_PLAN_ROOT}" ]; then
         PWF_ROOT_PIN="${PWF_PLAN_ROOT}"
-        PLAN_ROOT="${PWF_PLAN_ROOT}/.planning"
+        PLAN_ROOT="${PWF_PLAN_ROOT}/${PWF_PLANNING}"
     else
         exit 0
     fi

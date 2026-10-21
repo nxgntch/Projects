@@ -183,10 +183,8 @@ ledger_line_count() {
     printf "%s" "${_total}"
 }
 
+case "${PWF_GATE_CAP:-}" in *[!0-9]*) unset PWF_GATE_CAP ;; esac
 CAP="${PWF_GATE_CAP:-20}"
-case "${CAP}" in
-    ''|*[!0-9]*) CAP=20 ;;
-esac
 
 BLOCKS_FILE="${PLAN_DIR}/.stop_blocks"
 { read -r BLOCKS < "${BLOCKS_FILE}"; } 2>/dev/null || BLOCKS=0

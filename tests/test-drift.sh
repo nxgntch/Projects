@@ -214,9 +214,8 @@ python3 -I -c 'import sys; sys.exit(sys.version_info[:2] < tuple(map(int, sys.ar
 
 # The planning folder (paths.planning) is git-ignored and is the one the plan resolver and hooks use.
 grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNING/"
-for f in skills/planning-with-files/scripts/resolve-plan-dir.sh hooks/plan-inject.sh; do
-  grep -qF "$PLANNING/" "$f" || fail "$f does not use paths.planning ($PLANNING)"
-done
+grep -qxF "PWF_PLANNING=$PLANNING" skills/planning-with-files/scripts/plan-paths.sh ||
+  fail "plan-paths.sh does not set PWF_PLANNING to paths.planning ($PLANNING)"
 # A path renamed in config/config.json leaves no file still using its old name.
 while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
@@ -248,12 +247,12 @@ grep -qxF "/${SDD%%/*}/" .gitignore || fail ".gitignore does not ignore /${SDD%%
 
 # Every environment setting a script reads is in config settings, and every configured one is still read.
 READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' $SCRIPTS | tr -d '${'
-          grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
+          grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u | grep -vx PWF_PLANNING)  # PWF_PLANNING is a constant in plan-paths.sh, not a setting
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
 # A default a setting's description states (docs/settings.md renders them) is the fallback every script that reads it uses.
 while read -r n d; do
-  used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
+  used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | grep -vF ":-}" | sort -u)  # `${N:-}` only tests for unset, it is no default
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
 done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' docs/settings.md)
 # No script restates a setting's default beside its name; the ${NAME:-default} fallback above is the one copy.

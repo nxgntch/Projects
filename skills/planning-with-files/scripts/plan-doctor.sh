@@ -54,8 +54,8 @@ if [ -f "${SCRIPT_DIR}/resolve-plan-dir.sh" ]; then
         ok "resolver: active plan dir = ${RES}"
     elif [ -f task_plan.md ]; then
         ok "resolver: legacy root plan (./task_plan.md)"
-    elif [ -d .planning ]; then
-        fail "resolver: .planning/ exists but nothing resolves — check that plan dirs contain task_plan.md"
+    elif [ -d "${PWF_PLANNING}" ]; then
+        fail "resolver: ${PWF_PLANNING}/ exists but nothing resolves — check that plan dirs contain task_plan.md"
     else
         info "resolver: no plan in this directory (run bash scripts/init-session.sh to create one)"
     fi
