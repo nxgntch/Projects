@@ -130,5 +130,5 @@ repo; init_plan "Only"
 rc=0; err=$(PLAN_ID=typo sh "$PWF/attest-plan.sh" 2>&1) || rc=$?
 [ "$rc" != 0 ] && has "$err" "PLAN_ID=typo" && [ -z "$(find . -name '*attestation')" ] || fail "a mistyped PLAN_ID attested a plan (exit $rc): $err"
 # plan_sha256 prints the bare digest, even when sha256sum escapes a backslash in the file name.
-( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; f="$TMP/a\\b.md"; echo x > "$f"; [ "$(plan_sha256 "$f")" = "$(sha256sum < "$f" | cut -d' ' -f1)" ] ) || fail "plan_sha256"
+( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; f="$TMP/a\\b.md"; echo x > "$f"; [ "$(plan_sha256 "$f")" = 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac ] ) || fail "plan_sha256"
 echo PASS

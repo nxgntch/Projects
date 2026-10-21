@@ -1,6 +1,6 @@
 #!/bin/sh
 # Path and interpreter helpers the planning scripts share. Source it; it
-# defines functions only. Keep it POSIX sh: the scripts run it under sh, the hooks under bash.
+# defines PWF_PLANNING and functions only. Keep it POSIX sh: the scripts run it under sh, the hooks under bash.
 
 # The planning folder name: the only code literal for it.
 PWF_PLANNING=.planning
