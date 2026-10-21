@@ -41,7 +41,7 @@ export const parsePaths = (raw: unknown) => Paths.parse(raw);
 export const paths = parsePaths(cfg.paths);
 
 /** A path inside the skills folder, as config.plugin.skillsDir names it. */
-export const skillPath = (p: string) => `${repo}${cfg.plugin.skillsDir.replace(/^\.\//, "")}${p}`;
+export const skillPath = (p: string) => `${repo}${cfg.plugin.skillsDir.replace(/^\.\//, "").replace(/\/$/, "")}/${p}`;
 
 /** A step's system prompt: its files from skills/, frontmatter removed. */
 export function skillPrompt(step: Step): string {

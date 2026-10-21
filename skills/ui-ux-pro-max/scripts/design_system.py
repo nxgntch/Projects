@@ -1556,7 +1556,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     
     if not recommendations:
         recommendations = [
-            "Refer to MASTER.md for all design rules",
+            f"Refer to {MASTER_FILE} for all design rules",
             "Add specific overrides as needed for this page"
         ]
     
