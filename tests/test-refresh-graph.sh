@@ -76,6 +76,12 @@ for f in graph.html cost.json; do
 done
 out=$(python3 -I scripts/refresh-graph.py bogus 2>&1) || true
 if command -v graphify >/dev/null; then has "$out" prepare; else has "$out" "graphify is not installed"; fi
+mkdir "$TMP/fake"   # a graphify whose interpreter lacks graphify (this python3), or whose shebang has an argument
+for line in "#!$(python3 -I -c 'import sys; print(sys.executable)')" '#!/usr/bin/env python3'; do
+  printf '%s\n' "$line" > "$TMP/fake/graphify"; chmod +x "$TMP/fake/graphify"
+  exits 2 env PATH="$TMP/fake:$PATH" timeout 30 python3 -I scripts/refresh-graph.py prepare
+  has "$out" "graphify is not installed"
+done
 
 if command -v graphify >/dev/null; then
   GPY=$(head -1 "$(command -v graphify)" | sed 's/^#!//')

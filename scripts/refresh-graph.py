@@ -157,7 +157,7 @@ def prepare():
     PROMPT.write_text(body + "\n", encoding="utf-8")
     print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
     print("Have one general-purpose agent read and follow %s (it writes the chunk file and replies with counts only), "
-          "then run: refresh-graph.py finish --tokens <its token count>" % PROMPT)
+          "then run: python3 scripts/refresh-graph.py finish --tokens <its token count>" % PROMPT)
     return 0
 
 
@@ -276,12 +276,16 @@ def finish(tokens, dropped=()):
 def main(argv):
     if importlib.util.find_spec("graphify") is None:
         exe = shutil.which("graphify")
-        if not exe:
-            print('graphify is not installed (README "graphify" section)', file=sys.stderr)
-            return 2
-        with open(exe, encoding="utf-8") as f:
-            py = f.readline()[2:].strip()
-        os.execv(py, [py, os.path.abspath(__file__)] + argv)
+        try:
+            with open(exe or "", encoding="utf-8") as f:
+                py = f.readline()[2:].strip()
+            # Not realpath: a venv python links to its base. The same interpreter would re-exec forever.
+            if py != sys.executable:
+                os.execv(py, [py, os.path.abspath(__file__)] + argv)
+        except (OSError, UnicodeDecodeError, ValueError):  # no graphify, a shebang with arguments, or not a script
+            pass
+        print('graphify is not installed (README "graphify" section)', file=sys.stderr)
+        return 2
     if argv[:1] == ["prepare"] and len(argv) == 1:
         return prepare()
     opts = dict(zip(argv[1::2], argv[2::2]))
