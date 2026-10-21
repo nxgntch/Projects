@@ -1,6 +1,6 @@
 ---
 name: task-observer
-description: Use at the start of any multi-step task, before its first tool call, to log user corrections, friction and skill gaps as observation files, and to review them into proposed skill changes. Also when the user mentions skill observations, the observation log or a skill review.
+description: Use at the start of any multi-step task, before its first tool call, to log corrections, friction and skill gaps as observation files, and to review them into proposed skill changes. Also when the user corrects how you work or asks for lessons to be captured (an observation file, not memory), or mentions observations, the observation log or a skill review.
 license: CC-BY-4.0
 ---
 
