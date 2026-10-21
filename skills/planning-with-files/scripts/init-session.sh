@@ -5,13 +5,11 @@
 #   bash init-session.sh                           # legacy: root-level task_plan.md, findings.md, progress.md
 #   bash init-session.sh [--template TYPE]         # legacy with template choice
 #   bash init-session.sh "Backend Refactor"        # slug mode: .planning/<date>-backend-refactor/
-#   bash init-session.sh --plan-dir                # slug mode with auto-generated untitled-<short> name
-#   bash init-session.sh --plan-dir "Quick Spike"  # slug mode, explicit slug
 #   bash init-session.sh --autonomous "Long Run"   # v3 autonomous mode (opt-in): .mode + auto-attest
 #   bash init-session.sh --gated "Gated Run"       # v3 gated mode (opt-in, implies autonomous): adds Stop-gate marker
 #   bash init-session.sh --autonomous              # v3 flags also work in legacy root mode (dotfiles at root)
 #
-# Legacy mode (zero positional args, no --plan-dir) preserves v1.x behavior so
+# Legacy mode (zero positional args) preserves v1.x behavior so
 # upgrades stay non-breaking. Slug mode addresses parallel multi-task isolation
 # by writing each plan under .planning/<date>-<slug>/; set PLAN_ID to pin a
 # session to it.
@@ -31,7 +29,6 @@ Initialize task_plan.md, findings.md, and progress.md for a planning session.
 
 Options:
   -t, --template TYPE  Use the default or analytics template.
-      --plan-dir       Create an isolated plan directory without a name.
       --autonomous     Enable autonomous mode and plan attestation.
       --gated          Enable autonomous mode with the completion gate.
   -h, --help           Print this help and exit without changing files.
@@ -40,7 +37,6 @@ EOF
 
 TEMPLATE="default"
 PROJECT_NAME=""
-USE_PLAN_DIR=0
 MODE=""
 
 while [ $# -gt 0 ]; do
@@ -48,10 +44,6 @@ while [ $# -gt 0 ]; do
         --template|-t)
             TEMPLATE="$2"
             shift 2
-            ;;
-        --plan-dir)
-            USE_PLAN_DIR=1
-            shift
             ;;
         --autonomous)
             # autonomous wins only if --gated hasn't already been set (gated
@@ -69,6 +61,7 @@ while [ $# -gt 0 ]; do
             usage
             exit 0
             ;;
+        -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
         *)
             if [ -z "$PROJECT_NAME" ]; then
                 PROJECT_NAME="$1"
@@ -94,9 +87,9 @@ if [ "$TEMPLATE" != "default" ] && [ "$TEMPLATE" != "analytics" ]; then
     TEMPLATE="default"
 fi
 
-# Slug mode triggers when a project name was given OR --plan-dir was passed.
+# Slug mode triggers when a project name was given.
 SLUG_MODE=0
-if [ -n "$PROJECT_NAME" ] || [ "$USE_PLAN_DIR" -eq 1 ]; then
+if [ -n "$PROJECT_NAME" ]; then
     SLUG_MODE=1
 fi
 
@@ -120,7 +113,6 @@ short_uuid() {
 
 # Apply v3 opt-in mode side effects to a plan directory.
 #   $1 = plan dir (absolute or relative); dotfiles live directly inside it.
-#   $2 = plan file path (task_plan.md) used for auto-attestation resolution.
 # No-op when MODE is empty (legacy path stays byte-equivalent to v2.43.0).
 # Raise MODE to the project's committed floor before the side effects run.
 # A project that ships a root .mode has made that setting a
@@ -151,7 +143,6 @@ inherit_root_mode() {
 
 apply_v3_mode() {
     _mode_dir="$1"
-    _mode_plan="$2"
     [ -z "$MODE" ] && return 0
 
     ATTESTATION_OK=0
@@ -174,9 +165,6 @@ apply_v3_mode() {
     _attest="${SCRIPT_DIR}/${ATTESTATION_COMMAND}"
     if [ ! -f "${_attest}" ]; then
         ATTESTATION_REASON="${ATTESTATION_COMMAND} was not found beside init-session.sh"
-        return 0
-    fi
-    if [ ! -f "${_mode_plan}" ]; then
         return 0
     fi
 
@@ -287,7 +275,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
         { printf '# Task Plan: %s\n' "$PROJECT_NAME"; tail -n +2 "$PLAN_DIR/task_plan.md"; } > "$PLAN_DIR/task_plan.md.tmp" &&
             mv "$PLAN_DIR/task_plan.md.tmp" "$PLAN_DIR/task_plan.md"
     fi
-    apply_v3_mode "$PLAN_DIR" "${PLAN_DIR}/task_plan.md"
+    apply_v3_mode "$PLAN_DIR"
     echo ""
     echo "Pin this terminal to the plan for parallel sessions:"
     echo "  export PLAN_ID=$PLAN_ID"
@@ -295,10 +283,10 @@ if [ "$SLUG_MODE" -eq 1 ]; then
         print_v3_mode_status "${PLAN_DIR}"
     fi
 else
-    PROJECT_NAME="${PROJECT_NAME:-project}"
+    PROJECT_NAME=project
     echo "Initializing planning files for: $PROJECT_NAME (template: $TEMPLATE)"
     create_files_in "$(pwd)"
-    apply_v3_mode "$(pwd)" "$(pwd)/task_plan.md"
+    apply_v3_mode "$(pwd)"
     echo ""
     echo "Planning files initialized!"
     echo "Files: task_plan.md, findings.md, progress.md"

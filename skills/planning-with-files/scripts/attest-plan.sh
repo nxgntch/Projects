@@ -14,8 +14,6 @@
 #
 # Usage:
 #   sh scripts/attest-plan.sh         # attest the active plan
-#   sh scripts/attest-plan.sh --show  # print the stored hash
-#   sh scripts/attest-plan.sh --clear # remove the attestation (re-open the plan)
 #   sh scripts/attest-plan.sh --target root      # attest the legacy root plan
 #   sh scripts/attest-plan.sh --target <plan-id> # attest one named plan
 
@@ -92,15 +90,12 @@ compute_hash() {
     plan_sha256 "$1" || { printf "ERROR: no sha256 utility available\n" >&2; return 1; }
 }
 
-mode="attest"
 target=""
 usage_error() {
-    printf "Usage: %s [--show|--clear|--target root|<plan-id>]\n" "$0" >&2
+    printf "Usage: %s [--target root|<plan-id>]\n" "$0" >&2
     exit 2
 }
 case "${1:-}" in
-    --show)  [ "$#" -eq 1 ] || usage_error; mode="show"  ;;
-    --clear) [ "$#" -eq 1 ] || usage_error; mode="clear" ;;
     --target)
         [ "$#" -eq 2 ] || usage_error
         [ -n "$2" ] || usage_error
@@ -130,44 +125,22 @@ plan_file="$(resolve_plan_file)" || {
 
 attestation_file="$(attestation_path "${plan_file}")"
 
-case "${mode}" in
-    show)
-        if [ -f "${attestation_file}" ]; then
-            printf "Plan: %s\n" "${plan_file}"
-            printf "Attestation: %s\n" "${attestation_file}"
-            printf "SHA-256: %s\n" "$(cat "${attestation_file}")"
-        else
-            printf "[plan-attest] No attestation set for %s.\n" "${plan_file}"
-            exit 1
-        fi
-        ;;
-    clear)
-        if [ -f "${attestation_file}" ]; then
-            rm -f "${attestation_file}"
-            printf "[plan-attest] Cleared attestation for %s.\n" "${plan_file}"
-        else
-            printf "[plan-attest] No attestation to clear.\n"
-        fi
-        ;;
-    attest)
-        printf "Plan: %s\n" "${plan_file}"
-        printf "Attestation: %s\n" "${attestation_file}"
-        hash_val="$(compute_hash "${plan_file}")" || exit 1
+printf "Plan: %s\n" "${plan_file}"
+printf "Attestation: %s\n" "${attestation_file}"
+hash_val="$(compute_hash "${plan_file}")" || exit 1
 
-        # Atomic rename: a concurrent verifier reads the old hash or the new
-        # one, never a torn write.
-        tmp_file="${attestation_file}.tmp.$$"
-        if ! { printf "%s\n" "${hash_val}" > "${tmp_file}" && mv -f "${tmp_file}" "${attestation_file}"; } 2>/dev/null; then
-            rm -f "${tmp_file}" 2>/dev/null
-            printf "[plan-attest] Failed to write attestation %s\n" "${attestation_file}" >&2
-            exit 1
-        fi
+# Atomic rename: a concurrent verifier reads the old hash or the new
+# one, never a torn write.
+tmp_file="${attestation_file}.tmp.$$"
+if ! { printf "%s\n" "${hash_val}" > "${tmp_file}" && mv -f "${tmp_file}" "${attestation_file}"; } 2>/dev/null; then
+    rm -f "${tmp_file}" 2>/dev/null
+    printf "[plan-attest] Failed to write attestation %s\n" "${attestation_file}" >&2
+    exit 1
+fi
 
-        short_hash="$(printf "%s" "${hash_val}" | cut -c1-12)"
-        printf "[plan-attest] Locked %s\n" "${plan_file}"
-        printf "[plan-attest] SHA-256: %s... (stored in %s)\n" "${short_hash}" "${attestation_file}"
-        printf "[plan-attest] Hooks will block injection if the file is modified without re-running this command.\n"
-        ;;
-esac
+short_hash="$(printf "%s" "${hash_val}" | cut -c1-12)"
+printf "[plan-attest] Locked %s\n" "${plan_file}"
+printf "[plan-attest] SHA-256: %s... (stored in %s)\n" "${short_hash}" "${attestation_file}"
+printf "[plan-attest] Hooks will block injection if the file is modified without re-running this command.\n"
 
 exit 0

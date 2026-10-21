@@ -24,7 +24,7 @@ echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"'
 
 # A project path with a space still blocks with the plan's phase counts.
 SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && init_plan "Spaced"
-  set -- $(bash "$PWF/check-complete.sh" --counts "$PLANNING"/*-spaced/task_plan.md)
+  set -- $( ( . "$PWF/plan-paths.sh"; phase_counts "$PLANNING"/*-spaced/task_plan.md ) | cut -f1-4 | tr '\t' ' ')
   echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\":\"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
 
 # A huge plan line is cut at PWF_INJECT_BYTES, whose default the config states.
@@ -90,7 +90,7 @@ CC="$PWF/check-complete.sh"
 repo "with space."; F=$PWD
 init_plan "Done"; finish_plan "$PLANNING"/*-done/task_plan.md
 printf '# Done\n## Phases\n### Phase 1: One\n```\n**Status:** in_progress\n```\n**Status:** complete\n' > "$PLANNING"/*-done/task_plan.md
-set -- $(bash "$CC" --counts "$PLANNING"/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ] || fail "a finished plan with a fenced status example counts as unfinished: $*"
+set -- $( ( . "$PWF/plan-paths.sh"; phase_counts "$PLANNING"/*-done/task_plan.md ) | cut -f1-4 | tr '\t' ' '); [ "$1" = "$2" ] && [ "$3" = 0 ] || fail "a finished plan with a fenced status example counts as unfinished: $*"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 # A finished plan is not selected: no edit reminder and nothing injected.
 [ "$(PWF_REMIND_MINUTES=0 bash "$H/post-tool-use.sh" claude </dev/null)" = "{}" ] || fail "edit reminder for a finished plan"
@@ -100,7 +100,7 @@ PLAN_ID="$(ls "$PLANNING" | grep -- -done$)" bash "$H/plan-inject.sh" | grep -q 
 init_plan "Next"; bash "$H/plan-inject.sh" | grep -q "Task Plan: Next"
 # Heading statuses, CRLF and a non-English heading count once per phase.
 printf '# T\r\n## Phases\r\n### Phase 1: A [complete]\r\n### Phase 2: B [in_progress]\r\n### Fase 3: C\r\n- **Status:** pending\r\n' > "$F/crlf.md"
-[ "$(bash "$CC" --counts "$F/crlf.md")" = "3 1 1 1" ]
+[ "$( ( . "$PWF/plan-paths.sh"; phase_counts "$F/crlf.md" ) | cut -f1-4 | tr '\t' ' ')" = "3 1 1 1" ]
 sh "$PWF/plan-summary.sh" "$F/crlf.md" | grep -q "phases: 1/3 complete"
 sh "$PWF/plan-summary.sh" "$F/crlf.md" | grep -q "Phase 2: B"
 # A fenced Status example is not a status: the summary, the gate and phase-status all skip it.
@@ -153,4 +153,14 @@ init_plan "One"; init_plan "Two"
 [ ! -e "$PLANNING/.active_plan" ]
 out=$(sh "$L"); echo "$out" | grep -q -- "-one - " && echo "$out" | grep -q -- "-two - " || fail "list-plans.sh does not list both plans: $out"
 sh "$L" --verify-root
+
+# Modes nothing uses are gone, and a mistyped option is refused.
+repo
+init_plan "Modes"
+refuses bash "$PWF/init-session.sh" --plan-dir
+refuses bash "$PWF/init-session.sh" --autonomus
+refuses sh "$PWF/attest-plan.sh" --show
+refuses sh "$PWF/attest-plan.sh" --clear
+refuses bash "$PWF/list-plans.sh" --list
+! grep -q -- '--counts' "$PWF/check-complete.sh" || fail "check-complete.sh still has the --counts mode only tests used"
 echo PASS
