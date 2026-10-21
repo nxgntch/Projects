@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # hooks/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it,
 # stop commits and pushes new observations, a second session sees them, and without a remote or with an unreachable
-# one it does nothing and never fails a session.
+# one it does nothing and never fails a session. A folder holding only log files left by a failed clone is moved aside
+# and cloned over.
 . "$(dirname "$0")/lib.bash"
 S=hooks/observe-sync.sh
 git init -q --bare "$TMP/remote.git"
@@ -51,6 +52,17 @@ mkdir "$TMP/five"; PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/
 # A log root that holds other files and is no clone is left alone, with a warning.
 mkdir "$TMP/eight"; echo k > "$TMP/eight/x"
 has "$(PWF_OBSERVE_ROOT="$TMP/eight" bash "$S" start)" "not a clone"; [ "$(cat "$TMP/eight/x")" = k ] || fail "start changed a root that is no clone"
+# A folder the log scripts filled after a failed clone (only log and plan files) does not block later clones for good:
+# start clones the remote in its place and moves the local files aside, never deleting them.
+mkdir -p "$TMP/nine/observation/skill-observations/observation-log" "$TMP/nine/plans"
+echo l > "$TMP/nine/observation/skill-observations/observation-log/0009-l.md"; echo p > "$TMP/nine/plans/p.md"
+out=$(PWF_OBSERVE_CLONE="$TMP/nine" PWF_OBSERVE_ROOT="$TMP/nine/observation" PWF_PLANS_ROOT="$TMP/nine/plans" bash "$S" start)
+[ -d "$TMP/nine/.git" ] || fail "a folder holding only log files still blocked the clone: $out"
+[ "$(cat "$TMP"/nine.unsynced-*/observation/skill-observations/observation-log/0009-l.md)" = l ] || fail "the local log files were not kept beside the clone"
+has "$out" "nine.unsynced-"
+mkdir -p "$TMP/ten/skill-observations"; echo t > "$TMP/ten/skill-observations/t.md"
+PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/ten" bash "$S" start >/dev/null
+[ "$(cat "$TMP/ten/skill-observations/t.md")" = t ] && ! ls -d "$TMP"/ten.unsynced-* >/dev/null 2>&1 || fail "a failed clone did not put the local log files back"
 # A log root inside the clone (PWF_OBSERVE_CLONE): start clones there, stop pushes what lands under the root, and a checkpoint line alone still pushes nothing.
 export PWF_OBSERVE_CLONE="$TMP/six" PWF_OBSERVE_ROOT="$TMP/six/observation"
 bash "$S" start

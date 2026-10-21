@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Keep the task-observer log in a git repo so it outlives a cloud container (tests/test-observe-sync.sh).
 # The plugin's own SessionStart and Stop hooks run it, so it syncs whatever folder a session starts in.
-#   observe-sync.sh start   clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (unset: the log root), or pull it if already there
+#   observe-sync.sh start   clone PWF_OBSERVE_REMOTE into PWF_OBSERVE_CLONE (unset: the log root), or pull it if already there;
+#                           a folder holding only log and plan files (left by a failed clone) is moved aside first
 #   observe-sync.sh stop    commit new observations and push them
 # Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session.
 remote="${PWF_OBSERVE_REMOTE:-}"
@@ -17,11 +18,18 @@ case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
       err=$(git -C "$clone" pull -q --rebase origin "$(branch)" 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
-    elif [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
-      warn "$clone exists and is not a clone of $remote; leaving it alone"
     else
+      if [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
+        # Only log and plan files is what the log scripts leave after a failed clone; anything else is not ours to move.
+        other=$(find "$clone" -type f | awk -v a="$OBS_DIR/" -v b="${PWF_PLANS_ROOT:+$PWF_PLANS_ROOT/}" 'index($0, a) != 1 && (b == "" || index($0, b) != 1)' | head -1)
+        [ -z "$other" ] || warn "$clone exists and is not a clone of $remote; leaving it alone"
+        aside="$clone.unsynced-$(date -u +%Y%m%d%H%M%S)"
+        mv "$clone" "$aside" || warn "could not move $clone aside for a clone of $remote; observations stay local this session"
+        trap '[ -e "$clone" ] || mv "$aside" "$clone"' EXIT   # a failed clone puts the local files back
+      fi
       # git's last error line says why, e.g. a cloud session refusing a repo not attached to it.
       err=$(git clone -q "$remote" "$clone" 2>&1) || warn "could not clone $remote ($(echo "$err" | tail -1)); observations stay local this session"
+      [ -z "${aside:-}" ] || warn "$clone held only log files from a failed clone; it is now a clone of $remote and those files are in $aside: copy any observation the log lacks with new-observation.sh"
     fi ;;
   stop)
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
