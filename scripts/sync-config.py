@@ -150,7 +150,6 @@ def render(cfg):
         p["hooksFile"][2:]: as_json(hooks_json(cfg["hooks"])),
         "docs/settings.md": settings_md(cfg["settings"]),
         "README.md": readme(p),
-        ".agents/skills/graphify/.graphify_version": cfg["versions"]["graphifyy"],
     }
     files.update(pinned_files(cfg, files))
     return files

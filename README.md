@@ -136,10 +136,12 @@ With the orchestrator:
 ## Using it with graphify
 
 graphify (Graphify-Labs/graphify) is a separate tool; this plugin doesn't
-install or run it. This repo commits its own graph (`graphify-out/`) and
-graphify's skill (`.agents/skills/graphify/`).
+install or run it. This repo commits its own graph (`graphify-out/`).
 
 - **Install:** `uv tool install graphifyy==0.9.93`
+- **Skill (optional):** `graphify install --platform claude` adds graphify's
+  skill to Claude Code; `scripts/refresh-graph.py` reads the installed package,
+  not the skill.
 - **Build or refresh:** `graphify update .` reads code only, with no LLM; docs
   and other files need graphify's own skill. For a change here,
   `python3 scripts/refresh-graph.py prepare|finish` runs that skill's update in two commands
@@ -293,8 +295,8 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `.githooks/` | `pre-push` runs every test, side by side, before a push |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and publishes it as the GitHub Pages site |
-| `.claude/` | `skills/graphify`: a link to `.agents/skills/graphify/`, so Claude Code sessions can refresh the code graph; `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with |
-| `graphify-out/`, `.agents/skills/graphify/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`; and graphify's skill |
+| `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with |
+| `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update

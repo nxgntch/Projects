@@ -9,8 +9,8 @@ map shows"). It runs itself with graphify's interpreter:
       stop if a re-read doc lost a node (--drop names the ones its file really removed) or a link was lost,
       then write the graph and keep community names
 
-The steps are the installed graphify skill's
-(skills/claude/SKILL.md Steps 3-9, references/update.md), checks included.
+The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
+installed package), checks included.
 """
 import glob
 import importlib.util
@@ -249,7 +249,7 @@ def finish(tokens, dropped=()):
                   clear_semantic=(dispatched - {f for fl in stamped.values() for f in fl}) or None)
     comm = cluster(G)
     labels = {c: "Community %d" % c for c in comm}
-    # The checks above are update.md's condition for forcing past graphify's shrink guard.
+    # The checks above are graphify's update flow's condition for forcing past graphify's shrink guard.
     if not to_json(G, comm, str(OUT / "graph.json"), force=True):
         sys.exit("ERROR: graphify did not write graph.json.")
     (OUT / "GRAPH_REPORT.md").write_text(generate(G, comm, score_all(G, comm), labels, god_nodes(G), surprising_connections(G, comm),

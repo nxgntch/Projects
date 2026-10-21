@@ -56,11 +56,7 @@ PY
 # graphify hashes file bytes, so every checkout must hold the same bytes: LF line endings on every OS, or a
 # Windows checkout makes graphify re-read (and pay for) files that did not change.
 [ "$(git check-attr eol -- README.md | sed 's/.*: //')" = lf ] || fail ".gitattributes does not pin LF line endings, so graphify would see a Windows checkout's files as changed"
-# Claude Code loads a project's skills from .claude/skills/.
-grep -q '^name: graphify' .claude/skills/graphify/SKILL.md 2>/dev/null || fail "graphify's skill is not under .claude/skills/, so Claude Code cannot refresh the code graph"
 # Cloud sessions install graphify at session start, so they can query and refresh the graph.
 grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify so cloud sessions can query and refresh the graph"
-# graphify's update keeps the IDs other files link to; an upgrade of its skill must not drop this step.
-grep -q '^## Keep existing node IDs' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the step that keeps existing node IDs"
-grep -q 'include its node object with this exact ID' .agents/skills/graphify/references/update.md && grep -q 'listed node(s) missing from the chunks' .agents/skills/graphify/references/update.md || fail "graphify's update.md lost the check that every existing node of a re-read file is kept"
+! git grep -nF -e '.agents/skills/graphify' -e '.claude/skills/graphify' -- ':!graphify-out' ':!docs/specs' ':!tests/test-repo-map.sh' || fail "something still names the vendored graphify skill"
 echo "repo map: CI builds the site"
