@@ -11,11 +11,9 @@ case "$0" in
   *) SCRIPT_DIR="$(pwd)" ;;
 esac
 
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
-d="$root/skill-observations"
-case "$root" in (/*|[A-Za-z]:[/\\]*) ;; (*) d= ;; esac
-
 . "$SCRIPT_DIR/json.sh"
+. "$SCRIPT_DIR/../skills/task-observer/scripts/observe-env.sh"
+observe_root && d="$OBS_DIR" || d=
 
 status() {
   local msg= n last days cutoff stopped

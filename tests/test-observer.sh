@@ -283,4 +283,14 @@ tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -qE '^[0
 bash "$S/checkpoint.sh" "$(printf 'a\nb')"; tail -n 1 "$PWF_OBSERVE_ROOT/skill-observations/checkpoints.log" | grep -q ' a b$' || fail "a note's line break was not flattened"
 PWF_OBSERVE_ROOT="$T/no log here" refuses bash "$S/checkpoint.sh"
 [ ! -e "$T/no log here" ] || fail "checkpoint.sh created a log root"
+# A relative root is refused with exit 2 by every script; a quoted status reads like a bare one; a root with a space works end to end.
+for c in "init-workspace.sh" "checkpoint.sh" "new-observation.sh slug" "resolve-observation.sh 1 declined x" "session-start-scan.sh" "skill-load.sh x"; do
+  st=0; PWF_OBSERVE_ROOT=rel bash "$S/${c%% *}" ${c#"${c%% *}"} >/dev/null 2>&1 || st=$?;
+  [ "$st" = 2 ] || fail "a relative root made ${c%% *} exit $st, not 2"
+done
+export PWF_OBSERVE_ROOT="$T/quoted root"; bash "$S/init-workspace.sh" >/dev/null && bash "$S/checkpoint.sh" || fail "init-workspace.sh or checkpoint.sh failed under a root with a space"
+Q="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+printf -- '---\nid: 1\ntitle: q\nstatus: "actioned"\nskill: [x]\nresolved: 2020-01-01\n---\n' > "$Q/0001-q.md"
+if bash "$S/resolve-observation.sh" 1 declined x >/dev/null 2>&1; then fail "resolve-observation.sh re-resolved a quoted actioned entry"; fi
+bash "$S/new-observation.sh" after-q >/dev/null; [ -e "$Q/archive/0001-q.md" ] || fail "a quoted status: \"actioned\" entry was not archived"
 echo PASS

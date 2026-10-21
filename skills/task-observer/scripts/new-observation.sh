@@ -28,8 +28,8 @@
 set -u
 
 slug="${1:-}"
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
 
+. "$(dirname "$0")/observe-env.sh"
 if [ -z "$slug" ]; then
   echo "usage: new-observation.sh <slug>  (log root: PWF_OBSERVE_ROOT)" >&2; exit 1
 fi
@@ -40,12 +40,9 @@ esac
 case $slug in
   ([0-9][0-9][0-9][0-9]-*) echo "slug must not start with an id prefix: got '$slug'" >&2; exit 1 ;;
 esac
-case $root in
-  (/*|[A-Za-z]:[/\\]*) ;;
-  (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 1 ;;
-esac
+observe_root_or_exit
 
-d="$root/skill-observations/observation-log"   # may contain a space: every expansion stays quoted
+d="$LOG_DIR"   # may contain a space: every expansion stays quoted
 if [ ! -d "$d" ] || [ ! -d "$d/archive" ]; then
   echo "STRUCTURE MISSING — expected '$d' and '$d/archive' (init-workspace.sh creates them); HALT and re-probe, never recreate from here" >&2
   exit 1
@@ -79,9 +76,9 @@ if [ "$n_files" -gt 0 ] && [ "${seen:-0}" -eq 0 ]; then
 fi
 # one awk for the whole set (a process per file crosses a tool timeout on a
 # large log); one mv per stale resolved file, bounded by the files due
-( cd "$d" && LC_ALL=C awk -v today="$today" 'FNR==1 {st=""; r=""; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) nextfile; next}
+( cd "$d" && LC_ALL=C awk -v today="$today" "$STATUS_AWK"'FNR==1 {st=""; r=""; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) nextfile; next}
     fm && /^---[[:space:]]*$/ {if (st ~ /^(actioned|declined|superseded)$/ && r ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && r < today) print FILENAME; nextfile}
-    fm && /^status:/ {st=$2}
+    fm && /^status:/ {st=fm_status($0)}
     fm && /^resolved:/ {r=$2}' [0-9]*.md 2>/dev/null | while IFS= read -r x; do
       mv -n "$x" archive/ 2>/dev/null   # -n: never overwrite a same-named archived file
       if [ -e "$x" ]; then

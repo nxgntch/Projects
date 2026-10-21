@@ -10,13 +10,10 @@
 
 set -u
 
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+. "$(dirname "$0")/observe-env.sh"
+observe_root_or_exit
 note=$(printf '%s' "${1:-no observations}" | tr '\r\n' '  ')
-case $root in
-  (/*|[A-Za-z]:[/\\]*) ;;
-  (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 1 ;;
-esac
-if [ ! -d "$root/skill-observations" ]; then
-  echo "STRUCTURE MISSING — expected '$root/skill-observations' (init-workspace.sh creates it)" >&2; exit 1
+if [ ! -d "$OBS_DIR" ]; then
+  echo "STRUCTURE MISSING — expected '$OBS_DIR' (init-workspace.sh creates it)" >&2; exit 1
 fi
-printf '%s %s\n' "$(date '+%F %H:%M')" "$note" >> "$root/skill-observations/checkpoints.log"
+printf '%s %s\n' "$(date '+%F %H:%M')" "$note" >> "$OBS_DIR/checkpoints.log"
