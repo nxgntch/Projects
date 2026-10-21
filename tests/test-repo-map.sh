@@ -2,7 +2,7 @@
 # The repo map page is built from the repo's own sources and its copy at the repo root is current: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in its data, no placeholder is left unfilled, and the page carries
 # the fingerprint the republish check compares. Its Stop hook asks once per change for a republish, never inside its
-# own continuation, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint.
+# own continuation or while a plan run (a paths.sdd workspace) is in progress, also asks for the code graph whenever it asks for the map (a graph or code graph template change counts as a change); the code graph page is built beside the map and the two link to each other, and goes quiet once --record stores the new fingerprint.
 # The published pages are never behind: every file the code graph reads is in the fingerprint, and the record in docs/repo-map.json must match it, so a change fails here until the graph is refreshed and both pages republished.
 . "$(dirname "$0")/lib.bash"
 out="$(mktemp -d "$TMP/XXXXXX")/repo-map.html"
@@ -87,6 +87,10 @@ python3 -I "$tmp/scripts/repo-map.py" --record
 [ -z "$(hook '{}')" ] || fail "the hook asked for a republish although the published map is current"
 python3 -I -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["fingerprint"]="stale"; json.dump(d, open(p,"w"))' "$tmp/docs/repo-map.json"
 [ -z "$(hook '{"stop_hook_active": true}')" ] || fail "the hook asked again inside its own continuation"
+# While a plan run's workspace exists (paths.sdd/<plan>/, deleted when the run finishes), the hook waits for the run's end.
+mkdir -p "$tmp/$(get paths.sdd)/run"; : > "$tmp/$(get paths.sdd)/run/progress.md"
+[ -z "$(hook '{}')" ] || fail "the hook asked for a republish while a plan run was in progress"
+rm -rf "$tmp/$(get paths.sdd)/run"
 out=$(hook '{}')
 url=$(json '["url"]' < "$tmp/docs/repo-map.json")
 case "$out" in *'"decision": "block"'*"$url"*) ;; *) fail "a stale map did not ask for a republish to $url: $out" ;; esac

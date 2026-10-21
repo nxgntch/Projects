@@ -230,6 +230,9 @@ def stop_hook(current):
     """Ask the session to republish when the map's sources changed since the last publish, once per change."""
     if json.load(sys.stdin).get("stop_hook_active"):
         return 0
+    # A plan run (its workspace lives until the run finishes) refreshes and republishes once, at its end.
+    if any((ROOT / sync_config().load()["paths"]["sdd"]).glob("*/progress.md")):
+        return 0
     published = json.loads(PUBLISHED.read_text(encoding="utf-8"))
     note = Path(git("rev-parse", "--git-path", "repo-map-notified").strip())
     note = note if note.is_absolute() else ROOT / note
