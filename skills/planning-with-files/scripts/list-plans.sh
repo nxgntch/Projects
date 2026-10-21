@@ -6,6 +6,7 @@ set -eu
 # Shared helpers: slug check, containment, phase counts.
 [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
+PWF_ROOT_PIN=""
 PLAN_ROOT="${PWD}/${PWF_PLANNING}"
 
 root_error() {

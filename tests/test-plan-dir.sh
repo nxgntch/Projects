@@ -133,4 +133,7 @@ rc=0; err=$(PLAN_ID=typo sh "$PWF/attest-plan.sh" 2>&1) || rc=$?
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *)   # a backslash is a path separator there
 ( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; f="$TMP/a\\b.md"; echo x > "$f"; [ "$(plan_sha256 "$f")" = 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac ] ) || fail "plan_sha256" ;;
 esac
+# PYTHON_BIN is no longer a trusted interpreter, and an exported root pin must not leak into list-plans.
+( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; PYTHON_BIN=$(command -v python3) trusted_python ) && fail "PYTHON_BIN is still trusted to run Python"
+(repo; init_plan "Pin"; out=$(PWF_ROOT_PIN=/nonexistent bash "$ROOT/skills/planning-with-files/scripts/list-plans.sh" 2>&1) || fail "an exported PWF_ROOT_PIN broke list-plans: $out"; has "$out" pin)
 echo PASS
