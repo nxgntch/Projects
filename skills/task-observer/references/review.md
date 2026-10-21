@@ -63,7 +63,7 @@ Before a factual claim from an observation enters a skill ("X is always Y", a sc
 **8. Summarise.**
 - In chat, report what changed and how it was verified, then at most three remaining next steps.
 - Keep proposed, staged and merged changes apart: a branch or a staged copy is not installed until the user merges or installs it, and an observation count is not an outcome.
-- Save the full record to `skill-observations/reviews/<date>/REVIEW.md`: changes per skill with their observation ids, escalated decisions, parked entries, arrivals, log-integrity notes, and skipped items with reasons.
+- Save the full record to `skill-observations/reviews/<date>/REVIEW.md`: changes per skill with their observation ids, escalated decisions, parked entries, arrivals, log-integrity notes, and skipped items with reasons. When that day's file exists, append a `## Review N` section; never rewrite it.
 - Interactive: wait for the user to acknowledge it; scheduled: finish here.
 
 ## Constraints
