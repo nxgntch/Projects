@@ -11,10 +11,6 @@ A cloud session's container is discarded when it ends, taking git-ignored plans
 with it: `writing-plans` and `planning-with-files` say so and offer to carry the
 files in the reply, or to commit them on the work branch as a second choice.
 
-`repo-map.json` records where the repo map is published and the fingerprint of
-the version there; `python3 scripts/repo-map.py --record` updates it after a
-republish.
-
 A spec records a decision on its date and is not updated afterwards. The
 current rules are `AGENTS.md`, `hooks/contract.md` and the skills.
 

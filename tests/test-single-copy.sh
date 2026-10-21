@@ -3,7 +3,7 @@
 # (CLAUDE.md, docs, evals, the orchestrator), only dated specs and plans, tests and generated copies may repeat them.
 . "$(dirname "$0")/lib.bash"
 PLANS=$(get paths.plans)
-SCOPE=(. ":!$(get paths.specs)" ":!$PLANS" ':!tests' ':!REPO-MAP.md' ':!repo-map.html' ':!code-graph.html' ':!graphify-out')
+SCOPE=(. ":!$(get paths.specs)" ":!$PLANS" ':!tests' ':!graphify-out')
 [ "$(git grep -l "\`writing-plans\`.*$PLANS" -- "${SCOPE[@]}")" = "hooks/contract.md" ]
 [ "$(git grep -l 'The best code is the code never written' -- "${SCOPE[@]}")" = "skills/ponytail/SKILL.md" ]
 # No long line of either source is pasted elsewhere.

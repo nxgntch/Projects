@@ -1,5 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
@@ -109,6 +109,7 @@ pre.mermaid { margin: 0; min-width: 640px; }
 footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } section > details > summary h2::after { transition: transform 0.2s; } }
 </style>
+</head><body>
 
 <div class="wrap">
 <header>
@@ -116,7 +117,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   <h1 id="title">{{TITLE}}</h1>
   <p class="lead" id="lead"></p>
   <p class="stats" id="stats"></p>
-  <p><a id="graphLink" target="_blank" rel="noopener">Code graph</a> <span class="lead">(on claude.ai)</span></p>
+  <p><a href="code-graph.html">Code graph</a></p>
 </header>
 
 <nav aria-label="Sections">
@@ -245,7 +246,6 @@ const p = D.plugin;
 
 $("eyebrow").textContent = `${p.repo} · v${p.version}`;
 $("lead").textContent = p.description;
-$("graphLink").href = D.links.codeGraph;
 $("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
   .map(([n, label]) => `<b>${esc(n)}</b> ${label}`).join(" · ");
 
@@ -273,7 +273,7 @@ $("promptRows").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, f
 $("testRows").innerHTML = D.tests.map((t) => `<tr class="f"><td class="key"><code>${esc(t.name)}</code></td><td>${md(t.about)}</td></tr>`).join("");
 $("ruleRows").innerHTML = D.rules.map((r) => `<tr class="f"><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
 $("settingRows").innerHTML = D.settings.map((s) => `<tr class="f"><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
-$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}), fingerprint <code>${esc(D.fingerprint)}</code>. Nothing on this page is typed in by hand; it is republished when the fingerprint changes.`;
+$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; CI rebuilds it on every push to main.`;
 
 // Filter every section at once: hide entries that miss, hide sections left empty, and show the hit count on each nav stop.
 function filter() {
@@ -331,3 +331,4 @@ addEventListener("load", () => {
   document.head.append(s);
 });
 </script>
+</body></html>

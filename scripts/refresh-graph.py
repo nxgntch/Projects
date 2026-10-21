@@ -7,9 +7,9 @@ map shows"). Run with graphify's interpreter:
       graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
   $(cat graphify-out/.graphify_python) scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
       stop if a re-read doc lost a node (--drop names the ones its file really removed) or a link was lost,
-      then write the graph, keep community names and rebuild the map pages (python3 scripts/repo-map.py --build)
+      then write the graph and keep community names
 
-Then publish both pages and run python3 scripts/repo-map.py --record. The steps are graphify's skill
+The steps are graphify's skill
 (.agents/skills/graphify/SKILL.md Steps 3-9, references/update.md), checks included.
 """
 import glob
@@ -261,14 +261,12 @@ def finish(tokens, dropped=()):
         top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
         print("needs a name: community %d (%s)" % (c, top))
     clean()
-    subprocess.check_call([sys.executable, "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
     if unnamed:
-        print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "
-              "python3 scripts/repo-map.py --build.")
+        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only .")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
-    print("Next: publish both pages (docs/repo-map.json has the URLs), then python3 scripts/repo-map.py --record.")
+    print("Next: commit graphify-out/; CI publishes the code graph when it reaches main.")
     return 0
 
 

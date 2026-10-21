@@ -1,11 +1,10 @@
-<meta charset="utf-8">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects Code Graph</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
-/* Template for scripts/repo-map.py --build, which fills in the repo map link's URL; the page loads graph.json published beside it. */
+/* Copied by scripts/repo-map.py beside the repo map; the page loads graph.json published beside it. */
 /* Layout: an index column (search, communities) beside one node sheet; on phones it stacks search, sheet, then index. */
 :root {
   --paper: #eef2f0; --panel: #fbfcfb; --ink: #14201c; --muted: #56655f; --rule: #d3dcd8;
@@ -219,13 +218,14 @@ footer { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--rule);
   .hit, .hub, .nodelink, .tab { transition: background-color .12s, color .12s, border-color .12s; }
 }
 </style>
+</head><body>
 
 <div class="wrap">
   <header class="top">
     <div class="title-row">
       <h1>Projects Code Graph</h1>
       <p class="stats" id="stats">Loading graph.json…</p>
-      <a href="{{REPO_MAP_URL}}" target="_blank" rel="noopener">Repo map</a>
+      <a href="./">Repo map</a>
     </div>
     <div class="hubs" id="hubs"></div>
   </header>
@@ -503,7 +503,7 @@ function renderHeader() {
   }).join('');
   $('#q').placeholder = `Search ${fmt(G.nodes.size)} nodes by name, ID or file`;
   $('#footer').innerHTML = `<span>Data: <code>graphify-out/graph.json</code>${commit ? `, built from commit <code>${esc(commit)}</code>` : ''}.</span>
-    <span>It is republished with the repo map whenever either changes.</span>`;
+    <span>CI publishes it with the repo map on each push to main.</span>`;
 }
 
 function renderIndex() {
@@ -624,3 +624,4 @@ function showLoadError(reason) {
   }
 })();
 </script>
+</body></html>
