@@ -5,7 +5,8 @@
 # community's members, so no stale or doubled name survives. clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
-# change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json.
+# change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json
+# (skipped while the committed graph still has docs awaiting a model re-read).
 . "$(dirname "$0")/lib.bash"
 python3 -I -B - <<'PY'
 import importlib.util, sys

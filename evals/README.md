@@ -14,6 +14,6 @@ claude plugin eval . --ablation none --tag gate --runs 5 --threshold 0.8
 claude plugin eval . --ablation none --case tdd-test-first --runs 3
 ```
 
-CI runs the gate cases the same way (`.github/workflows/evals.yml`) on a pull request that changes a skill, an eval or the config, once the repository has an `ANTHROPIC_API_KEY` secret; without it the job skips.
+CI runs the gate cases with `--runs 3` (`.github/workflows/evals.yml`) on a pull request that changes a skill, an eval or the config, once the repository has an `ANTHROPIC_API_KEY` secret; without it the job skips.
 
 `--ablation none` makes `skill-fired` count toward the score; the default two-arm mode only reports it. Results go to `evals/results/`, which git ignores.
