@@ -1,21 +1,21 @@
 {
   ".agents/plugins/marketplace.json": {
-    "mtime": 1792529925.812598,
-    "seen": 1792530653.5959578,
+    "mtime": 1792543300.2389848,
+    "seen": 1792544815.6626391,
     "ast_hash": "33e7a2ca96b955ef9416d63a18028c82",
     "semantic_hash": "33e7a2ca96b955ef9416d63a18028c82"
   },
   ".claude-plugin/marketplace.json": {
-    "mtime": 1792529925.8116465,
-    "seen": 1792530653.5959654,
+    "mtime": 1792543300.2377672,
+    "seen": 1792544815.6626506,
     "ast_hash": "0f096203e171a8e0abb21f0c20e49801",
     "semantic_hash": "0f096203e171a8e0abb21f0c20e49801"
   },
   ".claude-plugin/plugin.json": {
-    "mtime": 1792529925.8108397,
-    "seen": 1792530653.5959687,
-    "ast_hash": "c5f87731c2df4de896029fe304f21b8b",
-    "semantic_hash": "c5f87731c2df4de896029fe304f21b8b"
+    "mtime": 1792544697.6006615,
+    "seen": 1792544815.662656,
+    "ast_hash": "0d5b2aeff7df7c305d9c667bae3c0705",
+    "semantic_hash": "0d5b2aeff7df7c305d9c667bae3c0705"
   },
   ".claude/settings.json": {
     "mtime": 1792542801.9120612,
@@ -24,10 +24,10 @@
     "semantic_hash": "64e687b1e1f733e804a4a4bca53a974a"
   },
   ".codex-plugin/plugin.json": {
-    "mtime": 1792529925.8120823,
-    "seen": 1792530653.5959735,
-    "ast_hash": "ea00aa1a8b00a28b0e11c5256c0c19a0",
-    "semantic_hash": "ea00aa1a8b00a28b0e11c5256c0c19a0"
+    "mtime": 1792544697.6040862,
+    "seen": 1792544815.6626666,
+    "ast_hash": "767706d46eac0dbece36af733ee33bd2",
+    "semantic_hash": "767706d46eac0dbece36af733ee33bd2"
   },
   ".githooks/pre-push": {
     "mtime": 1792526539.531308,
@@ -36,14 +36,14 @@
     "semantic_hash": "dc62698227ea72b15320067683090847"
   },
   "config/config.json": {
-    "mtime": 1792542801.9120612,
-    "seen": 1792542901.8687878,
-    "ast_hash": "847addbc7624efde2ed50f4867316c03",
-    "semantic_hash": "847addbc7624efde2ed50f4867316c03"
+    "mtime": 1792544697.6040862,
+    "seen": 1792544815.662673,
+    "ast_hash": "25ee5504e2eb5dfd52da10f2e642cb26",
+    "semantic_hash": "25ee5504e2eb5dfd52da10f2e642cb26"
   },
   "hooks/hooks.json": {
-    "mtime": 1792529925.8129957,
-    "seen": 1792530653.595984,
+    "mtime": 1792543300.2395365,
+    "seen": 1792544815.662675,
     "ast_hash": "0628bda8031203515a0b9cce83ff4272",
     "semantic_hash": "0628bda8031203515a0b9cce83ff4272"
   },
@@ -756,10 +756,10 @@
     "semantic_hash": "266770d3adc8c300f8919c30f2237546"
   },
   "skills/dispatching-parallel-agents/SKILL.md": {
-    "mtime": 1792529685.279418,
-    "seen": 1792530653.5962017,
-    "ast_hash": "0818a6885fe262cdc616fe64695d8a5e",
-    "semantic_hash": "0818a6885fe262cdc616fe64695d8a5e"
+    "mtime": 1792544697.6040862,
+    "seen": 1792544815.662876,
+    "ast_hash": "6dca48dce6e1e7adcf13407ef58618b5",
+    "semantic_hash": "6dca48dce6e1e7adcf13407ef58618b5"
   },
   "skills/executing-plans/SKILL.md": {
     "mtime": 1792454837.3141816,
@@ -948,10 +948,10 @@
     "semantic_hash": "680a5a70c1ac9287856f912f6984234b"
   },
   "skills/task-observer/SKILL.md": {
-    "mtime": 1792454909.7930646,
-    "seen": 1792455239.2616565,
-    "ast_hash": "441bbaf0787f7a269fb0e10d5918369c",
-    "semantic_hash": "441bbaf0787f7a269fb0e10d5918369c"
+    "mtime": 1792544697.6040862,
+    "seen": 1792544815.662878,
+    "ast_hash": "8d38f1aa9d71b84127a17da4f02aed6c",
+    "semantic_hash": "8d38f1aa9d71b84127a17da4f02aed6c"
   },
   "skills/task-observer/references/acting.md": {
     "mtime": 1792386165.9648297,
@@ -984,10 +984,10 @@
     "semantic_hash": "4b86366d6c5fab0d24c11a124c147d3e"
   },
   "skills/test-driven-development/SKILL.md": {
-    "mtime": 1792529484.162317,
-    "seen": 1792530653.596204,
-    "ast_hash": "400852f501ddbac23b58578c303357fc",
-    "semantic_hash": "400852f501ddbac23b58578c303357fc"
+    "mtime": 1792544697.6040862,
+    "seen": 1792544815.6628797,
+    "ast_hash": "da9001c2a3127e28bb04d3667c8e00b8",
+    "semantic_hash": "da9001c2a3127e28bb04d3667c8e00b8"
   },
   "skills/test-driven-development/writing-good-tests.md": {
     "mtime": 1792074189.3178482,
@@ -1032,10 +1032,10 @@
     "semantic_hash": "4c3727d6fb7d327898c1c387a1dddec6"
   },
   "skills/using-superpowers/SKILL.md": {
-    "mtime": 1792386165.9832237,
-    "seen": 1792387761.021194,
-    "ast_hash": "3118d17b07636c8047f894eb04cf60f2",
-    "semantic_hash": "3118d17b07636c8047f894eb04cf60f2"
+    "mtime": 1792544697.608086,
+    "seen": 1792544815.6628826,
+    "ast_hash": "7ebd1db4aafeb8489d45ea7055111ba0",
+    "semantic_hash": "7ebd1db4aafeb8489d45ea7055111ba0"
   },
   "skills/using-superpowers/references/claude-code-tools.md": {
     "mtime": 1792074189.3180957,
@@ -1392,10 +1392,10 @@
     "semantic_hash": "cc92cd97b09e3d50202a169e3f747053"
   },
   "evals/worktree-isolated-feature/graders/behaviour.md": {
-    "mtime": 1792530005.554693,
-    "seen": 1792530653.596197,
-    "ast_hash": "b259f5e43158821e1bc916aa57ae2589",
-    "semantic_hash": "b259f5e43158821e1bc916aa57ae2589"
+    "mtime": 1792544697.6040862,
+    "seen": 1792544815.6628714,
+    "ast_hash": "6ca52c76a35bf00cd66664d51372d7a2",
+    "semantic_hash": "6ca52c76a35bf00cd66664d51372d7a2"
   },
   "evals/worktree-isolated-feature/graders/skill-fired.md": {
     "mtime": 1792530005.5545294,
@@ -1404,9 +1404,9 @@
     "semantic_hash": "87a193cfb3bc0d1ca417f3c0fcf9a0d0"
   },
   "evals/worktree-isolated-feature/prompt.md": {
-    "mtime": 1792530522.150583,
-    "seen": 1792530653.5961993,
-    "ast_hash": "c2b5f5444b5396b6fa6083e6a942010a",
-    "semantic_hash": "c2b5f5444b5396b6fa6083e6a942010a"
+    "mtime": 1792544708.2308054,
+    "seen": 1792544815.6628733,
+    "ast_hash": "11f1c35a6c3a30ef24783f2581c93735",
+    "semantic_hash": "11f1c35a6c3a30ef24783f2581c93735"
   }
 }
