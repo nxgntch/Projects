@@ -167,7 +167,7 @@ def data():
 
 
 def main(argv):
-    if len(argv) != 1:
+    if len(argv) != 1 or argv[0].startswith("-"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     out = Path(argv[0])

@@ -251,7 +251,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     mkdir -p "${PLAN_ROOT}"
     # Verify the physical planning root before creating anything below it. A
     # symlink or junction that escapes the project must not redirect init
-    # writes. The check is constant time; --list would parse every plan.
+    # writes. The check is constant time; listing would parse every plan.
     if ! sh "${PLAN_SELECTOR}" --verify-root; then
         exit 1
     fi

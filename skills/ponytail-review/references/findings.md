@@ -7,14 +7,14 @@ The findings text ponytail-review and ponytail-audit share; each SKILL.md adds i
 The list runs 1 to 6 in this order. Each SKILL.md gives its own Risk (2) and
 Missing test (4), adds its own cases to Bug (1) and lists its own Lean kinds (6).
 
-1. **Bug:** wrong result, crash, missed edge case (empty, zero, last item,
+- **1. Bug:** wrong result, crash, missed edge case (empty, zero, last item,
    rounding, time zones), plus the cases the SKILL.md adds.
-3. **Scale:** fine for one user, wrong for many: check-then-write races, work
+- **3. Scale:** fine for one user, wrong for many: check-then-write races, work
    every process repeats, memory or lists that only grow, a query per item,
    O(n^2) on big input, per-process state that must be shared.
-5. **Speed:** big slowdowns are problems; small wins (work repeated in a hot
+- **5. Speed:** big slowdowns are problems; small wins (work repeated in a hot
    loop) are suggestions, since some software counts every millisecond.
-6. **Lean:** code that should not exist or should be smaller.
+- **6. Lean:** code that should not exist or should be smaller.
 
 ## Output
 

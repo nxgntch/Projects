@@ -6,6 +6,7 @@
 . "$(dirname "$0")/lib.bash"
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
+refuses python3 -I scripts/repo-map.py --build
 cmp -s "$site/graph.json" graphify-out/graph.json || fail "the site's graph.json is not graphify-out/graph.json"
 for f in index.html code-graph.html; do
   [ "$(head -c 15 "$site/$f")" = '<!doctype html>' ] || fail "$f has no doctype, so browsers render it in quirks mode"
