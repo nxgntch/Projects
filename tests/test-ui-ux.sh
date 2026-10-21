@@ -21,8 +21,8 @@ before=$(cksum < "$M")
 
 # An option the chosen mode never reads is refused (exit 2) and names the flag it lacks, not silently ignored.
 refused() { # <flag the run lacks> <search.py args>
-  want=$1; shift; st=0; out=$(cd "$T" && python3 "$S" modal "$@" 2>&1) || st=$?
-  case $out in *"without $want"*) [ "$st" = 2 ] ;; *) false ;; esac || fail "search.py modal $* did not exit 2 naming $want (exit $st): $out"
+  want=$1; shift; exits 2 sh -c 'cd "$1" && shift && exec python3 "$@"' _ "$T" "$S" modal "$@"
+  has "$out" "without $want"
 }
 refused --design-system --domain ux --persist -p Demo
 refused --design-system --domain ux --variance 8

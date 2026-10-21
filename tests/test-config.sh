@@ -3,15 +3,13 @@
 . "$(dirname "$0")/lib.bash"
 python3 -I scripts/sync-config.py --check
 
-copy() { T="$(mktemp -d "$TMP/copy.XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$T"; cd "$T"; }
-
-copy
+copy_repo
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
 out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "hand edit not caught"
 echo "$out" | grep -q 'stale: .codex-plugin/plugin.json'
 echo "$out" | grep -q 'edit config/config.json'
 
-copy
+copy_repo
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' config/config.json && rm config/config.json.bak
 refuses python3 -I scripts/sync-config.py --check
 python3 -I scripts/sync-config.py >/dev/null
@@ -45,7 +43,7 @@ PY
 
 refuses get nope.key
 
-copy
+copy_repo
 sed -i.bak 's/graphifyy==[0-9.]*/graphifyy==0.0.1/' README.md && rm README.md.bak
 out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "a hand-edited pin was not caught"
 has "$out" 'stale: README.md'

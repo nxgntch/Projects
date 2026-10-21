@@ -54,7 +54,7 @@ printf '%s\n' "$(bash "$S/session-start-scan.sh")" | grep -q '^LOST ENTRIES.*000
 # Files present and no header parsed is a broken scan (exit 1), never an empty log.
 export PWF_OBSERVE_ROOT="$T/broken scan"; bash "$S/init-workspace.sh" >/dev/null
 printf 'x\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0001-x.md"
-st=0; out=$(bash "$S/session-start-scan.sh") || st=$?; [ "$st" = 1 ] && has "$out" "SCAN COMMAND BROKEN" || fail "a scan that parsed no header exited $st: $out"
+exits 1 bash "$S/session-start-scan.sh"; has "$out" "SCAN COMMAND BROKEN"
 PWF_OBSERVE_ROOT="$T/scan root" refuses bash "$S/session-start-scan.sh" --bogus
 # A skill: line holding only a comment still reads the block list below it.
 export PWF_OBSERVE_ROOT="$T/block root"; bash "$S/init-workspace.sh" >/dev/null
@@ -74,16 +74,16 @@ case $(bash "$S/new-observation.sh" floor 2>/dev/null) in */0042-floor.md) ;; *)
 export PWF_OBSERVE_ROOT="$T/readme root"; bash "$S/init-workspace.sh" >/dev/null
 for body in '# Notes\n' '---\nskill: [x]\n---\n'; do
   printf -- "$body" > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/README.md"
-  st=0; out=$(bash "$S/skill-load.sh" x 2>&1) || st=$?
-  [ "$st:$out" = "0:x: 0 open observations" ] || fail "a README.md in the log changed the lookup (exit $st): $out"
+  exits 0 bash "$S/skill-load.sh" x
+  [ "$out" = "x: 0 open observations" ] || fail "a README.md in the log changed the lookup: $out"
 done
 # No entries at all, then only an empty (just created) entry: 0 open, exit 0, never "LOOKUP BROKEN".
 export PWF_OBSERVE_ROOT="$T/empty root"; bash "$S/init-workspace.sh" >/dev/null
-st=0; out=$(bash "$S/skill-load.sh" x 2>&1 </dev/null) || st=$?
-[ "$st:$out" = "0:x: 0 open observations" ] || fail "a log with no entries (exit $st): $out"
+exits 0 bash "$S/skill-load.sh" x </dev/null
+[ "$out" = "x: 0 open observations" ] || fail "a log with no entries: $out"
 bash "$S/new-observation.sh" empty-one >/dev/null
-st=0; out=$(bash "$S/skill-load.sh" x 2>&1 </dev/null) || st=$?
-[ "$st:$out" = "0:x: 0 open observations" ] || fail "a log with only an empty entry (exit $st): $out"
+exits 0 bash "$S/skill-load.sh" x </dev/null
+[ "$out" = "x: 0 open observations" ] || fail "a log with only an empty entry: $out"
 export PWF_OBSERVE_ROOT="$T/obs root"
 # The lookup is one awk: no find, grep, wc or sed pipeline (each a process start, about 30 ms in Git Bash).
 bad=$(grep -nE '^[^#]*(find |grep -c| wc |\| sed)' "$S/skill-load.sh" || true)
@@ -93,8 +93,7 @@ bad=$(grep -nE '^[^#]*(find |grep -c| wc |\| sed)' "$S/skill-load.sh" || true)
 out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/skill-load.sh" x 2>&1) && fail "skill-load.sh ran without a log"
 case $out in *init-workspace.sh*) ;; *) fail "missing-log message: $out" ;; esac
 # The scan refuses a missing log the same way, not a "files: 0" report over find errors.
-st=0; out=$(PWF_OBSERVE_ROOT="$T/none" bash "$S/session-start-scan.sh" 2>&1) || st=$?
-[ "$st" = 2 ] || fail "session-start-scan.sh without a log exited $st, not 2: $out"
+PWF_OBSERVE_ROOT="$T/none" exits 2 bash "$S/session-start-scan.sh"
 case $out in *init-workspace.sh*) ;; *) fail "scan missing-log message: $out" ;; esac
 
 # A relative root is refused by every script and creates nothing in the cwd.
@@ -157,7 +156,7 @@ done
 # The review is offered at PWF_REVIEW_DAYS (default 7) days and not before.
 echo "$(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 ! due || fail "review offered on the day of the last one"
-days=$(get settings.hooks.PWF_REVIEW_DAYS | sed -n 's/.*default \([0-9]*\).*/\1/p')
+days=$(default_of PWF_REVIEW_DAYS)
 [ -n "$days" ] || fail "PWF_REVIEW_DAYS's description names no default"
 ago() { date -d "$1 days ago" +%F 2>/dev/null || date -v-"$1"d +%F; }
 ago "$days" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"; due || fail "no review offered $days days after the last"
@@ -285,8 +284,7 @@ PWF_OBSERVE_ROOT="$T/no log here" refuses bash "$S/checkpoint.sh"
 [ ! -e "$T/no log here" ] || fail "checkpoint.sh created a log root"
 # A relative root is refused with exit 2 by every script; a quoted status reads like a bare one; a root with a space works end to end.
 for c in "init-workspace.sh" "checkpoint.sh" "new-observation.sh slug" "resolve-observation.sh 1 declined x" "session-start-scan.sh" "skill-load.sh x"; do
-  st=0; PWF_OBSERVE_ROOT=rel bash "$S/${c%% *}" ${c#"${c%% *}"} >/dev/null 2>&1 || st=$?;
-  [ "$st" = 2 ] || fail "a relative root made ${c%% *} exit $st, not 2"
+  PWF_OBSERVE_ROOT=rel exits 2 bash "$S/${c%% *}" ${c#"${c%% *}"}
 done
 export PWF_OBSERVE_ROOT="$T/quoted root"; bash "$S/init-workspace.sh" >/dev/null && bash "$S/checkpoint.sh" || fail "init-workspace.sh or checkpoint.sh failed under a root with a space"
 Q="$PWF_OBSERVE_ROOT/skill-observations/observation-log"

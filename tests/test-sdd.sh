@@ -17,7 +17,7 @@ refuses bash "$SDD/task-brief" docs/a/plan.md 1x "$TMP/x.md"
 # Task 1's brief stops before Task 10, and a task the plan lacks is exit 3, so task-start never hands over an empty brief.
 printf '### Task 1: a\none\n### Task 10: b\nten\n' > docs/a/ten.md
 bash "$SDD/task-brief" docs/a/ten.md 1 "$TMP/b1.md" >/dev/null; ! grep -q ten "$TMP/b1.md" || fail "task 1's brief took in task 10"
-st=0; bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/x.md" >/dev/null 2>&1 || st=$?; [ "$st" = 3 ] || fail "a task the plan lacks exited $st, not 3"
+exits 3 bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/x.md"
 
 # Two plans with one file name get two workspaces; one plan always gets the same one.
 wa=$(bash "$SDD/sdd-workspace" docs/a/plan.md); wb=$(bash "$SDD/sdd-workspace" docs/b/plan.md)

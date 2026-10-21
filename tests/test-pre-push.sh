@@ -6,8 +6,8 @@ mkdir -p "$TMP/repo/tests"; cd "$TMP/repo"; git init -q
 echo 'echo fine' > tests/a.sh; git add -A; git commit -qm pass
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with every test passing: $out"
 echo 'echo broken; exit 1' > tests/b.sh; git add -A; git commit -qm fail
-st=0; out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || st=$?
-[ "$st" = 1 ] && has "$out" broken && has "$out" "tests/b.sh failed" || fail "pre-push let a failing test through (exit $st): $out"
+exits 1 bash "$ROOT/.githooks/pre-push"
+has "$out" broken; has "$out" "tests/b.sh failed"
 git rm -q tests/b.sh; git commit -qm fixed; echo x > untracked
 refuses bash "$ROOT/.githooks/pre-push"
 echo PASS

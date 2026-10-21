@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cursor-format session-start and post-tool-use hooks: plan context and edit reminder, found via CURSOR_PROJECT_DIR.
 . "$(dirname "$0")/lib.bash"
-P="$(mktemp -d "$TMP/XXXXXX")"; printf '### Phase 1\n**Status:** pending\n' > "$P/task_plan.md"
+P=$(plan_in pending)
 E="$(mktemp -d "$TMP/XXXXXX")"
 cd /
 has "$(CURSOR_PROJECT_DIR="$P" bash "$ROOT/hooks/session-start.sh" | json '["additional_context"]')" "ACTIVE PLAN"

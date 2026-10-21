@@ -43,13 +43,13 @@ sh "$L" progress "x" --phase "x$(printf 'é%.0s' $(seq 1 100))" --agent phasemb 
 python3 -I -c 'import json,sys; json.loads(open(sys.argv[1], "rb").read().decode("utf-8"))' "$PLANNING/$PLAN_ID/ledger-phasemb.jsonl" || fail "the --phase cap left invalid UTF-8"
 # An unknown event is refused (exit 2) and writes nothing; an --agent name keeps only [A-Za-z0-9_-], so it cannot
 # leave the plan folder.
-st=0; sh "$L" bogus x 2>/dev/null || st=$?; [ "$st" = 2 ] || fail "an unknown event exited $st, not 2"
+exits 2 sh "$L" bogus x
 sh "$L" note x --agent ../../evil >/dev/null
 [ -f "$PLANNING/$PLAN_ID/ledger-evil.jsonl" ] && [ -z "$(find "$TMP" -maxdepth 1 -name '*.jsonl')" ] || fail "an --agent path was not cut to its name"
 # With no open plan (the only one finished), nothing is written, least of all in the project root.
 F="$TMP/finished"; mkdir "$F"; cd "$F"; git init -q
 init_plan "Done Task"
-sed 's/\*\*Status:\*\* [a-z_]*/**Status:** complete/' "$PLANNING"/*/task_plan.md > t && mv t "$PLANNING"/*/task_plan.md
+finish_plan "$PLANNING"/*/task_plan.md
 refuses env -u PLAN_ID sh "$L" progress "late"
 [ ! -e ledger-main.jsonl ] || fail "ledger-append wrote ledger-main.jsonl into the project root"
 echo PASS

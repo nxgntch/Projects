@@ -62,8 +62,7 @@ print("repo map: built from the repo's sources")
 PY
 
 # The Stop hook runs on a copy, so recording and its once-per-change note never touch this checkout.
-tmp=$(mktemp -d "$TMP/XXXXXX")
-tar -c --exclude=node_modules --exclude="$PLANNING" . | tar -x -C "$tmp"
+copy_repo; tmp=$PWD
 (cd "$tmp" && rm -f "$(git rev-parse --git-path repo-map-notified)")  # this checkout's own once-per-change note
 hook() { echo "$1" | python3 -I "$tmp/scripts/repo-map.py" --stop-hook; }
 # One command rebuilds both committed copies; then --record quiets the hook.
