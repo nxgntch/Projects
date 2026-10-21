@@ -27,7 +27,7 @@ const db = resolve(root, paths.planning, settings.checkpointFile);
 mkdirSync(dirname(db), { recursive: true });
 // Keeps run progress out of git: out of the clean-tree check and out of each task's commit.
 const ignore = resolve(dirname(db), ".gitignore");
-if (dirname(db) !== root && !existsSync(ignore)) writeFileSync(ignore, "*\n");
+if (!existsSync(ignore)) writeFileSync(ignore, "*\n");
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 // readline takes Ctrl+C from the terminal; pass it on so the run stops.
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));

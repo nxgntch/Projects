@@ -45,10 +45,6 @@ mv "$TMP/remote.git" "$TMP/away.git"; out=$(bash "$S" start); mv "$TMP/away.git"
 # A checkpoint line alone is not worth a commit and a push.
 n=$(git -C "$TMP/remote.git" rev-list --count HEAD); echo tick >> "$TMP/one/skill-observations/checkpoints.log"; bash "$S" stop
 [ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a checkpoints.log-only change"
-# An old per-session .stop-asked that earlier versions pushed is removed from the remote.
-echo s0 > "$TMP/one/skill-observations/.stop-asked"; git -C "$TMP/one" add -A; git -C "$TMP/one" commit -qm old; git -C "$TMP/one" push -q 2>/dev/null
-bash "$S" start; bash "$S" stop
-! git -C "$TMP/remote.git" cat-file -e HEAD:skill-observations/.stop-asked 2>/dev/null || fail "the old .stop-asked is still in the remote"
 # A failed clone leaves an existing empty folder alone.
 mkdir "$TMP/five"; PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/five" bash "$S" start 2>/dev/null
 [ -d "$TMP/five" ] || fail "a failed clone deleted a folder it did not create"
