@@ -3,8 +3,9 @@
 # before the merge (unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives. clean() removes only the run's temp files, and finish with
-# nothing pending says to run prepare first. With graphify installed (not on CI), a change that
-# removes code and deletes a doc also refreshes end to end on a copy.
+# nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
+# script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
+# change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json.
 . "$(dirname "$0")/lib.bash"
 python3 -I -B - <<'PY'
 import importlib.util, sys
@@ -64,12 +65,27 @@ err = io.StringIO()
 with contextlib.redirect_stdout(err), contextlib.redirect_stderr(err):
     code = rg.finish(0)
 check(code == 2 and "run refresh-graph.py prepare first" in err.getvalue(), "finish with nothing pending did not say so: %r %r" % (code, err.getvalue()))
+check(not hasattr(rg, "SPEC") and hasattr(rg, "spec_path") and hasattr(rg, "name_communities"),
+      "the extraction spec is still a vendored path, or community naming is not its own step")
+check("cost.json" not in open("scripts/refresh-graph.py").read(), "finish still writes graphify-out/cost.json, which nothing reads")
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
+for f in graph.html cost.json; do
+  refuses git ls-files --error-unmatch "graphify-out/$f"   # still tracked: nothing reads it
+done
+out=$(python3 -I scripts/refresh-graph.py bogus 2>&1) || true
+if command -v graphify >/dev/null; then has "$out" prepare; else has "$out" "graphify is not installed"; fi
+mkdir "$TMP/fake"   # a graphify whose interpreter lacks graphify (this python3), or whose shebang has an argument
+for line in "#!$(python3 -I -c 'import sys; print(sys.executable)')" '#!/usr/bin/env python3'; do
+  printf '%s\n' "$line" > "$TMP/fake/graphify"; chmod +x "$TMP/fake/graphify"
+  exits 2 env PATH="$TMP/fake:$PATH" timeout 30 python3 -I scripts/refresh-graph.py prepare
+  has "$out" "graphify is not installed"
+done
 
-PY_G=$(cat graphify-out/.graphify_python 2>/dev/null || true)
-if [ -n "$PY_G" ] && "$PY_G" -c 'import graphify' 2>/dev/null; then
+if command -v graphify >/dev/null; then
+  GPY=$(head -1 "$(command -v graphify)" | sed 's/^#!//')
+  "$GPY" -I -B -c 'import importlib.util as u, sys; s = u.spec_from_file_location("rg", "scripts/refresh-graph.py"); m = u.module_from_spec(s); s.loader.exec_module(m); sys.exit("Read every file in this list COMPLETELY" not in m.spec_path().read_text(encoding="utf-8"))' || fail "spec_path() is not graphify's current extraction spec"
   O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
   copy_repo; T=$PWD
   git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty
@@ -82,8 +98,10 @@ assert cut != s, "the fixture function is gone from core.py; pick another"
 open(p, "w", encoding="utf-8").write(cut)
 EDIT
   rm "$T/$(get paths.specs)/2026-10-14-central-config-design.md"
-  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
+  rm -f "$T/graphify-out/graph.html" "$T/graphify-out/cost.json"
+  (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
+  for f in graph.html cost.json; do [ ! -e "$T/graphify-out/$f" ] || fail "refresh wrote graphify-out/$f, which nothing reads"; done
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
-  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
+  (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
 fi
 echo "refresh-graph: checks pass"

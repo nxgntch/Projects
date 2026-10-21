@@ -9,7 +9,8 @@ Usage: python search.py "<query>" [--domain <domain>] [--stack <stack>] [--max-r
 
 Domains: style, color, chart, landing, product, ux, typography, google-fonts, icons, gsap, react, web
 Stacks: react, nextjs, vue, svelte, astro, swiftui, react-native, flutter, nuxtjs, nuxt-ui,
-        html-tailwind, shadcn, jetpack-compose, threejs, angular, laravel
+        html-tailwind, shadcn, jetpack-compose, threejs, angular, laravel, javafx, wpf,
+        winui, avalonia, uno, uwp
 
 Design dials (1-10, only with --design-system):
   --variance   DESIGN_VARIANCE: 1=centered/minimal, 10=bold/asymmetric
@@ -34,7 +35,7 @@ from design_system import generate_design_system
 TRUNCATE_AT = 300
 
 
-def format_output(result, full=False):
+def format_output(result):
     """Format results for Claude consumption (token-optimized)"""
     if "error" in result:
         return f"Error: {result['error']}"
@@ -78,7 +79,7 @@ def format_output(result, full=False):
         output.append(f"### Result {i}")
         for key, value in row.items():
             value_str = str(value)
-            if not full and key not in UNTRUNCATED_COLS and len(value_str) > TRUNCATE_AT:
+            if key not in UNTRUNCATED_COLS and len(value_str) > TRUNCATE_AT:
                 value_str = value_str[:TRUNCATE_AT] + "..."
             output.append(f"- **{key}:** {value_str}")
         output.append("")
@@ -94,7 +95,6 @@ if __name__ == "__main__":
     parser.add_argument("--max-results", "-n", type=int, choices=range(1, 21), default=MAX_RESULTS,
                         metavar="1-20", help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
-    parser.add_argument("--full", action="store_true", help="Do not truncate long field values in text output")
     # Design system generation
     parser.add_argument("--design-system", "-ds", action="store_true", help="Generate complete design system recommendation")
     parser.add_argument("--project-name", "-p", type=str, default=None, help="Project name for design system output")
@@ -168,11 +168,11 @@ if __name__ == "__main__":
         if args.json:
             print(json_module.dumps(result, indent=2, ensure_ascii=False))
         else:
-            print(format_output(result, full=args.full))
+            print(format_output(result))
     # Domain search
     else:
         result = search(args.query, args.domain, args.max_results)
         if args.json:
             print(json_module.dumps(result, indent=2, ensure_ascii=False))
         else:
-            print(format_output(result, full=args.full))
+            print(format_output(result))

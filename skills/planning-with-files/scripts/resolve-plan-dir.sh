@@ -37,17 +37,14 @@ if [ -z "${_pwf_in_process:-}" ]; then
     [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
     . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 fi
-PLAN_ROOT="${1:-${PWD}/${PWF_PLANNING}}"
+PLAN_ROOT="${PWD}/${PWF_PLANNING}"
 
 # --- PWF_PLAN_ROOT: absolute plan-root binding. ---
 # A thread whose cwd is a shared PARENT of the real project (e.g. /workspace
 # holding /workspace/project with its own .planning) resolves the parent's
 # plan on every call and never sees the nested one. PWF_PLAN_ROOT names the
-# project root whose .planning must be used. It is the highest-precedence
-# binding: it overrides both the ${PWD} default and the positional argument,
-# because an adapter passing ".planning" is spelling out the cwd default, not
-# overriding a user's deliberate pin. A pin that is not a directory fails
-# CLOSED: the resolver emits nothing, so no caller can be handed the
+# project root whose .planning must be used, in place of the ${PWD}
+# default. A pin that is not a directory fails CLOSED: the resolver emits nothing, so no caller can be handed the
 # ambiguous cwd plan the pin was escaping (the injection routes own the
 # user-facing notice; stdout here is the data channel and must stay clean).
 # With the variable unset, behavior is byte-identical to the legacy shape.
@@ -96,9 +93,8 @@ resolve_from_env() {
 # selector, has always failed closed on any bad value; the two selectors
 # now agree.
 #
-# An EMPTY PLAN_ID still means "unset": init-session.sh passes
-# PLAN_ID="${PLAN_ID:-}" into attest-plan.sh on the legacy path and depends on
-# that spelling resolving the root plan.
+# An EMPTY PLAN_ID still means "unset". init-session.sh names its plan with
+# attest-plan.sh --target (root or the new plan id), never through PLAN_ID.
 #
 # Exit status stays 0 on the refusal (see the header contract). Emptiness is
 # the fail-closed signal on this channel, exactly as the PWF_PLAN_ROOT guard

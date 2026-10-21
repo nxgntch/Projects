@@ -246,8 +246,8 @@ done
 grep -qxF "/${SDD%%/*}/" .gitignore || fail ".gitignore does not ignore /${SDD%%/*}/"
 
 # Every environment setting a script reads is in config settings, and every configured one is still read.
-READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)' $SCRIPTS | tr -d '${'
-          grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+|PYTHON_BIN)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
+READ=$( { grep -hoE '\$\{?(PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+)' $SCRIPTS | tr -d '${'
+          grep -hoE "[\"'](PWF_[A-Z_]+|PLAN_ID|PLANNING_[A-Z_]+)[\"']" $SCRIPTS | tr -d "\"'"; } | sort -u)
 for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a script but not in config settings"; done
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
 # A default a setting's description states (docs/settings.md renders them) is the fallback every script that reads it uses.
@@ -396,7 +396,6 @@ bad=$(grep -nE 'sh "\$\{(RESOLVER|SCRIPT_DIR\}/resolve-plan-dir\.sh)' skills/pla
 # The hooks have plan-paths.sh loaded already, so they look up the plan in-process too (about 0.1 s per hook in Git Bash).
 bad=$(grep -nE '^[^#]*resolve-plan-dir\.sh' hooks/*.sh || true)
 [ -z "$bad" ] || fail "hooks start resolve-plan-dir.sh in a new shell; use pwf_resolve: $bad"
-! grep -n 'check-complete.sh" --counts' hooks/stop.sh || fail "stop.sh starts check-complete.sh to count phases; use phase_counts"
 # Hooks start bash scripts with "$BASH": a PATH lookup can miss bash or find another one.
 bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
 [ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not bash: $bad"

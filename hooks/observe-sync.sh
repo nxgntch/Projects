@@ -22,9 +22,7 @@ case "$1" in
     else
       # git's last error line says why, e.g. a cloud session refusing a repo not attached to it.
       err=$(git clone -q "$remote" "$clone" 2>&1) || warn "could not clone $remote ($(echo "$err" | tail -1)); observations stay local this session"
-    fi
-    # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
-    rm -f "$OBS_DIR/.stop-asked" ;;
+    fi ;;
   stop)
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
     in_clone "$clone" "$root" || exit 0

@@ -73,12 +73,11 @@ is_windowsapps_path() {
 }
 
 # Select only an interpreter path the caller explicitly trusted.
-# PWF_TRUSTED_PYTHON is preferred; PYTHON_BIN remains a compatibility alias.
 # PATH discovery is intentionally forbidden because resolver hooks can run in
 # repositories that control PATH. Windows-native absolute paths are converted
 # with Git Bash's fixed system cygpath, never a PATH-selected shim.
 trusted_python() {
-    for _tp_candidate in "${PWF_TRUSTED_PYTHON:-}" "${PYTHON_BIN:-}"; do
+    for _tp_candidate in "${PWF_TRUSTED_PYTHON:-}"; do
         [ -n "${_tp_candidate}" ] || continue
         case "${_tp_candidate}" in
             \\\\*|//*) continue ;;

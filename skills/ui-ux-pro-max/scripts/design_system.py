@@ -110,7 +110,6 @@ def _resolve_dial(dial_name: str, value) -> dict:
     for lo, hi, info in DIAL_TIERS[dial_name]:
         if lo <= value <= hi:
             return {**info, "value": value}
-    return None
 
 
 # ============ COLOR MODE RESOLUTION ============
@@ -505,8 +504,7 @@ class DesignSystemGenerator:
         )
 
         # MOTION_INTENSITY dial: pull a matching GSAP skeleton from motion.csv
-        # (domain key is "gsap", not "motion" - another key already owns the "motion"
-        # domain for Emil Kowalski's motion-design principles, motion-principles.csv).
+        # (its domain key is "gsap").
         motion_snippet = {}
         if motion_info:
             motion_result = search(f"{query} {motion_info['tier']}", "gsap", 5)
@@ -563,9 +561,8 @@ class DesignSystemGenerator:
                 "on_destructive": best_color.get("On Destructive", ""),
                 "ring": best_color.get("Ring", ""),
                 "notes": best_color.get("Notes", ""),
-                # Keep legacy keys for backward compat in MASTER.md
+                # Legacy keys MASTER.md still reads
                 "cta": best_color.get("Accent", "#F97316"),
-                "text": best_color.get("Foreground", "#1E293B"),
                 "on_cta": best_color.get("On Accent", ""),
             },
             "typography": {
@@ -1367,7 +1364,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     page_title = page_name.replace("-", " ").replace("_", " ").title()
     
     # Detect page type and generate intelligent overrides
-    page_overrides = _generate_intelligent_overrides(page_name, page_query, design_system)
+    page_overrides = _generate_intelligent_overrides(page_name, page_query)
     
     lines = []
     
@@ -1413,12 +1410,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     # Typography Overrides
     lines.append("### Typography Overrides")
     lines.append("")
-    typography = page_overrides.get("typography", {})
-    if typography:
-        for key, value in typography.items():
-            lines.append(f"- **{key}:** {value}")
-    else:
-        lines.append("- No overrides — use Master typography")
+    lines.append("- No overrides — use Master typography")
     lines.append("")
     
     # Color Overrides
@@ -1470,7 +1462,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     return "\n".join(lines)
 
 
-def _generate_intelligent_overrides(page_name: str, page_query: str, design_system: dict) -> dict:
+def _generate_intelligent_overrides(page_name: str, page_query: str) -> dict:
     """
     Generate intelligent overrides based on page type using layered search.
     

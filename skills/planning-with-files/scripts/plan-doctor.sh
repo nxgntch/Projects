@@ -8,7 +8,7 @@
 #   - does plan resolution work here, and which plan wins?
 #   - does hook injection actually emit plan context?
 #   - is the canonicalizer producing comparable paths? (Windows-native
-#     coreutils emit C:\-style output; pwf versions before v3.6.0 went
+#     coreutils emit C:\-style output; older planning-with-files went
 #     silently dark on such machines)
 #   - is the plan attested, and is the attestation file where hooks look?
 #   - what does one hook fire cost in wall-clock?
@@ -39,7 +39,7 @@ case "${CANON}" in
         warn "no realpath/readlink canonicalizer answered — containment falls back to a python spawn per check"
         ;;
     *\\*)
-        info "canonicalizer emits Windows-style paths (${CANON}) — handled since v3.6.0; OLDER pwf versions resolve nothing on this machine"
+        info "canonicalizer emits Windows-style paths (${CANON}) — handled here; older planning-with-files resolved nothing on this machine"
         ;;
     *)
         info "canonicalizer: ${CANON}"
@@ -81,7 +81,7 @@ if [ -f "${HOOKS}/plan-inject.sh" ]; then
     case "${FIRST}" in
         '')
             if [ -n "${RES}" ] || [ -f task_plan.md ]; then
-                fail "injection: a plan resolves but plan-inject.sh emitted NOTHING — hooks are dark. Known silent causes: pre-v3.6.0 with a Windows-native realpath on PATH; PLANNING_DISABLED=1; a plan dir outside the project root."
+                fail "injection: a plan resolves but plan-inject.sh emitted NOTHING — hooks are dark. Known silent causes: older planning-with-files with a Windows-native realpath on PATH; PLANNING_DISABLED=1; a plan dir outside the project root."
             else
                 ok "injection: silent because no plan exists here (correct behavior)"
             fi

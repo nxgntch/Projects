@@ -1,7 +1,0 @@
-# Files graphify skips (gitignore syntax). The repo map's built copies and its published record only repeat what
-# graphify already reads, so re-reading them on every refresh would cost tokens for nothing; scripts/repo-map.py
-# leaves the same files out of the fingerprint.
-/repo-map.html
-/REPO-MAP.md
-/code-graph.html
-/docs/repo-map.json

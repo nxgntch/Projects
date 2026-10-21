@@ -1,30 +1,29 @@
 #!/usr/bin/env python3
 """Refresh graphify-out/graph.json for a change in two steps around its one model step (AGENTS.md, "What the repo
-map shows"). Run with graphify's interpreter:
+map shows"). It runs itself with graphify's interpreter:
 
-  $(cat graphify-out/.graphify_python) scripts/refresh-graph.py prepare
+  python3 scripts/refresh-graph.py prepare
       find changed files, re-read code, check the doc cache; when docs need a model re-read, write
       graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
-  $(cat graphify-out/.graphify_python) scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
+  python3 scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
       stop if a re-read doc lost a node (--drop names the ones its file really removed) or a link was lost,
-      then write the graph, keep community names and rebuild the map pages (python3 scripts/repo-map.py --build)
+      then write the graph and keep community names
 
-Then publish both pages and run python3 scripts/repo-map.py --record. The steps are graphify's skill
-(.agents/skills/graphify/SKILL.md Steps 3-9, references/update.md), checks included.
+The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
+installed package), checks included.
 """
 import glob
+import importlib.util
 import json
 import os
 import shutil
 import subprocess
 import sys
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "graphify-out"
-SPEC = ROOT / ".claude" / "skills" / "graphify" / "references" / "extraction-spec.md"
 PROMPT = OUT / ".graphify_prompt.md"
 CHUNK = OUT / ".graphify_chunk_01.json"
 TEMP = (".graphify_detect.json", ".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
@@ -101,8 +100,10 @@ def rel(paths):
     return {Path(p).resolve().relative_to(ROOT).as_posix() for p in paths}
 
 
-def edges(g):
-    return g.get("links", g.get("edges", []))
+def spec_path():
+    """The installed graphify's extraction spec (imported here: the tests load this module without graphify)."""
+    import graphify
+    return Path(graphify.__file__).parent / "skills" / "claude" / "references" / "extraction-spec.md"
 
 
 def clean():
@@ -136,7 +137,7 @@ def prepare():
         code.extend(collect_files(Path(f)) if Path(f).is_dir() else [Path(f)])
     save(".graphify_ast.json", extract(code, cache_root=ROOT, root=ROOT) if code else {"nodes": [], "edges": []})
     docs = [f for t in ("document", "paper", "image") for f in new.get(t, [])]
-    cn, ce, ch, uncached = check_semantic_cache(docs, root=str(ROOT), prompt_file=str(SPEC))
+    cn, ce, ch, uncached = check_semantic_cache(docs, root=str(ROOT), prompt_file=str(spec_path()))
     save(".graphify_cached.json", {"nodes": cn, "edges": ce, "hyperedges": ch})
     (OUT / ".graphify_uncached.txt").write_text("\n".join(uncached), encoding="utf-8")
     if not uncached:
@@ -145,7 +146,7 @@ def prepare():
     reread = rel(uncached)
     existing = ["%s %s | %s" % (n["source_file"], n["id"], n.get("label", "")) for n in load("graph.json")["nodes"]
                 if n.get("source_file") in reread]
-    body = SPEC.read_text(encoding="utf-8").split("```", 2)[1].strip("\n")
+    body = spec_path().read_text(encoding="utf-8").split("```", 2)[1].strip("\n")
     keep = ("These nodes already exist for your files. For each one the file still defines, include its node object "
             "with this exact ID (%d in all):\n%s" % (len(existing), "\n".join(existing)))
     body = (body.replace("\nFILE_LIST\n", "\n%s\n\n%s\n" % ("\n".join(str(Path(u).resolve()) for u in uncached), keep), 1)
@@ -156,8 +157,24 @@ def prepare():
     PROMPT.write_text(body + "\n", encoding="utf-8")
     print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
     print("Have one general-purpose agent read and follow %s (it writes the chunk file and replies with counts only), "
-          "then run: refresh-graph.py finish --tokens <its token count>" % PROMPT)
+          "then run: python3 scripts/refresh-graph.py finish --tokens <its token count>" % PROMPT)
     return 0
+
+
+def name_communities(old_nodes):
+    """Re-cluster, carry the old communities' names (carry_names) and re-cluster again if the labels changed.
+    Returns (carried names by community string, communities left without a name)."""
+    cluster_only = ["graphify", "cluster-only", ".", "--no-viz"]
+    subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    names, unnamed = carry_names(old_nodes, load("graph.json")["nodes"])
+    labels_path = OUT / ".graphify_labels.json"
+    saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
+    # Only carried names stay: a saved name on any other community number now labels different files.
+    carried = {str(c): n for c, n in names.items()}
+    if carried != saved:
+        labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
+        subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    return carried, unnamed
 
 
 def finish(tokens, dropped=()):
@@ -216,7 +233,7 @@ def finish(tokens, dropped=()):
     # Every check runs on the merged graph before anything is written, so a stop leaves graph.json, the cache and the
     # manifest as they were and the next prepare still sees the change.
     reread = rel([f for fl in inc.get("new_files", {}).values() for f in fl] + list(inc.get("deleted_files", [])))
-    lost = lost_links(edges(old), out["edges"], {n["id"] for n in out["nodes"]}, reread)
+    lost = lost_links(old["links"], out["edges"], {n["id"] for n in out["nodes"]}, reread)
     for f, s, t, r, status in lost:
         print("link %s: %s -[%s]- %s (%s)" % (status, s, r, t, f))
     if any(x[4] == "lost" for x in lost):
@@ -225,35 +242,21 @@ def finish(tokens, dropped=()):
     G = build_from_json(out, root=str(ROOT), directed=False)
     if G.number_of_nodes() == 0:
         sys.exit("ERROR: the graph is empty; graph.json is left as it was.")
-    save_semantic_cache(nodes, new_edges, hyper, root=str(ROOT), allowed_source_files=uncached, prompt_file=str(SPEC))
+    save_semantic_cache(nodes, new_edges, hyper, root=str(ROOT), allowed_source_files=uncached, prompt_file=str(spec_path()))
     stamped = _stamped_manifest_files(inc["files"], merged, ROOT)
     dispatched = {f for t, fl in inc.get("new_files", {}).items() if t in ("document", "paper", "image") for f in fl}
     save_manifest(stamped, root=str(ROOT), scan_corpus={f for fl in inc["files"].values() for f in fl},
                   clear_semantic=(dispatched - {f for fl in stamped.values() for f in fl}) or None)
     comm = cluster(G)
     labels = {c: "Community %d" % c for c in comm}
-    # The checks above are update.md's condition for forcing past graphify's shrink guard.
+    # The checks above are graphify's update flow's condition for forcing past graphify's shrink guard.
     if not to_json(G, comm, str(OUT / "graph.json"), force=True):
         sys.exit("ERROR: graphify did not write graph.json.")
     (OUT / "GRAPH_REPORT.md").write_text(generate(G, comm, score_all(G, comm), labels, god_nodes(G), surprising_connections(G, comm),
                                                   det, {"input": tokens, "output": 0}, str(ROOT),
                                                   suggested_questions=suggest_questions(G, comm, labels)), encoding="utf-8")
     health = diagnose_extraction(out, directed=False, root=str(ROOT))
-    cost_path = OUT / "cost.json"
-    cost = json.loads(cost_path.read_text(encoding="utf-8")) if cost_path.exists() else {"runs": [], "total_input_tokens": 0, "total_output_tokens": 0}
-    cost["runs"].append({"date": datetime.now(timezone.utc).isoformat(), "input_tokens": tokens, "output_tokens": 0,
-                         "files": det.get("total_files", 0)})
-    cost["total_input_tokens"] += tokens
-    cost_path.write_text(json.dumps(cost, indent=2, ensure_ascii=False), encoding="utf-8")
-    subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
-    names, unnamed = carry_names(old["nodes"], load("graph.json")["nodes"])
-    labels_path = OUT / ".graphify_labels.json"
-    saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
-    # Only carried names stay: a saved name on any other community number now labels different files.
-    carried = {str(c): n for c, n in names.items()}
-    if carried != saved:
-        labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
-        subprocess.check_call(["graphify", "cluster-only", "."], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    carried, unnamed = name_communities(old["nodes"])
     groups = {}
     for n in load("graph.json")["nodes"]:
         groups.setdefault(n["community"], []).append(n.get("source_file"))
@@ -261,18 +264,28 @@ def finish(tokens, dropped=()):
         top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
         print("needs a name: community %d (%s)" % (c, top))
     clean()
-    subprocess.check_call([sys.executable, "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
     if unnamed:
-        print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "
-              "python3 scripts/repo-map.py --build.")
+        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
-    print("Next: publish both pages (docs/repo-map.json has the URLs), then python3 scripts/repo-map.py --record.")
+    print("Next: commit graphify-out/; CI publishes the code graph when it reaches main.")
     return 0
 
 
 def main(argv):
+    if importlib.util.find_spec("graphify") is None:
+        exe = shutil.which("graphify")
+        try:
+            with open(exe or "", encoding="utf-8") as f:
+                py = f.readline()[2:].strip()
+            # Not realpath: a venv python links to its base. The same interpreter would re-exec forever.
+            if py != sys.executable:
+                os.execv(py, [py, os.path.abspath(__file__)] + argv)
+        except (OSError, UnicodeDecodeError, ValueError):  # no graphify, a shebang with arguments, or not a script
+            pass
+        print('graphify is not installed (README "graphify" section)', file=sys.stderr)
+        return 2
     if argv[:1] == ["prepare"] and len(argv) == 1:
         return prepare()
     opts = dict(zip(argv[1::2], argv[2::2]))

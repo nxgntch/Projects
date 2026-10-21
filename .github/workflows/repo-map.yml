@@ -1,5 +1,5 @@
 name: repo map
-# Builds the repo map from the repo's own files and publishes it as the front page of the GitHub Pages site.
+# Builds the repo map and the code graph from the repo's own files and publishes them as the GitHub Pages site.
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir _site && python3 scripts/repo-map.py _site/index.html
+      - run: python3 scripts/repo-map.py _site
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -42,7 +42,7 @@ export type Task = z.infer<typeof Task>;
 export type Plan = z.infer<typeof Plan>;
 export type Review = z.infer<typeof Review>;
 export type Observation = z.infer<typeof Observation>;
-export type Answer = { question: string; answer: string };
+type Answer = { question: string; answer: string };
 
 /** What the graph calls out to; workers.ts backs these with models, tests with fakes. */
 export interface Deps {

@@ -1,11 +1,12 @@
 #!/bin/sh
 # List saved named plans with their phase counts, or check the planning root.
-# Usage: list-plans.sh [--list|-l|--verify-root]
+# Usage: list-plans.sh [--verify-root]
 # Operates on the current project; it never selects a plan or writes anything.
 set -eu
 # Shared helpers: slug check, containment, phase counts.
 [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
+PWF_ROOT_PIN=""
 PLAN_ROOT="${PWD}/${PWF_PLANNING}"
 
 root_error() {
@@ -50,10 +51,10 @@ list_plans() {
 }
 
 case "${1:-}" in
-    ''|--list|-l) list_plans ;;
+    '') list_plans ;;
     --verify-root) verify_root ;;
     --help|-h)
-        printf '%s\n' 'Usage: list-plans.sh [--list|--verify-root]' \
+        printf '%s\n' 'Usage: list-plans.sh [--verify-root]' \
             'Lists saved named plans in the current project without selecting a plan.' \
             '--verify-root checks the planning root without listing or selecting.' ;;
     *) printf '%s\n' "Error: unknown argument: $1" >&2; exit 1 ;;
