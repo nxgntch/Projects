@@ -51,6 +51,7 @@ Each claim needs the evidence in its row:
 | Build succeeds | Build command: exit 0 | Linter passing (it doesn't check compilation), logs look good |
 | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
 | Regression test works | Red-green: write → run (pass) → revert fix → run (MUST FAIL) → restore → run (pass) | Test passes once |
+| A new test covers code that already worked | Mutation: break the covered behavior → run (MUST FAIL for that reason) → restore → run (pass) | Test passes once; more tests than before |
 | A gate passes (pre-push, CI, a hook) | The gate itself, unmodified, its preconditions met | A copy with a guard or step removed |
 | Agent completed | Check VCS diff, verify the changes, report the actual state | Agent reports "success" |
 | Requirements met | Re-read plan, line-by-line checklist, verify each, report gaps | Tests passing |

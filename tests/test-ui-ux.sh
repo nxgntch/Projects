@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 # The vendored ui-ux-pro-max skill searches its local data and persists a design system.
-set -e
+. "$(dirname "$0")/lib.bash"
 export PYTHONDONTWRITEBYTECODE=1  # keep __pycache__ out of the shipped skill folder
-cd "$(dirname "$0")/.."
-T=$(mktemp -d)
-trap 'rm -rf "$T"' EXIT
-S="$PWD/skills/ui-ux-pro-max/scripts/search.py"
-
-fail() { echo "FAIL: $1"; exit 1; }
+T=$TMP; S="$ROOT/skills/ui-ux-pro-max/scripts/search.py"; DS=$(get paths.designSystem); NAME=$(get plugin.name)
 
 (cd "$T" && python3 "$S" "modal focus" --domain ux -n 1) | grep -qF '**Source:** ux-guidelines.csv' || fail "domain search finds no ux-guidelines.csv result"
 # Every data file the scripts name ships, and a stack search reads one.
@@ -18,8 +13,8 @@ done
 PYTHONIOENCODING=cp1252 python3 "$S" "saas dashboard" --design-system -p Demo >/dev/null 2>&1 || fail "a cp1252 stdout (Windows) broke the box-drawing output"
 
 (cd / && python3 "$S" "saas dashboard" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "persist run from / with a space in --output-dir"
-M="$T/my proj/design-system/demo-app/MASTER.md"
-[ -s "$M" ] || fail "MASTER.md not written at design-system/demo-app/"
+M="$T/my proj/$DS/demo-app/MASTER.md"
+[ -s "$M" ] || fail "MASTER.md not written at $DS/demo-app/"
 before=$(cksum < "$M")
 (cd / && python3 "$S" "fintech" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "second persist run"
 [ "$(cksum < "$M")" = "$before" ] || fail "second persist changed MASTER.md"
@@ -37,24 +32,24 @@ refused --design-system --format markdown
 # Persist stays inside --output-dir, keeps non-Latin names apart, and --force is the only way to overwrite.
 O="$T/out"; ds() { (cd "$T" && python3 "$S" "saas dashboard" --design-system --persist --output-dir "$O" "$@" >/dev/null); }
 ds -p "../../x" || fail "persist with -p ../../x"
-[ -s "$O/design-system/x/MASTER.md" ] && [ ! -e "$T/x" ] && [ ! -e "$O/x" ] || fail "-p ../../x did not land at $O/design-system/x"
+[ -s "$O/$DS/x/MASTER.md" ] && [ ! -e "$T/x" ] && [ ! -e "$O/x" ] || fail "-p ../../x did not land at $O/$DS/x"
 ds -p 设计; ds -p ゲーム
-[ "$(ls "$O/design-system" | wc -l)" -eq 3 ] || fail "two non-Latin project names shared a folder: $(ls "$O/design-system")"
-echo EDITED >> "$O/design-system/x/MASTER.md"
-ds -p x; grep -q EDITED "$O/design-system/x/MASTER.md" || fail "a persist without --force overwrote MASTER.md"
-ds -p x --force; ! grep -q EDITED "$O/design-system/x/MASTER.md" || fail "--force did not overwrite MASTER.md"
+[ "$(ls "$O/$DS" | wc -l)" -eq 3 ] || fail "two non-Latin project names shared a folder: $(ls "$O/$DS")"
+echo EDITED >> "$O/$DS/x/MASTER.md"
+ds -p x; grep -q EDITED "$O/$DS/x/MASTER.md" || fail "a persist without --force overwrote MASTER.md"
+ds -p x --force; ! grep -q EDITED "$O/$DS/x/MASTER.md" || fail "--force did not overwrite MASTER.md"
 # A page file gets its own page type, and both files name the real paths.
 ds -p Acme --page pricing
-P="$O/design-system/acme/pages/pricing.md"
+P="$O/$DS/acme/pages/pricing.md"
 grep -q 'Pricing / Plans' "$P" && ! grep -q 'Dashboard / Data View' "$P" || fail "the pricing page got the product's page type: $(grep -i 'page type' "$P")"
-grep -qF 'design-system/acme/pages/' "$O/design-system/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
-grep -qF 'design-system/acme/MASTER.md' "$P" || fail "the page file names a MASTER.md that does not exist"
+grep -qF "$DS/acme/pages/" "$O/$DS/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
+grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that does not exist"
 
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
 [ -z "$(ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null)" ] || fail "validate_data.py or data/*.json is shipped"
 
 for f in brainstorming writing-plans verification-before-completion; do
-  grep -qF 'projects:ui-ux-pro-max' "skills/$f/SKILL.md" || fail "skills/$f/SKILL.md does not name projects:ui-ux-pro-max"
+  grep -qF "$NAME:ui-ux-pro-max" "skills/$f/SKILL.md" || fail "skills/$f/SKILL.md does not name $NAME:ui-ux-pro-max"
 done
 for f in brainstorming writing-plans; do
   grep -qF 'MASTER.md' "skills/$f/SKILL.md" || fail "skills/$f/SKILL.md does not name MASTER.md"

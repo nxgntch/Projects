@@ -2,10 +2,7 @@
 # Cursor installer: merges our hooks once, keeps foreign hooks (even another plugin's stop.sh), links skills, uninstalls cleanly;
 # installed stop hook finds the project via CURSOR_PROJECT_DIR from any cwd; a moved clone's
 # old entries and broken skill links are cleaned up on re-run.
-set -e
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"; . tests/lib.bash
-export HOME="$TMP/home"
+. "$(dirname "$0")/lib.bash"
 mkdir -p "$HOME/.cursor" "$HOME/other-plugin/hooks"; touch "$HOME/other-plugin/hooks/stop.sh"
 OTHER="bash \"$HOME/other-plugin/hooks/stop.sh\""
 echo '{"version":1,"hooks":{"stop":[{"command":"echo foreign"},{"command":"bash \"'"$HOME"'/other-plugin/hooks/stop.sh\""},{"command":"bash \"/old/clone/hooks/stop.sh\""}]}}' > "$HOME/.cursor/hooks.json"
@@ -35,10 +32,16 @@ bash "$ROOT/scripts/install-cursor.sh" --uninstall >/dev/null
 [ -L "$HOME/.cursor/skills/myskill" ]
 python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]; assert [e["command"] for v in h.values() for e in v]==["echo foreign",sys.argv[2]], h' "$HOME/.cursor/hooks.json" "$OTHER"
 [ ! -e "$HOME/.cursor/skills/ponytail" ]
+# --project installs into ./.cursor, the stop hook keeps the config's loop limit, and a malformed hooks.json is left as it is.
+mkdir "$TMP/pp"; (cd "$TMP/pp" && bash "$ROOT/scripts/install-cursor.sh" --project >/dev/null)
+[ -L "$TMP/pp/.cursor/skills/ponytail" ] || fail "--project did not install into ./.cursor"
+[ "$(json '["hooks"]["stop"]' < "$TMP/pp/.cursor/hooks.json" | grep -o "'loop_limit': [0-9]*")" = "'loop_limit': $(get hooks.cursorLoopLimit)" ] || fail "the Cursor stop hook lost its loop_limit"
+echo '{' > "$HOME/.cursor/hooks.json"; refuses bash "$ROOT/scripts/install-cursor.sh"
+[ "$(cat "$HOME/.cursor/hooks.json")" = '{' ] || fail "a malformed hooks.json was overwritten"
 # A hook dropped from the config but listed in retiredHookScripts is still cleaned up.
 C="$(mktemp -d "$TMP/XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$C"
 python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredHookScripts"]=["old-hook.sh"]; json.dump(c,open(p,"w"))' "$C/config/config.json"
 echo '{"version":1,"hooks":{"stop":[{"command":"bash \"/old/clone/hooks/old-hook.sh\""}]}}' > "$HOME/.cursor/hooks.json"
 bash "$C/scripts/install-cursor.sh" >/dev/null
-if grep -q old-hook "$HOME/.cursor/hooks.json"; then echo "FAIL: retired hook kept"; exit 1; fi
+refuses grep -q old-hook "$HOME/.cursor/hooks.json"
 echo PASS

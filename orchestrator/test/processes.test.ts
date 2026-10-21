@@ -1,7 +1,8 @@
 // Tests that wait on real processes and time limits; a file of their own so vitest runs them beside graph.test.ts.
+// The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
-import { execSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execSync, spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -11,18 +12,29 @@ import { modelDeps } from "../src/workers.ts";
 
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
 
-test("the cli creates the planning folder's .gitignore and keeps an existing one", () => {
+/** Runs the cli as spawnSync would, without blocking the event loop that the concurrent tests share. */
+const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number } = {}) =>
+  new Promise<{ status: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((done) => {
+    const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, ...args], options);
+    let stdout = "", stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (status, signal) => done({ status, signal, stdout, stderr }));
+    child.stdin.end();
+  });
+
+test.concurrent("the cli creates the planning folder's .gitignore and keeps an existing one", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo, so the run stops at its first step
   mkdirSync(join(root, paths.planning));
   writeFileSync(join(root, paths.planning, ".gitignore"), "*\n!keep.md\n");
-  expect(spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"]).status).toBe(1);
+  expect((await cli(["--root", root, "--auto", "x"])).status).toBe(1);
   expect(readFileSync(join(root, paths.planning, ".gitignore"), "utf8")).toBe("*\n!keep.md\n");
   const fresh = mkdtempSync(join(tmpdir(), "cli-"));
-  expect(spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", fresh, "--auto", "x"]).status).toBe(1);
+  expect((await cli(["--root", fresh, "--auto", "x"])).status).toBe(1);
   expect(readFileSync(join(fresh, paths.planning, ".gitignore"), "utf8")).toBe("*\n");
 });
 
-test("a timed-out command is stopped with everything it started", async () => {
+test.concurrent("a timed-out command is stopped with everything it started", async () => {
   const started = Date.now();
   const r = await shell(tmpdir(), "sleep 30 & wait", 1);
   expect(Date.now() - started).toBeLessThan(5000);
@@ -47,17 +59,13 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
   }
 }, 10000);
 
-test("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
+test.concurrent("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
   writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
-  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-    timeout: 30000,
-    maxBuffer: 1 << 28,
-  });
+  const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
   const rounds = readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
   expect(r.signal, `the --auto loop was still running after ${rounds} brainstorm rounds`).toBeNull();
   expect(r.status).toBe(1);
@@ -71,7 +79,7 @@ test("--auto stops a run whose questions never end once recursionLimit steps hav
 const checkpointOf = (root: string, stdout: string) =>
   SqliteSaver.fromConnString(join(root, paths.planning, settings.checkpointFile)).getTuple({ configurable: { thread_id: String(stdout).match(/Thread (\S+);/)![1] } });
 
-test("a finished run leaves no checkpoints behind", async () => {
+test.concurrent("a finished run leaves no checkpoints behind", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
@@ -83,15 +91,12 @@ test("a finished run leaves no checkpoints behind", async () => {
     `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
     { mode: 0o755 },
   );
-  const r = spawnSync("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "--auto", "x"], {
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-    timeout: 30000,
-  });
+  const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
   expect(r.status, String(r.stderr)).toBe(0);
   expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
 }, 40000);
 
-test("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
+test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
@@ -126,6 +131,13 @@ test("the file tools refuse the folder core.hooksPath names", async () => {
   const write = makeTools(root, async () => false).all.find((t) => t.name === "write_file")!;
   await expect(write.invoke({ path: ".githooks/pre-commit", content: "#!/bin/sh\n" })).rejects.toThrow(/hooks folder/);
   expect(await write.invoke({ path: "src/a.txt", content: "a" })).toBe("wrote src/a.txt");
+});
+
+test("run_command runs nothing the user declines", async () => {
+  const root = mkdtempSync(join(tmpdir(), "run-"));
+  const run = makeTools(root, async () => false).all.find((t) => t.name === "run_command")!;
+  expect(await run.invoke({ command: "touch ran" })).toBe("The user declined this command.");
+  expect(readdirSync(root)).toEqual([]);
 });
 
 test("changes shows new files whose path is longer than 255 bytes", async () => {

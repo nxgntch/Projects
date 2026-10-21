@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 # What the docs and configs point at still exists, the docs agree with config/config.json, and shipped changes bump the version.
-set -e
-cd "$(dirname "$0")/.."
-fail() { echo "FAIL: $*"; exit 1; }
+. "$(dirname "$0")/lib.bash"
 version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'; }
 v=$(version < .claude-plugin/plugin.json)
 # Read every config value first: a missing key stops the test here under set -e, never as an empty loop.
-. tests/lib.bash
 NAME=$(get plugin.name)
 RUNS=$(get hooks.run)
 CURSOR_RUNS=$(get hooks.cursorRun)
@@ -19,14 +16,17 @@ UPSTREAM=$(get checks.upstreamOwners | paste -sd"|" -)
 BRANCH=$(get plugin.branch)
 RETIRED=$(get retiredHookScripts || true)
 STEPS=$(get orchestrator.prompts)
-PLANNING=$(get paths.planning)
 SDD=$(get paths.sdd)
 PY_SCRIPTS=$(get checks.python.scripts)
 PY_TESTS=$(get checks.python.tests)
 NODE=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
 base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
-# Every script: a file whose first line is a shebang, plus any Python file.
-SCRIPTS=$(find skills hooks scripts -type f \( -name '*.py' -o -exec sh -c 'head -c2 "$1" | grep -q "#!"' _ {} \; \) -print | sort)
+# On CI after a push to $BRANCH, HEAD is origin/$BRANCH: compare with the commit before it, or every "since" check is empty.
+[ "$base" != "$(git rev-parse HEAD)" ] || [ -z "${CI:-}" ] || base=$(git rev-parse HEAD^)
+# Every script: a file whose first line is a shebang (one awk reads every first line), plus any Python or shell file,
+# so a sourced helper with no shebang (hooks/json.sh) is checked too.
+SHEBANG=$(find skills hooks scripts -type f -exec awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' {} + | sort)
+SCRIPTS=$( { echo "$SHEBANG"; find skills hooks scripts -type f \( -name '*.py' -o -name '*.sh' \); } | sort -u)
 SETTINGS=$(get settings.hooks && get settings.scripts && get settings.internal)
 
 # README install steps are rendered from config by sync-config.py (test-config.sh); they still name the installer's flags.
@@ -44,7 +44,7 @@ for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
 done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
-         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ':!docs/specs' ':!docs/plans' | sed "s/^$NAME://"); do
+         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$SPECS" ":!$PLANS" | sed "s/^$NAME://"); do
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
 done
 # A plugin-prefixed skill mention uses this plugin's name.
@@ -111,7 +111,7 @@ PY
 }
 skill_format skills/*/ || exit 1
 # Descriptions YAML would silently change or break are refused.
-fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
+fx=$TMP
 for desc in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
   mkdir -p "$fx/s"; printf -- '---\nname: s\ndescription: %s\n---\n\n# S\n\nP.\n\n## Rules\n\n1. r\n\n## Method\n\nm\n\n## Check\n\nc\n' "$desc" > "$fx/s/SKILL.md"
   ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted description: $desc"
@@ -163,10 +163,6 @@ for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -
   [ -e "$p" ] || fail "README layout lists missing $p"
 done
 
-for d in $(git ls-files | grep / | cut -d/ -f1 | sort -u); do
-  grep -E '^\| `' README.md | cut -d'|' -f2 | grep -qF "\`$d/" || fail "top-level $d/ is not in the README Layout table"
-done
-
 # Every tracked file outside the repo root sits under a path in the README's Layout table (only that table), so the repo map's folder rows count it.
 LAYOUT=$(sed -n '/^## Layout/,/^## /p' README.md | grep -E '^\| `' | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`')
 for t in $(git ls-files | grep /); do
@@ -188,8 +184,6 @@ for pair in brainstorming:$SPECS writing-plans:$PLANS; do
   [ -n "$p" ] && grep -qF "$p" hooks/contract.md && grep -qF "${p##*/}\`, $state" docs/README.md ||
     fail "${pair%%:*} saves to ${p:-?} ($state); hooks/contract.md or docs/README.md disagrees"
 done
-# plans-dir's default folder is paths.plans.
-grep -qF 'dir="$top/'"$PLANS"'"' skills/writing-plans/scripts/plans-dir || fail "plans-dir's default is not paths.plans ($PLANS)"
 
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
@@ -205,7 +199,7 @@ grep -qF "base_dir / \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || f
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).
-for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ':!docs/specs' ':!docs/plans' | cut -d. -f2 | sort -u); do
+for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ":!$SPECS" ":!$PLANS" | cut -d. -f2 | sort -u); do
   get "orchestrator.$k" >/dev/null || fail "a doc names orchestrator.$k, which config/config.json lacks"
 done
 
@@ -280,14 +274,13 @@ for n in $(get settings.scripts); do
 done
 
 # Scripts are executable, parse on checks.python.scripts, and only name hook and test files that exist.
-for f in $SCRIPTS; do
-  head -c2 "$f" | grep -q '#!' || continue
-  [ -x "$f" ] && [ "$(git ls-files -s "$f" | cut -c1-6)" != 100644 ] || fail "$f has a shebang but is not executable (chmod +x)"
-done
+for f in $SHEBANG; do [ -x "$f" ] || fail "$f has a shebang but is not executable (chmod +x)"; done
+bad=$(git ls-files -s -- $SHEBANG | awk '$1 == 100644 { print $4 }')
+[ -z "$bad" ] || fail "committed without the executable bit (git update-index --chmod=+x): $bad"
 python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f, encoding="utf-8").read(), f, feature_version=v) for f in sys.argv[2:]]' \
   "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
 # The parser accepts these newer names and f"{x=}" under feature_version (3.7+; revisit this line if checks.python.scripts is raised).
-! grep -nE 'capture_output|text=True|removeprefix|removesuffix|from __future__ import|\{[A-Za-z_.]+=\}' $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script uses a name or syntax newer than Python $PY_SCRIPTS (lines above)"
+! grep -nE 'capture_output|text=True|removeprefix|removesuffix|reconfigure|missing_ok|is_relative_to|fromisoformat|dataclass|from __future__ import|\{[A-Za-z_.]+=\}' $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script uses a name or syntax newer than Python $PY_SCRIPTS (lines above)"
 for p in $(grep -ohE '\b(hooks|tests)/[A-Za-z0-9_-]+\.(sh|py)\b' $SCRIPTS | sort -u); do
   [ -e "$p" ] || fail "a script names missing $p"
 done
@@ -297,14 +290,19 @@ done
 # exact text of the line to checks.authorizedUpstream in config/config.json.
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
-          git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b' \
-            -- $SCRIPTS | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+          git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:' \
+            -- $SCRIPTS .claude/settings.json .github/workflows 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   ok=0
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+# An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
+while IFS= read -r a; do
+  [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac
+done <<< "$AUTHORIZED"
 
 # Shipped files carry no upstream tracker numbers and name no commands/ file: this plugin has neither.
 # Vendored data and quoted hex colours are not tracker numbers.
@@ -317,9 +315,14 @@ for d in evals/*/; do
   git check-ignore -q "$d" && continue   # evals/results/: local eval output
   n=$(sed -n "s/.*)?\([a-z-]*\)\"'\$/\1/p" "$d/graders/skill-fired.md" 2>/dev/null)
   { [ -n "$n" ] && [ -f "skills/$n/SKILL.md" ]; } || fail "$d: graders/skill-fired.md names no existing skill"
-  grep -qE "^tags: \[$n, (gate|known-gap)\]$" "$d/prompt.md" || fail "$d: prompt.md tags must be [$n, gate] or [$n, known-gap]"
+  grep -qE "^tags: \[$n, ($(get evals.tag)|known-gap)\]$" "$d/prompt.md" || fail "$d: prompt.md tags must be [$n, $(get evals.tag)] or [$n, known-gap]"
 done
 grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case carries evals.tag ($(get evals.tag))"
+# Every skill has an eval case, so a change to its triggers or behaviour has a case to update (AGENTS.md).
+for f in skills/*/SKILL.md; do
+  n=$(basename "$(dirname "$f")")
+  grep -qE "(\)\?|\")$n\"'$" evals/*/graders/skill-fired.md || fail "skill $n has no eval case: add evals/<case>/ (evals/README.md)"
+done
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
@@ -355,6 +358,11 @@ done
 for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*.sh'); do
   s=${f#hooks/}; echo "$RETIRED" | grep -qx "$s" || fail "hooks/$s was removed; add it to retiredHookScripts in config/config.json"
 done
+# A hook script dropped from the config's hooks, file kept or not, is retired too, so the Cursor installer removes it.
+old=$(git show "$base:config/config.json" | python3 -I -c 'import json,sys; print("\n".join({r[k].split()[0] for r in json.load(sys.stdin)["hooks"] for k in ("run", "cursorRun") if k in r}))')
+for s in $old; do
+  echo "$RUNS $CURSOR_RUNS $RETIRED" | tr ' ' '\n' | grep -qx "$s" || fail "$s left the config's hooks; add it to retiredHookScripts in config/config.json"
+done
 # The orchestrator is not shipped, so its config section alone needs no version bump.
 plugin_config() { python3 -I -c 'import json,sys; c = json.load(sys.stdin); c.pop("orchestrator", None); print(json.dumps(c, sort_keys=True))'; }
 if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
@@ -364,7 +372,7 @@ if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
     fail "shipped files changed since origin/$BRANCH; raise plugin.version above $old in config/config.json and run scripts/sync-config.py"
 fi
 # The Caveman plugin injects the same voice by hook, so the README must say to turn ours off alongside it.
-grep -q '"projects:terse": "off"' README.md || fail "README must tell Caveman plugin users to turn projects:terse off"
+grep -qF "\"$NAME:terse\": \"off\"" README.md || fail "README must tell Caveman plugin users to turn $NAME:terse off"
 # graphify's local cache and a hosted MCP config never get committed; the graph and report do.
 for l in '/graphify-out/cache/' '/graphify-out/.graphify_*' '!/graphify-out/.graphify_labels.json'; do
   grep -qxF "$l" .gitignore || fail ".gitignore must keep the line $l (graphify's cache and sidecars stay local, its labels are committed)"
@@ -375,6 +383,8 @@ done
   || fail "graphify-out/.graphify_labels.json (curated community names) must be committed with the graph"
 # graphify is optional: any shipped file naming graphify (beyond its graphify-out/ folder) also names its guard.
 grep -q 'graphify-out/graph.json' hooks/contract.md || fail "hooks/contract.md lost the code-graph rule"
+# refresh-graph.py imports graphify's private API, so the install is pinned to the version it was tested with.
+grep -q 'graphifyy==[0-9]' .claude/settings.json && grep -q 'graphifyy==[0-9]' README.md || fail "pin graphify: refresh-graph.py uses its private API"
 for f in $(git grep -lE 'graphify([^-]|$)' -- skills hooks); do
   grep -q 'graphify-out/graph.json' "$f" || fail "$f names graphify without the graphify-out/graph.json guard"
 done

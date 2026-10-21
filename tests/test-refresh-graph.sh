@@ -2,10 +2,10 @@
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out is caught
 # before the merge (unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
-# community's members, so no stale or doubled name survives. With graphify installed (not on CI), a change that
+# community's members, so no stale or doubled name survives. clean() removes only the run's temp files, and finish with
+# nothing pending says to run prepare first. With graphify installed (not on CI), a change that
 # removes code and deletes a doc also refreshes end to end on a copy.
-set -e
-cd "$(dirname "$0")/.."
+. "$(dirname "$0")/lib.bash"
 python3 -I - <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("refresh_graph", "scripts/refresh-graph.py")
@@ -53,15 +53,26 @@ check(30 not in names and 30 not in unnamed, "a small community now holding othe
 check(len(set(names.values())) == len(names), "one name sits on two communities: %r" % names)
 check(20 not in names and 21 not in names and {20, 21} <= set(unnamed),
       "a name two old communities shared is corrupt and must not be carried; both should be listed: %r %r" % (names, unnamed))
+import tempfile, io, contextlib
+from pathlib import Path
+rg.OUT = Path(tempfile.mkdtemp())
+for n in rg.TEMP + (".graphify_chunk_01.json", "graph.json", ".graphify_labels.json"):
+    (rg.OUT / n).write_text("{}")
+rg.clean()
+check(sorted(p.name for p in rg.OUT.iterdir()) == [".graphify_labels.json", "graph.json"], "clean() left a temp file or removed the graph")
+err = io.StringIO()
+with contextlib.redirect_stdout(err), contextlib.redirect_stderr(err):
+    code = rg.finish(0)
+check(code == 2 and "run refresh-graph.py prepare first" in err.getvalue(), "finish with nothing pending did not say so: %r %r" % (code, err.getvalue()))
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
 
 PY_G=$(cat graphify-out/.graphify_python 2>/dev/null || true)
 if [ -n "$PY_G" ] && "$PY_G" -c 'import graphify' 2>/dev/null; then
-  T=$(mktemp -d); O=$(mktemp); trap 'rm -rf "$T" "$O"' EXIT  # the log stays outside the copy, or it is a new doc to read
-  tar -c --exclude=node_modules --exclude=.planning --exclude=.superpowers . | tar -x -C "$T"
-  git -C "$T" add -A && git -C "$T" -c user.email=t@t -c user.name=t commit -qm base --allow-empty
+  T=$(mktemp -d "$TMP/XXXXXX"); O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
+  tar -c --exclude=node_modules --exclude="$PLANNING" --exclude="$(get paths.sdd | cut -d/ -f1)" . | tar -x -C "$T"
+  git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty
   python3 -I - "$T/skills/ui-ux-pro-max/scripts/core.py" <<'EDIT'
 import re, sys
 p = sys.argv[1]
@@ -70,7 +81,7 @@ cut = re.sub(r"\ndef _legacy_successor_guidance\(.*?(?=\ndef |\nclass |\Z)", "\n
 assert cut != s, "the fixture function is gone from core.py; pick another"
 open(p, "w", encoding="utf-8").write(cut)
 EDIT
-  rm "$T/docs/specs/2026-10-14-central-config-design.md"
+  rm "$T/$(get paths.specs)/2026-10-14-central-config-design.md"
   (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; echo "FAIL: a change that removes code and deletes a doc did not refresh"; exit 1; }
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || { echo "FAIL: the removed function or the deleted doc is still in graph.json"; exit 1; }
   (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) | grep -q 'No files changed' || { echo "FAIL: a second prepare saw changes again"; exit 1; }

@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# skills/writing-plans/scripts/plans-dir prints the folder to save a plan in: <toplevel>/docs/plans when
+# skills/writing-plans/scripts/plans-dir prints the folder to save a plan in: <toplevel>/<paths.plans> when
 # PWF_PLANS_ROOT is unset, $PWF_PLANS_ROOT/<repo> when set, refuses a relative root, and warns when a synced
 # log's clone (PWF_OBSERVE_REMOTE set) does not hold the folder or when run from the repo that holds PWF_PLANS_ROOT.
-set -e
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*"; exit 1; }
-cd "$(dirname "$0")/.."
-unset PWF_PLANS_ROOT PWF_OBSERVE_REMOTE PWF_OBSERVE_CLONE PWF_OBSERVE_ROOT
-S="$PWD/skills/writing-plans/scripts/plans-dir"
+. "$(dirname "$0")/lib.bash"
+T=$TMP; S="$ROOT/skills/writing-plans/scripts/plans-dir"; PLANS=$(get paths.plans)
 git init -q "$T/repo"; cd "$T/repo"
-[ "$(bash "$S")" = "$T/repo/docs/plans" ] && [ -d "$T/repo/docs/plans" ] || fail "unset root: not <toplevel>/docs/plans"
+[ "$(bash "$S")" = "$T/repo/$PLANS" ] && [ -d "$T/repo/$PLANS" ] || fail "unset root: not <toplevel>/$PLANS"
 [ "$(PWF_PLANS_ROOT="$T/log/plans" bash "$S")" = "$T/log/plans/repo" ] && [ -d "$T/log/plans/repo" ] || fail "set root: not \$PWF_PLANS_ROOT/<repo>"
 out=$(PWF_PLANS_ROOT=rel bash "$S" 2>&1) && fail "a relative root was accepted"; case $out in *absolute*) ;; *) fail "relative root: no message naming absolute: $out" ;; esac
 err=$(PWF_PLANS_ROOT="$T/log/plans" PWF_OBSERVE_REMOTE="$T/r.git" PWF_OBSERVE_CLONE="$T/log" bash "$S" 2>&1 >/dev/null); case $err in *"will not sync"*) ;; *) fail "no NOTE for a plans folder outside any clone" ;; esac

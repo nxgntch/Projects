@@ -510,12 +510,14 @@ test("observationFile quotes prose values, and a skill entry holding a colon", (
   expect(text).toContain('date: 2026-10-15\nsession_context: "orchestrator run: add dark mode"\nparked_until:\nresolved:\nresolution:\nreference:\ncommands_verified: none\n---\n\n**Issue:** ');
 });
 
-test("observationFile writes the frontmatter keys of the file-format template, in its order", () => {
+test("observationFile writes the frontmatter keys and body headings of the file-format template, in its order", () => {
   const skill = readFileSync(new URL("../../skills/task-observer/references/file-format.md", import.meta.url), "utf8");
   const template = skill.match(/```markdown\n---\n([\s\S]*?)\n---\n/)![1];
   const keys = (frontmatter: string) => frontmatter.split("\n").filter((l) => /^[a-z_]+:/.test(l)).map((l) => l.split(":")[0]);
   const written = observationFile(observation("t", []), 1, "2026-10-15", "c").split("---\n")[1];
   expect(keys(written)).toEqual(keys(template));
+  const headings = (text: string) => text.match(/^\*\*[A-Za-z ]+:\*\*/gm);
+  expect(headings(observationFile(observation("t", []), 1, "2026-10-15", "c"))).toEqual(headings(skill.match(/```markdown\n([\s\S]*?)\n```/)![1]));
 });
 
 test("observation files the orchestrator writes pass the task-observer scan", async () => {
@@ -746,8 +748,8 @@ test("every check run together gets each check's time limit", async () => {
     let reviews = 0;
     const { toApprovedPlan, outcome } = setup({
       root,
-      // Each check takes 0.6s, under the 1s limit; the three together take 1.8s.
-      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b", "c"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}` })) }),
+      // Each check takes 0.6s, under the 1s limit; the two together take 1.2s.
+      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}` })) }),
       shell: (c, seconds) => shell(root, c, seconds),
       // One finding, so the fix task runs every check together too.
       review: async () => (reviews++ ? { findings: [] } : { findings: [{ severity: "important", issue: "rename x" }] }),
