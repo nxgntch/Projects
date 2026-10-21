@@ -71,7 +71,7 @@ fi
 # review's OPEN set: any status other than actioned, declined, superseded or
 # parked, a missing status included. `skill:` is read in all three shapes the log uses: an inline
 # [a, "b"] list, a plain scalar, and a block list of `- a` lines below it.
-prog='function bare(t) { sub(/.*:/, "", t); return t }
+prog="$STATUS_AWK"'function bare(t) { sub(/.*:/, "", t); return t }
   function tok(t) {
     gsub(/^[[:space:]"\047]+|[[:space:]"\047]+$/, "", t)
     return t != "" && bare(t) == bare(want)
@@ -85,7 +85,7 @@ prog='function bare(t) { sub(/.*:/, "", t); return t }
                     next }
   fm && inl && /^[[:space:]]+-[[:space:]]/ { v = $0; sub(/^[[:space:]]+-[[:space:]]*/, "", v); if (tok(v)) sk = 1; next }
   fm && /^[A-Za-z_]/ { inl = 0 }
-  fm && /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }
+  fm && /^status:/ && fm_status($0) ~ /^(actioned|declined|superseded|parked)$/ { rs = 1 }
   END { print "F " files + 0 }'
 
 # F <n> counts the non-empty entries (an empty file never reaches FNR == 1).

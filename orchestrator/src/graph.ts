@@ -148,7 +148,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         const existing = globSync(`${paths.designSystem}/*/${MASTER}`, { cwd: deps.root }).sort()[0];
         const project = slug(basename(deps.root)) || "design";
         const master = existing ?? `${paths.designSystem}/${project}/${MASTER}`;
-        const found = existing ? { ok: true, output: "" } : await deps.shell(`python3 ${quote(skillPath("ui-ux-pro-max/scripts/search.py"))} ${quote(r.design)} --design-system --persist -p ${quote(project)} --output-dir .`);
+        const found = existing ? { ok: true, output: "" } : await deps.shell(`${settings.python} ${quote(skillPath("ui-ux-pro-max/scripts/search.py"))} ${quote(r.design)} --design-system --persist -p ${quote(project)} --output-dir .`);
         if (found.ok) spec += `\n\nDesign system: ${master}\n`;
         else friction.push(tag("brainstorm", "design-system search failed: " + found.output));
       }

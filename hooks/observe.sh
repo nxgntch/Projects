@@ -19,10 +19,10 @@ status() {
   local msg= n last days cutoff stopped
   if [ -n "$d" ] && [ -d "$d/observation-log" ]; then
     # Frontmatter only, as skill-load.sh reads it: open is any status but actioned, declined, superseded or parked, a missing one included.
-    n=$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -exec awk '
+    n=$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -exec awk "$STATUS_AWK"'
       FNR == 1 { rs = 0; sub(/^\357\273\277/, ""); if ($0 !~ /^---[[:space:]]*$/) nextfile; next }
       /^---[[:space:]]*$/ { if (!rs) print "o"; nextfile }
-      /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }' {} + | wc -l | tr -d ' ')
+      /^status:/ && fm_status($0) ~ /^(actioned|declined|superseded|parked)$/ { rs = 1 }' {} + | wc -l | tr -d ' ')
     last=$(head -n 1 "$d/last-review-date.txt" 2>/dev/null | tr -d '[:space:]')
     case "$last" in ([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; (*) last=never ;; esac
     msg="[task-observer] $n open observations; last review: $last."

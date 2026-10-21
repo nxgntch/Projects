@@ -81,7 +81,7 @@ def readme(p):
 def pin(text, versions):
     """text with every pinned tool version (name==x or name@x) set to its config/config.json value."""
     for name, version in versions.items():
-        text = re.sub(r"(?<![\w-])%s(==|@)v?[0-9][\w.]*" % re.escape(name),
+        text = re.sub(r"(?<![\w-])%s(==|@)v?[0-9](?:[\w.]*\w)?" % re.escape(name),
                       lambda m: name + m.group(1) + version, text)
     return text
 

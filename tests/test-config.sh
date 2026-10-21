@@ -54,4 +54,8 @@ grep -qF 'graphifyy==9.9.9' .claude/settings.json && grep -qF 'graphifyy==9.9.9'
 [ "$(cat .agents/skills/graphify/.graphify_version)" = 9.9.9 ] || fail ".graphify_version not rendered"
 grep -qF 'graphifyy==0.9.93' config/config.json || fail "sync rewrote an owner authorization"
 grep -qF 'graphifyy==0.0.2' "$spec" || fail "sync rewrote a dated spec"
+# A version ends on its last word character: a full stop after it is prose.
+printf 'pip install graphifyy==0.0.3.\n' >> README.md
+python3 -I scripts/sync-config.py >/dev/null
+grep -qF 'pip install graphifyy==9.9.9.' README.md || fail "sync swallowed the full stop after a pinned version"
 echo PASS

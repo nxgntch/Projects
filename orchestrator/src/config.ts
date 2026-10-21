@@ -12,6 +12,7 @@ export type Step = (typeof steps)[number];
 /** config/config.json's orchestrator section; strict, so a missing, misspelled or unused key fails at load. */
 const Settings = z.strictObject({
   model: z.string(),
+  python: z.string(),
   /** Tools a claude-code step gets: `read` always, plus `edit` when the step changes files. */
   claudeCodeTools: z.strictObject({ read: z.array(z.string()).min(1), edit: z.array(z.string()) }),
   /** Environment variables set on every claude-code step, on top of the parent's. */

@@ -400,4 +400,7 @@ bad=$(grep -nE '^[^#]*resolve-plan-dir\.sh' hooks/*.sh || true)
 # Hooks start bash scripts with "$BASH": a PATH lookup can miss bash or find another one.
 bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
 [ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not bash: $bad"
+# A skill's scripts never source a path that leaves its folder: hooks may source skills, never the reverse.
+bad=$(grep -nE '^[^#]*(^|[[:space:];&(])(\.|source)[[:space:]].*/\.\./' skills/*/scripts/* || true)
+[ -z "$bad" ] || fail "a skill script sources a file outside its skill folder: $bad"
 echo PASS
