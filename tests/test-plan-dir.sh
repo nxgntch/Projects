@@ -23,7 +23,9 @@ out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\old-progress.md"
 a=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/plan-inject.sh"); b=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/session-start.sh")
 c=$(PLANNING_DISABLED=1 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null); d=$(echo '{}' | PLANNING_DISABLED=1 bash "$ROOT/hooks/stop.sh" claude)
 [ "$a|$b|$c|$d" = '|{}|{}|' ] || fail "PLANNING_DISABLED=1 left a planning hook on: $a|$b|$c|$d"
-echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
+echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision":"block"'
+# The loop guard holds with a space before the colon too (a fresh stall cache, so only the guard can keep it silent).
+[ -z "$(echo '{"stop_hook_active" : true}' | XDG_CACHE_HOME="$(mktemp -d "$TMP/XXXXXX")" bash "$ROOT/hooks/stop.sh" claude)" ] || fail "stop_hook_active with a space before the colon did not hold the loop guard"
 
 R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > "$R/task_plan.md"; cd "$R"
 selected() {
@@ -37,7 +39,7 @@ for pin in PLAN_ID=typo PWF_PLAN_ROOT=/nonexistent PWF_PLAN_ROOT=.; do
 done
 cd "$(mktemp -d "$TMP/XXXXXX")"
 out=$(selected PWF_PLAN_ROOT="$R")
-for want in '"decision": "block"' additionalContext "ACTIVE PLAN"; do
+for want in '"decision":"block"' additionalContext "ACTIVE PLAN"; do
   case "$out" in *"$want"*) ;; *) fail "pinned root plan missing $want: $out" ;; esac
 done
 

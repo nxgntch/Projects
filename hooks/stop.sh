@@ -44,7 +44,8 @@ if plan_mode_has "$PLAN_FILE" gate; then
     exit 0
 fi
 # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
-[ "${1:-}" = "claude" ] && [[ $INPUT =~ \"stop_hook_active\":\ *true ]] && exit 0
+. "$HOOK_DIR/json.sh"
+[ "${1:-}" = "claude" ] && json_true stop_hook_active "$INPUT" && exit 0
 # Stall guard: block again only after the plan changed since the last block,
 # so an untouched in-progress plan doesn't cost an extra turn every turn.
 STALL_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-stop"
@@ -54,13 +55,7 @@ SUM="$(cksum < "$PLAN_FILE")"
 PREV=''; { read -r PREV < "$STALL"; } 2>/dev/null
 [ "$SUM" = "$PREV" ] && exit 0
 { mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
-. "$HOOK_DIR/json.sh"
 MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}). Update progress.md, then read task_plan.md and continue working on the in-progress phase."
-MSG="$(escape_for_json "$MSG")"
-if [ "${1:-}" = "claude" ]; then
-    echo "{\"decision\": \"block\", \"reason\": \"$MSG\"}"
-else
-    # Cursor: auto-continue via followup_message
-    echo "{\"followup_message\": \"$MSG\"}"
-fi
+# Cursor: auto-continue via followup_message
+hook_block "${1:-cursor}" "$MSG"
 exit 0

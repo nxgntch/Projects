@@ -16,17 +16,17 @@ bash "$H/plan-inject.sh" | grep -q "^Plan file:"
 bash "$H/session-start.sh" 2>&1 | grep -q '"additional_context":.*Plan file:' || fail "Cursor's session-start.sh lost the plan context"
 
 # An in-progress phase blocks once and names the plan; the loop guard then lets it stop.
-echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\": \"block\".*plan: $PLANNING/"
+echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\":\"block\".*plan: $PLANNING/"
 [ -z "$(echo '{"stop_hook_active": true}' | bash "$H/stop.sh" claude)" ]
 # Stall guard: an unchanged plan doesn't block again; a changed one does.
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 echo "- note" >> "$PLANNING"/*-alpha-task/task_plan.md
-echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block"'
+echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"'
 
 # A project path with a space still blocks with the plan's phase counts.
 SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && init_plan "Spaced"
   set -- $(bash "$PWF/check-complete.sh" --counts "$PLANNING"/*-spaced/task_plan.md)
-  echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\": \"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
+  echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\":\"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
 
 # A huge plan line is cut at PWF_INJECT_BYTES, whose default the config states.
 cap=$(get settings.hooks.PWF_INJECT_BYTES | sed -n 's/.*default \([0-9]*\).*/\1/p')
