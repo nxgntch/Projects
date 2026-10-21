@@ -36,12 +36,17 @@ const Settings = z.strictObject({
 export const parseSettings = (raw: unknown) => Settings.parse(raw);
 export const settings = parseSettings(cfg.orchestrator);
 
-export const paths: { specs: string; plans: string; planning: string; designSystem: string } = cfg.paths;
+const Paths = z.object({ specs: z.string(), plans: z.string(), planning: z.string(), designSystem: z.string() });
+export const parsePaths = (raw: unknown) => Paths.parse(raw);
+export const paths = parsePaths(cfg.paths);
+
+/** A path inside the skills folder, as config.plugin.skillsDir names it. */
+export const skillPath = (p: string) => `${repo}${cfg.plugin.skillsDir.replace(/^\.\//, "")}${p}`;
 
 /** A step's system prompt: its files from skills/, frontmatter removed. */
 export function skillPrompt(step: Step): string {
   return settings.prompts[step]
-    .map((f) => readFileSync(`${repo}skills/${f}`, "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""))
+    .map((f) => readFileSync(skillPath(f), "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""))
     .join("\n\n");
 }
 

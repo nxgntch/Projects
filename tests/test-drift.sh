@@ -195,7 +195,7 @@ stale=$(git grep -noE '(^|[^/}a-z0-9-])[a-z-]+/(<project(-slug)?>/|<slug>/MASTER
   tr -d '\r' | sed -E 's/^([^:]*:[^:]*):[^a-z]*/\1: /' | grep -v ": $DS/" || true)
 [ -z "$stale" ] || fail "not under paths.designSystem ($DS):
 $stale"
-grep -qF "base_dir / \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
+grep -qF "DESIGN_SYSTEM_DIR = \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).

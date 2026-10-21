@@ -45,6 +45,10 @@ grep -q 'Pricing / Plans' "$P" && ! grep -q 'Dashboard / Data View' "$P" || fail
 grep -qF "$DS/acme/pages/" "$O/$DS/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
 grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that does not exist"
 
+# A styles.csv that is not UTF-8 must not crash --design-system (search already carries on).
+cp -r "$ROOT/skills/ui-ux-pro-max" "$T/bad-skill"; printf '\377\376bad\n' > "$T/bad-skill/data/styles.csv"
+(cd "$T/bad-skill" && python3 scripts/search.py "saas" --design-system -p x >/dev/null 2>&1) || fail "--design-system crashed on a styles.csv that is not UTF-8"
+
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
 [ -z "$(ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null)" ] || fail "validate_data.py or data/*.json is shipped"
 

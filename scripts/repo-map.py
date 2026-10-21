@@ -119,7 +119,8 @@ def files():
 
 
 def data():
-    cfg = json.loads(text("config/config.json"))
+    sync = sync_config()
+    cfg = sync.load()
     # New files count before they are staged, so a map built before `git add` matches the commit that adds them.
     tracked = files()
     readme = text("README.md")
@@ -155,7 +156,6 @@ def data():
         hooks.append({"event": row["event"], "matcher": row.get("matcher", ""), "script": script,
                       "run": row["run"], "about": header("hooks/" + script)})
 
-    sync = sync_config()
     settings = [{"name": k, "does": v, "script": ""} for k, v in cfg["settings"]["hooks"].items()]
     settings += [{"name": k, "does": v["does"], "script": v["script"]} for k, v in cfg["settings"]["scripts"].items()]
     commit, date = git("log", "-1", "--format=%h %cs").split()

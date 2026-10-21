@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
-import { parseSettings, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
+import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
@@ -410,6 +410,12 @@ test("plan and implement get brainstorm's notes", async () => {
 test("usage lines show tokens, and the API price when the model reports one", () => {
   expect(usage("plan", 1200, 300)).toBe("  plan: 1200 tokens in, 300 out");
   expect(usage("review", 10, 5, 0.034)).toBe("  review: 10 tokens in, 5 out, about $0.03 at API prices");
+});
+
+test("the config paths reject a missing designSystem", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../config/config.json", import.meta.url), "utf8")).paths;
+  const { designSystem: _, ...missing } = raw;
+  expect(() => parsePaths(missing)).toThrow(/designSystem/);
 });
 
 test("usage lines count the step's turns", () => {
