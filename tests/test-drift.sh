@@ -384,7 +384,7 @@ done
 # graphify is optional: any shipped file naming graphify (beyond its graphify-out/ folder) also names its guard.
 grep -q 'graphify-out/graph.json' hooks/contract.md || fail "hooks/contract.md lost the code-graph rule"
 # refresh-graph.py imports graphify's private API, so the install is pinned to the version it was tested with.
-grep -q 'graphifyy==[0-9.]*' .claude/settings.json && grep -q 'graphifyy==' README.md || fail "pin graphify: refresh-graph.py uses its private API"
+grep -q 'graphifyy==[0-9]' .claude/settings.json && grep -q 'graphifyy==[0-9]' README.md || fail "pin graphify: refresh-graph.py uses its private API"
 for f in $(git grep -lE 'graphify([^-]|$)' -- skills hooks); do
   grep -q 'graphify-out/graph.json' "$f" || fail "$f names graphify without the graphify-out/graph.json guard"
 done
