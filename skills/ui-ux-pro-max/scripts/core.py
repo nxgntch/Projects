@@ -169,7 +169,6 @@ _STACK_QUERY_NAMES = {
 AVAILABLE_STACKS = list(STACK_CONFIG.keys())
 
 _INDEX_VERSION = 2
-_SEARCH_CALIBRATION_VERSION = "2026-08-12-v1"
 
 # Search calibration uses evidence coverage first; raw BM25 floors are kept
 # domain-specific because corpora vary greatly in size and document length.
@@ -180,11 +179,11 @@ _DOMAIN_SCORE_FLOORS = {
 }
 _SEARCH_THRESHOLDS = {
     domain: {"min_score": _DOMAIN_SCORE_FLOORS.get(domain, 0.0),
-             "min_margin": 0.0, "min_coverage": 0.5 if domain == "landing" else 0.0}
+             "min_coverage": 0.5 if domain == "landing" else 0.0}
     for domain in CSV_CONFIG
 }
-_STACK_THRESHOLD = {"min_score": 3.6, "min_margin": 0.0, "min_coverage": 1 / 3}
-_NO_THRESHOLD = {"min_score": 0.0, "min_margin": 0.0, "min_coverage": 0.0}
+_STACK_THRESHOLD = {"min_score": 3.6, "min_coverage": 1 / 3}
+_NO_THRESHOLD = {"min_score": 0.0, "min_coverage": 0.0}
 _STYLE_IDENTITY_FIELDS = ("Style ID", "Style Category", "Aliases")
 _LANDING_IDENTITY_FIELDS = ("Pattern ID", "Pattern Name", "Aliases")
 _DOMAIN_QUERY_REWRITES = {
@@ -330,10 +329,14 @@ _bm25_cache = {}  # (path, fields, scorer version, variant) -> index
 
 
 def _load_csv(filepath):
-    """CSV rows, read once per process."""
+    """CSV rows, read once per process; a font row gets its specimen URL from its family."""
     if filepath not in _csv_cache:
         with open(filepath, 'r', encoding='utf-8') as f:
-            _csv_cache[filepath] = list(csv.DictReader(f))
+            rows = list(csv.DictReader(f))
+        for row in rows:
+            if row.get("Family") and not row.get("Google Fonts URL"):
+                row["Google Fonts URL"] = "https://fonts.google.com/specimen/" + row["Family"].replace(" ", "+")
+        _csv_cache[filepath] = rows
     return _csv_cache[filepath]
 
 
@@ -363,37 +366,24 @@ def _query_coverage(index, query):
 def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
                          threshold=None, routing_domain=None, row_filter=None,
                          cache_variant=""):
-    """Calibrated search returning results, index, and internal diagnostics."""
-    if not filepath.exists():
-        return [], None, {"reason": "missing-file"}
-
+    """Calibrated search returning results, index, and {"error": ...} on a read failure."""
     try:
         data = _load_csv(filepath)
     except (csv.Error, OSError, UnicodeDecodeError):
-        return [], None, {
-            "reason": "read-error",
-            "error": f"Unable to read search data: {filepath.name}",
-        }
-
-    if not data:
-        return [], None, {"reason": "empty-data"}
+        return [], None, {"error": f"Unable to read search data: {filepath.name}"}
 
     if row_filter is not None:
         data = [row for row in data if row_filter(row)]
-        if not data:
-            return [], None, {"reason": "empty-data"}
+    if not data:
+        return [], None, {}
 
     bm25 = _get_bm25(filepath, search_cols, data, cache_variant)
-    search_query, rewrites = _rewrite_query_for_domain(query, routing_domain, bm25)
+    search_query = _rewrite_query_for_domain(query, routing_domain, bm25)
     ranked = bm25.score(search_query)
     threshold = threshold or _NO_THRESHOLD
     top_score = ranked[0][1] if ranked else 0.0
-    runner_up_score = ranked[1][1] if len(ranked) > 1 else 0.0
-    coverage = _query_coverage(bm25, search_query)
     abstain = (top_score <= threshold["min_score"]
-               or coverage < threshold["min_coverage"]
-               or (threshold["min_margin"] > 0
-                   and top_score - runner_up_score < threshold["min_margin"]))
+               or _query_coverage(bm25, search_query) < threshold["min_coverage"])
 
     results = []
     if not abstain:
@@ -402,27 +392,14 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
                 continue
             row = data[idx]
             results.append({col: row.get(col, "") for col in output_cols if col in row})
-
-    diagnostic = {"normalized_query": _normalize(query), "search_query": search_query,
-                  "query_rewrites": rewrites, "top_score": top_score,
-                  "runner_up_score": runner_up_score, "margin": top_score - runner_up_score,
-                  "token_coverage": coverage, "abstained": abstain,
-                  "calibration_version": _SEARCH_CALIBRATION_VERSION,
-                  "reason": "low-confidence" if abstain else "matched"}
-    return results, bm25, diagnostic
-
-
-
+    return results, bm25, {}
 
 
 def _passes_threshold(index, query, threshold):
     ranked = index.score(query)
     top_score = ranked[0][1] if ranked else 0.0
-    runner_up_score = ranked[1][1] if len(ranked) > 1 else 0.0
     return (top_score > threshold["min_score"]
-            and _query_coverage(index, query) >= threshold["min_coverage"]
-            and (threshold["min_margin"] <= 0
-                 or top_score - runner_up_score >= threshold["min_margin"]))
+            and _query_coverage(index, query) >= threshold["min_coverage"])
 
 
 def _suggest_terms(bm25, query, limit=6, threshold=None):
@@ -478,24 +455,16 @@ def _row_identities(row, fields):
 
 # Load the product-domain keyword list from products.csv at import time so
 # it stays in sync with the data instead of needing manual updates to a
-# hardcoded list. Falls back to a small built-in seed if the file is
-# missing (e.g. package built without data/).
+# hardcoded list. Adds to a small built-in seed, which stands alone if the
+# file is missing or unreadable.
 def _load_product_keywords():
     """Return high-signal product labels/aliases, never every corpus keyword."""
     seed = ["saas", "ecommerce", "fintech", "healthcare", "gaming", "portfolio",
             "crypto", "fitness", "marketplace", "banking", "cybersecurity",
             "education", "travel", "restaurant", "real estate", "social media",
             "beauty", "spa", "salon", "wellness", "booking"]
-    filepath = DATA_DIR / CSV_CONFIG["product"]["file"]
-    if not filepath.exists():
-        return seed
-    try:
-        rows = _load_csv(filepath)
-    except (csv.Error, OSError, UnicodeDecodeError):
-        return seed
-
     keywords = set(seed)
-    for row in rows:
+    for row in _load_rows_or_empty(DATA_DIR / CSV_CONFIG["product"]["file"]):
         label = re.sub(r"\([^)]*\)", "", row.get("Product Type", "")).strip().lower()
         if len(label) >= 4:
             keywords.add(label)
@@ -536,10 +505,9 @@ def _contains_phrase(text, phrase):
 def _rewrite_query_for_domain(query, domain, index):
     """Apply only explicit, semantic rewrites for routing-only vocabulary."""
     if not domain or domain not in _domain_keywords():
-        return query, []
+        return query
     normalized = _normalize(query.lower())
     vocabulary = set(index.vocabulary())
-    rewrites = []
     replacement_terms = []
     for keyword in _domain_keywords()[domain]:
         if not _contains_phrase(normalized, keyword):
@@ -548,11 +516,10 @@ def _rewrite_query_for_domain(query, domain, index):
             continue
         replacement = _DOMAIN_QUERY_REWRITES.get(domain, {}).get(keyword)
         if replacement:
-            rewrites.append(f"{keyword}->{replacement}")
             replacement_terms.append(replacement)
     if not replacement_terms:
-        return query, []
-    return f"{query} {' '.join(sorted(set(replacement_terms)))}", sorted(set(rewrites))
+        return query
+    return f"{query} {' '.join(sorted(set(replacement_terms)))}"
 
 
 # Domains checked in this fixed order when scores tie, so results are
@@ -566,8 +533,8 @@ _DOMAIN_TIEBREAK_RANK = {
 }
 
 
-def detect_domain(query, return_scores=False):
-    """Auto-detect the most relevant domain from query.
+def detect_domain(query):
+    """Auto-detect the most relevant domain and runner-up from query.
 
     Matches are weighted by keyword length (multi-word/longer phrases are
     more specific and score higher than short generic words). Ties are
@@ -595,11 +562,8 @@ def detect_domain(query, return_scores=False):
     )
     best_domain, best_score = ranked[0]
     result = best_domain if best_score > 0 else "style"
-
-    if return_scores:
-        runner_up = ranked[1][0] if len(ranked) > 1 and ranked[1][1] > 0 else None
-        return result, runner_up
-    return result
+    runner_up = ranked[1][0] if len(ranked) > 1 and ranked[1][1] > 0 else None
+    return result, runner_up
 
 
 def _style_identity(rows, query, allow_contained=True):
@@ -659,20 +623,6 @@ def _valid_max_results(value):
     return not isinstance(value, bool) and isinstance(value, int) and 1 <= value <= 20
 
 
-def _exact_match_diagnostic(query, reason):
-    return {
-        "normalized_query": _normalize(query),
-        "search_query": query,
-        "query_rewrites": [],
-        "top_score": 0.0,
-        "runner_up_score": 0.0,
-        "margin": 0.0,
-        "token_coverage": 1.0,
-        "abstained": False,
-        "calibration_version": _SEARCH_CALIBRATION_VERSION,
-        "reason": reason,
-    }
-
 
 def _style_search_destination(rows, matched):
     """Resolve a deprecated in-domain alias, or expose a cross-domain redirect."""
@@ -711,7 +661,7 @@ def search(query, domain=None, max_results=MAX_RESULTS):
             exact_style, redirect = _style_search_destination(
                 style_rows, matched_style)
         else:
-            domain, runner_up = detect_domain(query, return_scores=True)
+            domain, runner_up = detect_domain(query)
 
     search_domain = domain if domain in CSV_CONFIG else "style"
     config = CSV_CONFIG[search_domain]
@@ -733,17 +683,9 @@ def search(query, domain=None, max_results=MAX_RESULTS):
     if exact_style is not None:
         results = [_project_row(exact_style, config["output_cols"])]
         bm25 = None
-        diagnostic = _exact_match_diagnostic(query, "exact-identity")
+        diagnostic = {}
     elif redirect is not None:
-        results, bm25 = [], None
-        diagnostic = {
-            "normalized_query": _normalize(query),
-            "search_query": query,
-            "query_rewrites": [],
-            "abstained": True,
-            "calibration_version": _SEARCH_CALIBRATION_VERSION,
-            "reason": "cross-domain-redirect",
-        }
+        results, bm25, diagnostic = [], None, {}
     else:
         results, bm25, diagnostic = _search_csv_detailed(
             filepath, config["search_cols"], config["output_cols"], query,
@@ -757,7 +699,6 @@ def search(query, domain=None, max_results=MAX_RESULTS):
 
     if search_domain == "icons" and _contains_phrase(_normalize(query.lower()), "lucide"):
         results = []
-        diagnostic.update({"abstained": True, "reason": "unsupported-library"})
 
     out = {
         "domain": domain,
@@ -907,7 +848,7 @@ def search_stack(query, stack, max_results=MAX_RESULTS):
     if exact is not None:
         results = [_project_row(exact, _STACK_COLS["output_cols"])]
         bm25 = None
-        diagnostic = _exact_match_diagnostic(query, "exact-identifier")
+        diagnostic = {}
     else:
         results, bm25, diagnostic = _search_csv_detailed(
             filepath, _STACK_COLS["search_cols"], _STACK_COLS["output_cols"], query,

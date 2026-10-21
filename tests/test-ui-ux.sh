@@ -51,6 +51,13 @@ for f in styles.csv ui-reasoning.csv landing.csv; do
   (cd "$T/bad-skill" && python3 scripts/search.py "saas" --design-system -p x >/dev/null 2>&1) || fail "--design-system crashed on a $f that is not UTF-8"
 done
 
+# The loader derives each font's URL from its family, so the data stores none and --full is gone.
+(cd skills/ui-ux-pro-max
+! head -1 data/google-fonts.csv | grep -q 'Google Fonts URL' || fail "google-fonts.csv still stores a URL the loader derives"
+out=$(python3 scripts/search.py "sans serif popular variable" --domain google-fonts -n 3)
+has "$out" "https://fonts.google.com/specimen/"
+refuses python3 scripts/search.py "x" --full)
+
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
 [ -z "$(ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null)" ] || fail "validate_data.py or data/*.json is shipped"
 
