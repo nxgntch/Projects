@@ -162,5 +162,5 @@ refuses bash "$PWF/init-session.sh" --autonomus
 refuses sh "$PWF/attest-plan.sh" --show
 refuses sh "$PWF/attest-plan.sh" --clear
 refuses bash "$PWF/list-plans.sh" --list
-! grep -q -- '--counts' "$PWF/check-complete.sh" || fail "check-complete.sh still has the --counts mode only tests used"
+refuses sh "$PWF/check-complete.sh" --counts
 echo PASS

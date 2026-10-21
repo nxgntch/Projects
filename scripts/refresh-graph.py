@@ -6,7 +6,8 @@ map shows"). It runs itself with graphify's interpreter:
       find changed files, re-read code, check the doc cache; when docs need a model re-read, write
       graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
   python3 scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
-      stop if a re-read doc lost a node (--drop names the ones its file really removed) or a link was lost,
+      stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
+      removed) or a link was lost,
       then write the graph and keep community names
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the

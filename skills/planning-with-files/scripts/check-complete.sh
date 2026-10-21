@@ -5,7 +5,7 @@
 # Used by Stop hook to report task completion status.
 #
 # Plan-file resolution (v2.40+):
-#   1. $1 (explicit path) — first non-flag positional argument
+#   1. $1 (explicit path) — the first argument that is not an option
 #   2. resolve-plan-dir.sh: $PLAN_ID env → the one open plan
 #   3. Legacy ./task_plan.md
 #
@@ -41,6 +41,7 @@ PLAN_FILE=""
 for _arg in "$@"; do
     case "$_arg" in
         --gate) GATE=1 ;;
+        -*) echo "Unknown option: $_arg" >&2; exit 2 ;;
         *)
             if [ -z "$PLAN_FILE" ]; then
                 PLAN_FILE="$_arg"
