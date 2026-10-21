@@ -6,6 +6,8 @@
   python3 scripts/sync-config.py --dump   print path<TAB>line for every config path (tests/lib.bash reads it)
 """
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -76,6 +78,32 @@ def readme(p):
     return head + INSTALL_START + steps + INSTALL_END + tail
 
 
+def pin(text, versions):
+    """text with every pinned tool version (name==x or name@x) set to its config/config.json value."""
+    for name, version in versions.items():
+        text = re.sub(r"(?<![\w-])%s(==|@)v?[0-9](?:[\w.]*\w)?" % re.escape(name),
+                      lambda m: name + m.group(1) + version, text)
+    return text
+
+
+def pinned_files(cfg, files):
+    """Tracked files whose pins differ from config versions, as path -> text; config/, tests/ and dated specs and plans keep what they say."""
+    skip = ("config/", "tests/", cfg["paths"]["specs"] + "/", cfg["paths"]["plans"] + "/")
+    listed = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode("utf-8").split("\0")
+    out = {}
+    for path in listed:
+        if not path or path.startswith(skip) or (ROOT / path).is_symlink() or not (ROOT / path).is_file():
+            continue
+        try:
+            text = files[path] if path in files else (ROOT / path).read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        new = pin(text, cfg["versions"])
+        if new != text:
+            out[path] = new
+    return out
+
+
 def render(cfg):
     p = cfg["plugin"]
     owner = p["repo"].split("/")[0]
@@ -114,7 +142,7 @@ def render(cfg):
             "category": p["category"],
         }],
     }
-    return {
+    files = {
         ".claude-plugin/plugin.json": as_json(manifest),
         ".claude-plugin/marketplace.json": as_json(claude_market),
         ".codex-plugin/plugin.json": as_json(codex),
@@ -122,7 +150,10 @@ def render(cfg):
         p["hooksFile"][2:]: as_json(hooks_json(cfg["hooks"])),
         "docs/settings.md": settings_md(cfg["settings"]),
         "README.md": readme(p),
+        ".agents/skills/graphify/.graphify_version": cfg["versions"]["graphifyy"],
     }
+    files.update(pinned_files(cfg, files))
+    return files
 
 
 def get(cfg, path):

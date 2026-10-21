@@ -34,14 +34,14 @@ if [ -f "$PLAN_FILE" ]; then
     if [ -z "$PLAN_PREFIX" ]; then
         NESTED_LIST=""
         NESTED_N=0
-        for nd in */.planning; do
+        for nd in */"$PWF_PLANNING"; do
             [ -d "$nd" ] || continue
             COMPETING=0
             for np in "${nd}"/*/task_plan.md; do
                 [ -f "$np" ] && { COMPETING=1; break; }
             done
             [ "$COMPETING" = "1" ] || continue
-            NR="${nd%/.planning}"
+            NR="${nd%/"$PWF_PLANNING"}"
             NESTED_N=$((NESTED_N + 1))
             if [ "$NESTED_N" -le 3 ]; then
                 if [ -z "$NESTED_LIST" ]; then NESTED_LIST="$NR"; else NESTED_LIST="${NESTED_LIST}, ${NR}"; fi
@@ -60,8 +60,7 @@ if [ -f "$PLAN_FILE" ]; then
             echo "[planning-with-files] Autonomous plan is not attested; nothing injected. Run sh scripts/attest-plan.sh after approving it."
             exit 0
         fi
-        SUM="$(sha256sum "$PLAN_FILE" 2>/dev/null || shasum -a 256 "$PLAN_FILE" 2>/dev/null)"
-        SUM="${SUM%% *}"; SUM="${SUM#\\}"
+        SUM="$(plan_sha256 "$PLAN_FILE")"
         if [ -z "$SUM" ] || [ "$SUM" != "$(tr -d '[:space:]' < "$ATTEST")" ]; then
             echo "[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh scripts/attest-plan.sh to approve the current contents, or restore it from git."
             exit 0

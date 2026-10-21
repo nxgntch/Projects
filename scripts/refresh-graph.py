@@ -261,7 +261,7 @@ def finish(tokens, dropped=()):
         top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
         print("needs a name: community %d (%s)" % (c, top))
     clean()
-    subprocess.check_call(["python3", "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
+    subprocess.check_call([sys.executable, "-I", str(ROOT / "scripts" / "repo-map.py"), "--build"], cwd=str(ROOT))
     if unnamed:
         print("Name those in graphify-out/.graphify_labels.json, run graphify cluster-only . and "
               "python3 scripts/repo-map.py --build.")

@@ -21,8 +21,8 @@ before=$(cksum < "$M")
 
 # An option the chosen mode never reads is refused (exit 2) and names the flag it lacks, not silently ignored.
 refused() { # <flag the run lacks> <search.py args>
-  want=$1; shift; st=0; out=$(cd "$T" && python3 "$S" modal "$@" 2>&1) || st=$?
-  case $out in *"without $want"*) [ "$st" = 2 ] ;; *) false ;; esac || fail "search.py modal $* did not exit 2 naming $want (exit $st): $out"
+  want=$1; shift; exits 2 sh -c 'cd "$1" && shift && exec python3 "$@"' _ "$T" "$S" modal "$@"
+  has "$out" "without $want"
 }
 refused --design-system --domain ux --persist -p Demo
 refused --design-system --domain ux --variance 8
@@ -44,6 +44,12 @@ P="$O/$DS/acme/pages/pricing.md"
 grep -q 'Pricing / Plans' "$P" && ! grep -q 'Dashboard / Data View' "$P" || fail "the pricing page got the product's page type: $(grep -i 'page type' "$P")"
 grep -qF "$DS/acme/pages/" "$O/$DS/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
 grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that does not exist"
+
+# A data CSV that is not UTF-8 must not crash --design-system (search already carries on).
+for f in styles.csv ui-reasoning.csv landing.csv; do
+  rm -rf "$T/bad-skill"; cp -r "$ROOT/skills/ui-ux-pro-max" "$T/bad-skill"; printf '\377\376bad\n' > "$T/bad-skill/data/$f"
+  (cd "$T/bad-skill" && python3 scripts/search.py "saas" --design-system -p x >/dev/null 2>&1) || fail "--design-system crashed on a $f that is not UTF-8"
+done
 
 if grep -q 'CLAUDE_PLUGIN_ROOT' skills/ui-ux-pro-max/SKILL.md; then fail "SKILL.md names CLAUDE_PLUGIN_ROOT"; fi
 [ -z "$(ls skills/ui-ux-pro-max/scripts/validate_data.py skills/ui-ux-pro-max/data/*.json 2>/dev/null)" ] || fail "validate_data.py or data/*.json is shipped"

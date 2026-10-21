@@ -30,7 +30,7 @@ RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
 resolve_from_slug_cwd() {
     slug_cwd="$(pwd -P 2>/dev/null)" || return 1
     planning_dir="${slug_cwd%/*}"
-    [ "${planning_dir##*/}" = ".planning" ] || return 1
+    [ "${planning_dir##*/}" = "${PWF_PLANNING}" ] || return 1
     plan_id="${slug_cwd##*/}"
     slug_is_valid "${plan_id}" || return 1
     [ -f "${slug_cwd}/task_plan.md" ] || return 1
@@ -89,15 +89,7 @@ resolve_plan_file() {
 }
 
 compute_hash() {
-    target="$1"
-    if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum "${target}" | awk '{print $1}'
-    elif command -v shasum >/dev/null 2>&1; then
-        shasum -a 256 "${target}" | awk '{print $1}'
-    else
-        printf "ERROR: no sha256 utility available\n" >&2
-        return 1
-    fi
+    plan_sha256 "$1" || { printf "ERROR: no sha256 utility available\n" >&2; return 1; }
 }
 
 mode="attest"

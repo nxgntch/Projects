@@ -11,12 +11,12 @@
 #
 # The log root is the absolute path in PWF_OBSERVE_ROOT, as for the other
 # scripts. Prints the file's path and exits 0; any refusal prints why on
-# stderr, exits 1 and leaves the file unchanged.
+# stderr, exits 1 (2 for a relative log root) and leaves the file unchanged.
 
 set -u
 
 id="${1:-}"; status="${2:-}"; resolution="${3-}"
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+. "$(dirname "$0")/observe-env.sh"
 
 case $id in
   (""|*[!0-9]*) echo "usage: resolve-observation.sh <id> <actioned|declined|superseded> \"<resolution>\"" >&2; exit 1 ;;
@@ -30,11 +30,8 @@ case $resolution in
   (*"
 "*) echo "the resolution must be one line" >&2; exit 1 ;;
 esac
-case $root in
-  (/*|[A-Za-z]:[/\\]*) ;;
-  (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 1 ;;
-esac
-d="$root/skill-observations/observation-log"
+observe_root_or_exit
+d="$LOG_DIR"
 if [ ! -d "$d" ]; then
   echo "STRUCTURE MISSING — expected '$d' (init-workspace.sh creates it)" >&2; exit 1
 fi
@@ -45,7 +42,7 @@ for p in "$d/$prefix"-*.md; do [ -e "$p" ] && { f=$p; n=$((n + 1)); }; done
 if [ "$n" -ne 1 ]; then echo "expected one open-log file for id $prefix, found $n" >&2; exit 1; fi
 
 # Frontmatter only; keys match with a trailing CR ignored (a file saved on Windows).
-current=$(awk 'NR==1 {next} /^---\r?$/ {exit} /^status:/ {sub(/^status:[[:space:]]*/, ""); sub(/[[:space:]#].*/, ""); print; exit}' "$f")
+current=$(awk "$STATUS_AWK"'NR==1 {next} /^---\r?$/ {exit} /^status:/ {print fm_status($0); exit}' "$f")
 case $current in
   (actioned|declined|superseded) echo "$f is already $current; reopen it by hand if that is wrong" >&2; exit 1 ;;
 esac

@@ -3,10 +3,10 @@
 # Usage: list-plans.sh [--list|-l|--verify-root]
 # Operates on the current project; it never selects a plan or writes anything.
 set -eu
-PLAN_ROOT="${PWD}/.planning"
 # Shared helpers: slug check, containment, phase counts.
 [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
+PLAN_ROOT="${PWD}/${PWF_PLANNING}"
 
 root_error() {
     printf '%s\n' 'Error: planning directory is outside the project or cannot be verified.' >&2

@@ -6,7 +6,7 @@
 # nothing pending says to run prepare first. With graphify installed (not on CI), a change that
 # removes code and deletes a doc also refreshes end to end on a copy.
 . "$(dirname "$0")/lib.bash"
-python3 -I - <<'PY'
+python3 -I -B - <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("refresh_graph", "scripts/refresh-graph.py")
 rg = importlib.util.module_from_spec(spec)
@@ -70,8 +70,8 @@ PY
 
 PY_G=$(cat graphify-out/.graphify_python 2>/dev/null || true)
 if [ -n "$PY_G" ] && "$PY_G" -c 'import graphify' 2>/dev/null; then
-  T=$(mktemp -d "$TMP/XXXXXX"); O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
-  tar -c --exclude=node_modules --exclude="$PLANNING" --exclude="$(get paths.sdd | cut -d/ -f1)" . | tar -x -C "$T"
+  O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
+  copy_repo; T=$PWD
   git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty
   python3 -I - "$T/skills/ui-ux-pro-max/scripts/core.py" <<'EDIT'
 import re, sys
@@ -82,8 +82,8 @@ assert cut != s, "the fixture function is gone from core.py; pick another"
 open(p, "w", encoding="utf-8").write(cut)
 EDIT
   rm "$T/$(get paths.specs)/2026-10-14-central-config-design.md"
-  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; echo "FAIL: a change that removes code and deletes a doc did not refresh"; exit 1; }
-  ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || { echo "FAIL: the removed function or the deleted doc is still in graph.json"; exit 1; }
-  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) | grep -q 'No files changed' || { echo "FAIL: a second prepare saw changes again"; exit 1; }
+  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
+  ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
+  (cd "$T" && "$PY_G" scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
 fi
 echo "refresh-graph: checks pass"

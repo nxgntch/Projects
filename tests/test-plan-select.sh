@@ -4,7 +4,6 @@
 # the plan has changed since its last block.
 . "$(dirname "$0")/lib.bash"
 H="$ROOT/hooks"
-finish() { sed 's/\*\*Status:\*\* [a-z_]*/**Status:** complete/' "$1" > "$1.new" && mv "$1.new" "$1"; }
 
 # New plans are git-ignored, titled with the task name, and link the writing-plans doc.
 repo; T=$PWD
@@ -16,20 +15,20 @@ bash "$H/plan-inject.sh" | grep -q "^Plan file:"
 bash "$H/session-start.sh" 2>&1 | grep -q '"additional_context":.*Plan file:' || fail "Cursor's session-start.sh lost the plan context"
 
 # An in-progress phase blocks once and names the plan; the loop guard then lets it stop.
-echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\": \"block\".*plan: $PLANNING/"
+echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\":\"block\".*plan: $PLANNING/"
 [ -z "$(echo '{"stop_hook_active": true}' | bash "$H/stop.sh" claude)" ]
 # Stall guard: an unchanged plan doesn't block again; a changed one does.
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 echo "- note" >> "$PLANNING"/*-alpha-task/task_plan.md
-echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision": "block"'
+echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"'
 
 # A project path with a space still blocks with the plan's phase counts.
 SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && init_plan "Spaced"
   set -- $(bash "$PWF/check-complete.sh" --counts "$PLANNING"/*-spaced/task_plan.md)
-  echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\": \"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
+  echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\":\"block\".*($2/$1 phases done") || fail "stop.sh lost the counts under a spaced path"
 
 # A huge plan line is cut at PWF_INJECT_BYTES, whose default the config states.
-cap=$(get settings.hooks.PWF_INJECT_BYTES | sed -n 's/.*default \([0-9]*\).*/\1/p')
+cap=$(default_of PWF_INJECT_BYTES)
 N=$(mktemp -d "$TMP/XXXXXX"); printf '# T\n## Goal\n%s\n### Phase 1\n**Status:** in_progress\n' "$(python3 -I -c "print('q' * $((cap * 2)))")" > "$N/task_plan.md"
 n=$(cd "$N" && bash "$H/plan-inject.sh" | tr -cd q | wc -c); [ "$n" -gt 100 ] && [ "$n" -le "$cap" ] || fail "the default cut kept $n of $((cap * 2)) bytes, not up to $cap"
 n=$(cd "$N" && PWF_INJECT_BYTES=100 bash "$H/plan-inject.sh" | tr -cd q | wc -c); [ "$n" -gt 0 ] && [ "$n" -le 100 ] || fail "PWF_INJECT_BYTES=100 kept $n plan bytes"
@@ -37,7 +36,7 @@ n=$(cd "$N" && PWF_INJECT_BYTES=100 bash "$H/plan-inject.sh" | tr -cd q | wc -c)
 python3 -I -c 'print("x" * 200000)' >> "$PLANNING"/*-alpha-task/progress.md
 [ "$(bash "$H/plan-inject.sh" | wc -c)" -lt "$cap" ] || fail "a huge progress.md line reached the injection"
 # A root plan with a nested project's plan below it is ambiguous: nothing is injected.
-N=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > "$N/task_plan.md"; mkdir -p "$N/sub/$PLANNING/x"; cp "$N/task_plan.md" "$N/sub/$PLANNING/x/"
+N=$(plan_in in_progress); mkdir -p "$N/sub/$PLANNING/x"; cp "$N/task_plan.md" "$N/sub/$PLANNING/x/"
 out=$(cd "$N" && bash "$H/plan-inject.sh"); has "$out" "Ambiguous plan"; has "$out" "(sub)"; lacks "$out" "ACTIVE PLAN"
 # A plan with no phase headings: no stop block (no false "0/0 phases done"), and its first lines are injected.
 N=$(mktemp -d "$TMP/XXXXXX"); printf '# Plan\n- do x\n' > "$N/task_plan.md"
@@ -45,7 +44,7 @@ out=$(cd "$N" && echo '{}' | bash "$H/stop.sh" claude); [ -z "$out" ] || fail "s
 (cd "$N" && bash "$H/plan-inject.sh") | grep -qx -- '- do x' || fail "a plan with no phases was not injected"
 
 # A finished plan doesn't compete with a new one.
-finish "$PLANNING"/*-alpha-task/task_plan.md
+finish_plan "$PLANNING"/*-alpha-task/task_plan.md
 init_plan "Beta Task"
 bash "$H/plan-inject.sh" | grep -q "Task Plan: Beta Task"
 # A BASH_ENV that prints must not leak into the plan lookup the hooks start.
@@ -89,7 +88,7 @@ bash "$H/plan-inject.sh" | grep -q "Task Plan: Named Task"
 CC="$PWF/check-complete.sh"
 # A finished plan with a fenced status example is finished: no block, and a new plan is injected.
 repo "with space."; F=$PWD
-init_plan "Done"; finish "$PLANNING"/*-done/task_plan.md
+init_plan "Done"; finish_plan "$PLANNING"/*-done/task_plan.md
 printf '# Done\n## Phases\n### Phase 1: One\n```\n**Status:** in_progress\n```\n**Status:** complete\n' > "$PLANNING"/*-done/task_plan.md
 set -- $(bash "$CC" --counts "$PLANNING"/*-done/task_plan.md); [ "$1" = "$2" ] && [ "$3" = 0 ] || fail "a finished plan with a fenced status example counts as unfinished: $*"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
@@ -116,7 +115,7 @@ PWF_PLAN_ROOT="$FP" sh "$PWF/phase-status.sh" 1 pending >/dev/null || fail "phas
 for st in '**Status:** in-progress' ''; do
   repo
   init_plan "Odd Status"; P=$(echo "$PLANNING"/*-odd-status/task_plan.md)
-  finish "$P"; python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("**Status:** complete", sys.argv[2], 1))' "$P" "$st"
+  finish_plan "$P"; python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("**Status:** complete", sys.argv[2], 1))' "$P" "$st"
   [ -n "$(sh "$PWF/resolve-plan-dir.sh")" ] || fail "a plan with phase status '$st' was treated as finished"
 done
 
@@ -144,7 +143,7 @@ repo; mkdir "$TMP/outside"; ln -s "$TMP/outside" "$PLANNING"
 refuses init_plan Escape
 [ -z "$(ls "$TMP/outside")" ] || fail "init-session wrote through a planning folder that links outside the project"
 # A plan folder that is a link is never selected, not even by PLAN_ID.
-repo; mkdir -p "$PLANNING" in; printf '### Phase 1\n**Status:** in_progress\n' > in/task_plan.md; ln -s ../in "$PLANNING/x"
+repo; mkdir -p "$PLANNING" in; phase_plan in_progress > in/task_plan.md; ln -s ../in "$PLANNING/x"
 a=$(bash "$H/plan-inject.sh"); b=$(echo '{}' | bash "$H/stop.sh" claude); c=$(PLAN_ID=x bash "$H/plan-inject.sh")
 [ -z "$a$b" ] || fail "a linked plan folder was selected: $a$b"; lacks "$c" "ACTIVE PLAN"
 # No shared pointer: list-plans.sh lists every plan and checks the root.

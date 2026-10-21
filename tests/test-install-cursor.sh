@@ -39,7 +39,7 @@ mkdir "$TMP/pp"; (cd "$TMP/pp" && bash "$ROOT/scripts/install-cursor.sh" --proje
 echo '{' > "$HOME/.cursor/hooks.json"; refuses bash "$ROOT/scripts/install-cursor.sh"
 [ "$(cat "$HOME/.cursor/hooks.json")" = '{' ] || fail "a malformed hooks.json was overwritten"
 # A hook dropped from the config but listed in retiredHookScripts is still cleaned up.
-C="$(mktemp -d "$TMP/XXXXXX")"; tar -C "$ROOT" --exclude=node_modules -cf - . | tar -xf - -C "$C"
+copy_repo; C=$PWD; cd "$ROOT"
 python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredHookScripts"]=["old-hook.sh"]; json.dump(c,open(p,"w"))' "$C/config/config.json"
 echo '{"version":1,"hooks":{"stop":[{"command":"bash \"/old/clone/hooks/old-hook.sh\""}]}}' > "$HOME/.cursor/hooks.json"
 bash "$C/scripts/install-cursor.sh" >/dev/null

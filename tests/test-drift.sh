@@ -195,7 +195,7 @@ stale=$(git grep -noE '(^|[^/}a-z0-9-])[a-z-]+/(<project(-slug)?>/|<slug>/MASTER
   tr -d '\r' | sed -E 's/^([^:]*:[^:]*):[^a-z]*/\1: /' | grep -v ": $DS/" || true)
 [ -z "$stale" ] || fail "not under paths.designSystem ($DS):
 $stale"
-grep -qF "base_dir / \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
+grep -qF "DESIGN_SYSTEM_DIR = \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py && grep -qF 'base_dir / DESIGN_SYSTEM_DIR' skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
 # Every orchestrator setting a doc names exists (specs and plans record their own date).
@@ -214,9 +214,8 @@ python3 -I -c 'import sys; sys.exit(sys.version_info[:2] < tuple(map(int, sys.ar
 
 # The planning folder (paths.planning) is git-ignored and is the one the plan resolver and hooks use.
 grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNING/"
-for f in skills/planning-with-files/scripts/resolve-plan-dir.sh hooks/plan-inject.sh; do
-  grep -qF "$PLANNING/" "$f" || fail "$f does not use paths.planning ($PLANNING)"
-done
+grep -qxF "PWF_PLANNING=$PLANNING" skills/planning-with-files/scripts/plan-paths.sh ||
+  fail "plan-paths.sh does not set PWF_PLANNING to paths.planning ($PLANNING)"
 # A path renamed in config/config.json leaves no file still using its old name.
 while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
@@ -253,7 +252,7 @@ for n in $READ; do echo "$SETTINGS" | grep -qx "$n" || fail "$n is read by a scr
 for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config settings but no script reads it"; done
 # A default a setting's description states (docs/settings.md renders them) is the fallback every script that reads it uses.
 while read -r n d; do
-  used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | sort -u)
+  used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | grep -vF ":-}" | sort -u)  # `${N:-}` only tests for unset, it is no default
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
 done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' docs/settings.md)
 # No script restates a setting's default beside its name; the ${NAME:-default} fallback above is the one copy.
@@ -401,4 +400,7 @@ bad=$(grep -nE '^[^#]*resolve-plan-dir\.sh' hooks/*.sh || true)
 # Hooks start bash scripts with "$BASH": a PATH lookup can miss bash or find another one.
 bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
 [ -z "$bad" ] || fail "hooks start scripts with \"\$BASH\", not bash: $bad"
+# A skill's scripts never source a path that leaves its folder: hooks may source skills, never the reverse.
+bad=$(grep -nE '^[^#]*(^|[[:space:];&(])(\.|source)[[:space:]].*/\.\./' skills/*/scripts/* || true)
+[ -z "$bad" ] || fail "a skill script sources a file outside its skill folder: $bad"
 echo PASS

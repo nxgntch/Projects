@@ -1,0 +1,28 @@
+# Sourced by the task-observer scripts and hooks, never run (like hooks/json.sh). bash 3.2-compatible.
+# observe_root          sets root, OBS_DIR, LOG_DIR; returns 1, printing nothing, unless root is absolute
+#                       (a Windows drive path counts: Git Bash's find, awk and dirname take it as given)
+# observe_root_or_exit  the same, but prints the refusal to stderr and exits 2
+# STATUS_AWK            awk source defining fm_status(line): a `status:` line's value, without the key,
+#                       surrounding quotes, a trailing CR or a # comment
+# in_clone <clone> <dir>  0 when <clone>/.git exists and both paths are in one git work tree
+observe_root() {
+  root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+  OBS_DIR="$root/skill-observations"
+  LOG_DIR="$OBS_DIR/observation-log"
+  case $root in (/*|[A-Za-z]:[/\\]*) return 0 ;; esac
+  return 1
+}
+observe_root_or_exit() {
+  observe_root || { echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 2; }
+}
+STATUS_AWK='function fm_status(l) {
+  sub(/^status:[ \t]*/, "", l); sub(/\r$/, "", l); sub(/[ \t]+#.*$/, "", l); sub(/[ \t]+$/, "", l)
+  sub(/^["\047]/, "", l); sub(/["\047]$/, "", l); return l
+}
+'
+in_clone() {
+  local top
+  [ -d "$1/.git" ] || return 1
+  top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)
+  [ -n "$top" ] && [ "$(git -C "$2" rev-parse --show-toplevel 2>/dev/null)" = "$top" ]
+}

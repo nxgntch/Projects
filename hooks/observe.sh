@@ -11,20 +11,18 @@ case "$0" in
   *) SCRIPT_DIR="$(pwd)" ;;
 esac
 
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
-d="$root/skill-observations"
-case "$root" in (/*|[A-Za-z]:[/\\]*) ;; (*) d= ;; esac
-
 . "$SCRIPT_DIR/json.sh"
+. "$SCRIPT_DIR/../skills/task-observer/scripts/observe-env.sh"
+observe_root && d="$OBS_DIR" || d=
 
 status() {
   local msg= n last days cutoff stopped
   if [ -n "$d" ] && [ -d "$d/observation-log" ]; then
     # Frontmatter only, as skill-load.sh reads it: open is any status but actioned, declined, superseded or parked, a missing one included.
-    n=$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -exec awk '
+    n=$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -exec awk "$STATUS_AWK"'
       FNR == 1 { rs = 0; sub(/^\357\273\277/, ""); if ($0 !~ /^---[[:space:]]*$/) nextfile; next }
       /^---[[:space:]]*$/ { if (!rs) print "o"; nextfile }
-      /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }' {} + | wc -l | tr -d ' ')
+      /^status:/ && fm_status($0) ~ /^(actioned|declined|superseded|parked)$/ { rs = 1 }' {} + | wc -l | tr -d ' ')
     last=$(head -n 1 "$d/last-review-date.txt" 2>/dev/null | tr -d '[:space:]')
     case "$last" in ([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; (*) last=never ;; esac
     msg="[task-observer] $n open observations; last review: $last."
@@ -70,8 +68,7 @@ stop() {
   local input re msg t ts sid asked reason
   input=$(cat)
   [ -n "$d" ] && [ -d "$d/observation-log" ] || return 0
-  re='"stop_hook_active"[[:space:]]*:[[:space:]]*true'
-  [[ $input =~ $re ]] && return 0
+  json_true stop_hook_active "$input" && return 0
   re='"last_assistant_message"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
   [[ $input =~ $re ]] || return 0
   msg=${BASH_REMATCH[1]}
@@ -93,12 +90,8 @@ stop() {
   [ -z "$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -newermt "$ts" 2>/dev/null | head -n 1)" ] || return 0
   # The last 100 sessions are plenty to ask each one once.
   mkdir -p "${asked%/*}" && { tail -n 99 "$asked" 2>/dev/null; printf '%s\n' "$sid"; } > "$asked.new" && mv "$asked.new" "$asked"
-  reason=$(escape_for_json "[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh (and in full in your reply when this container is discarded), or say none is pending. Asked once per session.")
-  if [ "${1:-}" = "claude" ]; then
-    printf '{"decision":"block","reason":"%s"}\n' "$reason"
-  else
-    printf '{"followup_message":"%s"}\n' "$reason"
-  fi
+  reason="[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh (and in full in your reply when this container is discarded), or say none is pending. Asked once per session."
+  hook_block "${1:-cursor}" "$reason"
 }
 
 case "${1:-}" in

@@ -5,9 +5,10 @@
 #   observe-sync.sh stop    commit new observations and push them
 # Unset PWF_OBSERVE_REMOTE: does nothing. Always exits 0: a hook must never stop a session.
 remote="${PWF_OBSERVE_REMOTE:-}"
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
-clone="${PWF_OBSERVE_CLONE:-$root}"
+. "$(dirname "$0")/../skills/task-observer/scripts/observe-env.sh"
 [ -n "$remote" ] || exit 0
+observe_root || exit 0   # a relative root must not clone into the cwd
+clone="${PWF_OBSERVE_CLONE:-$root}"
 # stdout: a SessionStart hook that exits 0 shows the agent its stdout, never its stderr.
 warn() { echo "observe-sync: $*"; exit 0; }
 # The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
@@ -23,11 +24,11 @@ case "$1" in
       err=$(git clone -q "$remote" "$clone" 2>&1) || warn "could not clone $remote ($(echo "$err" | tail -1)); observations stay local this session"
     fi
     # Older versions kept the stop hook's per-session state here and pushed it; the next stop pushes its removal.
-    rm -f "$root/skill-observations/.stop-asked" ;;
+    rm -f "$OBS_DIR/.stop-asked" ;;
   stop)
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
-    top=$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)
-    [ -d "$clone/.git" ] && [ -n "$top" ] && [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] || exit 0
+    in_clone "$clone" "$root" || exit 0
+    top=$(git -C "$clone" rev-parse --show-toplevel)
     # "-- ." keeps the commit to the log root when it is a folder inside the clone; a PWF_PLANS_ROOT inside the same clone rides along.
     spec=(.)
     [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$PWF_PLANS_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] && spec+=("$PWF_PLANS_ROOT")

@@ -1,6 +1,18 @@
 #!/bin/sh
 # Path and interpreter helpers the planning scripts share. Source it; it
-# defines functions only. Keep it POSIX sh: the scripts run it under sh, the hooks under bash.
+# defines PWF_PLANNING and functions only. Keep it POSIX sh: the scripts run it under sh, the hooks under bash.
+
+# The planning folder name: the only code literal for it.
+PWF_PLANNING=.planning
+
+# Bare lowercase SHA-256 of a file (sha256sum escapes a backslash in the name
+# with a leading "\"; strip it). Returns 1 when no hash tool exists.
+plan_sha256() {
+    _pwf_sum="$(sha256sum "$1" 2>/dev/null || shasum -a 256 "$1" 2>/dev/null)" || return 1
+    [ -n "${_pwf_sum}" ] || return 1
+    _pwf_sum="${_pwf_sum%% *}"
+    printf '%s\n' "${_pwf_sum#\\}"
+}
 
 # Plan-id safe-identifier check. Rejects whitespace, path separators, leading
 # dots, and empty strings; accepts the YYYY-MM-DD-<slug> shape from
@@ -249,7 +261,7 @@ phase_counts() {
 # plan, .plan-attestation beside a root plan.
 attestation_path() {
     case "$1" in
-        .planning/*|*/.planning/*) printf '%s\n' "${1%task_plan.md}.attestation" ;;
+        "${PWF_PLANNING}"/*|*/"${PWF_PLANNING}"/*) printf '%s\n' "${1%task_plan.md}.attestation" ;;
         *) printf '%s\n' "${1%task_plan.md}.plan-attestation" ;;
     esac
 }

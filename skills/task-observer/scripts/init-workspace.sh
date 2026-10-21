@@ -19,13 +19,10 @@
 
 set -u
 
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
-case $root in
-  (/*|[A-Za-z]:[/\\]*) ;;
-  (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 2 ;;
-esac
+. "$(dirname "$0")/observe-env.sh"
+observe_root_or_exit
 
-d="$root/skill-observations"   # may contain a space: every expansion stays quoted
+d="$OBS_DIR"   # may contain a space: every expansion stays quoted
 c=; for x in observation-log observation-log/archive last-review-date.txt cross-cutting-principles.md; do [ -e "$d/$x" ] || c="$c${c:+,}$x"; done   # what this run creates
 mkdir -p "$d/observation-log/archive"
 [ -e "$d/last-review-date.txt" ] || printf 'never\n' > "$d/last-review-date.txt"   # the literal `never`, never a date: a date means a review actually ran

@@ -51,19 +51,15 @@ case "$#:${1-}" in
   (*) echo "usage: bash scripts/session-start-scan.sh [--full]" >&2; exit 2 ;;
 esac
 
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
-
+. "$(dirname "$0")/observe-env.sh"
 # A Windows drive path (C:/... or C:\...) is absolute there and is used as
 # given: Git Bash's find, awk and dirname accept it, and the paths the scan
 # prints keep the form the pin used.
-case $root in
-  (/*|[A-Za-z]:[/\\]*) ;;
-  (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 2 ;;
-esac
+observe_root_or_exit
 
 # Every expansion of $root, $d and $p stays double-quoted: the pinned path
 # routinely contains a space.
-d="$root/skill-observations/observation-log"
+d="$LOG_DIR"
 if [ ! -d "$d" ]; then
   echo "no observation log at '$d' — run scripts/init-workspace.sh first" >&2; exit 2
 fi
@@ -72,7 +68,7 @@ fi
 # n: numbered, non-empty files — what the parse can read. Counted from the
 # literal path, independent of $d, so the guard below compares two numbers
 # derived by different means.
-n=$(find "$root/skill-observations/observation-log" -maxdepth 1 -name '[0-9]*.md' ! -empty | wc -l | tr -d ' ')
+n=$(find "$OBS_DIR/observation-log" -maxdepth 1 -name '[0-9]*.md' ! -empty | wc -l | tr -d ' ')
 # parsed: files whose header opens on line 1 (after a UTF-8 BOM, if any) and
 # closes with a second `---`. Counted by its own command, never inside the
 # printing loop.
@@ -124,7 +120,7 @@ a_sus=0; [ -d "$d/archive" ] && a_sus=$(LC_ALL=C find "$d/archive" -maxdepth 1 -
 
 # --- principles: count the headings under `## Active Principles` --------------
 # A fenced block is skipped, so a template inside the file is not a principle.
-p="$root/skill-observations/cross-cutting-principles.md"
+p="$OBS_DIR/cross-cutting-principles.md"
 pa='/^(\140\140\140|~~~)/ {f=!f} f {next} /^## Active Principles/ {a=1; h=1; next} a && /^## / {a=0}'
 pr=absent; [ -f "$p" ] && pr=$(awk "$pa"' a && /^### / {n++} END {print (h ? n+0 : "unparsed")}' "$p")
 [ "$pr" = unparsed ] && echo "NOTE: the principles file has no '## Active Principles' heading — 'could not parse', not 'no principles'; read it directly"
@@ -132,7 +128,7 @@ pr=absent; [ -f "$p" ] && pr=$(awk "$pa"' a && /^### / {n++} END {print (h ? n+0
 # --- the guard: files present and nothing parsed is a broken command ----------
 # The sync pushes only a root inside its clone (hooks/observe-sync.sh stop).
 clone="${PWF_OBSERVE_CLONE:-$root}"
-if [ -n "${PWF_OBSERVE_REMOTE:-}" ] && ! { [ -d "$clone/.git" ] && [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
+if [ -n "${PWF_OBSERVE_REMOTE:-}" ] && ! in_clone "$clone" "$root"; then
   echo "NOTE: PWF_OBSERVE_REMOTE is set but $root is not inside the clone at $clone (PWF_OBSERVE_CLONE), so this log will not sync: point PWF_OBSERVE_CLONE at the clone that holds it, or push the observations by hand"
 fi
 if [ "$n" -gt 0 ] && [ "$parsed" -eq 0 ]; then echo "SCAN COMMAND BROKEN — $n files present, 0 headers parsed"; exit 1; fi
@@ -148,7 +144,7 @@ printf 'files: %s  parsed: %s  suspect (awk, a floor): %s  archive-suspect: %s\n
 
 # --- the trace: one line per session, with date, time and source -------------
 printf '%s [%s] session-start scan: files=%s parsed=%s principles=%s\n' "$(date '+%F %H:%M')" "${PWD##*/}" "$n" "$parsed" "$pr" \
-  >> "$root/skill-observations/checkpoints.log"
+  >> "$OBS_DIR/checkpoints.log"
 
 # --- content: printed with the headers below ---------------------------------
 # The active principles' headings.

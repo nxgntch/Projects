@@ -48,23 +48,20 @@
 
 set -u
 
-root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+. "$(dirname "$0")/observe-env.sh"
 name="${1:-}"
 
 if [ -z "$name" ]; then
   echo "usage: bash skill-load.sh <skill-name>  (log root: PWF_OBSERVE_ROOT)" >&2; exit 2
 fi
-case "$root" in
-  (/*|[A-Za-z]:[/\\]*) ;;
-  (*) echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 2 ;;
-esac
+observe_root_or_exit
 case "$name" in
   (*[!A-Za-z0-9:._-]*) echo "skill name may hold only [A-Za-z0-9:._-]: got '$name'" >&2; exit 2 ;;
 esac
 
 # Every expansion of $root and $d stays double-quoted: the pinned path
 # routinely contains a space.
-d="$root/skill-observations/observation-log"
+d="$LOG_DIR"
 if [ ! -d "$d" ]; then
   echo "no observation log at '$d' — run scripts/init-workspace.sh first" >&2; exit 2
 fi
@@ -74,7 +71,7 @@ fi
 # review's OPEN set: any status other than actioned, declined, superseded or
 # parked, a missing status included. `skill:` is read in all three shapes the log uses: an inline
 # [a, "b"] list, a plain scalar, and a block list of `- a` lines below it.
-prog='function bare(t) { sub(/.*:/, "", t); return t }
+prog="$STATUS_AWK"'function bare(t) { sub(/.*:/, "", t); return t }
   function tok(t) {
     gsub(/^[[:space:]"\047]+|[[:space:]"\047]+$/, "", t)
     return t != "" && bare(t) == bare(want)
@@ -88,7 +85,7 @@ prog='function bare(t) { sub(/.*:/, "", t); return t }
                     next }
   fm && inl && /^[[:space:]]+-[[:space:]]/ { v = $0; sub(/^[[:space:]]+-[[:space:]]*/, "", v); if (tok(v)) sk = 1; next }
   fm && /^[A-Za-z_]/ { inl = 0 }
-  fm && /^status:[[:space:]]*["\047]?(actioned|declined|superseded|parked)["\047]?[[:space:]]*(#.*)?$/ { rs = 1 }
+  fm && /^status:/ && fm_status($0) ~ /^(actioned|declined|superseded|parked)$/ { rs = 1 }
   END { print "F " files + 0 }'
 
 # F <n> counts the non-empty entries (an empty file never reaches FNR == 1).
@@ -124,5 +121,5 @@ printf '%s: %s open observations\n' "$name" "$count"
 [ -n "$matches" ] && printf '%s\n' "$matches"
 
 printf '%s loaded %s — %s open observations\n' "$(date '+%F %H:%M')" "$name" "$count" \
-  >> "$root/skill-observations/checkpoints.log"
+  >> "$OBS_DIR/checkpoints.log"
 exit 0

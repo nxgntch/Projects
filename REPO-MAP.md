@@ -2,13 +2,13 @@
 
 One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.
 
-301 tracked files · 21 skills · 8 hooks wired · 19 test scripts · v1.15.31. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
+302 tracked files · 21 skills · 8 hooks wired · 19 test scripts · v1.15.32. The interactive version is this repo's GitHub Pages site; `repo-map.html` is the same page.
 
 ## Top-level folders
 
 | Folder | Files | What |
 | --- | --- | --- |
-| `skills/` | 118 | Every skill, one copy |
+| `skills/` | 119 | Every skill, one copy |
 | `hooks/` | 11 | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | 2 | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | 2 | Codex manifest + marketplace |
@@ -58,7 +58,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 | `ponytail-review` | Review one change for over-engineering | 108 | 0 |
 | `ponytail-audit` | Rank bloat across the whole repo | 109 | 0 |
 | `ponytail-debt` | List the shortcuts ponytail left behind | 43 | 0 |
-| `task-observer` | Log friction and corrections, then propose skill fixes | 114 | 10 |
+| `task-observer` | Log friction and corrections, then propose skill fixes | 114 | 11 |
 | `ui-ux-pro-max` | Search UI/UX styles, palettes, fonts and rules for interface work | 131 | 44 |
 | `terse` | Get short, direct replies that keep every technical detail | 101 | 2 |
 | `using-superpowers` | Pick the right skill when unsure | 49 | 2 |
@@ -78,7 +78,7 @@ One workflow for coding agents: Superpowers process skills, planning-with-files 
 
 ## One config folder writes the rest
 
-Edit `config/config.json`, `config/install.md`, then run `python3 scripts/sync-config.py`; it writes `.agents/plugins/marketplace.json`, `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `docs/settings.md`, `hooks/hooks.json`.
+Edit `config/config.json`, `config/install.md`, then run `python3 scripts/sync-config.py`; it writes `.agents/plugins/marketplace.json`, `.agents/skills/graphify/.graphify_version`, `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `docs/settings.md`, `hooks/hooks.json`.
 
 ## Standalone orchestrator
 
@@ -151,6 +151,7 @@ flowchart LR
 | A hook script's name or path | Its `config/config.json` hooks row; add a removed or renamed script to `retiredHookScripts` so the Cursor installer still cleans it up | `test-drift.sh`, `test-install-cursor.sh` |
 | Anything that runs another install's copy, links an upstream repo (shipped files, README, AGENTS.md), or fetches over the network | Don't, unless the owner explicitly authorizes it; then add the line's exact text to `checks.authorizedUpstream` in `config/config.json` (upstream owners are listed in `checks.upstreamOwners`) | `test-drift.sh` |
 | An environment setting a script reads | `config/config.json` settings, then sync; name new settings `PWF_…` so the check sees them; a default its description states must be the script's `${NAME:-default}` | `test-drift.sh` |
+| A pinned tool version (graphify, Claude Code CLI, mermaid, GitHub Actions) | Only `versions` in `config/config.json`, then sync; then the matching `checks.authorizedUpstream` line by hand (the owner re-authorizes the download) | `test-config.sh`, `test-drift.sh` |
 | A skill's name (add, rename, remove) | Its folder, its `name:`, `hooks/contract.md`, every `projects:<name>` mention | `test-drift.sh` |
 | A file in a skill's folder (`references/`, `scripts/`, `templates/` or beside `SKILL.md`) | Every doc in that skill that names it; a new reference needs a link from `SKILL.md`, any other new file a doc or script that names it | `test-drift.sh` |
 | A script (shebang or `.py`) | Keep it executable (`chmod +x`) and Python 3.6-compatible (`checks.python.scripts`); any `hooks/` or `tests/` file it names must exist | `test-drift.sh` |
@@ -190,4 +191,4 @@ Code graph: https://claude.ai/artifact/E5XDfGydi9SgNKwH4w7sqK
 
 ---
 
-Built by `scripts/repo-map.py` from the repo's own files, fingerprint `f6fd55cdbf17ecf1`; do not edit by hand.
+Built by `scripts/repo-map.py` from the repo's own files, fingerprint `2b19de1261d8a4d6`; do not edit by hand.

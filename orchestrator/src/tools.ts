@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { promisify } from "node:util";
 import { tool } from "langchain";
 import * as z from "zod";
-import { paths, repo, settings } from "./config.ts";
+import { paths, repo, settings, skillPath } from "./config.ts";
 import { slug, today, type Observation } from "./graph.ts";
 
 /** `p` with symlinks resolved in the deepest part of it that exists. */
@@ -114,7 +114,7 @@ commands_verified: none
 
 /** Logs one observation through the task-observer scripts, which pick the id and the log (PWF_OBSERVE_ROOT); returns the file's path. */
 export async function writeObservation(o: Observation, context: string): Promise<string> {
-  const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [`${repo}skills/task-observer/scripts/${name}`, ...args], { cwd: repo });
+  const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [skillPath(`task-observer/scripts/${name}`), ...args], { cwd: repo });
   await script("init-workspace.sh");
   const s = slug(o.title);
   const { stdout } = await script("new-observation.sh", /^\d{4}-/.test(s) ? `obs-${s}` : s || "observation");

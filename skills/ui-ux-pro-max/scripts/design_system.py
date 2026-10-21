@@ -22,7 +22,7 @@ import io
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from core import search, DATA_DIR, _load_csv
+from core import search, CSV_CONFIG, DATA_DIR, _load_rows_or_empty
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -34,6 +34,10 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
 
 # ============ CONFIGURATION ============
 REASONING_FILE = "ui-reasoning.csv"
+# Persisted layout: <output-dir>/DESIGN_SYSTEM_DIR/<project>/MASTER_FILE and PAGES_DIR/<page>.md
+DESIGN_SYSTEM_DIR = "design-system"
+MASTER_FILE = "MASTER.md"
+PAGES_DIR = "pages"
 
 SEARCH_CONFIG = {
     "style": {"max_results": 3},
@@ -302,23 +306,14 @@ class DesignSystemGenerator:
 
     def _load_reasoning(self) -> list:
         """Load reasoning rules from CSV."""
-        filepath = DATA_DIR / REASONING_FILE
-        if not filepath.exists():
-            return []
-        return list(_load_csv(filepath))
+        return _load_rows_or_empty(DATA_DIR / REASONING_FILE)
 
     def _load_styles(self) -> list:
-        filepath = DATA_DIR / "styles.csv"
-        if not filepath.exists():
-            return []
-        return list(_load_csv(filepath))
+        return _load_rows_or_empty(DATA_DIR / CSV_CONFIG["style"]["file"])
 
     def _load_landing_patterns(self) -> dict:
-        filepath = DATA_DIR / "landing.csv"
-        if not filepath.exists():
-            return {}
         lookup = {}
-        for row in _load_csv(filepath):
+        for row in _load_rows_or_empty(DATA_DIR / CSV_CONFIG["landing"]["file"]):
             identities = [row.get("Pattern ID", ""), row.get("Pattern Name", "")]
             identities.extend(row.get("Aliases", "").split("|"))
             for identity in identities:
@@ -1012,10 +1007,10 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     project_name = design_system.get("project_name") or "default"
     project_slug = safe_slug(project_name)
 
-    design_system_dir = base_dir / "design-system" / project_slug
-    pages_dir = design_system_dir / "pages"
+    design_system_dir = base_dir / DESIGN_SYSTEM_DIR / project_slug
+    pages_dir = design_system_dir / PAGES_DIR
 
-    master_file = design_system_dir / "MASTER.md"
+    master_file = design_system_dir / MASTER_FILE
 
     created_files = []
 
@@ -1089,7 +1084,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("# Design System Master File")
     lines.append("")
     slug = safe_slug(design_system.get("project_name") or "default")
-    lines.append(f"> **LOGIC:** When building a specific page, first check `design-system/{slug}/pages/[page-name].md`.")
+    lines.append(f"> **LOGIC:** When building a specific page, first check `{DESIGN_SYSTEM_DIR}/{slug}/{PAGES_DIR}/[page-name].md`.")
     lines.append("> If that file exists, its rules **override** this Master file.")
     lines.append("> If not, strictly follow the rules below.")
     lines.append("")
@@ -1383,7 +1378,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append(f"> **Page Type:** {page_overrides.get('page_type', 'General')}")
     lines.append("")
     slug = safe_slug(design_system.get("project_name") or "default")
-    lines.append(f"> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/{slug}/MASTER.md`).")
+    lines.append(f"> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`{DESIGN_SYSTEM_DIR}/{slug}/{MASTER_FILE}`).")
     lines.append("> Only deviations from the Master are documented here. For all other rules, refer to the Master.")
     lines.append("")
     lines.append("---")
@@ -1561,7 +1556,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     
     if not recommendations:
         recommendations = [
-            "Refer to MASTER.md for all design rules",
+            f"Refer to {MASTER_FILE} for all design rules",
             "Add specific overrides as needed for this page"
         ]
     

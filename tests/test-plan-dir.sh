@@ -23,9 +23,11 @@ out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\old-progress.md"
 a=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/plan-inject.sh"); b=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/session-start.sh")
 c=$(PLANNING_DISABLED=1 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null); d=$(echo '{}' | PLANNING_DISABLED=1 bash "$ROOT/hooks/stop.sh" claude)
 [ "$a|$b|$c|$d" = '|{}|{}|' ] || fail "PLANNING_DISABLED=1 left a planning hook on: $a|$b|$c|$d"
-echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision": "block"'
+echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision":"block"'
+# The loop guard holds with a space before the colon too (a fresh stall cache, so only the guard can keep it silent).
+[ -z "$(echo '{"stop_hook_active" : true}' | XDG_CACHE_HOME="$(mktemp -d "$TMP/XXXXXX")" bash "$ROOT/hooks/stop.sh" claude)" ] || fail "stop_hook_active with a space before the colon did not hold the loop guard"
 
-R=$(mktemp -d "$TMP/XXXXXX"); printf '### Phase 1\n**Status:** in_progress\n' > "$R/task_plan.md"; cd "$R"
+R=$(plan_in in_progress); cd "$R"
 selected() {
   echo '{}' | env "$@" bash "$ROOT/hooks/stop.sh" claude
   env "$@" bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null
@@ -37,7 +39,7 @@ for pin in PLAN_ID=typo PWF_PLAN_ROOT=/nonexistent PWF_PLAN_ROOT=.; do
 done
 cd "$(mktemp -d "$TMP/XXXXXX")"
 out=$(selected PWF_PLAN_ROOT="$R")
-for want in '"decision": "block"' additionalContext "ACTIVE PLAN"; do
+for want in '"decision":"block"' additionalContext "ACTIVE PLAN"; do
   case "$out" in *"$want"*) ;; *) fail "pinned root plan missing $want: $out" ;; esac
 done
 
@@ -101,10 +103,8 @@ R2=$(mktemp -d "$TMP/XXXXXX"); R3=$(mktemp -d "$TMP/XXXXXX"); cp "$R/task_plan.m
 for r in "$R" "$R2" "$R3"; do mkdir -p "$r/.pwf-locks/phase-status.lock"; echo phase-status-999999-0 > "$r/.pwf-locks/phase-status.lock/.owner"; done
 echo "phase-status-$$-0" > "$R2/.pwf-locks/phase-status.lock/.owner"; mkdir "$R3/.pwf-locks/phase-status.lock/.reclaim"
 (PWF_PLAN_ROOT="$R" sh "$PWF/phase-status.sh" 1 complete >/dev/null || fail "phase-status did not reclaim a dead run's lock") & dead=$!
-(rc=0; err=$(PWF_PLAN_ROOT="$R2" sh "$PWF/phase-status.sh" 1 complete 2>&1) || rc=$?
-  [ "$rc" = 75 ] && has "$err" ".owner" || fail "a live owner's lock gave rc $rc: $err") & live=$!
-rc=0; PWF_PLAN_ROOT="$R3" sh "$PWF/phase-status.sh" 1 complete 2>/dev/null || rc=$?
-[ "$rc" = 75 ] || fail "phase-status reclaimed a lock another waiter was reclaiming (rc $rc)"
+(PWF_PLAN_ROOT="$R2" exits 75 sh "$PWF/phase-status.sh" 1 complete; has "$out" ".owner") & live=$!
+PWF_PLAN_ROOT="$R3" exits 75 sh "$PWF/phase-status.sh" 1 complete
 wait "$dead"; wait "$live"
 rm -rf "$R/.pwf-locks"
 PWF_PLAN_ROOT="$R" sh "$PWF/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ] || fail "a pinned root plan got no ledger line"
@@ -122,11 +122,15 @@ sh "$PWF/phase-status.sh" 2 in_progress
 refuses sh "$PWF/phase-status.sh" 9 complete
 refuses sh "$PWF/phase-status.sh" 1 done
 init_plan "Other"
-printf '### Phase 1\n**Status:** pending\n' > task_plan.md
+phase_plan pending > task_plan.md
 refuses sh "$PWF/phase-status.sh" 1 complete
 grep -q 'pending' task_plan.md
 # A mistyped PLAN_ID attests nothing, even beside the one plan it could fall back to (it once locked that plan and exited 0).
 repo; init_plan "Only"
 rc=0; err=$(PLAN_ID=typo sh "$PWF/attest-plan.sh" 2>&1) || rc=$?
 [ "$rc" != 0 ] && has "$err" "PLAN_ID=typo" && [ -z "$(find . -name '*attestation')" ] || fail "a mistyped PLAN_ID attested a plan (exit $rc): $err"
+# plan_sha256 prints the bare digest, even when sha256sum escapes a backslash in the file name.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *)   # a backslash is a path separator there
+( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; f="$TMP/a\\b.md"; echo x > "$f"; [ "$(plan_sha256 "$f")" = 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac ] ) || fail "plan_sha256" ;;
+esac
 echo PASS

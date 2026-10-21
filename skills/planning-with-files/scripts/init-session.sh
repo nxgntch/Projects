@@ -84,6 +84,8 @@ DATE=$(date +%Y-%m-%d)
 
 # CDPATH must not redirect the cd that locates the sibling scripts.
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+[ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
+. "${SCRIPT_DIR}/plan-paths.sh"
 SKILL_ROOT="$(dirname "$SCRIPT_DIR")"
 TEMPLATE_DIR="$SKILL_ROOT/templates"
 
@@ -252,7 +254,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     fi
     BASE_ID="${DATE}-${SLUG}"
     PLAN_ID="$BASE_ID"
-    PLAN_ROOT="${PWD}/.planning"
+    PLAN_ROOT="${PWD}/${PWF_PLANNING}"
     PLAN_SELECTOR="${SCRIPT_DIR}/list-plans.sh"
     if [ ! -f "${PLAN_SELECTOR}" ]; then
         echo "Error: list-plans.sh is required to create a named plan safely." >&2
