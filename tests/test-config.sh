@@ -18,6 +18,23 @@ python3 -I scripts/sync-config.py --check
 grep -q '"version": "9.9.9"' .claude-plugin/plugin.json
 grep -q '"version": "9.9.9"' .codex-plugin/plugin.json
 
+# Keys nothing reads, one per line: a key counts as read when a reader names it after a quote or a dot, outside comments.
+dead_keys() {
+python3 -I - <<'PY'
+import glob, json, re
+cfg = json.load(open("config/config.json"))
+files = [f for pat in ["scripts/*.py", "scripts/install-cursor.sh", "tests/*.sh", "tests/lib.bash", "orchestrator/src/*.ts", ".github/workflows/*.yml"] for f in sorted(glob.glob(pat))]
+def code(f):
+    for line in open(f):
+        if not re.match(r"\s*(#|//)", line):
+            yield re.sub(r"\s#\s.*$", "", line)
+src = "".join(l for f in files for l in code(f))
+keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"]) \
+    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"]) | set(cfg["orchestrator"])
+print("\n".join(sorted(k for k in keys if not re.search(r"(?<=[\"'.])%s(?![\w-])" % re.escape(k), src))))
+PY
+}
+
 cd "$ROOT"
 python3 -I - <<'PY'
 import json, re
@@ -33,13 +50,13 @@ for r in cfg["hooks"]:
     script = r["run"].split()[0]
     for event in re.findall(r"hookEventName\W+(\w+)", open("hooks/" + script).read()):
         assert event in {x["event"] for x in cfg["hooks"] if x["run"].split()[0] == script}, (r["run"], event)
-# Every config key is read by the generator, the Cursor installer or the drift test.
-src = "".join(open(f).read() for f in ["scripts/sync-config.py", "scripts/install-cursor.sh", "tests/test-drift.sh"])
-keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"]) \
-    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"])
-dead = sorted(k for k in keys if not re.search(r"[\s\"'.]%s\b" % re.escape(k), src))
-assert not dead, "config keys nothing reads: %s" % dead
 PY
+[ -z "$(dead_keys)" ] || fail "config keys nothing reads: $(dead_keys)"
+copy_repo
+key=dormant   # kept out of quotes here: this file is itself a reader
+sed -i.bak "s/\"plugin\": {/\"plugin\": { \"$key\": true,/" config/config.json && rm config/config.json.bak
+echo "# \"$key\" appears only in this comment" >> scripts/sync-config.py
+has "$(dead_keys)" "$key"
 
 refuses get nope.key
 
