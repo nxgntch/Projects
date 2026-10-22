@@ -102,3 +102,5 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
 - `scripts/resolve-observation.sh <id|file-name> <status> "<resolution>"`: closes an entry (Surfacing and acting).
 - `scripts/checkpoint.sh [note]`: a checkpoint line (How to log).
+
+For `signals.md`, `review.md` and `acting.md`: load the file first; never improvise those episodes from this one.
