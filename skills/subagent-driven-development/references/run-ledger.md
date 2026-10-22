@@ -18,7 +18,8 @@ ambiguities, plan defects, a cap you would have asked to exceed — decide
 them. The spec is the binding authority, the plan is its argument, and your
 judgment settles what neither answers. Record every decision in the ledger as
 `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
-going. Deviating from the plan without a ledgered ruling is a decision made
+going. This is every ruling's format: a `Ruling:` line anywhere in the ledger
+ends with what it costs if wrong. Deviating from the plan without a ledgered ruling is a decision made
 in secret. A wrong ruling costs visible, undoable rework; a parked session
 costs your partner's whole day.
 
@@ -72,6 +73,19 @@ Read the plan once, note its context and Global Constraints, and create a
 todo per task. If the plan names a Spec, read that too: conflicts inside the
 plan resolve against it. A plan with no reachable spec gets a ledger note
 saying so — rulings made without one are provisional.
+
+## Final review
+
+Both executors' final reviews use projects:requesting-code-review's
+code-reviewer.md. Before you act on its findings:
+
+1. Every line in its "Declined to judge" list is a ruling you make and
+   ledger — `Final: Ruling: <behavior the reviewer set aside> — <what a
+   reasonable person using this software gets, and why that stands or why
+   it is now a finding> — <cost if wrong>`.
+2. Re-grade by effect: a finding's grade is what a reasonable person using
+   this software gets if it ships, not whether the spec names the input
+   that triggers it.
 
 ## Finish
 

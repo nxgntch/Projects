@@ -2,7 +2,7 @@
 
 Loaded from SKILL.md step 4 when a task review leaves findings that enter the loop.
 
-Everything else enters the loop. A fix round is one fix dispatch plus one
+A fix round is one fix dispatch plus one
 scoped re-review — never skip the re-review, however small the fix. Five
 rounds maximum per task:
 
@@ -41,13 +41,15 @@ dispatching — more rounds won't converge. Adjudicate each open finding
 yourself; you hold the plan and the cross-task context the reviewer lacks:
 
 - **The reviewer is wrong, or the point is contestable:** park it —
-  `Task <N>: parked — <finding> — Ruling: <why the code stands>`. The final
+  `Task <N>: parked — <finding> — Ruling: <why the code stands> — <cost if wrong>`
+  (run-ledger.md's ruling format). The final
   review sees both sides.
 - **Real, but nothing downstream builds on it:** park it the same way, with
   a ruling that says it's real and deferred.
 - **Real and load-bearing** — a later task builds on it, or it reveals a
   plan defect: rule on the smallest change that unblocks the dependent work,
-  ledger it as `Task <N>: Ruling: <finding> — <what you decided and why>`,
+  ledger it as `Task <N>: Ruling: <finding> — <what you decided and why> —
+  <cost if wrong>`,
   and carry it into the next task's dispatch. Never park a structural
   failure silently. Stop only when the defect leaves every path forward a guess.
 

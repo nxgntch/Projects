@@ -14,7 +14,7 @@ through your context. `[INSTRUCTIONS_FILE]` is this file's absolute path.
 ```
 Subagent (general-purpose):
   description: "Re-review Task N fix round R"
-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+  model: [MODEL — REQUIRED: choose per references/dispatch.md Model selection; an omitted
          model silently inherits the session's most expensive one]
   prompt: |
     You are re-reviewing Task N's fix round R. Read [INSTRUCTIONS_FILE] first

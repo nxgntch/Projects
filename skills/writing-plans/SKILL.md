@@ -19,8 +19,6 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
 
 ## Method
 
-**Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
-
 **Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`, or the folder `bash scripts/plans-dir` prints when `PWF_PLANS_ROOT` is set
 - (User preferences for plan location override this default)
 - With a planning-with-files plan, set its `task_plan.md` `Plan file:` line to this path
@@ -57,7 +55,7 @@ The header (Rule 1):
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use projects:subagent-driven-development (recommended) or projects:executing-plans to implement this plan task-by-task. Progress is tracked in the run ledger, not by ticking the step checkboxes (`- [ ]`).
+> **For agentic workers:** REQUIRED SUB-SKILL: Use the executor named at handoff (projects:subagent-driven-development or projects:executing-plans) to implement this plan task-by-task. Progress is tracked in the run ledger, not by ticking the step checkboxes (`- [ ]`).
 
 **Goal:** [One sentence describing what this builds]
 

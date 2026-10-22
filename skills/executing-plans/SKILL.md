@@ -27,14 +27,6 @@ record that survives your own forgetting.
 
 ### Choosing inline
 
-Your human partner chose inline at the projects:writing-plans handoff, your
-harness has no subagent tool, or the tasks are tightly coupled: inline runs
-them in order in one context, so each task sees what the earlier ones built.
-
-When your human partner chooses inline, tell them: a fully specified plan
-runs well on a mid-tier session model; the most capable model is needed
-only for the final review, which this skill dispatches separately.
-
 Prefer projects:subagent-driven-development when:
 - they want a review gate on every task, or
 - the plan is long enough that later tasks would run on a compacted
@@ -88,9 +80,6 @@ the whole plan.
   has the exact values, signatures, and test cases.
 - Mark the task's todo in_progress.
 
-Bookkeeping rides along with work — a ledger append in the same call as
-the commit, never in a call of its own.
-
 #### 2. Work the steps
 
 The plan's steps are already in RED-GREEN order; follow them in that
@@ -107,9 +96,9 @@ read its output, and compare. Three outcomes:
 - **The plan is wrong** — a step contradicts the spec, an interface from an
   earlier task doesn't match what this task consumes, a command that
   cannot work. Rule on the smallest change that satisfies the spec, ledger
-  it as `Task <N>: Ruling: <finding> — <what you decided and why>`, and
-  continue. Later tasks that touch the same interface read the ruling
-  from the ledger.
+  it as `Task <N>: Ruling: <finding> — <what you decided and why> — <cost
+  if wrong>` (run-ledger.md's ruling format), and continue. Later tasks
+  that touch the same interface read the ruling from the ledger.
 
 Commit as the plan's commit steps say. A task that spans several commits
 is fine; BASE is what the review range is cut from, never `HEAD~1`.
@@ -166,14 +155,10 @@ is enough before merge.
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours.
 
-1. Every line in its "Declined to judge" list is a ruling you make and
-   ledger — `Final: Ruling: <behavior the reviewer set aside> — <what a
-   reasonable person using this software gets, and why that stands or why
-   it is now a finding> — <cost if wrong>`.
-2. Re-grade by effect: a finding's grade is what a reasonable person using
-   this software gets if it ships, not whether the spec names the input
-   that triggers it.
-3. Then:
+1. Rule on each "Declined to judge" line and re-grade by effect, as
+   [run-ledger.md](../subagent-driven-development/references/run-ledger.md)'s
+   Final review says.
+2. Then:
    - **Critical and Important** enter the fix pass.
    - **Minor** goes to the ledger as `Final: minor (deferred): <one-liner>`
      and to your final message under "Deferred minors". Minors never enter

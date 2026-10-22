@@ -18,10 +18,6 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 - Otherwise → this skill.
 4. Dispatch and review rules (model choice, briefs, report files, reviewer inputs, waiting): [references/dispatch.md](references/dispatch.md) — read it before the first dispatch.
 
-Versus inline `executing-plans`: a fresh context per task and a review after
-each task, at the cost of a context per task and per review. Both run in this
-session, share the same plan workspace and ledger, and never pause between tasks.
-
 ## Method
 
 ### The process
@@ -65,11 +61,6 @@ Then:
 3. Dispatch Task 1. The review loop remains the net for conflicts that only
    emerge from implementation.
 
-### Model selection
-
-**Always specify the model explicitly when dispatching a subagent** — an omitted model inherits
-your session's (often most expensive) model. Which tier fits each role: [references/dispatch.md](references/dispatch.md).
-
 ### The task loop
 
 Batch only small, independent edits of the same kind into one dispatch (a task needing its own
@@ -84,7 +75,7 @@ and fix-round diffs need it.
 Build the dispatch from `bash scripts/task-brief PLAN_FILE N` and follow
 [references/dispatch.md](references/dispatch.md): what a dispatch contains, the report file, the
 implementer's no-subagents contract, and never more than one implementation subagent at a time.
-
+Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md`.
 
 Template: [implementer-prompt.md](implementer-prompt.md)
 
@@ -102,9 +93,6 @@ Implementer self-review never replaces it.
 
 - Reviewer inputs, the diff-as-file rule, and what never to put in a reviewer's
   prompt: [references/dispatch.md](references/dispatch.md).
-- "⚠️ Cannot verify from diff" items do not block the review; resolve each yourself before
-  completing the task. A confirmed gap is a failed spec review.
-
 
 Template: [task-reviewer-prompt.md](task-reviewer-prompt.md)
 
@@ -149,14 +137,16 @@ parked-with-ruling at the cap.
 1. **Package:** run `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD`
    (MERGE_BASE = the commit the branch started from, e.g.
    `git merge-base main HEAD`).
-2. **Dispatch:** on the most capable available model (see Model Selection),
+2. **Dispatch:** on the most capable available model (dispatch.md),
    using projects:requesting-code-review's
    [code-reviewer.md](../requesting-code-review/code-reviewer.md), with the
-   printed path. Point it at the ledger's deferred-minor and parked lines so
-   it can triage which must be fixed before merge.
+   printed path. Point it at the ledger's `Ruling:`, deferred-minor and parked
+   lines so it can triage which must be fixed before merge. Then follow
+   run-ledger.md's Final review.
 3. **Fix:** if it returns findings, dispatch ONE fix subagent with the
-   complete findings list — not one fixer per finding (each would rebuild
-   context and re-run suites).
+   complete findings list, written to `final-fixes.md` in the workspace as
+   its brief, with `final-fixes-report.md` as its report — not one fixer per
+   finding (each would rebuild context and re-run suites).
 4. **Re-review:** run exactly one scoped re-review of the fix wave
    (`bash scripts/review-package PLAN_FILE FIX_BASE HEAD` over the fix range,
    [re-review-prompt.md](re-review-prompt.md)).
@@ -164,7 +154,7 @@ parked-with-ruling at the cap.
    ([references/fix-loop.md](references/fix-loop.md)): park with rulings, or
    rule on the load-bearing ones and ledger what you decided.
 
-Only the four classes above stop you here. There is no second fix wave —
+Only the four stops (run-ledger.md) stop you here. There is no second fix wave —
 residual load-bearing findings surface to your human partner when
 finishing-a-development-branch presents the options.
 
