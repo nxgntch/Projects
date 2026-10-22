@@ -94,7 +94,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 
 - `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
 - `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run.
-- [references/file-format.md](references/file-format.md): the observation file format (File format), the folder tree, and the Before writing checks.
+- [references/file-format.md](references/file-format.md): the observation file format, the folder tree, and the Before writing checks.
 - `references/acting.md`: before an action Rule 1 allows, or before closing only part of a multi-skill entry: partly applied entries and carriers, where changes go.
 - `scripts/observe-env.sh`: sourced by the other scripts; not run directly.
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.

@@ -52,7 +52,7 @@ PRE_DELIVERY_CHECKLIST = (
     "One consistent icon set, e.g. the Phosphor set `--domain icons` returns",
     "`cursor-pointer` on all clickable elements",
     "Hover states with smooth transitions (150-300ms)",
-    "Hover and press states never shift layout (no scale transforms that move content)",
+    "Hover/press states never shift layout (no scale transforms)",
     "Text contrast 4.5:1 minimum in light and dark",
     "Focus states visible for keyboard navigation",
     "`prefers-reduced-motion` respected",

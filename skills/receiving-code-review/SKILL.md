@@ -51,7 +51,7 @@ Push back when the suggestion:
 - ignores legacy/compatibility reasons;
 - conflicts with your human partner's architectural decisions.
 
-Use technical reasoning, not defensiveness: ask specific questions, reference working tests/code, involve your human partner if it's architectural. Uncomfortable pushing back out loud? Name that tension, then tell your partner the issue you've seen.
+Never argue with valid technical feedback. Use technical reasoning, not defensiveness: ask specific questions, reference working tests/code, involve your human partner if it's architectural. Uncomfortable pushing back out loud? Name that tension, then tell your partner the issue you've seen.
 
 Example: Reviewer: "Remove legacy code" → ✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?" ❌ "You're absolutely right! Let me remove that..."
 

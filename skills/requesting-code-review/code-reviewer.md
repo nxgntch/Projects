@@ -165,14 +165,16 @@ say so.
 
 ### Issues
 
+The bullets under each heading are examples within the `findings.md` groups: swallowed errors are Risk, so Must fix; real slowness is Should fix.
+
 #### Critical (Must Fix)
 [Bugs, security issues, data loss risks, broken functionality]
 
 #### Important (Should Fix)
-[Architecture problems, missing features, poor error handling, test gaps]
+[Architecture problems, test gaps]
 
 #### Minor (Nice to Have)
-[Optimization opportunities, documentation polish]
+[Documentation polish]
 
 For each issue:
 - File:line reference
