@@ -49,10 +49,10 @@ SEARCH_CONFIG = {
 # The one pre-delivery checklist: the ASCII box, the markdown output and MASTER.md render it.
 PRE_DELIVERY_CHECKLIST = (
     "No emojis used as icons (use SVG instead)",
-    "All icons from consistent icon set (Heroicons/Lucide)",
+    "One consistent icon set, e.g. the Phosphor set `--domain icons` returns",
     "`cursor-pointer` on all clickable elements",
     "Hover states with smooth transitions (150-300ms)",
-    "Light mode: text contrast 4.5:1 minimum",
+    "Text contrast 4.5:1 minimum in light and dark",
     "Focus states visible for keyboard navigation",
     "`prefers-reduced-motion` respected",
     "Responsive: 375px, 768px, 1024px, 1440px",
@@ -1331,14 +1331,6 @@ def format_master_md(design_system: dict) -> str:
             if anti:
                 lines.append(f"- ❌ {anti}")
     lines.append("")
-    lines.append("### Additional Forbidden Patterns")
-    lines.append("")
-    lines.append("- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)")
-    lines.append("- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer")
-    lines.append("- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout")
-    lines.append("- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio")
-    lines.append("- ❌ **Instant state changes** — Always use transitions (150-300ms)")
-    lines.append("- ❌ **Invisible focus states** — Focus states must be visible for a11y")
     lines.append("")
     
     # Pre-Delivery Checklist
