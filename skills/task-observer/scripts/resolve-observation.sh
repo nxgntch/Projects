@@ -43,7 +43,7 @@ fi
 prefix=$(printf '%04d' "$((10#$id))")
 f=; n=0
 for p in "$d/$prefix"-*.md; do [ -e "$p" ] && { [ -z "${name:-}" ] || [ "${p##*/}" = "$name" ]; } && { f=$p; n=$((n + 1)); }; done
-if [ "$n" -ne 1 ]; then echo "expected one open-log file for id $prefix, found $n" >&2; exit 1; fi
+if [ "$n" -ne 1 ]; then echo "expected one open-log file for id $prefix, found $n${name:+ named $name}$([ "$n" -gt 1 ] && echo "; pass the file name instead (e.g. $prefix-a.md)")" >&2; exit 1; fi
 
 # Frontmatter only; keys match with a trailing CR ignored (a file saved on Windows).
 current=$(awk "$STATUS_AWK"'NR==1 {next} /^---\r?$/ {exit} /^status:/ {print fm_status($0); exit}' "$f")

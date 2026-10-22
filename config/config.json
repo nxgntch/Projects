@@ -93,7 +93,7 @@
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],
     "authorizedUpstream": [
       "branch() { b=$(git -C \"$clone\" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == \"ref:\" && $3 == \"HEAD\" { sub(\"refs/heads/\", \"\", $2); print $2 }'); echo \"${b:-$(git -C \"$clone\" branch --show-current)}\"; }",
-      "err=$(git -C \"$clone\" pull -q --rebase --autostash origin \"$(branch)\" 2>&1) || warn \"could not pull $remote ($(echo \"$err\" | tail -1)); working from the local copy\"",
+      "err=$(git -C \"$clone\" pull -q --rebase --autostash origin \"$(branch)\" 2>&1) || { cp -R \"$keep/.\" \"$id_dir\" 2>/dev/null; rm -rf \"$keep\"; warn \"could not pull $remote ($(echo \"$err\" | tail -1)); working from the local copy\"; }",
       "err=$(git clone -q \"$remote\" \"$clone\" 2>&1) || warn \"could not clone $remote ($(echo \"$err\" | tail -1)); observations stay local this session\"",
       "{ git -C \"$root\" pull -q --rebase --autostash origin \"$b\" >/dev/null 2>&1 || { git -C \"$root\" rebase --abort >/dev/null 2>&1; false; }; } \\",
       "  s.src = \"https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js\";",

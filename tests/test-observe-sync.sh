@@ -49,6 +49,17 @@ echo more >> "$A/skill-observations/checkpoints.log"
 printf -- "$E" | PWF_OBSERVE_ROOT="$B" bash "$OS/new-observation.sh" from-b2 - >/dev/null; PWF_OBSERVE_ROOT="$B" bash "$S" stop
 out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "could not pull"
 git -C "$A" ls-files | grep -q 'from-b2' || fail "start did not bring B's commit into A"
+# A remote that tracks archive/.id-floor, changed upstream while A has it dirty: A's start leaves no conflict and keeps A's value;
+# A's stop then removes the counter from the remote's tree for good.
+F=skill-observations/observation-log/archive/.id-floor
+echo 1 > "$B/$F"; git -C "$B" add -f "$F"; git -C "$B" commit -q -m floor; git -C "$B" push -q origin HEAD
+PWF_OBSERVE_ROOT="$A" bash "$S" start; git -C "$A" ls-files --error-unmatch "$F" >/dev/null || fail "setup: A does not track .id-floor"
+echo 5 > "$A/$F"; echo 9 > "$B/$F"; git -C "$B" commit -q -am floor9; git -C "$B" push -q origin HEAD
+out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "unmerged"; lacks "$out" "could not pull"
+[ -z "$(git -C "$A" diff --name-only --diff-filter=U)" ] && ! grep -q '<<<<' "$A/$F" || fail "start left a conflict in .id-floor"
+[ "$(cat "$A/$F")" = 5 ] || fail "start lost the clone's own .id-floor: $(cat "$A/$F")"
+PWF_OBSERVE_ROOT="$A" bash "$S" stop
+! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
 export PWF_OBSERVE_REMOTE="$TMP/remote.git"
 
 # No remote configured: nothing happens. An unreachable remote: one warning, exit 0, no partial clone.
