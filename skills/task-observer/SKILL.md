@@ -25,8 +25,6 @@ Paths under `scripts/` and `references/` are relative to this skill's folder.
 
 The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`), one for every tool and project. Every script reads it and none takes a root argument; a relative root is refused.
 
-Folder tree: `references/file-format.md`, Where the files live.
-
 "The observation log" means `observation-log/`. Never derive the root from the current directory (a worktree or temporary clone is torn down with everything in it) or put it inside a skills folder. Paths routinely contain a space: quote every expansion, and run the scripts with bash.
 
 **Report-back mode.**
@@ -59,23 +57,16 @@ A defect that is not the deliverable becomes an observation at its second hypoth
 
 **Do not log:** one-off corrections that don't generalise; preferences a skill already captures; tool bugs unrelated to method; anything that needs proprietary client information to be useful in an open-source skill. Unsure: the generalisability test in `references/signals.md`.
 
-**Before writing,** run the restatement, target and sibling checks in `references/file-format.md`.
+**Before writing or editing an observation file,** read `references/file-format.md` and run its restatement, target and sibling checks.
 
 **Log your own rule violations** in the same turn, naming which protection was in play (written down, loaded into context, or backed by a checkpoint). **On a second violation** of the same rule with no `actioned` fix between, the improvement must be a structural barrier (a hook that refuses the call, a lint or test, a default that removes the wrong path), never a clearer sentence or a bolder warning; why: `references/signals.md`.
 
 ### How to log
 
-Rule 2 sets when to write.
-
 - **Create.** `bash scripts/new-observation.sh <slug>` (kebab-case, no id) is the only way to create a file. It archives entries resolved before today, derives the next id from the active files, the archive and `.id-floor`, creates the file and prints its absolute path. Pass the whole file on stdin with `-` as a second argument and `id:` is filled in; without it the file is empty: write the body there, copying the id from its `NNNN-` prefix into `id:`. Run it before each file; never reuse an id from the scan or plan a range. A non-zero exit is a stop signal: read its message and re-probe; never create the file another way.
 - **Checkpoints are writes.** After every 3rd completed todo, every deliverable handed over (a file, a report, a finished batch), and every failed write to an external system (`permission denied`, an interrupt), write the pending observations or run `bash scripts/checkpoint.sh` (it logs a `no observations` line); after a failed write, do it first, before even deciding what to do. Asking yourself whether anything is pending does not count.
 - **Per-skill lookup.** In Claude Code the plugin's hook runs it after each Skill call. In other tools, or when a slash command started the skill (no Skill call), run `bash scripts/skill-load.sh <skill-name>` yourself in the same batch as loading the skill. It prints `<skill-name>: N open observations` and their files: read those bodies and apply what they say to this task only; changing the skill is the review's job.
 - **Subagents** of a session running this skill write nothing: their findings go in their report, and the controller logs them.
-- The standalone orchestrator (`orchestrator/`) logs its own runs into the same log.
-
-### File format
-
-Every observation file follows [references/file-format.md](references/file-format.md): read it before writing or editing one.
 
 ### Surfacing and acting
 
@@ -105,10 +96,9 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 - `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run.
 - [references/file-format.md](references/file-format.md): the observation file format (File format), the folder tree, and the Before writing checks.
 - `references/acting.md`: before an action Rule 1 allows, or before closing only part of a multi-skill entry: partly applied entries and carriers, where changes go.
+- `scripts/observe-env.sh`: sourced by the other scripts; not run directly.
 - `scripts/init-workspace.sh`, `scripts/session-start-scan.sh`: run at session start (Session start, step 1); the review runs the scan with `--full`.
 - `scripts/new-observation.sh <slug> [-]`: the only way to create an observation file (How to log).
 - `scripts/skill-load.sh <skill-name>`: the per-skill lookup (How to log).
-- `scripts/resolve-observation.sh <id> <status> "<resolution>"`: closes an entry (Surfacing and acting).
+- `scripts/resolve-observation.sh <id|file-name> <status> "<resolution>"`: closes an entry (Surfacing and acting).
 - `scripts/checkpoint.sh [note]`: a checkpoint line (How to log).
-
-For `signals.md`, `review.md` and `acting.md`: load the file first; never improvise those episodes from this one.

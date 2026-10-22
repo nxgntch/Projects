@@ -51,16 +51,18 @@ section or rule; for new skills, scope and key components.]
 
 ## Where the files live
 
-Moved verbatim from `SKILL.md`.
-
 ```
 $PWF_OBSERVE_ROOT/
   skill-observations/
     observation-log/      one NNNN-slug.md per observation
       archive/            resolved entries; .id-floor holds the highest id issued
+        .id-claims/       one claim file per issued id
     cross-cutting-principles.md
     skill-families.md     sibling groups for the sibling check, if you keep one
     last-review-date.txt  a date, or never
+    review-started.txt    started YYYY-MM-DD, then completed YYYY-MM-DD
+    review-step1-list.txt the open set a review saved in step 1
+    reviews/<date>/REVIEW.md  a review's full record
     checkpoints.log
   skill-updates/          staged copies of skills this plugin does not own
     PENDING.md            one entry per staged copy
@@ -68,9 +70,6 @@ $PWF_OBSERVE_ROOT/
 
 ## Before writing
 
-Moved verbatim from `SKILL.md`.
-
-**Before writing:**
 - *Restatement check.* List the open entries for the same target (the scan holds their titles) and read them. The same finding with a new example extends that entry (append the instance, add the session to `session_context`, widen `title:`), not a new file. Reuse a fitting `proposes_skill` name before minting one.
 - *Validate the target.* `skill:` names a skill that exists now and performs the operation the Issue describes, by its bare name (`plugin:name` only when two share it). A home that is not a skill (an instructions file, a memory note) goes in `target_file:`; a skill not yet built in `proposes_skill:`.
 - *Sibling check.*

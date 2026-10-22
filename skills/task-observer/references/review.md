@@ -22,8 +22,8 @@ Escalate one decision per cluster with its member ids, never the same decision t
 ## Steps
 
 **1. Load.**
-- Run `bash scripts/session-start-scan.sh --full` for the frontmatter (read a body only when you act on it), and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
-- The open set is every file in `observation-log/` whose `status` is not `actioned`, `declined`, `superseded` or `parked`, a missing status included; never build it from a grep for `status: open`, which drops statusless files.
+- Run `bash scripts/session-start-scan.sh --full` for the frontmatter, and write `started YYYY-MM-DD` to `skill-observations/review-started.txt`.
+- The open set is every file in `observation-log/` whose `status` is not `actioned`, `declined`, `superseded` or `parked`, a missing status included (or, when the user took a slice, only that slice; then step 7 writes no review date); never build it from a grep for `status: open`, which drops statusless files.
 - Save the sorted file list to `skill-observations/review-step1-list.txt` for step 6.
 - Parked entries stay out of the queue but in view: re-check each `parked_until:` against the target itself, reopen any whose condition is met, and list the rest in the summary, one line each.
 
@@ -42,13 +42,11 @@ Escalate one decision per cluster with its member ids, never the same decision t
 - A multi-skill entry is actioned only when every listed skill is changed or dispositioned. Do the sibling check now on any entry without `siblings_checked:`, and count them.
 - Strip client-identifying specifics no longer needed from open-source entries.
 
-Interactive: in chat, show at most three next steps (problem → change → verification) and link the full grouped list in the record (step 8); then wait for approval as above.
+Interactive: present the grouped decisions in chat as the approval policy says; then wait for approval as above.
 
 **4. Principles.** Check each skill you are about to change against every active principle in `skill-observations/cross-cutting-principles.md`, and flag what does not comply. A principle for skills in general is added there, not copied into each skill. Where `skill-families.md` exists, grep each member for every shared rule and log the gaps as one observation naming all members.
 
-**5. Apply.** Work on a fresh read of the live file, on the destination `references/acting.md` "Where changes go" names:
-- This plugin's skills: a branch of its repository; follow its AGENTS.md, bump the plugin version, run its tests.
-- Any other skill: first look under `skill-updates/` for an earlier staged copy of it (one never installed is the base, not live). Otherwise copy the whole skill folder to `skill-updates/<date>/<skill>/`, confirm `diff -rq` against live reports nothing, edit only the copy, and add an entry to `skill-updates/PENDING.md`.
+**5. Apply.** Work on a fresh read of the live file, on the destination `references/acting.md` "Where changes go" names.
 
 Before a factual claim from an observation enters a skill ("X is always Y", a schema, a field's behaviour), run the smallest check that could falsify it, wider than the sample the session saw; if you cannot, write it with its provenance ("seen on N cases"), never as fact. Re-run the presence check on the copy before each edit, so nothing is applied twice.
 

@@ -144,6 +144,11 @@ for d in skills/*/; do
     [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
   done
+  files=$(sed -n '/^## Files/,$p' "$d/SKILL.md")
+  for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md ! -name LICENSE ! -name NOTICE); do
+    [ -f "$f" ] || continue
+    printf '%s\n' "$files" | grep -qF "$(basename "$f")" || fail "$d""SKILL.md ## Files does not list $(basename "$f")"
+  done
 done
 
 # A heading followed by one of the same or a higher level has no content (code blocks skipped).
