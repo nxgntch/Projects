@@ -31,8 +31,21 @@ case "$out" in *"brief: $wa/task-1-brief.md"*"base: "*) ;; *) fail "task-start o
 base=$(git rev-parse HEAD)
 refuses bash "$EP/task-done" docs/a/plan.md 1 "$base" -- false
 ! grep -q 'Task 1: complete' "$wa/progress.md" 2>/dev/null || fail "task-done recorded a failing run"
+git commit -q --allow-empty -m work1
 bash "$EP/task-done" docs/a/plan.md 1 "$base" -- true >/dev/null
 grep -q 'Task 1: complete' "$wa/progress.md" || fail "task-done did not record a passing run"
+
+# task-done refuses an empty range (unless the ledger rules on it), a dirty tracked tree, and a task the plan lacks.
+head=$(git rev-parse HEAD); before=$(cat "$wa/progress.md")
+exits 2 bash "$EP/task-done" docs/a/plan.md 2 "$head" -- true; has "$out" "no commits since BASE"
+echo x > tracked.txt; git add tracked.txt; git commit -q -m t; echo y > tracked.txt
+exits 2 bash "$EP/task-done" docs/a/plan.md 2 "$base" -- true; has "$out" "uncommitted changes"
+git checkout -q tracked.txt
+exits 3 bash "$EP/task-done" docs/a/plan.md 9 "$base" -- true
+[ "$(cat "$wa/progress.md")" = "$before" ] || fail "a refused task-done changed the ledger"
+echo "Task 2: Ruling: already done" >> "$wa/progress.md"
+bash "$EP/task-done" docs/a/plan.md 2 "$(git rev-parse HEAD)" -- true >/dev/null || fail "task-done refused a ruled empty range"
+git reset -q --hard "$head"
 
 # review-package refuses an empty range and a HEAD that does not descend from BASE.
 refuses bash "$SDD/review-package" docs/a/plan.md HEAD HEAD
@@ -40,4 +53,46 @@ git commit -q --allow-empty -m one
 side=$(git commit-tree -m side "$(git rev-parse HEAD^{tree})")
 refuses bash "$SDD/review-package" docs/a/plan.md HEAD "$side"
 bash "$SDD/review-package" docs/a/plan.md "$base" HEAD "$TMP/pkg.md" >/dev/null || fail "review-package refused a valid range"
+
+# A brief keeps a task whole across 4-backtick and ~~~ fences holding "#" lines, and appends Global Constraints.
+cat > docs/a/fence.md <<'EOT'
+# P
+
+## Global Constraints
+
+- Python 3.8+
+
+## Tasks
+
+### Task 3: Docs
+
+````markdown
+```bash
+# install the dependencies first
+```
+````
+
+~~~markdown
+## Section
+~~~
+
+- [ ] **Step 2: Commit**
+
+### Task 4: Other
+
+four
+EOT
+bash "$SDD/task-brief" docs/a/fence.md 3 "$TMP/f3.md" >/dev/null
+for w in 'Step 2: Commit' '## Section' 'Python 3.8+' '## Global Constraints'; do grep -qF "$w" "$TMP/f3.md" || fail "brief lacks: $w"; done
+! grep -q four "$TMP/f3.md" || fail "brief took in task 4"
+
+mkdir -p "docs/sp ace"; cp docs/a/fence.md "docs/sp ace/plan.md"
+out=$(bash "$EP/task-start" "docs/sp ace/plan.md" 3); has "$out" "task-3-brief.md"
+exits 2 bash "$EP/task-done" "docs/sp ace/plan.md" 3 "$(git rev-parse HEAD)" -- true
+
+# Outside git, the scripts fail and leave no .superpowers/; a folder with a space is fine inside git.
+ng=$(mktemp -d "${TMPDIR:-/tmp}/no git.XXXXXX"); trap 'rm -rf "$TMP" "$ng"' EXIT; printf '### Task 1: a\none\n' > "$ng/plan.md"; cd "$ng"
+refuses bash "$SDD/sdd-workspace" plan.md
+refuses bash "$EP/task-start" plan.md 1
+[ ! -e .superpowers ] || fail "a script made .superpowers/ outside git"
 echo PASS
