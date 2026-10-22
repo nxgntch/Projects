@@ -25,8 +25,8 @@ workflow" table); each phase is then implemented with **ponytail** below.
 
 ### FIRST: Restore project state
 
-1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh --plan-file` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). A printed path that exists (a bare `task_plan.md` may not; with no plan at all, go to Setup) is the plan: read `task_plan.md`, `progress.md`, `findings.md` from its directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
-2. If nothing is printed, or the printed file does not exist, an explicit selector was rejected or several open named plans exist without `PLAN_ID` (finished plans don't count): stop recovery and fix the pin. Pin your own script calls by prefixing them with `PLAN_ID=<id>` (an `export` does not last past one Bash call); the hooks read the tool's environment, so ask the user to restart it with `PLAN_ID=<id>`, or to finish (all phases `complete`) or delete the stale plan.
+1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh --plan-file` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). A printed path that exists is the plan; a printed path that does not exist means there is no plan yet (go to Setup); nothing printed means step 2. For the plan: read `task_plan.md`, `progress.md`, `findings.md` from its directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
+2. If nothing is printed, an explicit selector was rejected or several open named plans exist without `PLAN_ID` (finished plans don't count): stop recovery and fix the pin. Pin your own script calls by prefixing them with `PLAN_ID=<id>` (an `export` does not last past one Bash call); the hooks read the tool's environment, so ask the user to restart it with `PLAN_ID=<id>`, or to finish (all phases `complete`) or delete the stale plan.
 3. Run `git diff --stat` for code changes not yet recorded.
 
 Recovery stops at the planning files.
