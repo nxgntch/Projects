@@ -183,4 +183,13 @@ out=$(sh "$PWF/check-complete.sh" --gate </dev/null 2>&1) || fail "--gate with t
 # A missing option value keeps its message under dash.
 exits 2 sh "$PWF/ledger-append.sh" note x --agent; has "$out" "--agent needs a value"
 exits 2 bash "$PWF/init-session.sh" --template; has "$out" "--template needs a value"
+# Every template init-session.sh writes links the writing-plans doc; no template keeps a stale "Current Phase".
+for flags in "--autonomous" "--gated" "-t analytics" ""; do
+  repo "tpl "; init_plan $flags "Tpl"; f=$(ls "$PLANNING"/*/task_plan.md 2>/dev/null || ls task_plan.md)
+  grep -q "^Plan file:" $f || fail "init-session.sh $flags wrote no 'Plan file:' line"
+  ! grep -q "^## Current Phase" $f || fail "init-session.sh $flags wrote a '## Current Phase' section"
+done
+# The injected summary has no Current Phase to contradict the in_progress phase.
+repo "stale "; init_plan "Stale"; sh "$PWF/phase-status.sh" 1 complete >/dev/null; sh "$PWF/phase-status.sh" 2 in_progress >/dev/null
+out=$(bash "$H/plan-inject.sh"); lacks "$out" "## Current Phase"; has "$out" "Phase 2"
 echo PASS

@@ -19,18 +19,7 @@ Find the root cause of a bug before attempting any fix.
 2. **Violating the letter of this process is violating the spirit of debugging.**
 3. You MUST complete each phase before proceeding to the next.
 4. Applies to any technical issue: test failures, production bugs, unexpected behavior, performance, build failures, integration issues.
-
-   **Use this ESPECIALLY when:**
-   - Under time pressure (emergencies make guessing tempting)
-   - "Just one quick fix" seems obvious
-   - You've already tried multiple fixes, or a previous fix didn't work
-   - You don't fully understand the issue
-
-   **Don't skip when:**
-   - Issue seems simple (simple bugs have root causes too)
-   - You're in a hurry (rushing guarantees rework)
-   - Manager wants it fixed NOW (systematic is faster than thrashing)
-
+   No exception for time pressure, an obvious quick fix, earlier fixes that failed, a simple-looking issue, or not fully understanding it (see Red flags).
 5. **Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
 
 ## Method
@@ -124,6 +113,11 @@ If you catch yourself thinking any of these, or your human partner says any of t
 | "Skip the test, I'll manually verify" / "I'll write the test after the fix works" | Untested fixes don't stick. Test first proves it. |
 | "It's probably X, let me fix that" / "I see the problem" | Seeing symptoms ≠ understanding root cause. |
 | "I don't fully understand but this might work" | STOP. Return to Phase 1. |
+| "Emergency, no time to investigate" / "Just one quick fix" seems obvious | Emergencies make guessing tempting. Use this process especially under time pressure. |
+| "I've already tried multiple fixes" / "A previous fix didn't work" | Use this process especially now. Return to Phase 1. |
+| "The issue seems simple" | Simple bugs have root causes too. |
+| "I'm in a hurry" | Rushing guarantees rework. |
+| "Manager wants it fixed NOW" | Systematic is faster than thrashing. |
 | "Pattern says X but I'll adapt it differently" / "Reference too long" | Partial understanding guarantees bugs. Read it completely. |
 | "Here are the main problems: [lists fixes without investigation]" | STOP. Return to Phase 1. |
 | Proposing solutions before tracing data flow | STOP. Return to Phase 1. |

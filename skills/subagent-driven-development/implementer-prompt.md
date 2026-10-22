@@ -9,7 +9,7 @@ through your context. `[INSTRUCTIONS_FILE]` is this file's absolute path.
 ```
 Subagent (general-purpose):
   description: "Implement Task N: [task name]"
-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+  model: [MODEL — REQUIRED: choose per references/dispatch.md Model selection; an omitted
          model silently inherits the session's most expensive one]
   prompt: |
     You are implementing Task N: [task name]. Read [INSTRUCTIONS_FILE] first
@@ -54,7 +54,8 @@ Once you're clear on requirements:
 5. Self-review (see below)
 6. Report back
 
-Work from the directory your prompt names.
+Work from the directory your prompt names. Skip any step marked
+`(controller)`: the controller runs it after your report.
 
 **While you work:** If you encounter something unexpected or unclear, **ask questions**.
 It's always OK to pause and clarify. Don't guess or make assumptions.

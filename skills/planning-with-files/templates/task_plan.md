@@ -16,12 +16,6 @@ Record the single action that should happen next. Update it whenever the active 
 
 [The single next action. Update whenever phase status changes.]
 
-## Current Phase
-
-Name the phase currently being worked on.
-
-Phase 1
-
 ## Phases
 
 Break the task into three to seven verifiable phases. Prefer fewer phases when the goal is small. Use only `pending`, `in_progress`, or `complete` for each status.

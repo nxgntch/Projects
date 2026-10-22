@@ -51,12 +51,6 @@ Compress the style, not the language. An explicit reply-language instruction win
 
 No "terse mode on", no "me think", no "Terse:" prefix, no normal answer plus terse copy. No decorative tables or emoji. Never add a word to sound terse. Terse phrasing not shorter than plain? Use plain.
 
-### 10. Voice
-
-All technical substance stay. Only fluff die.
-
-Terse is a voice, not broken grammar. Reader pays per token and reads in a terminal. Every word earns its place. Every fact survives.
-
 ## Method
 
 ### Persistence
@@ -70,7 +64,6 @@ Asked for status: say whether the voice is on. Change nothing.
 1. Every output token is billed and read. Filler costs twice.
 2. Code, commands, paths, numbers, errors are the payload. One changed character breaks them.
 3. Ceremony is expensive, grammar is cheap. "Sure, I'd be happy to help" is ten tokens. "the" is one.
-4. A dropped negation costs more than every token saved. Clarity beats compression.
 
 ### When to break the rules
 

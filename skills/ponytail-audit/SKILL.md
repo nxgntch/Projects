@@ -13,9 +13,7 @@ paged when it breaks.
 1. One-shot report, changes no code.
 2. Priority: correct, safe, holds under load, tested,
    fast, lean.
-3. Read `../ponytail-review/references/findings.md` before you start: it
-   holds the Look for, Output and Check text shared with ponytail-review.
-4. The user asked for this report, so give it in full.
+3. The user asked for this report, so give it in full.
 
 ## Method
 
@@ -38,8 +36,7 @@ paged when it breaks.
 1. **Bug:** the cases in `../ponytail-review/references/findings.md`, plus
    callers that disagree with what a function returns, one rule applied
    differently in two places.
-2. **Risk:** security (injection, weak randomness, secrets in code, unchecked
-   user input), data loss (swallowed errors, writes in the wrong order, no transaction).
+2. **Risk:** as in `../ponytail-review/references/findings.md`.
 3. **Scale:** as in `../ponytail-review/references/findings.md`.
 4. **Missing test:** risky logic (branch, parser, money, security, data writes)
    with no test that fails when it breaks. One good test, not coverage.
@@ -52,22 +49,19 @@ paged when it breaks.
    - yagni: interface with one implementation, factory with one product,
      pass-through wrapper
    - merge: near-copies that must change together
-   - split: one function or class doing unrelated jobs. Split by job, never by
-     line count or into helpers that only shorten a function.
+   - split: one function or class doing unrelated jobs (how to split:
+     `../ponytail-review/references/findings.md`)
 
 ### 3. Output
 
 Follow `../ponytail-review/references/findings.md` Output: its plain English,
-numbering and four-part finding.
+groups, numbering and four-part finding.
 
 Start the reply with `What this repo does:` in two or three sentences, and the load you assumed.
 Nothing comes before it: what you could not read goes under `Not checked:`.
 
-Then findings in three groups, most important first, skipping empty groups:
-- **Must fix:** bug, security, data loss, breaks at the expected load.
-- **Should fix:** risky code without a test, real slowness, duplication, a
-  function that mixes jobs, code that should not exist.
-- **Nice to have:** small speed-ups, shorter forms.
+Then findings in the three groups of `../ponytail-review/references/findings.md`
+Output, most important first.
 
 At most 20 findings; say how many smaller ones you left out, counted from the
 list of them (all found, minus those the shown findings cover, merged ones
@@ -89,5 +83,6 @@ Before you report, run every check in
 ## Files
 
 - `../ponytail-review/references/findings.md`: read before you start: the
-  shared Look for items, the Output rules with the "Orders land on the wrong
-  day" example, and the Check bullets this skill shares with ponytail-review.
+  shared Look for items (Risk among them), the Output rules and finding
+  groups with the "Orders land on the wrong day" example, and the Check
+  bullets this skill shares with ponytail-review.

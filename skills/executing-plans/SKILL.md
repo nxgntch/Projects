@@ -27,16 +27,10 @@ record that survives your own forgetting.
 
 ### Choosing inline
 
-Your human partner chose inline at the projects:writing-plans handoff, your
-harness has no subagent tool, or the tasks are tightly coupled: inline runs
-them in order in one context, so each task sees what the earlier ones built.
-
-When your human partner chooses inline, tell them: a fully specified plan
-runs well on a mid-tier session model; the most capable model is needed
-only for the final review, which this skill dispatches separately.
-
-Prefer projects:subagent-driven-development when:
-- they want a review gate on every task, or
+A fully specified plan runs well inline on a mid-tier session model; the most
+capable model is needed only for the final review. Prefer
+projects:subagent-driven-development when:
+- your human partner wants a review gate on every task, or
 - the plan is long enough that later tasks would run on a compacted
   context (inline still works there — the ledger makes it recoverable —
   but the last tasks get the least of you).
@@ -88,9 +82,6 @@ the whole plan.
   has the exact values, signatures, and test cases.
 - Mark the task's todo in_progress.
 
-Bookkeeping rides along with work — a ledger append in the same call as
-the commit, never in a call of its own.
-
 #### 2. Work the steps
 
 The plan's steps are already in RED-GREEN order; follow them in that
@@ -107,9 +98,9 @@ read its output, and compare. Three outcomes:
 - **The plan is wrong** — a step contradicts the spec, an interface from an
   earlier task doesn't match what this task consumes, a command that
   cannot work. Rule on the smallest change that satisfies the spec, ledger
-  it as `Task <N>: Ruling: <finding> — <what you decided and why>`, and
-  continue. Later tasks that touch the same interface read the ruling
-  from the ledger.
+  it as `Task <N>: Ruling: <finding> — <what you decided and why> — <cost
+  if wrong>` (run-ledger.md's ruling format), and continue. Later tasks
+  that touch the same interface read the ruling from the ledger.
 
 Commit as the plan's commit steps say. A task that spans several commits
 is fine; BASE is what the review range is cut from, never `HEAD~1`.
@@ -156,24 +147,17 @@ verbatim if it has one, and a pointer to the ledger's `Ruling:` lines so
 it can weigh the calls you made. This is the one fresh context the run
 buys: do not skip it, and do not replace it with your own read of the diff.
 
-**Without a subagent tool:** read code-reviewer.md and perform that review
-yourself against the package, as a separate pass after the last task's
-ledger line. Write `Final review: self-review (no subagent tool)` to the
-ledger, and say so in your final message: a self-review by the author is
-weaker than a fresh reviewer, and your human partner decides whether that
-is enough before merge.
+**Without a subagent tool:** review the package yourself as
+projects:requesting-code-review's Method step 2 says for that case,
+including its ledger line.
 
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours.
 
-1. Every line in its "Declined to judge" list is a ruling you make and
-   ledger — `Final: Ruling: <behavior the reviewer set aside> — <what a
-   reasonable person using this software gets, and why that stands or why
-   it is now a finding> — <cost if wrong>`.
-2. Re-grade by effect: a finding's grade is what a reasonable person using
-   this software gets if it ships, not whether the spec names the input
-   that triggers it.
-3. Then:
+1. Rule on each "Declined to judge" line and re-grade by effect, as
+   [run-ledger.md](../subagent-driven-development/references/run-ledger.md)'s
+   Final review says.
+2. Then:
    - **Critical and Important** enter the fix pass.
    - **Minor** goes to the ledger as `Final: minor (deferred): <one-liner>`
      and to your final message under "Deferred minors". Minors never enter

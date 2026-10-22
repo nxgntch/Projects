@@ -12,9 +12,7 @@ Review like the senior developer who will be paged when this change breaks.
 1. Lists findings, changes no code.
 2. Priority: correct, safe, holds under load, tested,
    fast, lean.
-3. Read `references/findings.md` before you start: it holds the Look for,
-   Output and Check text shared with ponytail-audit.
-4. The user asked for this report, so give it in full.
+3. The user asked for this report, so give it in full.
 
 ## Method
 
@@ -37,8 +35,7 @@ Review like the senior developer who will be paged when this change breaks.
 
 1. **Bug:** the cases in `references/findings.md`, plus a caller broken by
    the change, a fix in one caller while the shared function stays broken.
-2. **Risk:** security (injection, weak randomness, secrets, unchecked user
-   input), data loss (swallowed errors, writes in the wrong order, no transaction).
+2. **Risk:** as in `references/findings.md`.
 3. **Scale:** as in `references/findings.md`.
 4. **Missing test:** risky new logic (branch, parser, money, security, data
    writes, a bug fix) with no test that fails when it breaks. One good test,
@@ -50,22 +47,17 @@ Review like the senior developer who will be paged when this change breaks.
    - stdlib / native: the platform already does it; a new dependency for a few lines
    - yagni: abstraction with one implementation, config nobody sets
    - merge: near-copies that must change together
-   - split: one function doing unrelated jobs. Split by job, never by line
-     count or into helpers that only shorten a function.
+   - split: one function doing unrelated jobs (how to split: `references/findings.md`)
 
 ### 3. Output
 
-Follow `references/findings.md` Output: its plain English, numbering and
-four-part finding.
+Follow `references/findings.md` Output: its plain English, groups, numbering
+and four-part finding.
 
 Start the reply with `What this change does:` in two or three sentences.
 Nothing comes before it: what you could not check goes under `Not checked:`.
 
-Then findings in three groups, skipping empty groups:
-- **Must fix (Critical):** bug, security, data loss, breaks at the expected load.
-- **Should fix (Important):** risky code without a test, real slowness,
-  duplication, a function that mixes jobs, code that should not exist.
-- **Nice to have (Minor):** small speed-ups, shorter forms.
+Then findings in the three groups of `references/findings.md` Output.
 
 End with:
 - `Verdict: Ship.` or `Verdict: fix 1 and 3 first.`
@@ -84,6 +76,7 @@ Before you report, run every check in `references/findings.md` Check, and:
 
 ## Files
 
-- `references/findings.md`: read before you start: the shared Look for items,
-  the Output rules with the "Orders land on the wrong day" example, and the
-  Check bullets this skill shares with ponytail-audit.
+- `references/findings.md`: read before you start: the shared Look for items
+  (Risk among them), the Output rules and finding groups with the "Orders
+  land on the wrong day" example, and the Check bullets this skill shares
+  with ponytail-audit.

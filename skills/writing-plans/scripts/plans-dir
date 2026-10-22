@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Print the folder to save a plan in, creating it: $PWF_PLANS_ROOT/<repo> when set, else <toplevel>/docs/plans.
-# With PWF_PLANS_ROOT and PWF_OBSERVE_REMOTE set and the folder outside the log's clone, warn on stderr that it will not sync;
-# in a cloud session (CLAUDE_CODE_REMOTE=true) print <toplevel>/docs/plans instead, since the container is discarded.
+# With PWF_PLANS_ROOT set, the folder outside the log's clone and PWF_OBSERVE_REMOTE set or a cloud session (CLAUDE_CODE_REMOTE=true),
+# warn on stderr that it will not sync; in a cloud session print <toplevel>/docs/plans instead, since the container is discarded.
 # Run from the repo that holds PWF_PLANS_ROOT itself, warn that the folder is named after the cwd's repo.
 set -e
 top=$(git rev-parse --show-toplevel)
@@ -17,10 +17,10 @@ if [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 
   echo "NOTE: $top holds PWF_PLANS_ROOT, so this names the folder after it; run it from the repo the plan is for" >&2
 fi
 clone="${PWF_OBSERVE_CLONE:-${PWF_OBSERVE_ROOT:-$HOME/.projects}}"
-if [ -n "${PWF_PLANS_ROOT:-}" ] && [ -n "${PWF_OBSERVE_REMOTE:-}" ] && ! { [ -d "$clone/.git" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
+if [ -n "${PWF_PLANS_ROOT:-}" ] && { [ -n "${PWF_OBSERVE_REMOTE:-}" ] || [ "${CLAUDE_CODE_REMOTE:-}" = true ]; } && ! { [ -d "$clone/.git" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
   if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
     # A cloud container is discarded at the end: an unsynced folder outside the repo would lose the plan.
-    echo "NOTE: $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE) and this cloud container is discarded; saving in $top/docs/plans instead" >&2
+    echo "NOTE: $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE) and this cloud container is discarded, so plans there will not sync; saving in $top/docs/plans instead" >&2
     dir="$top/docs/plans"; mkdir -p "$dir"
   else
     echo "NOTE: PWF_OBSERVE_REMOTE is set but $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE), so plans saved there will not sync" >&2

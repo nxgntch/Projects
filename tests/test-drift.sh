@@ -97,7 +97,7 @@ for d in sys.argv[2:]:
             cur = l[3:].strip(); heads.append(cur)
         elif cur == "Red flags" and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", l):
             red = True
-        if re.match(r"\s*([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|Choose this skill when|When to use)\b", l): bad(f, "when-to-use text belongs in the description")
+        if re.match(r"\s*([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|Choose this skill (only )?when)\b", l): bad(f, "when-to-use text belongs in the description")
     if len(titles) != 1: bad(f, "needs exactly one '# ' title")
     after = [l for l in body[titles[0] + 1:] if l.strip()]
     if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
@@ -143,6 +143,11 @@ for d in skills/*/; do
   for f in "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
     [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
+  done
+  files=$(sed -n '/^## Files/,$p' "$d/SKILL.md")
+  for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md ! -name LICENSE ! -name NOTICE); do
+    [ -f "$f" ] || continue
+    printf '%s\n' "$files" | grep -qF "$(basename "$f")" || fail "$d""SKILL.md ## Files does not list $(basename "$f")"
   done
 done
 

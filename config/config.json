@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.38",
+    "version": "1.15.39",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -47,7 +47,7 @@
       "plan": ["writing-plans/SKILL.md"],
       "implement": ["ponytail/SKILL.md", "test-driven-development/SKILL.md"],
       "debug": ["systematic-debugging/SKILL.md", "ponytail/SKILL.md"],
-      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/SKILL.md", "ponytail-review/references/findings.md"],
+      "review": ["requesting-code-review/code-reviewer.md", "ponytail-review/references/findings.md"],
       "observe": ["task-observer/references/signals.md"]
     }
   },
@@ -57,7 +57,7 @@
       "PLAN_ID": "Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan; the only way to select a finished plan.",
       "PWF_PLAN_ROOT": "Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing.",
       "PWF_TRUSTED_PYTHON": "Absolute path of a Python the planning scripts may run to resolve a path when realpath and readlink -f both fail; a relative path is ignored. Unset, they run no Python.",
-      "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, current phase, last 3 decisions) by default; full injects the first 50 lines.",
+      "PWF_INJECT": "Plan shape the hooks inject: a compact summary (title, goal, next step, last 3 decisions) by default; full injects the first 50 lines.",
       "PWF_INJECT_BYTES": "Most bytes the hooks inject from task_plan.md; default 16384.",
       "PWF_REMIND_MINUTES": "Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit.",
       "PWF_OBSERVE_ROOT": "Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused.",
@@ -87,7 +87,9 @@
         { "path": "skills/subagent-driven-development/SKILL.md", "chars": 10000 },
         { "path": "skills/ui-ux-pro-max/SKILL.md", "chars": 10000 },
         { "path": "skills/task-observer/SKILL.md", "chars": 11600 },
-        { "path": "skills/task-observer/references/review.md", "chars": 9000 }
+        { "path": "skills/task-observer/references/review.md", "chars": 9000 },
+        { "path": "skills/executing-plans/SKILL.md", "chars": 10800 },
+        { "path": "skills/writing-plans/SKILL.md", "chars": 10600 }
       ]
     },
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],

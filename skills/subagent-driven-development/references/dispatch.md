@@ -1,7 +1,5 @@
 # Dispatch and review rules
 
-Moved verbatim from `SKILL.md` to keep it short; read before the first dispatch (Rule 4).
-
 ## Model selection
 
 Use the least powerful model that can handle each role. **Always specify the
@@ -75,6 +73,8 @@ the subagent reads the rest from the template's path.
 - Record the implementer's agent identity from the dispatch result —
   fix-loop rounds 1-3 resume this agent.
 - Never dispatch multiple implementation subagents in parallel (conflicts).
+- Plan steps marked `(controller)` are yours: tell the implementer to skip
+  them, and run them yourself after its report.
 
 ## Handling the implementer's report
 

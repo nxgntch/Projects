@@ -12,5 +12,14 @@ for src in skills/ponytail/SKILL.md hooks/contract.md skills/subagent-driven-dev
   hit=$(grep -E '.{60,}' "$src" | git grep -lF -f - -- "${SCOPE[@]}" | grep -vx "$src" || true)
   [ -z "$hit" ] || fail "$src copied into: $hit"
 done
-hit=$(grep -E '.{60,}' skills/ponytail-review/SKILL.md | grep -cxF -f - skills/ponytail-audit/SKILL.md || true); [ "$hit" = 0 ] || fail "ponytail-review and ponytail-audit share $hit long lines"
+# Nor does a sentence of 70+ characters appear in both review skills, however each file wraps or introduces it:
+# blank lines, headings and list items start a new piece; pieces split at ". " and ": " (also ":** ").
+sentences() {
+  awk '/^[[:space:]]*$/ || /^#/ { print ""; next }
+    { l = $0; if (sub(/^[[:space:]]*([-*]|[0-9]+\.) /, "", l)) print ""; printf "%s ", l }
+    END { print "" }' "$1" | tr -s ' \t' ' ' |
+    awk '{ n = split($0, s, /\. |:(\*\*)? /); for (i = 1; i <= n; i++) { t = s[i]; sub(/^ /, "", t); sub(/ $/, "", t); if (length(t) >= 70) print t } }' | sort -u
+}
+hit=$(comm -12 <(sentences skills/ponytail-review/SKILL.md) <(sentences skills/ponytail-audit/SKILL.md))
+[ -z "$hit" ] || fail "ponytail-review and ponytail-audit share: $hit"
 echo PASS

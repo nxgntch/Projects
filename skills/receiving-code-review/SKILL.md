@@ -39,7 +39,7 @@ Evaluate review feedback on its technical merit before implementing any of it.
 
 ### Implementation order
 
-Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Test each fix individually; verify no regressions.
+Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Critical: fix immediately, never ignore; Minor / nice-to-have: note it for later unless your partner asks. Test each fix individually; verify no regressions.
 
 ### Pushing back
 
@@ -51,7 +51,7 @@ Push back when the suggestion:
 - ignores legacy/compatibility reasons;
 - conflicts with your human partner's architectural decisions.
 
-Use technical reasoning, not defensiveness: ask specific questions, reference working tests/code, involve your human partner if it's architectural. Uncomfortable pushing back out loud? Name that tension, then tell your partner the issue you've seen.
+Never argue with valid technical feedback. Use technical reasoning, not defensiveness: ask specific questions, reference working tests/code, involve your human partner if it's architectural. Uncomfortable pushing back out loud? Name that tension, then tell your partner the issue you've seen.
 
 Example: Reviewer: "Remove legacy code" → ✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?" ❌ "You're absolutely right! Let me remove that..."
 
@@ -59,7 +59,7 @@ Example: Reviewer: "Remove legacy code" → ✅ "Checking... build target is 10.
 
 ### GitHub thread replies
 
-When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies -f body='…'`), not as a top-level PR comment.
 
 ## Check
 

@@ -1,6 +1,6 @@
 # Quick Reference — Full Rule Set (all 10 categories)
 
-Load this file when doing a UI review/audit pass, or when you need the full checklist for a category beyond the priority table in SKILL.md. Each rule is also present verbatim in `data/ux-guidelines.csv` / `data/app-interface.csv` and is reachable via `--domain ux` / `--domain web` search — this file is a static index for quick scanning without a search round-trip.
+Load this file when doing a UI review/audit pass, or when you need the full checklist for a category beyond the priority table in SKILL.md. This file is a static rule index, separate from the searchable CSV data (`--domain ux` / `--domain web`); a rule here may not appear there, and the reverse.
 
 ## Quick Reference
 
@@ -78,7 +78,7 @@ Load this file when doing a UI review/audit pass, or when you need the full chec
 
 - `style-match` - Match style to product type (use `--design-system` for recommendations)
 - `consistency` - Use same style across all pages
-- `no-emoji-icons` - Use SVG icons (Heroicons, Lucide), not emojis
+- `no-emoji-icons` - Use SVG icons from one consistent icon set (e.g. the Phosphor set `--domain icons` returns), not emojis
 - `color-palette-from-product` - Choose palette from product/industry (search `--domain color`)
 - `effects-match-style` - Shadows, blur, radius aligned with chosen style (glass / flat / clay etc.)
 - `platform-adaptive` - Respect platform idioms (iOS HIG vs Material): navigation, controls, typography, motion
