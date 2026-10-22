@@ -14,10 +14,24 @@ clone="${PWF_OBSERVE_CLONE:-$root}"
 warn() { echo "observe-sync: $*"; exit 0; }
 # The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
 branch() { b=$(git -C "$clone" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == "ref:" && $3 == "HEAD" { sub("refs/heads/", "", $2); print $2 }'); echo "${b:-$(git -C "$clone" branch --show-current)}"; }
+# The per-clone id allocation files (hooks never share them: two clones issue ids from their own copy).
+id_glob='skill-observations/observation-log/archive/.id-*'; id_dir="$root/skill-observations/observation-log/archive"
+# A pull that stopped on a conflict leaves unmerged files and no error: say so.
+conflicts() { u=$(git -C "$1" diff --name-only --diff-filter=U 2>/dev/null | tr '\n' ' '); [ -z "$u" ] || warn "a pull left unmerged files in $1: $u; resolve them before the log syncs again"; }
+# Add a line once to one of the clone's own info files (never committed); git-path is relative to the clone, and info/ may be missing.
+info_add() { f=$(git -C "$clone" rev-parse --git-path "info/$1") || return 0; case $f in /*) ;; *) f="$clone/$f" ;; esac; mkdir -p "${f%/*}"; grep -qxF "$2" "$f" 2>/dev/null || echo "$2" >> "$f"; }
+# Both clones append to checkpoints.log, which a remote may track: keep both sides' lines on every merge. The path is the log root's,
+# relative to the clone ("?" stands for a space, which a pattern cannot hold).
+rel=${root#"$clone"}; rel=${rel#/}; rel=${rel:+$rel/}; union="${rel// /?}skill-observations/checkpoints.log merge=union"
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
-      err=$(git -C "$clone" pull -q --rebase origin "$(branch)" 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
+      # The id counter is per-clone state a remote may still track: set it aside so an upstream change cannot conflict with it, put it back after.
+      info_add attributes "$union"
+      keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" checkout -q -- "$id_glob" 2>/dev/null
+      err=$(git -C "$clone" pull -q --rebase --autostash origin "$(branch)" 2>&1) || { git -C "$clone" rebase --abort >/dev/null 2>&1; cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"; }
+      [ -d "$id_dir" ] && cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"
+      conflicts "$clone"
     else
       if [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
         # Only log and plan files is what the log scripts leave after a failed clone; anything else is not ours to move.
@@ -35,16 +49,26 @@ case "$1" in
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
     in_clone "$clone" "$root" || exit 0
     top=$(git -C "$clone" rev-parse --show-toplevel)
+    conflicts "$root"   # never commit conflict markers
     # "-- ." keeps the commit to the log root when it is a folder inside the clone; a PWF_PLANS_ROOT inside the same clone rides along.
+    # The id counter is per-clone state: untracked and ignored, so two clones never commit or conflict on it.
     spec=(.)
+    # A remote that tracks the counter stops tracking it, once. It leaves the working tree for the commit, so a pathspec commit records the removal, and comes back after.
+    keep=
+    if [ -n "$(git -C "$root" ls-files -- "$id_glob")" ]; then
+      keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" rm -r -q -f --ignore-unmatch -- "$id_glob" >/dev/null 2>&1
+    fi
+    info_add exclude '**/archive/.id-*'; info_add attributes "$union"
     [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$PWF_PLANS_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] && spec+=("$PWF_PLANS_ROOT")
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
     [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}" ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
     [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
-      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; } || warn "could not commit in $root"
+      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; r=$?; [ -z "$keep" ] || { cp -R "$keep/." "$id_dir"; rm -rf "$keep"; }; [ "$r" = 0 ]; } || warn "could not commit in $root"
     b=$(branch)
     git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 && exit 0
-    git -C "$root" pull -q --rebase origin "$b" >/dev/null 2>&1 && git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 \
+    { git -C "$root" pull -q --rebase --autostash origin "$b" >/dev/null 2>&1 || { git -C "$root" rebase --abort >/dev/null 2>&1; false; }; } \
+      && { conflicts "$root"; true; } \
+      && git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 \
       || warn "could not push to $remote; the commit stays in $root" ;;
 esac
 exit 0

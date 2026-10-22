@@ -8,7 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
-import { allChecks, buildGraph, slug, Task, type Deps, type Observation } from "../src/graph.ts";
+import { allChecks, buildGraph, slug, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
@@ -513,6 +513,14 @@ const observation = (title: string, skill: string[]): Observation => ({
   improvement: "Name the earlier attempt before retrying.",
   principle: "A retry changes something.",
   siblings_checked: "none",
+});
+
+test("Observation refuses an empty siblings_checked", () => {
+  expect(() => ObservationSchema.parse({ ...observation("t", []), siblings_checked: "" })).toThrow();
+});
+
+test("the review severity text leaves critical and important to the reviewer, not the plan", () => {
+  expect(JSON.stringify(z.toJSONSchema(ReviewSchema))).not.toContain("only when the plan requires the fix");
 });
 
 test("observationFile quotes prose values, and a skill entry holding a colon", () => {

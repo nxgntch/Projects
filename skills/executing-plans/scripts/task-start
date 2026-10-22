@@ -20,6 +20,8 @@ plan=$1
 n=$2
 sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
 
+git rev-parse --show-toplevel >/dev/null   # outside git, set -e stops here, before any .superpowers/ exists
+
 # Via bash, not direct exec: some unpackers strip exec bits (see task-brief).
 out=$("${BASH:-bash}" "$sdd/task-brief" "$plan" "$n")
 brief=$(printf '%s\n' "$out" | sed -n 's/^wrote \(.*\): [0-9][0-9]* lines$/\1/p')

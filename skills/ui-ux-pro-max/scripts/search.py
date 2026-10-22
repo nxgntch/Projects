@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 UI/UX Pro Max Search - BM25 search engine for UI/UX style guides
-Usage: python search.py "<query>" [--domain <domain>] [--stack <stack>] [--max-results 3]
+Usage: python search.py "<query>" [--domain <domain>] [--max-results 3]
+       python search.py "<query>" --stack <stack> [--max-results 3]
        python search.py "<query>" --design-system [-p "Project Name"]
        python search.py "<query>" --design-system --persist [-p "Project Name"] --output-dir "<project-root>" [--page "dashboard"]
        python search.py "<query>" --design-system --variance 8 --motion 9 --density 7
@@ -112,12 +113,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # A design-system or persist option without its mode is an error, not a silent no-op.
-    for need, opts in (("design_system", ("persist", "page", "output_dir", "force", "variance", "motion", "density", "format")),
+    for need, opts in (("design_system", ("project_name", "persist", "page", "output_dir", "force", "variance", "motion", "density", "format")),
                        ("persist", ("page", "output_dir", "force"))):
         stray = ["--" + o.replace("_", "-") for o in opts if getattr(args, o) not in (None, False)]
         if stray and not getattr(args, need):
             flag = "--" + need.replace("_", "-")
             parser.error("%s can't be used without %s" % (", ".join(stray), flag))
+
+    if args.domain and args.stack:
+        parser.error("--domain can't be used with --stack")
 
     # Design system takes priority
     if args.design_system:

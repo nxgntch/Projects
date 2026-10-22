@@ -6,7 +6,9 @@
 #
 # Usage: task-done PLAN_FILE TASK_NUMBER BASE -- TEST_COMMAND [ARGS...]
 #   BASE is the SHA task-start printed; the completion line records BASE..HEAD.
-# Exit: the test command's exit status.
+# Exit: the test command's exit status; 2 for no commits since BASE (unless the
+# ledger has a "Task N: Ruling:" line) or uncommitted tracked changes; 3 when the
+# plan has no Task N.
 set -euo pipefail
 
 if [ $# -lt 5 ] || [ "$4" != "--" ]; then
@@ -22,10 +24,18 @@ sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
 
 git rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
 
-# Via bash, not direct exec: some unpackers strip exec bits (see task-brief).
+# The sdd scripts run via bash, not direct exec: some unpackers strip exec bits (see task-brief).
 dir=$("${BASH:-bash}" "$sdd/sdd-workspace" "$plan")
 log="$dir/task-${n}-tests.log"
 ledger="$dir/progress.md"
+
+# Refuse a task the plan lacks (task-brief's exit 3), uncommitted tracked
+# changes, and an empty BASE..HEAD unless the ledger holds a ruling for it.
+"${BASH:-bash}" "$sdd/task-brief" "$plan" "$n" "$dir/task-${n}-brief.md" >/dev/null || exit $?
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "uncommitted changes; commit first" >&2; exit 2; }
+if [ -z "$(git rev-list "$base..HEAD")" ] && ! grep -q "^Task $n: Ruling:" "$ledger" 2>/dev/null; then
+  echo "no commits since BASE ($base); record a 'Task $n: Ruling:' line in $ledger if the task needed no commit" >&2; exit 2
+fi
 
 # Render the command the way a person would type it, for the ledger line.
 cmd=""

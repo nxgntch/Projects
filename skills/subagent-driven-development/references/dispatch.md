@@ -50,8 +50,9 @@ the subagent reads the rest from the template's path.
 - **Task brief:** before dispatching an implementer, run this skill's
   `bash scripts/task-brief PLAN_FILE N` — it extracts the task's full text to a
   uniquely named file and prints the path. The brief stays the single source
-  of requirements. Your dispatch should contain: (1) one line on where this
-  task fits in the project; (2) the brief path, introduced as "read this
+  of requirements, and it carries the plan's Global Constraints section after
+  the task text, so do not paste the constraints again. Your dispatch should
+  contain: (1) one line on where this task fits in the project; (2) the brief path, introduced as "read this
   next — it is your requirements, with the exact values to use verbatim";
   (3) interfaces and decisions from earlier tasks that the brief cannot
   know; (4) your resolution of any ambiguity you noticed in the brief;

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Extract one task's full text from an implementation plan into a file the
+# Extract one task's full text, plus the plan's Global Constraints section,
+# from an implementation plan into a file the
 # implementer reads in one call, so the task text never has to be pasted
 # through the controller's context.
 #
@@ -28,18 +29,40 @@ else
   out="$dir/task-${n}-brief.md"
 fi
 
+# Fences are tracked by character and run length: a fence closes only on the
+# same character, at least as many, and nothing else on the line, so a bash
+# fence (or a "#" line) inside a longer or ~~~ fence stays inside it. The
+# plan's "## Global Constraints" section, when it has one, follows the task.
 awk -v n="$n" '
-  /^```/ { infence = !infence }
-  !infence && /^#+[ \t]+Task[ \t]+[0-9]+/ {
-    intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
-    match($0, /^#+/); level = RLENGTH
+  {
+    sub(/\r$/, "")   # CRLF plans: match and print without the carriage return
+    isfence = 0
+    line = $0; sub(/^ */, "", line)
+    if (length($0) - length(line) < 4 && line ~ /^(```|~~~)/) {
+      ch = substr(line, 1, 1); run = match(line, "[^" ch "]"); run = run ? run - 1 : length(line)
+      if (!fch) { fch = ch; flen = run; isfence = 1 }
+      else if (ch == fch && run >= flen && substr(line, run + 1) ~ /^[ \t]*$/) { fch = ""; isfence = 1 }
+    }
+    if (!fch && !isfence && /^#+[ \t]/) {
+      match($0, /^#+/); lvl = RLENGTH
+      if ($0 ~ /^#+[ \t]+Global[ \t]+Constraints[ \t]*$/) { inc = 1; clvl = lvl; intask = 0 }
+      else if ($0 ~ /^#+[ \t]+Task[ \t]+[0-9]+/) {
+        inc = 0; level = lvl
+        intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
+      } else {
+        # Any other heading at or above the task heading level ends the task.
+        if (intask && lvl <= level) intask = 0
+        if (inc && lvl <= clvl) inc = 0
+      }
+    }
+    if (intask) { print; found = 1 }
+    else if (inc) cons = cons $0 "\n"
   }
-  # Any other heading at or above the task heading level ends the task.
-  !infence && intask && /^#+[ \t]/ && !/^#+[ \t]+Task[ \t]+[0-9]+/ { match($0, /^#+/); if (RLENGTH <= level) intask = 0 }
-  intask { print }
+  END { if (found && cons != "") printf "\n%s", cons }
 ' "$plan" > "$out"
 
 if [ ! -s "$out" ]; then
+  rm -f "$out"
   echo "task ${n} not found in ${plan} (no heading matching 'Task ${n}')" >&2
   exit 3
 fi

@@ -22,7 +22,7 @@ export const Review = z.object({
   findings: z
     .array(
       z.object({
-        severity: z.enum(["critical", "important", "minor"]).describe("critical or important only when the plan requires the fix; style, whitespace and changes the plan does not ask for are minor"),
+        severity: z.enum(["critical", "important", "minor"]).describe("critical or important by effect, as the reviewer text says; style, whitespace and extras the plan does not ask for are minor"),
         issue: z.string(),
       }),
     )
@@ -36,7 +36,7 @@ export const Observation = z.object({
   issue: z.string().describe("What happened, specific enough to understand weeks later without the original conversation"),
   improvement: z.string().describe("Concrete change. For existing skills, name the section or rule; for new skills, scope and key components"),
   principle: z.string().describe("The generalisable takeaway, the most important field"),
-  siblings_checked: z.string().describe("Never blank: the family name, then each member with its verdict; every exclusion names the section read in it, or the literal assumed; none only where the target belongs to no family"),
+  siblings_checked: z.string().min(1).describe("Never blank: the family name, then each member with its verdict; every exclusion names the section read in it, or the literal assumed; none only where the target belongs to no family"),
 });
 export type Task = z.infer<typeof Task>;
 export type Plan = z.infer<typeof Plan>;

@@ -38,7 +38,7 @@ CSV_CONFIG = {
     },
     "product": {
         "file": "products.csv",
-        "search_cols": ["Product Type", "Keywords", "Primary Style Recommendation", "Key Considerations"],
+        "search_cols": ["Product Type", "Keywords", "Key Considerations"],
         "output_cols": ["Product Type", "Keywords", "Primary Style Recommendation", "Secondary Styles", "Landing Page Pattern", "Dashboard Style (if applicable)", "Color Palette Focus"]
     },
     "ux": {
@@ -172,7 +172,7 @@ _INDEX_VERSION = 2
 
 # Search calibration uses evidence coverage first; raw BM25 floors are kept
 # domain-specific because corpora vary greatly in size and document length.
-# Values are intentionally conservative and are measured by the calibration suite.
+# Values are intentionally conservative.
 _DOMAIN_SCORE_FLOORS = {
     "style": 4.3, "landing": 4.0, "product": 6.0, "icons": 5.8,
     "react": 3.3,
@@ -480,18 +480,18 @@ def _domain_keywords():
         return _DOMAIN_KEYWORDS
 
     _DOMAIN_KEYWORDS = {
-        "color": ["color", "palette", "hex", "rgb", "token", "semantic", "accent", "destructive", "muted", "foreground"],
+        "color": ["color", "palette", "hex", "rgb", "token", "accent", "destructive", "muted", "foreground"],
         "chart": ["time series", "chart", "graph", "visualization", "trend", "bar chart", "pie", "scatter", "heatmap", "funnel", "forecast"],
         "landing": ["landing", "page", "cta", "conversion", "hero", "testimonial", "pricing", "section"],
         "product": _load_product_keywords(),
         "style": ["style", "design", "ui", "minimalism", "glassmorphism", "neumorphism", "brutalism", "dark mode", "flat", "aurora", "css", "implementation", "variable", "checklist", "tailwind"],
-        "ux": ["ux", "usability", "accessibility", "wcag", "touch", "scroll", "animation", "keyboard", "navigation", "mobile"],
+        "ux": ["ux", "usability", "accessibility", "wcag", "touch", "scroll", "animation", "keyboard", "navigation", "mobile", "aria", "focus", "outline", "semantic", "autocomplete", "form", "input type", "preconnect"],
         "typography": ["font pairing", "typography pairing", "heading font", "body font"],
         "google-fonts": ["google font", "font family", "font weight", "font style", "variable font", "noto", "font for", "find font", "font subset", "font language", "monospace font", "serif font", "sans serif font", "display font", "handwriting font", "font", "typography", "serif", "sans"],
         "icons": ["icon", "icons", "lucide", "phosphor", "heroicons", "symbol", "glyph", "pictogram", "svg icon"],
         "gsap": ["gsap", "quickto", "scrolltrigger", "stagger", "magnetic cursor", "parallax", "page transition", "scroll reveal", "scroll-triggered", "scrollytelling", "flip plugin", "splittext", "shimmer", "skeleton loader"],
         "react": ["react", "next.js", "nextjs", "suspense", "memo", "usecallback", "useeffect", "rerender", "bundle", "waterfall", "barrel", "dynamic import", "rsc", "server component"],
-        "web": ["aria", "focus", "outline", "semantic", "virtualize", "autocomplete", "form", "input type", "preconnect", "drag reorder", "single pointer", "touch target", "native accessibility"]
+        "web": ["virtualize", "drag reorder", "single pointer", "touch target", "native accessibility"]
     }
     return _DOMAIN_KEYWORDS
 

@@ -225,6 +225,7 @@ stopin s9 "$said" | bash "$O" stop claude >/dev/null
 # A reply that only says none is pending, or counts the log, is not an unwritten observation; 0005's wording still is.
 [ "$(stopin s4 'Done. I did not log any new observations; none is pending.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply saying no observation is pending"
 [ "$(stopin s5 'Zero new observations; 0 open observations left.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply counting no observations"
+[ "$(stopin s5b 'Done. Observations: none.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply saying Observations: none"
 for m in '2 new observations for the log: a; b' 'Observation log entry (not written): x'; do
   stopin "s-$m" "$m" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop missed an unwritten observation: $m"
 done
@@ -265,6 +266,12 @@ bash "$S/session-start-scan.sh" | grep -q "$(basename "$p4") | status: actioned"
 p5=$(printf -- '---\nid: 0\ntitle: t\nstatus: open\nskill: [x]\nsiblings_checked: "none"\n---\n' | bash "$S/new-observation.sh" crlf-entry -); sed 's/$/\r/' "$p5" > "$p5.t" && mv "$p5.t" "$p5"
 bash "$S/resolve-observation.sh" "$(basename "$p5" | cut -c1-4)" declined "not worth it" >/dev/null || fail "a CRLF entry was refused"
 bash "$S/session-start-scan.sh" | grep -q "$(basename "$p5") | status: declined" || fail "a closed CRLF entry does not scan as declined"
+# Two files sharing an id: the scan names them, and a file name closes just that one.
+D1="$T/dup root"; PWF_OBSERVE_ROOT="$D1" bash "$S/init-workspace.sh" >/dev/null; L="$D1/skill-observations/observation-log"
+printf -- '---\nid: 0001\nstatus: open\nskill: [x]\nsiblings_checked: "none"\n---\n' > "$L/0001-a.md"; cp "$L/0001-a.md" "$L/0001-b.md"
+has "$(PWF_OBSERVE_ROOT="$D1" bash "$S/session-start-scan.sh")" "NOTE: duplicate id 0001: 0001-a.md 0001-b.md"
+PWF_OBSERVE_ROOT="$D1" bash "$S/resolve-observation.sh" 0001-a.md actioned x >/dev/null || fail "resolve-observation.sh refused a file name"
+grep -qx 'status: actioned' "$L/0001-a.md" && grep -qx 'status: open' "$L/0001-b.md" || fail "a file name did not select just that file"
 sum=$(cksum < "$p4")
 for args in "$id4 done x" "$id4 actioned ''" "99 actioned x" "$id4 declined again"; do
   eval "set -- $args"; if bash "$S/resolve-observation.sh" "$@" >/dev/null 2>&1; then fail "resolve-observation.sh accepted: $args"; fi
@@ -292,4 +299,33 @@ printf -- '---\nid: 1\ntitle: q\nstatus: "actioned"\nskill: [x]\nresolved: 2020-
 err=$(bash "$S/resolve-observation.sh" 1 declined x 2>&1) && fail "resolve-observation.sh re-resolved a quoted actioned entry"
 has "$err" "is already actioned" || fail "the refusal did not say the entry is already actioned: $err"
 bash "$S/new-observation.sh" after-q >/dev/null; [ -e "$Q/archive/0001-q.md" ] || fail "a quoted status: \"actioned\" entry was not archived"
+# CRLF entries: archived once resolved, and counted by the skill lookup.
+export PWF_OBSERVE_ROOT="$T/crlf root"; bash "$S/init-workspace.sh" >/dev/null
+C="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+printf -- '---\r\nid: 1\r\ntitle: c\r\nstatus: actioned\r\nskill: [terse]\r\nresolved: 2020-01-01\r\n---\r\n' > "$C/0001-c.md"
+printf -- '---\r\nid: 2\r\ntitle: d\r\nstatus: open\r\nskill: [terse]\r\n---\r\n' > "$C/0002-d.md"
+[ "$(bash "$S/skill-load.sh" terse | head -n 1)" = "terse: 1 open observations" ] || fail "a CRLF skill: [terse] entry was not counted"
+bash "$S/new-observation.sh" after-crlf >/dev/null; [ -e "$C/archive/0001-c.md" ] || fail "a CRLF resolved entry was not archived"
+# A qualified skill: entry matches only its own name; a bare one matches any qualifier.
+export PWF_OBSERVE_ROOT="$T/qual root"; bash "$S/init-workspace.sh" >/dev/null
+Q2="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+printf -- '---\nid: 1\ntitle: q\nstatus: open\nskill: ["engineering:code-review"]\n---\n' > "$Q2/0001-q.md"
+[ "$(bash "$S/skill-load.sh" code-review | head -n 1)" = "code-review: 0 open observations" ] || fail "a qualified entry matched the bare name"
+[ "$(bash "$S/skill-load.sh" engineering:code-review | head -n 1)" = "engineering:code-review: 1 open observations" ] || fail "a qualified entry missed its own name"
+printf -- '---\nid: 2\ntitle: b\nstatus: open\nskill: [code-review]\n---\n' > "$Q2/0002-b.md"
+[ "$(bash "$S/skill-load.sh" code-review | head -n 1)" = "code-review: 1 open observations" ] || fail "a bare entry missed the bare name"
+[ "$(bash "$S/skill-load.sh" engineering:code-review | head -n 1)" = "engineering:code-review: 2 open observations" ] || fail "a bare entry missed a qualified lookup"
+# A YAML-empty siblings_checked is refused like a missing one.
+for v in "''" '# todo' '""   # x'; do
+  exits 1 bash -c 'printf -- "---\nid: 0\nstatus: open\nsiblings_checked: %s\n---\n" "$1" | bash "$2" y -' _ "$v" "$S/new-observation.sh"; has "$out" "BODY REFUSED"
+done
+# The scan shows a block-list skill: and, with --full, each entry's file name before its header.
+printf -- '---\nid: 0\ntitle: bl\nstatus: open\nskill:\n  - terse\n---\n' > "$Q2/0003-bl.md"
+bash "$S/session-start-scan.sh" | grep -q '^0003-bl.md .*skill: .*terse' || fail "the scan hid a block-list skill:"
+bash "$S/session-start-scan.sh" --full | grep -qxF '# 0003-bl.md' || fail "--full did not name the entry's file"
+# A floor-write failure is a NOTE: the entry exists, so the exit is 0 and the path is printed.
+export PWF_OBSERVE_ROOT="$T/floor root"; bash "$S/init-workspace.sh" >/dev/null
+F2="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
+rm -f "$F2/archive/.id-floor"; mkdir "$F2/archive/.id-floor"
+exits 0 bash "$S/new-observation.sh" y; has "$out" "0001-y.md"; has "$out" "NOTE:"
 echo PASS

@@ -40,6 +40,8 @@ if [ -e "$POLLUTION_CHECK" ]; then
   exit 1
 fi
 
+[ -f package.json ] && command -v npm >/dev/null || { echo "Run from the npm project root (package.json, npm on PATH)" >&2; exit 2; }
+
 COUNT=0
 while IFS= read -r TEST_FILE; do
   [ -n "$TEST_FILE" ] || continue   # no test files leaves one empty line
@@ -61,8 +63,8 @@ while IFS= read -r TEST_FILE; do
     ls -la "$POLLUTION_CHECK"
     echo ""
     echo "To investigate:"
-    echo "  npm test $TEST_FILE    # Run just this test"
-    echo "  cat $TEST_FILE         # Review test code"
+    echo "  npm test \"$TEST_FILE\"    # Run just this test"
+    echo "  cat \"$TEST_FILE\"         # Review test code"
     exit 1
   fi
 done <<EOF

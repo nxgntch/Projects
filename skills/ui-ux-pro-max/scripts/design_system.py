@@ -117,26 +117,16 @@ def _resolve_dial(dial_name: str, value) -> dict:
 # shared notion of "which mode did we land on", a dark-primary style can be
 # paired with a light palette and a "don't use dark mode" anti-pattern.
 
-# Phrases in styles.csv "Light Mode ✓" / "Dark Mode ✓" that mark a style as
-# dark-first rather than merely dark-capable ("✓ Full" means both work).
-_DARK_PRIMARY_MARKERS = (
-    "dark mode primary", "dark primary", "dark-only", "dark only",
-    "dark preferred", "dark focused", "dark-first", "dark rich",
-    "light mode only as exception",
-)
-
 # Query phrases that are an explicit request for a dark theme.
-_DARK_QUERY_MARKERS = (
-    "dark mode", "dark theme", "dark ui", "dark-mode", "darkmode",
-    "night mode", "midnight", "oled",
-)
+_DARK_QUERY_RE = re.compile(
+    r"(?<!\w)(?:dark(?![\s-]+patterns?(?!\w))|darkmode|night mode|midnight|oled)(?!\w)")
 
 # Anti-pattern clauses that contradict a resolved dark mode.
 _DARK_ANTI_PATTERN_MARKERS = ("dark mode", "dark modes", "dark theme")
 
 # Relative luminance below which a Background hex counts as a dark surface.
-# #1F2937 (the lightest dark background in colors.csv) sits at ~0.026 and
-# #E8ECF1 (the darkest light background) at ~0.79, so the gap is wide.
+# 1F2937 (the lightest dark background in colors.csv) sits at ~0.0215 and
+# 888888 (the darkest light background) at ~0.246, so 0.18 separates them.
 _DARK_BACKGROUND_MAX_LUMINANCE = 0.18
 
 
@@ -185,16 +175,12 @@ def _style_is_dark_primary(style: dict) -> bool:
     if (style.get("Light Mode ✓") == "not-recommended"
             and style.get("Dark Mode ✓") == "supported"):
         return True
-    declared = "{} {}".format(
-        style.get("Light Mode ✓", ""), style.get("Dark Mode ✓", "")
-    ).lower()
-    return any(marker in declared for marker in _DARK_PRIMARY_MARKERS)
+    return False
 
 
 def _query_wants_dark(query: str) -> bool:
     """True when the query explicitly asks for a dark theme."""
-    lowered = (query or "").lower()
-    return any(marker in lowered for marker in _DARK_QUERY_MARKERS)
+    return bool(_DARK_QUERY_RE.search((query or "").lower()))
 
 
 def _resolve_color_mode(query: str, style: dict) -> str:
@@ -434,11 +420,8 @@ class DesignSystemGenerator:
 
     def _select_best_match(self, results: list, priority_keywords: list) -> dict:
         """Select best matching result based on priority keywords."""
-        if not results:
-            return {}
-
         if not priority_keywords:
-            return results[0]
+            return results[0] if results else {}
 
         # Canonical reasoning has authority over lexical candidates. Returning
         # the resolved row directly prevents a platform variant in BM25 top-3
@@ -448,7 +431,7 @@ class DesignSystemGenerator:
             if resolved and resolved.get("Status", "active") != "deprecated":
                 return dict(resolved)
 
-        return results[0]
+        return results[0] if results else {}
 
     def generate(self, query: str, project_name: str = None,
                  variance: int = None, motion: int = None, density: int = None) -> dict:
@@ -638,6 +621,13 @@ def section_header(name: str, width: int) -> str:
     return f"├{label}{fill}┤"
 
 
+def _category_line(design_system: dict) -> str:
+    """Name the matched product category, so a default fallback is visible."""
+    if design_system.get("reasoning_default"):
+        return "Category: none matched (defaults)"
+    return "Category: {}".format(design_system.get("category", "General"))
+
+
 def format_ascii_box(design_system: dict) -> str:
     """Format design system as Unicode box with ANSI color swatches."""
     project = design_system.get("project_name", "PROJECT")
@@ -686,6 +676,7 @@ def format_ascii_box(design_system: dict) -> str:
     # Header with double-line box
     lines.append("╔" + "═" * w + "╗")
     lines.append(ansi_ljust(f"║  TARGET: {project} - RECOMMENDED DESIGN SYSTEM", BOX_WIDTH) + "║")
+    lines.append(ansi_ljust(f"║  {_category_line(design_system)}", BOX_WIDTH) + "║")
     lines.append("╚" + "═" * w + "╝")
     lines.append("┌" + "─" * w + "┐")
 
@@ -795,6 +786,8 @@ def format_markdown(design_system: dict) -> str:
 
     lines = []
     lines.append(f"## Design System: {project}")
+    lines.append("")
+    lines.append(_category_line(design_system))
     lines.append("")
 
     # Design Dials section (only if at least one dial was set)
@@ -967,6 +960,9 @@ def _write_persisted_file(path: Path, content: str, force: bool) -> None:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(temp_name, 0o666 & ~umask)
         if force:
             os.replace(temp_name, path)
             temp_name = None
@@ -1214,7 +1210,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("")
     lines.append("```css")
     lines.append(".card {")
-    lines.append(f"  background: {colors.get('background', '#FFFFFF')};")
+    lines.append(f"  background: {colors.get('card') or colors.get('background', '#FFFFFF')};")
     lines.append("  border-radius: 12px;")
     lines.append("  padding: 24px;")
     lines.append("  box-shadow: var(--shadow-md);")
@@ -1235,7 +1231,7 @@ def format_master_md(design_system: dict) -> str:
     lines.append("```css")
     lines.append(".input {")
     lines.append("  padding: 12px 16px;")
-    lines.append("  border: 1px solid #E2E8F0;")
+    lines.append(f"  border: 1px solid {colors.get('border') or '#E2E8F0'};")
     lines.append("  border-radius: 8px;")
     lines.append("  font-size: 16px;")
     lines.append("  transition: border-color 200ms ease;")
@@ -1243,8 +1239,8 @@ def format_master_md(design_system: dict) -> str:
     lines.append("")
     lines.append(".input:focus {")
     lines.append(f"  border-color: {colors.get('primary', '#2563EB')};")
-    lines.append("  outline: none;")
-    lines.append(f"  box-shadow: 0 0 0 3px {colors.get('primary', '#2563EB')}20;")
+    lines.append(f"  outline: 2px solid {colors.get('ring') or colors.get('primary', '#2563EB')};")
+    lines.append("  outline-offset: 2px;")
     lines.append("}")
     lines.append("```")
     lines.append("")
@@ -1259,7 +1255,8 @@ def format_master_md(design_system: dict) -> str:
     lines.append("}")
     lines.append("")
     lines.append(".modal {")
-    lines.append("  background: white;")
+    lines.append(f"  background: {colors.get('card') or colors.get('background', '#FFFFFF')};")
+    lines.append(f"  color: {colors.get('foreground', '#1E293B')};")
     lines.append("  border-radius: 16px;")
     lines.append("  padding: 32px;")
     lines.append("  box-shadow: var(--shadow-xl);")
@@ -1581,7 +1578,7 @@ def _detect_page_type(context: str, style_results: list) -> str:
     ]
     
     for keywords, page_type in page_patterns:
-        if any(kw in context_lower for kw in keywords):
+        if any(re.search(r"(?<!\w)" + re.escape(kw) + r"(?!\w)", context_lower) for kw in keywords):
             return page_type
     
     # Fallback: try to infer from style results

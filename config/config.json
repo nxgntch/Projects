@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.37",
+    "version": "1.15.38",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -93,9 +93,9 @@
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],
     "authorizedUpstream": [
       "branch() { b=$(git -C \"$clone\" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == \"ref:\" && $3 == \"HEAD\" { sub(\"refs/heads/\", \"\", $2); print $2 }'); echo \"${b:-$(git -C \"$clone\" branch --show-current)}\"; }",
-      "err=$(git -C \"$clone\" pull -q --rebase origin \"$(branch)\" 2>&1) || warn \"could not pull $remote ($(echo \"$err\" | tail -1)); working from the local copy\"",
+      "err=$(git -C \"$clone\" pull -q --rebase --autostash origin \"$(branch)\" 2>&1) || { git -C \"$clone\" rebase --abort >/dev/null 2>&1; cp -R \"$keep/.\" \"$id_dir\" 2>/dev/null; rm -rf \"$keep\"; warn \"could not pull $remote ($(echo \"$err\" | tail -1)); working from the local copy\"; }",
       "err=$(git clone -q \"$remote\" \"$clone\" 2>&1) || warn \"could not clone $remote ($(echo \"$err\" | tail -1)); observations stay local this session\"",
-      "git -C \"$root\" pull -q --rebase origin \"$b\" >/dev/null 2>&1 && git -C \"$root\" push -q -u origin \"HEAD:$b\" >/dev/null 2>&1 \\",
+      "{ git -C \"$root\" pull -q --rebase --autostash origin \"$b\" >/dev/null 2>&1 || { git -C \"$root\" rebase --abort >/dev/null 2>&1; false; }; } \\",
       "  s.src = \"https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js\";",
       "Adapted from task-observer 3.6.0 by Eoghan Henn and contributors (https://github.com/rebelytics/one-skill-to-rule-them-all), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); trimmed and changed for this plugin.",
       "Adapted from ui-ux-pro-max 2.15.0 by Next Level Builder (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT licensed (see LICENSE); search paths and description changed for this plugin.",

@@ -42,9 +42,8 @@ Conversation memory does not survive compaction, and redoing completed
 tasks is the most expensive failure observed. Track progress in a ledger
 file, not only in todos: todos are a live view; the ledger is the record.
 
-- Each plan owns a workspace: at skill start, run
-  `bash scripts/sdd-workspace PLAN_FILE` from the subagent-driven-development
-  skill folder — it prints the plan's git-ignored directory
+- Each plan owns a workspace: at skill start, from the repo, run the subagent-driven-development skill's
+  `scripts/sdd-workspace PLAN_FILE` — it prints the plan's git-ignored directory
   (`<repo-root>/.superpowers/sdd/<plan-basename>/`), home to every artifact
   for THIS plan: ledger, briefs, reports, review packages. Another plan's
   directory is never yours to read or write.

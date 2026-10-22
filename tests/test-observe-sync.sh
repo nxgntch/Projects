@@ -29,6 +29,73 @@ echo a > "$TMP/one/skill-observations/observation-log/0002-a.md"; PWF_OBSERVE_RO
 echo b > "$TMP/two/skill-observations/observation-log/0003-b.md"; PWF_OBSERVE_ROOT="$TMP/two" bash "$S" stop
 for f in 0002-a 0003-b; do git -C "$TMP/remote.git" show "HEAD:skill-observations/observation-log/$f.md" >/dev/null 2>&1 || fail "$f.md missing from the remote after concurrent stops"; done
 
+# Two clones each create an entry with new-observation.sh (both issue the same id): both entries reach the remote, the
+# per-clone id counter is never committed, and the second stop leaves no rebase behind.
+OS=skills/task-observer/scripts; E='---\nid: 0\nstatus: open\nsiblings_checked: "none"\n---\n'
+git init -q --bare "$TMP/par.git"; export PWF_OBSERVE_REMOTE="$TMP/par.git"
+A="$TMP/parA"; B="$TMP/parB"
+PWF_OBSERVE_ROOT="$A" bash "$S" start; PWF_OBSERVE_ROOT="$A" bash "$OS/init-workspace.sh" >/dev/null; PWF_OBSERVE_ROOT="$A" bash "$S" stop
+PWF_OBSERVE_ROOT="$B" bash "$S" start; PWF_OBSERVE_ROOT="$B" bash "$OS/init-workspace.sh" >/dev/null
+printf -- "$E" | PWF_OBSERVE_ROOT="$A" bash "$OS/new-observation.sh" from-a - >/dev/null
+printf -- "$E" | PWF_OBSERVE_ROOT="$B" bash "$OS/new-observation.sh" from-b - >/dev/null
+PWF_OBSERVE_ROOT="$A" bash "$S" stop; PWF_OBSERVE_ROOT="$B" bash "$S" stop
+for f in a b; do git -C "$TMP/par.git" ls-tree -r --name-only HEAD | grep -q "observation-log/[0-9]*-from-$f.md" || fail "from-$f.md missing from the remote after two parallel stops"; done
+[ ! -d "$B/.git/rebase-merge" ] && [ ! -d "$B/.git/rebase-apply" ] || fail "a stop left a rebase in progress"
+[ "$(git -C "$TMP/par.git" diff --name-only HEAD~2 HEAD | grep -c '\.id-')" = 0 ] || fail "the last two commits changed the per-clone id counter"
+# A tracked checkpoints.log, dirty in A, and a new commit pushed from B: start pulls without a warning and A has B's commit.
+echo tick > "$B/skill-observations/checkpoints.log"; git -C "$B" add -f skill-observations/checkpoints.log; git -C "$B" commit -q -m track; git -C "$B" push -q origin HEAD
+PWF_OBSERVE_ROOT="$A" bash "$S" start
+echo more >> "$A/skill-observations/checkpoints.log"
+printf -- "$E" | PWF_OBSERVE_ROOT="$B" bash "$OS/new-observation.sh" from-b2 - >/dev/null; PWF_OBSERVE_ROOT="$B" bash "$S" stop
+out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "could not pull"
+git -C "$A" ls-files | grep -q 'from-b2' || fail "start did not bring B's commit into A"
+# A remote that tracks archive/.id-floor, changed upstream while A has it dirty: A's start leaves no conflict and keeps A's value;
+# A's stop then removes the counter from the remote's tree for good.
+F=skill-observations/observation-log/archive/.id-floor
+echo 1 > "$B/$F"; git -C "$B" add -f "$F"; git -C "$B" commit -q -m floor; git -C "$B" push -q origin HEAD
+PWF_OBSERVE_ROOT="$A" bash "$S" start; git -C "$A" ls-files --error-unmatch "$F" >/dev/null || fail "setup: A does not track .id-floor"
+echo 5 > "$A/$F"; echo 9 > "$B/$F"; git -C "$B" commit -q -am floor9; git -C "$B" push -q origin HEAD
+out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "unmerged"; lacks "$out" "could not pull"
+[ -z "$(git -C "$A" diff --name-only --diff-filter=U)" ] && ! grep -q '<<<<' "$A/$F" || fail "start left a conflict in .id-floor"
+[ "$(cat "$A/$F")" = 5 ] || fail "start lost the clone's own .id-floor: $(cat "$A/$F")"
+PWF_OBSERVE_ROOT="$A" bash "$S" stop
+! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
+PWF_OBSERVE_ROOT="$B" bash "$S" start >/dev/null
+# Start sets aside only the id counter: an archive entry edited upstream, or moved back to active, arrives as the remote has it.
+L=skill-observations/observation-log
+echo x > "$B/$L/archive/0001-x.md"; echo k > "$B/$L/archive/0002-k.md"; git -C "$B" add "$L/archive"; git -C "$B" commit -q -m archive; git -C "$B" push -q origin HEAD
+PWF_OBSERVE_ROOT="$A" bash "$S" start
+echo k2 > "$B/$L/archive/0002-k.md"; git -C "$B" mv "$L/archive/0001-x.md" "$L/0001-x.md"; git -C "$B" commit -q -am reopen; git -C "$B" push -q origin HEAD
+PWF_OBSERVE_ROOT="$A" bash "$S" start
+[ "$(cat "$A/$L/archive/0002-k.md")" = k2 ] || fail "start reverted an archive entry edited upstream: $(cat "$A/$L/archive/0002-k.md")"
+[ ! -e "$A/$L/archive/0001-x.md" ] && [ -f "$A/$L/0001-x.md" ] || fail "start resurrected an archive entry moved back upstream"
+# Both clones append to the tracked checkpoints.log and add an observation, in every start/stop order: both observations
+# land, no conflict marker is ever written or committed, and no rebase is left behind.
+for r in 1 2; do
+  for c in A B; do d=${!c}; echo "$c$r" >> "$d/skill-observations/checkpoints.log"; printf -- "$E" | PWF_OBSERVE_ROOT="$d" bash "$OS/new-observation.sh" "cp-$(echo $c$r | tr A-Z a-z)" - >/dev/null; done
+  PWF_OBSERVE_ROOT="$A" bash "$S" stop; PWF_OBSERVE_ROOT="$B" bash "$S" stop
+  echo "a$r" >> "$A/skill-observations/checkpoints.log"; echo "b$r" >> "$B/skill-observations/checkpoints.log"
+  PWF_OBSERVE_ROOT="$A" bash "$S" start; PWF_OBSERVE_ROOT="$B" bash "$S" start
+done
+PWF_OBSERVE_ROOT="$A" bash "$S" stop; PWF_OBSERVE_ROOT="$B" bash "$S" stop; PWF_OBSERVE_ROOT="$A" bash "$S" start >/dev/null
+for f in a1 b1 a2 b2; do git -C "$TMP/par.git" ls-tree -r --name-only HEAD | grep -q "observation-log/[0-9]*-cp-$f.md" || fail "cp-$f.md missing from the remote after both clones logged checkpoints"; done
+! grep -rq '^<<<<<<<' "$A/skill-observations" "$B/skill-observations" || fail "a sync wrote conflict markers into the log"
+! git -C "$TMP/par.git" grep -q '^<<<<<<<' HEAD || fail "a stop pushed conflict markers"
+for d in "$A" "$B"; do [ ! -d "$d/.git/rebase-merge" ] && [ ! -d "$d/.git/rebase-apply" ] || fail "a sync left a rebase in progress in $d"; done
+# A clone without .git/info still gets the counter excluded, and nothing is written outside the clone.
+rm -rf "$A/.git/info"; [ ! -e /exclude ] || fail "setup: /exclude already exists"
+PWF_OBSERVE_ROOT="$A" bash "$S" stop
+[ ! -e /exclude ] || { rm -f /exclude; fail "stop wrote /exclude outside the clone"; }
+git -C "$A" check-ignore -q --no-index "$L/archive/.id-floor" || fail "stop did not exclude the id counter in a clone without .git/info"
+# Log root inside the clone, a file staged by hand elsewhere in it: stop pushes the log, not that file, and leaves it staged.
+export PWF_OBSERVE_CLONE="$A" PWF_OBSERVE_ROOT="$A/log"; mkdir -p "$A/log"
+echo o > "$A/other.txt"; git -C "$A" add other.txt; echo l > "$A/log/0099-l.md"; bash "$S" stop
+git -C "$TMP/par.git" cat-file -e HEAD:log/0099-l.md 2>/dev/null || fail "stop did not push the log under a root inside the clone"
+! git -C "$TMP/par.git" cat-file -e HEAD:other.txt 2>/dev/null || fail "stop pushed a file staged outside the log root"
+[ "$(git -C "$A" diff --cached --name-only)" = other.txt ] || fail "stop unstaged the file outside the log root"
+unset PWF_OBSERVE_CLONE
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"
+
 # No remote configured: nothing happens. An unreachable remote: one warning, exit 0, no partial clone.
 out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/three" bash "$S" start 2>&1) || fail "start without a remote exited non-zero"
 [ -z "$out" ] && [ ! -e "$TMP/three" ] || fail "start without a remote did something: $out"

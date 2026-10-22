@@ -35,7 +35,7 @@ python3 scripts/search.py "<query>" --design-system --variance <1-10> --motion <
 
 | Dial | Low (1-3) | Mid (4-7) | High (8-10) |
 |------|-----------|-----------|-------------|
-| `--variance` | Centered / minimal (biases toward Minimalism-style categories) | Balanced / modern | Bold / asymmetric (biases toward Brutalism, Bento Grids) |
+| `--variance` | Centered / minimal (forces Minimalism & Swiss Style) | Balanced / modern | Bold / asymmetric (forces Brutalism) |
 | `--motion` | Subtle micro-interactions | Standard scroll/stagger motion | Complex choreography (pin, Flip, SplitText) |
 | `--density` | Spacious (24-96px spacing scale) | Standard (16-64px, current default) | Dense/dashboard (8-32px spacing scale) |
 

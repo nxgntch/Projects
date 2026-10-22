@@ -6,8 +6,8 @@ set -eu
 # Shared helpers: slug check, containment, phase counts.
 [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
-PWF_ROOT_PIN=""
-PLAN_ROOT="${PWD}/${PWF_PLANNING}"
+pwf_project_root || { printf '%s\n' 'Error: PWF_PLAN_ROOT is not an absolute directory.' >&2; exit 1; }
+PLAN_ROOT="${PROJECT_ROOT}/${PWF_PLANNING}"
 
 root_error() {
     printf '%s\n' 'Error: planning directory is outside the project or cannot be verified.' >&2

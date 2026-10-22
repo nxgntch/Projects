@@ -72,9 +72,9 @@ stop() {
   re='"last_assistant_message"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
   [[ $input =~ $re ]] || return 0
   msg=${BASH_REMATCH[1]}
-  # Only "none" is stripped (no/any/zero/0 observations): any other mention, counts included, may be an unwritten one (0005).
+  # Only "none" is stripped (no/any/zero/0 observations, "observations: none"): any other mention, counts included, may be an unwritten one (0005).
   printf '%s' "$msg" | tr '[:upper:]' '[:lower:]' \
-    | sed -E 's/(no|any|zero|0) (new |open |more |pending |other )?observations?//g' \
+    | sed -E 's/(no|any|zero|0) (new |open |more |pending |other )?observations?//g; s/observations?:[[:space:]]*none//g' \
     | grep -q observation || return 0
   re='"session_id"[[:space:]]*:[[:space:]]*"([^"]*)"'
   [[ $input =~ $re ]] && sid=${BASH_REMATCH[1]} || return 0

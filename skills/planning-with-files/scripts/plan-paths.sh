@@ -288,3 +288,21 @@ json_escape() {
 # sh (a fresh shell costs about 1 s per call in Git Bash): same arguments,
 # output and exit. Callers set SCRIPT_DIR to this folder.
 pwf_resolve() ( _pwf_in_process=1; . "${SCRIPT_DIR}/resolve-plan-dir.sh" )
+
+# The project root the scripts that create or list plans work in: the
+# PWF_PLAN_ROOT pin when set (absolute, as the resolver requires), else the
+# cwd. Sets PROJECT_ROOT and PWF_ROOT_PIN (containment checks use the pin);
+# fails when the pin is not an absolute directory, so no plan lands elsewhere.
+pwf_project_root() {
+    PWF_ROOT_PIN=""
+    PROJECT_ROOT="${PWD}"
+    [ -n "${PWF_PLAN_ROOT:-}" ] || return 0
+    case "${PWF_PLAN_ROOT}" in
+        \\\\*|//*|[A-Za-z]:[!\\/]*) return 1 ;;
+        /*|[A-Za-z]:[\\/]*) ;;
+        *) return 1 ;;
+    esac
+    [ -d "${PWF_PLAN_ROOT}" ] || return 1
+    PWF_ROOT_PIN="${PWF_PLAN_ROOT}"
+    PROJECT_ROOT="${PWF_PLAN_ROOT}"
+}

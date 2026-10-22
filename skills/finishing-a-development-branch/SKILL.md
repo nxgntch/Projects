@@ -11,15 +11,13 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 1. **If tests fail**, report the failures and stop — the menu comes after a green suite.
 2. Confirm the base branch before merging: merging into the wrong base is expensive to undo.
-3. Present exactly the menu in Step 4; never add options or offer discard (discard happens only on explicit request — see below). Wait for the answer; the integration decision is your human partner's.
+3. Present exactly the menu in Step 4; never add options or offer discard. Wait for the answer; the integration decision is your human partner's.
 4. A rejected push means the remote moved: investigate; force-push only on your human partner's explicit request.
 5. Discard only on an explicit request to throw the work away, and only after the typed confirmation `discard`.
 6. Clean up only a worktree projects:using-git-worktrees created (Step 6). Never clean up any other worktree, however stale it looks.
 7. If worktree removal is refused, never `--force` on your own initiative.
 
 ## Method
-
-**Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
 ### Step 1: Verify tests
 
@@ -95,11 +93,13 @@ MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-tople
 cd "$MAIN_ROOT"
 
 git checkout <base-branch>
-git pull
+git pull   # only when the base has an upstream
 git merge <feature-branch>
 
 <test command>
 ```
+
+With a bare repo or a separate git dir, `MAIN_ROOT` is not a checkout: merge from a worktree that has the base checked out.
 
 If tests fail on the merged result: stop, leave the worktree and branch in
 place, and investigate — nothing has been pushed, so the merge is local
@@ -135,8 +135,7 @@ Report: "Keeping branch <name>. Worktree preserved at <path>."
 
 **If your human partner asks to discard the work**
 
-This path exists only as a response to an explicit request to throw the
-work away. Confirm first:
+Confirm first:
 
 ```
 This will permanently delete:
@@ -154,15 +153,16 @@ MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-tople
 cd "$MAIN_ROOT"
 ```
 
-Then clean up the worktree (Step 6) and force-delete the branch:
+Then clean up the worktree (Step 6), switch off the branch (`git branch -D` refuses a checked-out branch), and force-delete it:
 
 ```bash
+git checkout <base-branch>
 git branch -D <feature-branch>
 ```
 
 ### Step 6: Clean up the workspace
 
-**Runs for Option 1 and confirmed discards** (Options 2 and 3 always
+**Runs only after a local merge (Option 1 of the 3-option menu) and confirmed discards** (Options 2 and 3 always
 preserve the worktree), from the main repo root, using the
 `GIT_DIR`/`GIT_COMMON`/`WORKTREE_PATH` values captured in Step 2.
 
@@ -172,21 +172,18 @@ preserve the worktree), from the main repo root, using the
 directory your instructions declare:** projects:using-git-worktrees
 created this worktree — we own cleanup (Rule 6):
 
+Before removing, list what exists nowhere else — `git worktree remove` deletes ignored files (such as `.planning/`) without refusing:
+
 ```bash
-git worktree remove "$WORKTREE_PATH"
-git worktree prune  # Self-healing: clean up any stale registrations
+git -C "$WORKTREE_PATH" status --porcelain --ignored
 ```
 
-**If removal is refused** (`contains modified or untracked files`): the
+**If anything is listed, or removal is refused** (`contains modified or untracked files`): the
 worktree holds files that exist nowhere else — uncommitted plans, notes,
 or scratch work. Show your human partner what is at stake and ask (Rule 7):
 
-```bash
-git -C "$WORKTREE_PATH" status --porcelain -uall
 ```
-
-```
-Worktree removal refused — these files were never committed:
+Worktree removal paused — these files were never committed:
 
 <file list>
 
@@ -197,7 +194,12 @@ Worktree removal refused — these files were never committed:
 Which?
 ```
 
-Carry out the choice, then remove the worktree.
+Carry out the choice, then remove the worktree:
+
+```bash
+git worktree remove "$WORKTREE_PATH"
+git worktree prune  # Self-healing: clean up any stale registrations
+```
 
 **Otherwise:** The host environment owns this workspace — leave it in
 place. If your platform provides a workspace-exit tool, use it.
@@ -213,5 +215,6 @@ The suite ran green on the tree you integrated; your human partner chose from th
 | "They obviously want it merged" / "The base is obviously main" | Integration and base are your human partner's call. Confirm the base, present the menu, wait. |
 | "They seem done — I'll offer to discard it" | Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
+| "Removal didn't refuse, so nothing is lost" | `git worktree remove` deletes ignored files (plans, ledgers) silently; list them first (Step 6). |
 | "Removal refused — `--force` is just finishing the cleanup" | The refused files exist only in that worktree. Show your human partner and ask. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
