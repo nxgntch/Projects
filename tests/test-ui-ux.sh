@@ -62,7 +62,8 @@ PY
 d=$(dsj "saas dashboard dark")
 [ "$(echo "$d" | json '["design_system"]["colors"]["background"]')" != "#F8FAFC" ] || fail "'saas dashboard dark' kept a light background"
 lacks "$d" "Dark mode by default"
-lacks "$(dsj "ecommerce without dark patterns")" "Dark mode by default"  # a different matching product is fine; a dark theme is not
+bg=$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')
+python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
 
 # MASTER.md CSS keeps a visible focus ring and the palette's surfaces, and is readable under umask 022.
 (umask 022; cd "$T" && python3 "$S" "fintech dashboard dark" --design-system --persist -p Fin --output-dir "$T/fin" >/dev/null)
