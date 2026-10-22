@@ -24,7 +24,7 @@ sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
 
 git rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
 
-# Via bash, not direct exec: some unpackers strip exec bits (see task-brief).
+# The sdd scripts run via bash, not direct exec: some unpackers strip exec bits (see task-brief).
 dir=$("${BASH:-bash}" "$sdd/sdd-workspace" "$plan")
 log="$dir/task-${n}-tests.log"
 ledger="$dir/progress.md"

@@ -88,7 +88,19 @@ for w in 'Step 2: Commit' '## Section' 'Python 3.8+' '## Global Constraints'; do
 
 mkdir -p "docs/sp ace"; cp docs/a/fence.md "docs/sp ace/plan.md"
 out=$(bash "$EP/task-start" "docs/sp ace/plan.md" 3); has "$out" "task-3-brief.md"
-exits 2 bash "$EP/task-done" "docs/sp ace/plan.md" 3 "$(git rev-parse HEAD)" -- true
+sbase=$(git rev-parse HEAD)
+exits 2 bash "$EP/task-done" "docs/sp ace/plan.md" 3 "$sbase" -- true
+git commit -q --allow-empty -m spaced
+bash "$EP/task-done" "docs/sp ace/plan.md" 3 "$sbase" -- true >/dev/null || fail "task-done failed on a spaced path"
+grep -q 'Task 3: complete' "$(bash "$SDD/sdd-workspace" "docs/sp ace/plan.md")/progress.md" || fail "spaced path: no ledger line"
+exits 3 bash "$EP/task-done" "docs/sp ace/plan.md" 8 "$sbase" -- true
+[ ! -e "$(bash "$SDD/sdd-workspace" "docs/sp ace/plan.md")/task-8-brief.md" ] || fail "an empty brief was left behind"
+
+# CRLF plans brief the same: the fence closes, the task stops, the constraints follow.
+sed 's/$/\r/' docs/a/fence.md > docs/a/crlf.md
+bash "$SDD/task-brief" docs/a/crlf.md 3 "$TMP/c3.md" >/dev/null
+for w in 'Step 2: Commit' '## Section' 'Python 3.8+'; do grep -qF "$w" "$TMP/c3.md" || fail "CRLF brief lacks: $w"; done
+! grep -q four "$TMP/c3.md" || fail "CRLF brief took in task 4"
 
 # Outside git, the scripts fail and leave no .superpowers/; a folder with a space is fine inside git.
 ng=$(mktemp -d "${TMPDIR:-/tmp}/no git.XXXXXX"); trap 'rm -rf "$TMP" "$ng"' EXIT; printf '### Task 1: a\none\n' > "$ng/plan.md"; cd "$ng"
