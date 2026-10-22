@@ -1,6 +1,6 @@
 ---
 name: terse
-description: "Terse voice: answer first, fluff gone, every technical fact kept. Use for /projects:terse, \"terse mode\", \"be brief\", \"less tokens\". Stays on until \"stop terse\" or \"normal mode\"."
+description: "Use for /projects:terse, \"terse mode\", \"be brief\", \"less tokens\": terse voice, answer first, fluff gone, every technical fact kept."
 ---
 
 # terse

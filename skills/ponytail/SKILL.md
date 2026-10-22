@@ -1,6 +1,6 @@
 ---
 name: ponytail
-description: "Use on any coding task (writing, fixing, refactoring, reviewing, choosing dependencies) or on \"ponytail\", \"be lazy\", \"simplest solution\", \"yagni\", or over-engineering complaints: the smallest change that fully solves it."
+description: "Use on any coding task (writing, fixing, refactoring, choosing dependencies) or on \"ponytail\", \"be lazy\", \"simplest solution\", \"yagni\", or over-engineering complaints: the smallest change that fully solves it."
 argument-hint: "[lite|full|ultra]"
 license: MIT
 ---
