@@ -10,6 +10,7 @@ echo "$out" | grep -q "all tests clean" && fail "reported clean: $out"
 # A test path with a space reaches npm whole, and a test that reads stdin cannot eat the rest of the list: the last one (fake npm) is the polluter.
 mkdir -p "$TMP/sp/src/my tests" "$TMP/sp/bin" && touch "$TMP/sp/src/a.test.ts" "$TMP/sp/src/my tests/b.test.ts"
 printf '#!/bin/sh\ncat >/dev/null\ncase "$2" in *"my tests"*) mkdir -p polluted ;; esac\n' > "$TMP/sp/bin/npm" && chmod +x "$TMP/sp/bin/npm"
+echo '{}' > "$TMP/sp/package.json"
 cd "$TMP/sp"
 if out=$(PATH="$TMP/sp/bin:$PATH" bash "$SCRIPT" polluted 'src/**/*.test.ts' 2>&1 </dev/null); then fail "no polluter found among tests, one with a space in its path: $out"; fi
 echo "$out" | grep -qF "Test: ./src/my tests/b.test.ts" || fail "the spaced test is not named as the polluter: $out"
@@ -20,4 +21,10 @@ echo "$out" | grep -q "Found 2 test files" || fail "node_modules tests were incl
 # No matching test file: nothing runs.
 out=$(PATH="$TMP/sp/bin:$PATH" bash "$SCRIPT" none 'nomatch/*.test.ts' 2>&1 </dev/null) || fail "no test files should be a clean run: $out"
 echo "$out" | grep -q "Testing:" && fail "ran a test with no test files: $out"
+# Where npm cannot run a test (no package.json), refuse: running anyway would report every test clean.
+mkdir -p "$TMP/nopkg/src" && touch "$TMP/nopkg/src/a.test.ts" "$TMP/nopkg/src/b.test.ts"
+cd "$TMP/nopkg"
+PATH="$TMP/sp/bin:$PATH" exits 2 bash "$SCRIPT" polluted 'src/*.test.ts'
+has "$out" "npm project root"
+lacks "$out" "all tests clean"
 echo PASS
