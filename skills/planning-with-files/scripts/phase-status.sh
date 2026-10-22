@@ -71,6 +71,8 @@ esac
 PLAN_FILE="$(resolve_plan_file)" || {
     if [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then
         printf "[phase-status] An explicit PLAN_ID or PWF_PLAN_ROOT did not resolve to a plan; nothing was written and no other plan was substituted.\n" >&2
+    elif [ -f "${RESOLVER}" ] && [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        printf "[phase-status] Multiple plans are available. Set PLAN_ID=<slug>; nothing was written.\n" >&2
     else
         printf "[phase-status] No task_plan.md found. Create a plan first.\n" >&2
     fi

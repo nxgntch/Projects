@@ -54,6 +54,8 @@ if [ -f "${SCRIPT_DIR}/resolve-plan-dir.sh" ]; then
         ok "resolver: active plan dir = ${RES}"
     elif [ -f task_plan.md ]; then
         ok "resolver: legacy root plan (./task_plan.md)"
+    elif [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        info "resolver: several plans are open, so none is picked (see below)"
     elif [ -d "${PWF_PLANNING}" ]; then
         fail "resolver: ${PWF_PLANNING}/ exists but nothing resolves — check that plan dirs contain task_plan.md"
     else

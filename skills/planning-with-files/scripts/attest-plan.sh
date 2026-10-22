@@ -117,6 +117,8 @@ plan_file="$(resolve_plan_file)" || {
         printf "[plan-attest] PLAN_ID=%s names no plan directory under .planning. An explicit selector is a binding: nothing was attested and no other plan was substituted.\n" "${PLAN_ID}" >&2
     elif [ -n "${PWF_PLAN_ROOT:-}" ]; then
         printf "[plan-attest] PWF_PLAN_ROOT=%s did not resolve to a project root holding a plan. An explicit pin is a binding: nothing was attested and no other plan was substituted.\n" "${PWF_PLAN_ROOT}" >&2
+    elif [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        :   # resolve_plan_file already printed the ambiguity notice
     else
         printf "[plan-attest] No task_plan.md found. Create a plan first.\n" >&2
     fi

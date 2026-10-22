@@ -95,15 +95,18 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --agent)
             AGENT="${2:-}"
-            shift 2 || { printf "[ledger] --agent needs a value.\n" >&2; exit 2; }
+            [ $# -ge 2 ] || { printf "[ledger] --agent needs a value.\n" >&2; exit 2; }
+            shift 2
             ;;
         --phase)
             PHASE="${2:-}"
-            shift 2 || { printf "[ledger] --phase needs a value.\n" >&2; exit 2; }
+            [ $# -ge 2 ] || { printf "[ledger] --phase needs a value.\n" >&2; exit 2; }
+            shift 2
             ;;
         --files)
             FILES_CSV="${2:-}"
-            shift 2 || { printf "[ledger] --files needs a value.\n" >&2; exit 2; }
+            [ $# -ge 2 ] || { printf "[ledger] --files needs a value.\n" >&2; exit 2; }
+            shift 2
             ;;
         *)
             printf "[ledger] unknown option: %s\n" "$1" >&2

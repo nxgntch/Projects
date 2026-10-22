@@ -163,4 +163,21 @@ refuses sh "$PWF/attest-plan.sh" --show
 refuses sh "$PWF/attest-plan.sh" --clear
 refuses bash "$PWF/list-plans.sh" --list
 refuses sh "$PWF/check-complete.sh" --counts
+# A PWF_PLAN_ROOT pin sends init-session.sh and list-plans.sh to the pinned project, spaces and all.
+P="$TMP/parent ws"; mkdir -p "$P/child proj"; (cd "$P" && git init -q)
+out=$(cd "$P" && PWF_PLAN_ROOT="$P/child proj" bash "$PWF/init-session.sh" "Kid Two" 2>&1) || fail "pinned init-session failed: $out"
+ls "$P/child proj/$PLANNING"/*-kid-two/task_plan.md >/dev/null || fail "the pinned plan is not under child proj"
+[ ! -e "$P/$PLANNING" ] || fail "a pinned init-session wrote a plan under the cwd"
+out=$(cd "$P" && PWF_PLAN_ROOT="$P/child proj" sh "$PWF/list-plans.sh" 2>&1); has "$out" kid-two
+refuses env PWF_PLAN_ROOT="$P/missing" bash "$PWF/init-session.sh" "Lost"
+# Several open plans are ambiguity, not "no plan": each script says so.
+repo "two plans "; init_plan "One"; init_plan "Two"
+out=$(sh "$PWF/phase-status.sh" 1 complete 2>&1) || true; has "$out" "Multiple plans"; lacks "$out" "Create a plan first"
+out=$(sh "$PWF/attest-plan.sh" 2>&1) || true; has "$out" "Multiple plans"; lacks "$out" "No task_plan.md found"
+out=$(sh "$PWF/plan-doctor.sh" 2>&1); lacks "$out" "FAIL  resolver"
+out=$(sh "$PWF/check-complete.sh" 2>&1); has "$out" "Multiple plans"
+[ -z "$(sh "$PWF/check-complete.sh" --gate </dev/null 2>&1)" ] || fail "--gate printed the ambiguity notice"
+# A missing option value keeps its message under dash.
+exits 2 sh "$PWF/ledger-append.sh" note x --agent; has "$out" "--agent needs a value"
+exits 2 bash "$PWF/init-session.sh" --template; has "$out" "--template needs a value"
 echo PASS

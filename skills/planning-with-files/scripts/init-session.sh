@@ -42,6 +42,7 @@ MODE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --template|-t)
+            [ $# -ge 2 ] || { echo "Error: $1 needs a value (see --help)" >&2; exit 2; }
             TEMPLATE="$2"
             shift 2
             ;;
@@ -79,6 +80,7 @@ DATE=$(date +%Y-%m-%d)
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 [ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "${SCRIPT_DIR}/plan-paths.sh"
+pwf_project_root || { echo "Error: PWF_PLAN_ROOT is not an absolute directory; no plan was created." >&2; exit 1; }
 SKILL_ROOT="$(dirname "$SCRIPT_DIR")"
 TEMPLATE_DIR="$SKILL_ROOT/templates"
 
@@ -128,7 +130,7 @@ short_uuid() {
 #
 # An explicit --autonomous/--gated is never lowered: gated stays gated.
 inherit_root_mode() {
-    _root_mode="${PWD}/.mode"
+    _root_mode="${PROJECT_ROOT}/.mode"
     [ -f "${_root_mode}" ] || return 0
     [ "$MODE" = "gated" ] && return 0
     if grep -q 'gate' "${_root_mode}" 2>/dev/null; then
@@ -169,7 +171,7 @@ apply_v3_mode() {
     fi
 
     if [ "$SLUG_MODE" -eq 1 ]; then
-        if _attest_output="$(PWF_PLAN_ROOT="$PWD" sh "${_attest}" --target "${PLAN_ID}" 2>&1)"; then
+        if _attest_output="$(PWF_PLAN_ROOT="$PROJECT_ROOT" sh "${_attest}" --target "${PLAN_ID}" 2>&1)"; then
             ATTESTATION_OK=1
             ATTESTATION_REASON=""
             return 0
@@ -242,7 +244,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     fi
     BASE_ID="${DATE}-${SLUG}"
     PLAN_ID="$BASE_ID"
-    PLAN_ROOT="${PWD}/${PWF_PLANNING}"
+    PLAN_ROOT="${PROJECT_ROOT}/${PWF_PLANNING}"
     PLAN_SELECTOR="${SCRIPT_DIR}/list-plans.sh"
     if [ ! -f "${PLAN_SELECTOR}" ]; then
         echo "Error: list-plans.sh is required to create a named plan safely." >&2
