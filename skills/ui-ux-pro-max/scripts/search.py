@@ -112,12 +112,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # A design-system or persist option without its mode is an error, not a silent no-op.
-    for need, opts in (("design_system", ("persist", "page", "output_dir", "force", "variance", "motion", "density", "format")),
+    for need, opts in (("design_system", ("project_name", "persist", "page", "output_dir", "force", "variance", "motion", "density", "format")),
                        ("persist", ("page", "output_dir", "force"))):
         stray = ["--" + o.replace("_", "-") for o in opts if getattr(args, o) not in (None, False)]
         if stray and not getattr(args, need):
             flag = "--" + need.replace("_", "-")
             parser.error("%s can't be used without %s" % (", ".join(stray), flag))
+
+    if args.domain and args.stack:
+        parser.error("--domain can't be used with --stack")
 
     # Design system takes priority
     if args.design_system:

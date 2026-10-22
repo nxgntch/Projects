@@ -62,7 +62,7 @@ PY
 d=$(dsj "saas dashboard dark")
 [ "$(echo "$d" | json '["design_system"]["colors"]["background"]')" != "#F8FAFC" ] || fail "'saas dashboard dark' kept a light background"
 lacks "$d" "Dark mode by default"
-[ "$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')" = "$(dsj "ecommerce without" | json '["design_system"]["colors"]["background"]')" ] || fail "'dark patterns' switched to a dark background"
+lacks "$(dsj "ecommerce without dark patterns")" "Dark mode by default"  # a different matching product is fine; a dark theme is not
 
 # MASTER.md CSS keeps a visible focus ring and the palette's surfaces, and is readable under umask 022.
 (umask 022; cd "$T" && python3 "$S" "fintech dashboard dark" --design-system --persist -p Fin --output-dir "$T/fin" >/dev/null)
@@ -101,4 +101,12 @@ done
 for f in brainstorming writing-plans; do
   grep -qF 'MASTER.md' "skills/$f/SKILL.md" || fail "skills/$f/SKILL.md does not name MASTER.md"
 done
+# Search routes a question to the data that answers it, and options that cannot combine are refused.
+sr() { (cd "$T" && python3 "$S" "$@"); }
+out=$(sr "saas dashboard dark mode" --domain product -n 1)
+lacks "$out" "Smart Home/IoT Dashboard"
+out=$(sr "preconnect fonts"); has "$out" "**Domain:** ux"; has "$out" "Found:** "; lacks "$out" "Found:** 0"
+has "$(sr "touch target safe area")" "**Domain:** web"
+refuses sr modal -p Foo --domain ux
+refuses sr "x" --stack react --domain color
 echo PASS
