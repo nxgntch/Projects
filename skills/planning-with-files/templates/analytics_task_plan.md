@@ -14,11 +14,7 @@ Record the single analytical action that should happen next. Update it whenever 
 
 [The single next analytical action. Update whenever phase status changes.]
 
-## Current Phase
-
-Name the phase currently being worked on.
-
-Phase 1
+Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
 ## Phases
 

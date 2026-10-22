@@ -1,5 +1,5 @@
 #!/bin/sh
-# Print a compact plan summary: title, Goal / Next Step / Current Phase, a phase
+# Print a compact plan summary: title, Goal / Next Step, a phase
 # count, the first in_progress phase in full (PHASE_AWK's rule), and the last
 # 3 Decisions rows.
 # Exits 9 with no output when the plan has no "### Phase" headings, so callers
@@ -15,7 +15,6 @@ awk -v counts="$COUNTS" "${PHASE_AWK}"'
     /^## / { insec = "" }
     /^## Goal/ { insec = "keep" }
     /^## Next Step/ { insec = "keep" }
-    /^## Current Phase/ { insec = "keep" }
     /^## Decisions Made/ { insec = "dec"; next }
     title == "" && /^# / { title = $0; next }
     insec == "keep" { keep = keep $0 "\n"; next }

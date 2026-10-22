@@ -25,15 +25,15 @@ workflow" table); each phase is then implemented with **ponytail** below.
 
 ### FIRST: Restore project state
 
-1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). Read `task_plan.md`, `progress.md`, `findings.md` from that one directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
-2. If an explicit selector is rejected, or several open named plans exist without `PLAN_ID` (finished plans don't count), stop recovery and fix the pin.
+1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh --plan-file` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). A printed path that exists (a bare `task_plan.md` may not; with no plan at all, go to Setup) is the plan: read `task_plan.md`, `progress.md`, `findings.md` from its directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
+2. If nothing is printed, or the printed file does not exist, an explicit selector was rejected or several open named plans exist without `PLAN_ID` (finished plans don't count): stop recovery and fix the pin. Pin your own script calls by prefixing them with `PLAN_ID=<id>` (an `export` does not last past one Bash call); the hooks read the tool's environment, so ask the user to restart it with `PLAN_ID=<id>`, or to finish (all phases `complete`) or delete the stale plan.
 3. Run `git diff --stat` for code changes not yet recorded.
 
 Recovery stops at the planning files.
 
 ### Setup
 
-1. Reuse the selected plan when resuming. New task: `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID`.
+1. Reuse the selected plan when resuming. New task: `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID` (Restore step 2).
 2. Create only missing files, from [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md); preserve existing work. They go in the selected task directory (project root in legacy mode); templates and scripts stay in this skill's folder.
 3. If the planning files are git-ignored (`git check-ignore -q <dir>/task_plan.md`
    exits 0; `<dir>` is `.` in legacy mode) and the workspace is discarded when
@@ -53,7 +53,7 @@ Recovery stops at the planning files.
 
 ### Ponytail: how to implement each phase
 
-Load the `ponytail` skill and follow all of it. Inside a plan: scope is the **current phase** only, no optional architecture nobody asked for; record extras you did not build under `## Skipped (ponytail)`. `stop ponytail` / `normal mode` drops ponytail but keeps the planning files. Companions: `ponytail-review`, `ponytail-audit`, `ponytail-debt`.
+Inside a plan: scope is the **current phase** only, no optional architecture nobody asked for; record extras you did not build under `## Skipped (ponytail)`.
 
 ## Check
 
@@ -61,7 +61,7 @@ Reboot test: the files must answer where am I (current phase), where am I going 
 
 ## Files
 
-Run scripts through their interpreter (`sh`; `bash` for `init-session.sh`; `python3` for `.py`); unpackers may drop the executable bit.
+Run scripts from the project root (they read `.planning/` from the current directory) and through their interpreter (`sh`; `bash` for `init-session.sh`); unpackers may drop the executable bit.
 
 - `init-session.sh --template analytics`: data analysis, from [templates/analytics_task_plan.md](templates/analytics_task_plan.md) + [templates/analytics_findings.md](templates/analytics_findings.md).
 - `init-session.sh --autonomous` (`--gated` adds the completion gate): uses [templates/task_plan_autonomous.md](templates/task_plan_autonomous.md), writes `.mode`, attests the plan. Re-attest after editing it: `sh scripts/attest-plan.sh`.

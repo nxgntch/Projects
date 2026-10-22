@@ -22,11 +22,7 @@ Record the single action that should happen next. Update it whenever the active 
 
 [The single next action. Update whenever phase status changes.]
 
-## Current Phase
-
-Name the phase currently being worked on.
-
-Phase 1
+Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
 ## Phases
 
