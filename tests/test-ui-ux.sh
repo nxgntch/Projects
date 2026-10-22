@@ -45,6 +45,40 @@ grep -q 'Pricing / Plans' "$P" && ! grep -q 'Dashboard / Data View' "$P" || fail
 grep -qF "$DS/acme/pages/" "$O/$DS/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
 grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that does not exist"
 
+# --variance keeps the product's own style (the mid tier once emptied it), and every Decision_Rules value parses.
+dsj() { (cd "$T" && python3 "$S" "$@" --design-system --json); }
+plain=$(dsj "kids education game" | json '["design_system"]["style"]["name"]')
+has "$(dsj "kids education game" --variance 5 | json '["design_system"]["style"]["name"]')" "$plain"
+[ -n "$(dsj "kids education game" --variance 5 | json '["design_system"]["style"]["keywords"]')" ] || fail "--variance 5 left the style without keywords"
+python3 -I - "$ROOT/skills/ui-ux-pro-max/scripts" <<'PY' || fail "a Decision_Rules value does not parse"
+import csv, sys
+sys.path.insert(0, sys.argv[1])
+from reasoning_contract import parse_decision_rules
+for r in csv.DictReader(open(sys.argv[1] + "/../data/ui-reasoning.csv", encoding="utf-8")):
+    parse_decision_rules(r["Decision_Rules"])
+PY
+
+# A bare "dark" asks for a dark theme, "dark patterns" does not.
+d=$(dsj "saas dashboard dark")
+[ "$(echo "$d" | json '["design_system"]["colors"]["background"]')" != "#F8FAFC" ] || fail "'saas dashboard dark' kept a light background"
+lacks "$d" "Dark mode by default"
+[ "$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')" = "$(dsj "ecommerce without" | json '["design_system"]["colors"]["background"]')" ] || fail "'dark patterns' switched to a dark background"
+
+# MASTER.md CSS keeps a visible focus ring and the palette's surfaces, and is readable under umask 022.
+(umask 022; cd "$T" && python3 "$S" "fintech dashboard dark" --design-system --persist -p Fin --output-dir "$T/fin" >/dev/null)
+F="$T/fin/$DS/fin/MASTER.md"
+! grep -qE 'outline: none|background: white' "$F" || fail "MASTER.md CSS has outline: none or a white background"
+grep -q 'outline: 2px solid' "$F" || fail "MASTER.md focus state has no outline"
+[ "$(python3 -c 'import os,sys;print(oct(os.stat(sys.argv[1]).st_mode&0o777))' "$F")" = 0o644 ] || fail "MASTER.md is not mode 0644 under umask 022"
+
+# The text output names the category (or says none matched), and a page type needs a whole word.
+for fmt in "" "-f markdown"; do
+  has "$(cd "$T" && python3 "$S" "saas dashboard" --design-system $fmt)" "Category:"
+  has "$(cd "$T" && python3 "$S" "xyzzy nothing" --design-system $fmt)" "none matched"
+done
+ds -p A --page waitlist
+! grep -q 'Search Results' "$O/$DS/a/pages/waitlist.md" || fail "'waitlist' was typed as Search Results"
+
 # A data CSV that is not UTF-8 must not crash --design-system (search already carries on).
 for f in styles.csv ui-reasoning.csv landing.csv; do
   rm -rf "$T/bad-skill"; cp -r "$ROOT/skills/ui-ux-pro-max" "$T/bad-skill"; printf '\377\376bad\n' > "$T/bad-skill/data/$f"

@@ -172,7 +172,7 @@ _INDEX_VERSION = 2
 
 # Search calibration uses evidence coverage first; raw BM25 floors are kept
 # domain-specific because corpora vary greatly in size and document length.
-# Values are intentionally conservative and are measured by the calibration suite.
+# Values are intentionally conservative.
 _DOMAIN_SCORE_FLOORS = {
     "style": 4.3, "landing": 4.0, "product": 6.0, "icons": 5.8,
     "react": 3.3,
