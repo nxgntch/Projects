@@ -156,7 +156,7 @@ Can't check all boxes? You skipped TDD. Start over.
 | Can't explain why test failed | Delete code. Start over with TDD. |
 | Rationalizing "just this once" | Delete code. Start over with TDD. |
 | "This is different because..." | Delete code. Start over with TDD. |
-| Any excuse in the rows above | Delete code. Start over with TDD. |
+| Any other excuse to skip test-first on new code | Delete code. Start over with TDD. |
 
 ## Files
 

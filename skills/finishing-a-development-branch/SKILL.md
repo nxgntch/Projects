@@ -175,7 +175,7 @@ created this worktree — we own cleanup (Rule 6):
 Before removing, list what exists nowhere else — `git worktree remove` deletes ignored files (such as `.planning/`) without refusing:
 
 ```bash
-git -C "$WORKTREE_PATH" status --porcelain --ignored -uall
+git -C "$WORKTREE_PATH" status --porcelain --ignored
 ```
 
 **If anything is listed, or removal is refused** (`contains modified or untracked files`): the
@@ -215,5 +215,6 @@ The suite ran green on the tree you integrated; your human partner chose from th
 | "They obviously want it merged" / "The base is obviously main" | Integration and base are your human partner's call. Confirm the base, present the menu, wait. |
 | "They seem done — I'll offer to discard it" | Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
+| "Removal didn't refuse, so nothing is lost" | `git worktree remove` deletes ignored files (plans, ledgers) silently; list them first (Step 6). |
 | "Removal refused — `--force` is just finishing the cleanup" | The refused files exist only in that worktree. Show your human partner and ask. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |

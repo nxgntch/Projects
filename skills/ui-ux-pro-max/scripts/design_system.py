@@ -119,13 +119,13 @@ def _resolve_dial(dial_name: str, value) -> dict:
 
 # Query phrases that are an explicit request for a dark theme.
 _DARK_QUERY_RE = re.compile(
-    r"(?<!\w)dark(?!\w)(?!\s+patterns?(?!\w))|darkmode|night mode|midnight|oled")
+    r"(?<!\w)(?:dark(?![\s-]+patterns?(?!\w))|darkmode|night mode|midnight|oled)(?!\w)")
 
 # Anti-pattern clauses that contradict a resolved dark mode.
 _DARK_ANTI_PATTERN_MARKERS = ("dark mode", "dark modes", "dark theme")
 
 # Relative luminance below which a Background hex counts as a dark surface.
-# #1F2937 (the lightest dark background in colors.csv) sits at ~0.026 and
+# 1F2937 (the lightest dark background in colors.csv) sits at ~0.0215 and
 # 888888 (the darkest light background) at ~0.246, so 0.18 separates them.
 _DARK_BACKGROUND_MAX_LUMINANCE = 0.18
 

@@ -163,7 +163,7 @@ apply_v3_mode() {
         printf 'autonomous\n' > "${_mode_dir}/.mode"
     fi
 
-    # (c) auto-attest the plan just set up, named by --target (and PWF_PLAN_ROOT=$PWD) so inherited selectors cannot redirect it.
+    # (c) auto-attest the plan just set up, named by --target (and PWF_PLAN_ROOT=$PROJECT_ROOT) so inherited selectors cannot redirect it.
     _attest="${SCRIPT_DIR}/${ATTESTATION_COMMAND}"
     if [ ! -f "${_attest}" ]; then
         ATTESTATION_REASON="${ATTESTATION_COMMAND} was not found beside init-session.sh"

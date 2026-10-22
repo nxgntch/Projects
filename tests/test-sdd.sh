@@ -37,7 +37,7 @@ grep -q 'Task 1: complete' "$wa/progress.md" || fail "task-done did not record a
 
 # task-done refuses an empty range (unless the ledger rules on it), a dirty tracked tree, and a task the plan lacks.
 head=$(git rev-parse HEAD); before=$(cat "$wa/progress.md")
-exits 2 bash "$EP/task-done" docs/a/plan.md 2 "$head" -- true; has "$out" "no commits since BASE"
+exits 2 bash "$EP/task-done" docs/a/plan.md 2 "$head" -- true; has "$out" "no commits since BASE"; has "$out" "Task 2: Ruling:"
 echo x > tracked.txt; git add tracked.txt; git commit -q -m t; echo y > tracked.txt
 exits 2 bash "$EP/task-done" docs/a/plan.md 2 "$base" -- true; has "$out" "uncommitted changes"
 git checkout -q tracked.txt

@@ -64,6 +64,15 @@ d=$(dsj "saas dashboard dark")
 lacks "$d" "Dark mode by default"
 bg=$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')
 python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
+# Each dark word counts only as a whole word, and "dark-patterns" is the anti-pattern too.
+python3 -I - "${S%/*}" <<'PY' || fail "a query was read the wrong way as asking for a dark theme"
+import sys
+sys.path.insert(0, sys.argv[1])
+from design_system import _query_wants_dark as w
+bad = [q for q in ("dark", "oled app", "night mode", "midnight blue", "darkmode toggle") if not w(q)]
+bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights") if w(q)]
+sys.exit(print("misread:", bad) or 1 if bad else 0)
+PY
 
 # MASTER.md CSS keeps a visible focus ring and the palette's surfaces, and is readable under umask 022.
 (umask 022; cd "$T" && python3 "$S" "fintech dashboard dark" --design-system --persist -p Fin --output-dir "$T/fin" >/dev/null)
