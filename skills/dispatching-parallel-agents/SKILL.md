@@ -1,6 +1,6 @@
 ---
 name: dispatching-parallel-agents
-description: Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies, including writing briefs for agents to run in parallel
+description: Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies, including writing briefs for agents to run in parallel; not for executing an implementation plan (projects:subagent-driven-development)
 ---
 
 # Dispatching Parallel Agents

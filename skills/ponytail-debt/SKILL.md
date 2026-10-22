@@ -1,6 +1,6 @@
 ---
 name: ponytail-debt
-description: "Use for \"ponytail debt\", \"what did ponytail defer\", \"list the shortcuts\", \"which shortcuts did we leave\", or any ask for the deliberate shortcuts or deferrals left in code, /projects:ponytail-debt: lists `shortcut:` comments, changes nothing."
+description: "Use for \"ponytail debt\", \"what did ponytail defer\", or any ask for the deliberate shortcuts or deferrals left in code, /projects:ponytail-debt: lists `shortcut:` comments, changes nothing."
 ---
 
 # Ponytail Debt

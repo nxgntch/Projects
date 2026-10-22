@@ -1,6 +1,6 @@
 ---
 name: requesting-code-review
-description: Use when completing tasks, implementing major features, or before merging to verify work meets requirements
+description: Use when implementing major features or before merging, to verify your own finished work meets requirements
 ---
 
 # Requesting Code Review
