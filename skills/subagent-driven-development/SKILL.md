@@ -11,7 +11,7 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 
 1. Running rules (narration, continuous execution, rulings, the four stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
 2. Subagents never inherit your session's context or history: you construct exactly what each one needs, which also keeps your own context free for coordination.
-3. Choose this skill only when it fits:
+3. Route the plan by fit:
 - No implementation plan → brainstorm first.
 - Tasks tightly coupled → `executing-plans`.
 - Partner chose inline execution, or no subagent tool → `executing-plans`.
