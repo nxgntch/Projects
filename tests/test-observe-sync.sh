@@ -29,6 +29,28 @@ echo a > "$TMP/one/skill-observations/observation-log/0002-a.md"; PWF_OBSERVE_RO
 echo b > "$TMP/two/skill-observations/observation-log/0003-b.md"; PWF_OBSERVE_ROOT="$TMP/two" bash "$S" stop
 for f in 0002-a 0003-b; do git -C "$TMP/remote.git" show "HEAD:skill-observations/observation-log/$f.md" >/dev/null 2>&1 || fail "$f.md missing from the remote after concurrent stops"; done
 
+# Two clones each create an entry with new-observation.sh (both issue the same id): both entries reach the remote, the
+# per-clone id counter is never committed, and the second stop leaves no rebase behind.
+OS=skills/task-observer/scripts; E='---\nid: 0\nstatus: open\nsiblings_checked: "none"\n---\n'
+git init -q --bare "$TMP/par.git"; export PWF_OBSERVE_REMOTE="$TMP/par.git"
+A="$TMP/parA"; B="$TMP/parB"
+PWF_OBSERVE_ROOT="$A" bash "$S" start; PWF_OBSERVE_ROOT="$A" bash "$OS/init-workspace.sh" >/dev/null; PWF_OBSERVE_ROOT="$A" bash "$S" stop
+PWF_OBSERVE_ROOT="$B" bash "$S" start; PWF_OBSERVE_ROOT="$B" bash "$OS/init-workspace.sh" >/dev/null
+printf -- "$E" | PWF_OBSERVE_ROOT="$A" bash "$OS/new-observation.sh" from-a - >/dev/null
+printf -- "$E" | PWF_OBSERVE_ROOT="$B" bash "$OS/new-observation.sh" from-b - >/dev/null
+PWF_OBSERVE_ROOT="$A" bash "$S" stop; PWF_OBSERVE_ROOT="$B" bash "$S" stop
+for f in a b; do git -C "$TMP/par.git" ls-tree -r --name-only HEAD | grep -q "observation-log/[0-9]*-from-$f.md" || fail "from-$f.md missing from the remote after two parallel stops"; done
+[ ! -d "$B/.git/rebase-merge" ] && [ ! -d "$B/.git/rebase-apply" ] || fail "a stop left a rebase in progress"
+[ "$(git -C "$TMP/par.git" diff --name-only HEAD~2 HEAD | grep -c '\.id-')" = 0 ] || fail "the last two commits changed the per-clone id counter"
+# A tracked checkpoints.log, dirty in A, and a new commit pushed from B: start pulls without a warning and A has B's commit.
+echo tick > "$B/skill-observations/checkpoints.log"; git -C "$B" add -f skill-observations/checkpoints.log; git -C "$B" commit -q -m track; git -C "$B" push -q origin HEAD
+PWF_OBSERVE_ROOT="$A" bash "$S" start
+echo more >> "$A/skill-observations/checkpoints.log"
+printf -- "$E" | PWF_OBSERVE_ROOT="$B" bash "$OS/new-observation.sh" from-b2 - >/dev/null; PWF_OBSERVE_ROOT="$B" bash "$S" stop
+out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "could not pull"
+git -C "$A" ls-files | grep -q 'from-b2' || fail "start did not bring B's commit into A"
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"
+
 # No remote configured: nothing happens. An unreachable remote: one warning, exit 0, no partial clone.
 out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/three" bash "$S" start 2>&1) || fail "start without a remote exited non-zero"
 [ -z "$out" ] && [ ! -e "$TMP/three" ] || fail "start without a remote did something: $out"

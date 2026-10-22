@@ -265,6 +265,12 @@ bash "$S/session-start-scan.sh" | grep -q "$(basename "$p4") | status: actioned"
 p5=$(printf -- '---\nid: 0\ntitle: t\nstatus: open\nskill: [x]\nsiblings_checked: "none"\n---\n' | bash "$S/new-observation.sh" crlf-entry -); sed 's/$/\r/' "$p5" > "$p5.t" && mv "$p5.t" "$p5"
 bash "$S/resolve-observation.sh" "$(basename "$p5" | cut -c1-4)" declined "not worth it" >/dev/null || fail "a CRLF entry was refused"
 bash "$S/session-start-scan.sh" | grep -q "$(basename "$p5") | status: declined" || fail "a closed CRLF entry does not scan as declined"
+# Two files sharing an id: the scan names them, and a file name closes just that one.
+D1="$T/dup root"; PWF_OBSERVE_ROOT="$D1" bash "$S/init-workspace.sh" >/dev/null; L="$D1/skill-observations/observation-log"
+printf -- '---\nid: 0001\nstatus: open\nskill: [x]\nsiblings_checked: "none"\n---\n' > "$L/0001-a.md"; cp "$L/0001-a.md" "$L/0001-b.md"
+has "$(PWF_OBSERVE_ROOT="$D1" bash "$S/session-start-scan.sh")" "NOTE: duplicate id 0001: 0001-a.md 0001-b.md"
+PWF_OBSERVE_ROOT="$D1" bash "$S/resolve-observation.sh" 0001-a.md actioned x >/dev/null || fail "resolve-observation.sh refused a file name"
+grep -qx 'status: actioned' "$L/0001-a.md" && grep -qx 'status: open' "$L/0001-b.md" || fail "a file name did not select just that file"
 sum=$(cksum < "$p4")
 for args in "$id4 done x" "$id4 actioned ''" "99 actioned x" "$id4 declined again"; do
   eval "set -- $args"; if bash "$S/resolve-observation.sh" "$@" >/dev/null 2>&1; then fail "resolve-observation.sh accepted: $args"; fi

@@ -8,7 +8,7 @@
 # The log root is the absolute path in PWF_OBSERVE_ROOT: the directory that
 # holds skill-observations/. It is never resolved from the cwd, and may contain spaces.
 #
-# Prints, on stdout, in this order: any NOTE / LOST ENTRIES lines; the counts
+# Prints, on stdout, in this order: any NOTE (including `NOTE: duplicate id NNNN: <a.md> <b.md>`) / LOST ENTRIES lines; the counts
 # line (files, parsed, suspect, archive-suspect); the active principles'
 # headings; and LAST one line per numbered entry whose header opens on line 1
 # (after a BOM), in glob order:
@@ -137,6 +137,8 @@ if [ "$n" -gt 0 ] && [ "$parsed" -eq 0 ]; then echo "SCAN COMMAND BROKEN — $n 
 # Lost entries: a zero-byte numbered file, or one with no opening `---`.
 lost=$( { find "$d" -maxdepth 1 -name '[0-9]*.md' -empty; LC_ALL=C find "$d" -maxdepth 1 -name '[0-9]*.md' ! -empty -exec awk 'FNR==1 {sub(/^\357\273\277/, ""); if (!/^---[[:space:]]*$/) print FILENAME; nextfile}' {} +; } | sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ')
 [ -n "$lost" ] && echo "LOST ENTRIES — no header, an interrupted write; report each, never reuse or delete: $lost"
+# Two files sharing an id (parallel sessions issued the same one): name each id once.
+( cd "$d" && for f in [0-9]*.md; do [ -e "$f" ] && echo "${f%%-*} $f"; done ) | LC_ALL=C sort | awk '{ids[$1] = ids[$1] " " $2; c[$1]++} END {for (i in c) if (c[i] > 1) print "NOTE: duplicate id " i ":" ids[i]}' | LC_ALL=C sort
 # Headers that did not parse, by name: no opening, or no closing `---`.
 [ "$parsed" -lt "$n" ] && echo "NOTE: $((n - parsed)) of $n headers did not parse (no opening or no closing ---):" && LC_ALL=C find "$d" -maxdepth 1 -name '[0-9]*.md' -exec awk 'FNR==1 {if (NR>1 && fm) print f; f=FILENAME; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) {print f; nextfile}; next} fm && /^---[[:space:]]*$/ {fm=0; nextfile} END {if (fm) print f}' {} +
 [ "$suspect" -gt 0 ] || [ "$a_sus" -gt 0 ] && echo "NOTE: $suspect of $n headers (and $a_sus in archive/) look like invalid YAML (an unquoted ': ', text after a closing quote, a value opening with a backtick, @ or %, an undefined escape, a colon in an unquoted list entry) — quote or fix them (references/file-format.md)"

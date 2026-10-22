@@ -17,7 +17,7 @@ branch() { b=$(git -C "$clone" ls-remote --symref origin HEAD 2>/dev/null | awk 
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
-      err=$(git -C "$clone" pull -q --rebase origin "$(branch)" 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
+      err=$(git -C "$clone" pull -q --rebase --autostash origin "$(branch)" 2>&1) || warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"
     else
       if [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
         # Only log and plan files is what the log scripts leave after a failed clone; anything else is not ours to move.
@@ -36,7 +36,8 @@ case "$1" in
     in_clone "$clone" "$root" || exit 0
     top=$(git -C "$clone" rev-parse --show-toplevel)
     # "-- ." keeps the commit to the log root when it is a folder inside the clone; a PWF_PLANS_ROOT inside the same clone rides along.
-    spec=(.)
+    # ':!…/.id-*' is per-clone id allocation state: two clones committing it conflict on every parallel stop.
+    spec=(. ':!skill-observations/observation-log/archive/.id-*')
     [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$PWF_PLANS_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] && spec+=("$PWF_PLANS_ROOT")
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
     [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}" ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
@@ -44,7 +45,8 @@ case "$1" in
       || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; } || warn "could not commit in $root"
     b=$(branch)
     git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 && exit 0
-    git -C "$root" pull -q --rebase origin "$b" >/dev/null 2>&1 && git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 \
+    { git -C "$root" pull -q --rebase --autostash origin "$b" >/dev/null 2>&1 || { git -C "$root" rebase --abort >/dev/null 2>&1; false; }; } \
+      && git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 \
       || warn "could not push to $remote; the commit stays in $root" ;;
 esac
 exit 0
