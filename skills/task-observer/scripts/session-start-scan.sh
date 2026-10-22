@@ -156,7 +156,7 @@ printf '%s [%s] session-start scan: files=%s parsed=%s principles=%s\n' "$(date 
 # spaced path). This is the only half a content classifier can refuse, so
 # everything above has already run when it is.
 ( export LC_ALL=C; [ "$n" -eq 0 ] || { cd "$d" && if [ -n "$full" ]; then awk 'FNR==1 && NR>1 && fm {print "---"}
-    FNR==1 {sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) {print "---"; nextfile}; next}
+    FNR==1 {sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) {print "---"; nextfile}; print "# " FILENAME; next}
     fm && /^---[[:space:]]*$/ {fm=0; print "---"; nextfile}
     fm
     END {if (fm) print "---"}' [0-9]*.md
@@ -165,14 +165,16 @@ printf '%s [%s] session-start scan: files=%s parsed=%s principles=%s\n' "$(date 
       fm = 0
     }
     function g(k) {return (k in v) ? v[k] : "(none)"}
-    FNR==1 {emit(); fn=FILENAME; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) nextfile; split("", v); next}
+    FNR==1 {emit(); fn=FILENAME; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) nextfile; split("", v); blk=0; next}
     fm && /^---[[:space:]]*$/ {emit(); nextfile}
+    fm && blk && /^[[:space:]]+-[[:space:]]/ {x=$0; sub(/^[[:space:]]+-[[:space:]]*/, "", x); sub(/\r$/, "", x); v["skill"] = (v["skill"] == "(none)" ? x : v["skill"] ", " x); next}
+    fm && /^[A-Za-z_]/ {blk=0}
     fm && /^(status|skill|proposes_skill|title):/ {
       k=$0; sub(/:.*/, "", k)
       if (!(k in v)) {
         x=$0; sub(/^[a-z_]+:[ ]*/, "", x); sub(/\r$/, "", x)
         if (x !~ /^["\047]/) {sub(/^#.*/, "", x); sub(/[[:space:]]+#.*/, "", x)}
-        sub(/[[:space:]]+$/, "", x); v[k] = (x == "" ? "(none)" : x)
+        sub(/[[:space:]]+$/, "", x); v[k] = (x == "" ? "(none)" : x); if (k == "skill" && x == "") blk=1
       }
     }
     END {emit()}' [0-9]*.md

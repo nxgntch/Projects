@@ -10,10 +10,9 @@
 # holds skill-observations/. It is never resolved from the cwd, and may contain spaces.
 #
 #   <skill-name>      the skill whose Skill invocation rides in THIS batch, as
-#                     the listing shows it (`plugin:name` allowed). The match
-#                     is on the bare name — the part after the last `:` — on
-#                     both sides, so a plugin-qualified listing finds entries
-#                     that name the bare skill and vice versa; never on a
+#                     the listing shows it (`plugin:name` allowed). A qualified
+#                     entry matches only that exact `plugin:name`; a bare entry
+#                     matches the bare name under any qualifier; never on a
 #                     prefix: `foo` does not match `foo-extras`.
 #
 # Prints, on stdout: one line `<skill-name>: N open observations`, then the
@@ -74,7 +73,7 @@ fi
 prog="$STATUS_AWK"'function bare(t) { sub(/.*:/, "", t); return t }
   function tok(t) {
     gsub(/^[[:space:]"\047]+|[[:space:]"\047]+$/, "", t)
-    return t != "" && bare(t) == bare(want)
+    return t != "" && (index(t, ":") ? t == want : t == bare(want))
   }
   FNR == 1 { files++; fm = 0; sk = 0; rs = 0; inl = 0; sub(/^\357\273\277/, "")
              if ($0 ~ /^---[[:space:]]*$/) { fm = 1; next } else nextfile }

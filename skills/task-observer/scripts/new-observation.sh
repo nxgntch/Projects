@@ -15,7 +15,7 @@
 #
 # Prints the created file's absolute path on stdout (one line) and exits 0.
 # Any guard firing prints its message on stderr and exits 1 with NO file
-# created (a relative log root exits 2). Write the observation body into the printed path, with the id
+# created (a relative log root exits 2); a failed floor write only prints a NOTE: (the file exists, exit 0). Write the observation body into the printed path, with the id
 # from its NNNN- prefix in the `id:` field — copied, never retyped.
 #
 # Deriving the id and creating the file are one command, so an id can't be
@@ -59,7 +59,7 @@ case ${2-} in
       /^---[[:space:]]*$/ {done=1; exit}
       /^id:/ {id=1}
       /^status:[[:space:]]*[^[:space:]]/ {st=1}
-      /^siblings_checked:/ {v=$0; sub(/^siblings_checked:[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); sb=(v != "" && v != "\"\"")}
+      /^siblings_checked:/ {v=$0; sub(/^siblings_checked:[[:space:]]*/, "", v); sub(/^#.*/, "", v); sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v); sb=(v != "" && v != "\"\"" && v != "\047\047")}
       END {if (bad) exit; if (!done) print "the frontmatter is not closed with ---"; else if (!id) print "no id: line";
            else if (!st) print "no status: value"; else if (!sb) print "siblings_checked: is missing or empty"}')
     if [ -n "$why" ]; then
@@ -79,7 +79,7 @@ fi
 ( cd "$d" && LC_ALL=C awk -v today="$today" "$STATUS_AWK"'FNR==1 {st=""; r=""; sub(/^\357\273\277/, ""); fm=/^---[[:space:]]*$/; if (!fm) nextfile; next}
     fm && /^---[[:space:]]*$/ {if (st ~ /^(actioned|declined|superseded)$/ && r ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && r < today) print FILENAME; nextfile}
     fm && /^status:/ {st=fm_status($0)}
-    fm && /^resolved:/ {r=$2}' [0-9]*.md 2>/dev/null | while IFS= read -r x; do
+    fm && /^resolved:/ {r=$2; sub(/\r$/, "", r)}' [0-9]*.md 2>/dev/null | while IFS= read -r x; do
       mv -n "$x" archive/ 2>/dev/null   # -n: never overwrite a same-named archived file
       if [ -e "$x" ]; then
         if [ -e "archive/$x" ]; then echo "NOTE: $x not archived — archive/$x already exists; compare the two copies by hand" >&2
@@ -162,6 +162,6 @@ fi
 # that finished first must not be left above the floor by a slower one.
 top_claim=$(for p in "$c"/[0-9]*; do [ -e "$p" ] && printf '%s\n' "${p##*/}"; done | sort -n | tail -1)
 top_claim=$((10#${top_claim:-0})); [ "$top_claim" -gt "$next_id" ] || top_claim=$next_id
-printf '%s\n' "$top_claim" > "$d/archive/.id-floor" || { echo "FLOOR WRITE FAILED — $d/archive/.id-floor (the file $f exists; fix the floor by hand)" >&2; exit 1; }
+printf '%s\n' "$top_claim" > "$d/archive/.id-floor" || echo "NOTE: floor write failed — $d/archive/.id-floor (the file $f exists; ids also come from the files; fix the floor by hand)" >&2
 
 printf '%s\n' "$f"
