@@ -46,13 +46,17 @@ case "$1" in
     # "-- ." keeps the commit to the log root when it is a folder inside the clone; a PWF_PLANS_ROOT inside the same clone rides along.
     # The id counter is per-clone state: untracked and ignored, so two clones never commit or conflict on it.
     spec=(.)
-    git -C "$root" rm -r -q -f --cached --ignore-unmatch -- "$id_glob" >/dev/null 2>&1   # a remote that tracks the counter stops tracking it, once
+    # A remote that tracks the counter stops tracking it, once. It leaves the working tree for the commit, so a pathspec commit records the removal, and comes back after.
+    keep=
+    if [ -n "$(git -C "$root" ls-files -- "$id_glob")" ]; then
+      keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" rm -r -q -f --ignore-unmatch -- "$id_glob" >/dev/null 2>&1
+    fi
     ex=$(cd "$root" && cd "$(git rev-parse --git-path info)" && pwd)/exclude; grep -qxF '**/archive/.id-*' "$ex" 2>/dev/null || echo '**/archive/.id-*' >> "$ex"
     [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$PWF_PLANS_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] && spec+=("$PWF_PLANS_ROOT")
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
     [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}" ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
     [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
-      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)"; }   # the index alone: "-- spec" would re-record the untracked counter from the working tree || warn "could not commit in $root"
+      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; r=$?; [ -z "$keep" ] || cp -R "$keep/." "$id_dir"; [ "$r" = 0 ]; } || warn "could not commit in $root"
     b=$(branch)
     git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 && exit 0
     { git -C "$root" pull -q --rebase --autostash origin "$b" >/dev/null 2>&1 || { git -C "$root" rebase --abort >/dev/null 2>&1; false; }; } \

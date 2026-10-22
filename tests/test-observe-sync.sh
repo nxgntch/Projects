@@ -60,6 +60,13 @@ out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "unmerged"; lacks "$o
 [ "$(cat "$A/$F")" = 5 ] || fail "start lost the clone's own .id-floor: $(cat "$A/$F")"
 PWF_OBSERVE_ROOT="$A" bash "$S" stop
 ! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
+# Log root inside the clone, a file staged by hand elsewhere in it: stop pushes the log, not that file, and leaves it staged.
+export PWF_OBSERVE_CLONE="$A" PWF_OBSERVE_ROOT="$A/log"; mkdir -p "$A/log"
+echo o > "$A/other.txt"; git -C "$A" add other.txt; echo l > "$A/log/0099-l.md"; bash "$S" stop
+git -C "$TMP/par.git" cat-file -e HEAD:log/0099-l.md 2>/dev/null || fail "stop did not push the log under a root inside the clone"
+! git -C "$TMP/par.git" cat-file -e HEAD:other.txt 2>/dev/null || fail "stop pushed a file staged outside the log root"
+[ "$(git -C "$A" diff --cached --name-only)" = other.txt ] || fail "stop unstaged the file outside the log root"
+unset PWF_OBSERVE_CLONE
 export PWF_OBSERVE_REMOTE="$TMP/remote.git"
 
 # No remote configured: nothing happens. An unreachable remote: one warning, exit 0, no partial clone.
