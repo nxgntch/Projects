@@ -179,7 +179,7 @@ apply_v3_mode() {
             _attest_rc=$?
         fi
     else
-        if _attest_output="$(PWF_PLAN_ROOT="$PWD" sh "${_attest}" --target root 2>&1)"; then
+        if _attest_output="$(PWF_PLAN_ROOT="$PROJECT_ROOT" sh "${_attest}" --target root 2>&1)"; then
             ATTESTATION_OK=1
             ATTESTATION_REASON=""
             return 0
@@ -287,12 +287,12 @@ if [ "$SLUG_MODE" -eq 1 ]; then
 else
     PROJECT_NAME=project
     echo "Initializing planning files for: $PROJECT_NAME (template: $TEMPLATE)"
-    create_files_in "$(pwd)"
-    apply_v3_mode "$(pwd)"
+    create_files_in "$PROJECT_ROOT"
+    apply_v3_mode "$PROJECT_ROOT"
     echo ""
     echo "Planning files initialized!"
     echo "Files: task_plan.md, findings.md, progress.md"
     if [ -n "$MODE" ]; then
-        print_v3_mode_status "$(pwd)"
+        print_v3_mode_status "$PROJECT_ROOT"
     fi
 fi
