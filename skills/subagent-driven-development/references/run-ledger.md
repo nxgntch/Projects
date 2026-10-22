@@ -19,8 +19,8 @@ them. The spec is the binding authority, the plan is its argument, and your
 judgment settles what neither answers. Record every decision in the ledger as
 `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
 going. This is every ruling's format: a `Ruling:` line anywhere in the ledger
-ends with what it costs if wrong. Deviating from the plan without a ledgered ruling is a decision made
-in secret. A wrong ruling costs visible, undoable rework; a parked session
+ends with what it costs if wrong. Deviating from the plan without a ledgered
+ruling is a decision made in secret. A wrong ruling costs visible, undoable rework; a parked session
 costs your partner's whole day.
 
 Four things stop you, and only these — for those, stop and ask:

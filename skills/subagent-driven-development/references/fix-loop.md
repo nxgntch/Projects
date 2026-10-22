@@ -11,8 +11,7 @@ verbatim. If your harness cannot message a live subagent, dispatch a fresh
 implementer with the brief path, the report-file path, and the findings —
 the report file is the persistent memory either way.
 
-**Rounds 4-5 — dispatch a fresh implementer on a more capable model** (per
-Model Selection), with the brief path, the report-file path, the open
+**Rounds 4-5 — dispatch a fresh implementer on a more capable model** (per dispatch.md Model selection), with the brief path, the report-file path, the open
 findings, and this framing: "A prior implementer attempted this task
 [N] times; you own it now. Read the report file for what was tried."
 

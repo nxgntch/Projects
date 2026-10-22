@@ -27,8 +27,10 @@ record that survives your own forgetting.
 
 ### Choosing inline
 
-Prefer projects:subagent-driven-development when:
-- they want a review gate on every task, or
+A fully specified plan runs well inline on a mid-tier session model; the most
+capable model is needed only for the final review. Prefer
+projects:subagent-driven-development when:
+- your human partner wants a review gate on every task, or
 - the plan is long enough that later tasks would run on a compacted
   context (inline still works there — the ledger makes it recoverable —
   but the last tasks get the least of you).
