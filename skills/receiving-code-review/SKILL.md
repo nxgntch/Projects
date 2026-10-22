@@ -39,7 +39,7 @@ Evaluate review feedback on its technical merit before implementing any of it.
 
 ### Implementation order
 
-Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Test each fix individually; verify no regressions.
+Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Critical: fix immediately, never ignore; Minor / nice-to-have: note it for later unless your partner asks. Test each fix individually; verify no regressions.
 
 ### Pushing back
 
