@@ -18,4 +18,4 @@ jobs:
           if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::notice::ANTHROPIC_API_KEY is not set; skill evals skipped"; exit 0; fi
           npm install -g @anthropic-ai/claude-code@2.1.303
           tag=$(python3 -c 'import json; print(json.load(open("config/config.json"))["evals"]["tag"])')
-          claude plugin eval . --trust-plugin --ablation none --tag "$tag" --runs 3 --threshold 0.8
+          claude plugin eval . --trust-plugin --scaffold --ablation none --tag "$tag" --runs 3 --threshold 0.8
