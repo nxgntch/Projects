@@ -4,22 +4,31 @@ The findings text ponytail-review and ponytail-audit share; each SKILL.md adds i
 
 ## Look for
 
-The list runs 1 to 6 in this order. Each SKILL.md gives its own Risk (2) and
-Missing test (4), adds its own cases to Bug (1) and lists its own Lean kinds (6).
+The list runs 1 to 6 in this order. Each SKILL.md gives its own Missing test
+(4), adds its own cases to Bug (1) and lists its own Lean kinds (6).
 
 - **1. Bug:** wrong result, crash, missed edge case (empty, zero, last item,
    rounding, time zones), plus the cases the SKILL.md adds.
+- **2. Risk:** security (injection, weak randomness, secrets, unchecked user
+   input), data loss (swallowed errors, writes in the wrong order, no transaction).
 - **3. Scale:** fine for one user, wrong for many: check-then-write races, work
    every process repeats, memory or lists that only grow, a query per item,
    O(n^2) on big input, per-process state that must be shared.
 - **5. Speed:** big slowdowns are problems; small wins (work repeated in a hot
    loop) are suggestions, since some software counts every millisecond.
-- **6. Lean:** code that should not exist or should be smaller.
+- **6. Lean:** code that should not exist or should be smaller. Split by job,
+   never by line count or into helpers that only shorten a function.
 
 ## Output
 
 Very simple English: short sentences, everyday words; explain a technical term
 the first time. The reader may never have seen this code.
+
+Findings go in three groups, in this order, skipping empty groups:
+- **Must fix (Critical):** bug, security, data loss, breaks at the expected load.
+- **Should fix (Important):** risky code without a test, real slowness,
+  duplication, a function that mixes jobs, code that should not exist.
+- **Nice to have (Minor):** small speed-ups, shorter forms.
 
 Number findings across groups so the user can say "fix 2 and 5". Each finding
 has all four parts, one or two short sentences each:

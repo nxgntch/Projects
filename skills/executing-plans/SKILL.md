@@ -147,12 +147,9 @@ verbatim if it has one, and a pointer to the ledger's `Ruling:` lines so
 it can weigh the calls you made. This is the one fresh context the run
 buys: do not skip it, and do not replace it with your own read of the diff.
 
-**Without a subagent tool:** read code-reviewer.md and perform that review
-yourself against the package, as a separate pass after the last task's
-ledger line. Write `Final review: self-review (no subagent tool)` to the
-ledger, and say so in your final message: a self-review by the author is
-weaker than a fresh reviewer, and your human partner decides whether that
-is enough before merge.
+**Without a subagent tool:** review the package yourself as
+projects:requesting-code-review's Method step 2 says for that case,
+including its ledger line.
 
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours.

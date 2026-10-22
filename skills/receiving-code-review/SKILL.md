@@ -59,7 +59,7 @@ Example: Reviewer: "Remove legacy code" → ✅ "Checking... build target is 10.
 
 ### GitHub thread replies
 
-When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies -f body='…'`), not as a top-level PR comment.
 
 ## Check
 

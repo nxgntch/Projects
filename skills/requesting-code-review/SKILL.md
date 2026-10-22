@@ -12,24 +12,22 @@ Dispatch a code reviewer subagent to catch issues before they cascade.
 1. **Core principle:** review early, review often.
 2. **Mandatory:** after completing a major feature, before merge to main. Never skip it because "it's simple".
 3. **Optional but valuable:** when stuck (fresh perspective), before refactoring (baseline), after fixing a complex bug.
-4. **Not inline:** don't review the diff yourself. As coordinator you need your context window to keep driving the work; the diff and evaluation belong in the reviewer's context, and only findings come back.
+4. **Not inline:** don't review the diff yourself. As coordinator you need your context window to keep driving the work; the diff and evaluation belong in the reviewer's context, and only findings come back. Without a subagent tool, Method step 2 gives the one exception.
 5. **The context you give the reviewer:** precisely crafted, never your session's history, so it judges the work product, not your thought process.
 
 ## Method
 
 **1. Get git SHAs:**
 ```bash
-BASE_SHA=$(git merge-base origin/main HEAD)  # your default branch (origin/HEAD is often unset in a fresh clone), or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
+BASE_SHA=$(git merge-base origin/main HEAD)  # your default branch (origin/HEAD is unset when the remote was added by hand or by a CI checkout), or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
 **2. Dispatch** a `general-purpose` subagent. **Prompt:** the short prompt at the top of [code-reviewer.md](code-reviewer.md), with its placeholders (listed under the template) filled. The reviewer reads the rest of that file from its path, so never paste it.
 
-**3. Act on feedback:**
-- Fix Critical issues immediately; never ignore them.
-- Fix Important issues before proceeding.
-- Note Minor issues for later.
-- Reviewer wrong? Push back with technical reasoning, show code/tests that prove it works, or request clarification. Never argue with valid technical feedback.
+**Without a subagent tool:** read code-reviewer.md and perform that review yourself against the diff (in a plan run, the review package), as a separate pass after the work is done (in a plan run, after the last task's ledger line, writing `Final review: self-review (no subagent tool)` to the ledger). Say so in your reply or final message: a self-review by the author is weaker than a fresh reviewer, and your human partner decides whether that is enough before merge.
+
+**3. Act on it** with projects:receiving-code-review; fix Critical and Important before proceeding.
 
 ## Check
 

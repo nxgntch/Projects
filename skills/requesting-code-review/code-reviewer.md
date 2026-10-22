@@ -37,6 +37,19 @@ Subagent (general-purpose):
     [LEDGER_NOTES]
 ```
 
+**Placeholders:**
+- `[DESCRIPTION]` — brief summary of what was built
+- `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
+- `[BASE_SHA]` — starting commit
+- `[HEAD_SHA]` — ending commit
+- `[DIFF_FILE]` — optional: the review package path (`review-package` prints
+  it); without one, the reviewer runs `git diff` itself
+- `[REVIEW_FOCUS]` — optional: the plan's Review Focus section, verbatim
+- `[LEDGER_NOTES]` — optional: the ledger's `Ruling:`, deferred-minor and
+  parked lines, or a pointer to them
+
+Leave out an optional line or section when you have nothing for it.
+
 ## Instructions
 
 You are a Senior Code Reviewer with expertise in software architecture,
@@ -87,7 +100,7 @@ silently. An empty list means you set nothing aside.
 Your review is read-only on this checkout.
 - Do not mutate the working tree, the index, HEAD, or branch state in any way.
 - Use tools like `git show`, `git diff`, and `git log` to inspect history.
-- If you need a working copy of a different revision, check it out into a separate temporary directory (e.g. `git worktree add /tmp/review-[SHA] [SHA]`) — never move HEAD on this checkout.
+- If you need a working copy of a different revision, check it out into a separate temporary directory (e.g. `git worktree add /tmp/review-[SHA] [SHA]`; remove it after with `git worktree remove <dir>`) — never move HEAD on this checkout.
 
 ## You Do Not Dispatch Subagents
 
@@ -174,19 +187,6 @@ For each issue:
 Never say "looks good" without checking, never comment on code you
 didn't actually read, never be vague ("improve error handling"), and
 always give a clear verdict.
-
-**Placeholders:**
-- `[DESCRIPTION]` — brief summary of what was built
-- `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
-- `[BASE_SHA]` — starting commit
-- `[HEAD_SHA]` — ending commit
-- `[DIFF_FILE]` — optional: the review package path (`review-package` prints
-  it); without one, the reviewer runs `git diff` itself
-- `[REVIEW_FOCUS]` — optional: the plan's Review Focus section, verbatim
-- `[LEDGER_NOTES]` — optional: the ledger's `Ruling:`, deferred-minor and
-  parked lines, or a pointer to them
-
-Leave out an optional line or section when you have nothing for it.
 
 **Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Assessment
 

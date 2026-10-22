@@ -2,7 +2,7 @@
 
 Superpowers chooses the process skill; planning-with-files keeps durable memory
 on disk; ponytail keeps each implementation step small. In Claude Code and
-Codex these skills are prefixed `projects:` (e.g. `projects:brainstorming`).
+Codex these skills are prefixed `projects:`.
 
 Invoke a skill when the task matches its description or the user names it,
 before acting; don't skip one that matches because the task looks simple.
@@ -19,7 +19,7 @@ first, then implementation; unsure which applies, use `using-superpowers`.
 | Implement each task | `ponytail` + `test-driven-development` when writing code | Code + tests; skipped extras under `## Skipped (ponytail)` in `task_plan.md` |
 | Bugs | `systematic-debugging` before speculative fixes | Root cause, a failing test that reproduces it, then the fix |
 | Before claiming done | `verification-before-completion` | Fresh command output stated with the claim |
-| Review | `requesting-code-review` / `ponytail-review` | Findings and a verdict in the reply; ponytail-review changes no code |
+| Review | `requesting-code-review` (your own finished work, before merge) / `ponytail-review` (a review the user asks for) | Findings and a verdict in the reply |
 | Any multi-step task, from before its first tool call: corrections, friction, skill gaps | `task-observer` | One file each in the observation log; skills change only through its review, a request naming the skill, or a skill giving wrong output now |
 
 ## Planning on disk
