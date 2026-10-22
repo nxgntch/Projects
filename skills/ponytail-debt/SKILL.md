@@ -21,11 +21,11 @@ comment (ponytail Rule 9; older code: `ponytail:`).
 
 Grep comment markers, skipping `.git` and everything `.gitignore` ignores:
 
-`git grep --no-index --exclude-standard -nE '(#|//|/[*]|-- ) ?(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
+`git grep --no-index --exclude-standard -nE '(#|//|/[*]|^[[:space:]]*[*]|-- )[[:space:]]*(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
 
 `-- ` also covers `<!-- `; its space keeps flags like `--shortcut:` out.
 
-A marker word the user names (`/projects:ponytail-debt TODO`) replaces `shortcut|ponytail`.
+A marker word the user names (`/projects:ponytail-debt TODO`) replaces `(shortcut|ponytail):` with `<WORD>\b`.
 The prefix keeps prose mentions out.
 Each hit is one row. Skip hits that are not a deferral, like a note about a keyboard shortcut or an example in a test fixture or eval prompt.
 
@@ -35,7 +35,7 @@ One row per marker, grouped by file, limit and upgrade taken from the comment:
 
 `<file>:<line>, <what was simplified>. limit: <the limit named>. upgrade when: <when to upgrade>.`
 
-Owner per row on request: `git blame -L<line>,<line>`. A marker that never
+Owner per row on request: `git blame -L<line>,<line> -- <file>` (tracked files only). A marker that never
 says when to upgrade gets a `no-trigger` tag: those silently rot.
 
 ## Check

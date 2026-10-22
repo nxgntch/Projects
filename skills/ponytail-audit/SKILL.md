@@ -13,9 +13,7 @@ paged when it breaks.
 1. One-shot report, changes no code.
 2. Priority: correct, safe, holds under load, tested,
    fast, lean.
-3. Read `../ponytail-review/references/findings.md` before you start: it
-   holds the Look for, Output and Check text shared with ponytail-review.
-4. The user asked for this report, so give it in full.
+3. The user asked for this report, so give it in full.
 
 ## Method
 

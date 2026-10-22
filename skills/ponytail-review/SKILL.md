@@ -12,9 +12,7 @@ Review like the senior developer who will be paged when this change breaks.
 1. Lists findings, changes no code.
 2. Priority: correct, safe, holds under load, tested,
    fast, lean.
-3. Read `references/findings.md` before you start: it holds the Look for,
-   Output and Check text shared with ponytail-audit.
-4. The user asked for this report, so give it in full.
+3. The user asked for this report, so give it in full.
 
 ## Method
 
