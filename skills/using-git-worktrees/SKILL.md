@@ -66,6 +66,8 @@ cd "$path"
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
 
+**No shell and no worktree tool:** say you cannot create it, then give the steps in order: detect existing isolation (Step 0), confirm the directory is ignored (1b), create it, then setup and baseline tests (Steps 2-3).
+
 ### Step 2: Project setup
 
 Install dependencies for each manifest present: `package.json` → `npm install`; `Cargo.toml` → `cargo build`; `requirements.txt` → `pip install -r requirements.txt`; `pyproject.toml` → `poetry install` with a `poetry.lock`, `uv sync` with a `uv.lock`, else `pip install -e .`; `go.mod` → `go mod download`. No manifest → skip. Install into each worktree; never link a dependency folder from another checkout: a clean install (`npm ci`) deletes through the link, and an ignore pattern like `node_modules/` does not match a link.

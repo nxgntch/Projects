@@ -14,7 +14,7 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 3. Route the plan by fit:
 - No implementation plan → brainstorm first.
 - Tasks tightly coupled → `executing-plans`.
-- Partner chose inline execution, or no subagent tool → `executing-plans`.
+- Partner chose inline execution, or no subagent tool → `executing-plans`. With no subagent tool, say so first and offer it inline; never narrate dispatches you cannot make.
 - Otherwise → this skill.
 4. Dispatch and review rules (model choice, briefs, report files, reviewer inputs, waiting): [references/dispatch.md](references/dispatch.md) — read it before the first dispatch.
 
