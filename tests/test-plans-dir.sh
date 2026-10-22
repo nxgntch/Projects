@@ -17,5 +17,9 @@ git init -q "$T/log"; err=$(PWF_PLANS_ROOT="$T/log/plans" PWF_OBSERVE_REMOTE="$T
 out=$(cd "$T/repo" && PWF_PLANS_ROOT="$T/away/plans" PWF_OBSERVE_REMOTE="$T/r.git" PWF_OBSERVE_CLONE="$T/log" CLAUDE_CODE_REMOTE=true bash "$S" 2>"$T/err")
 [ "$out" = "$T/repo/$PLANS" ] || fail "cloud session: an unsynced PWF_PLANS_ROOT was not replaced by <toplevel>/$PLANS: $out"
 has "$(cat "$T/err")" "saving in $T/repo/$PLANS"
+# A cloud session without PWF_OBSERVE_REMOTE still loses a folder outside any clone: same fallback, with the NOTE.
+out=$(cd "$T/repo" && PWF_PLANS_ROOT="$T/plans root" CLAUDE_CODE_REMOTE=true bash "$S" 2>"$T/err")
+[ "$out" = "$T/repo/$PLANS" ] || fail "cloud session without PWF_OBSERVE_REMOTE: not <toplevel>/$PLANS: $out"
+has "$(cat "$T/err")" "will not sync"
 err=$(cd "$T/log" && PWF_PLANS_ROOT="$T/log/plans" bash "$S" 2>&1 >/dev/null); case $err in *"run it from the repo the plan is for"*) ;; *) fail "no NOTE when run from the repo holding PWF_PLANS_ROOT: $err" ;; esac
 echo "plans-dir: default, PWF_PLANS_ROOT, relative refusal, sync NOTE and wrong-repo NOTE"
