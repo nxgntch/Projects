@@ -28,8 +28,6 @@ Write a failing test before any production code you add or change.
 3. **Violating the letter of the rules is violating the spirit of the rules.**
 4. **Always:** new features, bug fixes, refactoring, behavior changes. **Exceptions (ask your human partner):** throwaway prototypes, generated code, configuration files. Thinking "skip TDD just this once"? Stop. That's rationalization.
 5. Bug found? Never fix bugs without a test.
-6. Production code without a test that failed first is not TDD. No exceptions without your human partner's permission.
-7. Write the test first. Watch it fail. Write minimal code to pass.
 
 ## Method
 
@@ -121,15 +119,11 @@ When writing or changing any test, read [writing-good-tests.md](writing-good-tes
 | Must mock everything | Code too coupled. Use dependency injection. |
 | Test setup huge | Extract helpers. Still complex? Simplify design. |
 
-### Debugging integration
-
-Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.
-
 ## Check
 
 Before marking work complete:
 
-- [ ] Every new function/method has a test
+- [ ] Every new behavior has a test that failed first (trivial getters and forwarding are covered through their first consumer-visible result, per writing-good-tests.md)
 - [ ] Watched each test fail before implementing
 - [ ] Each test failed for expected reason (feature missing, not typo)
 - [ ] Wrote minimal code to pass each test
@@ -142,7 +136,7 @@ Can't check all boxes? You skipped TDD. Start over.
 
 ## Red flags
 
-**STOP and start over. All of these mean: Delete code. Start over with TDD.**
+**STOP.** Each row says what to do.
 
 | Thought | Reality |
 |---------|---------|
@@ -158,7 +152,7 @@ Can't check all boxes? You skipped TDD. Start over.
 | "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
 | "Existing code has no tests" | You're improving it. Add tests for existing code. |
 | Code before test | Delete code. Start over with TDD. |
-| Test passes immediately | Delete code. Start over with TDD. |
+| Test passes immediately | (New code) Delete code. Start over with TDD. On code that already worked, do the mutation (Verify RED). |
 | Can't explain why test failed | Delete code. Start over with TDD. |
 | Rationalizing "just this once" | Delete code. Start over with TDD. |
 | "This is different because..." | Delete code. Start over with TDD. |
