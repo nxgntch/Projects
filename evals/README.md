@@ -14,7 +14,7 @@ claude plugin eval . --scaffold --ablation none --tag gate --runs 5 --threshold 
 claude plugin eval . --scaffold --ablation none --case tdd-test-first --runs 3
 ```
 
-CI runs the gate cases with `--runs 3` (`.github/workflows/evals.yml`) on a pull request that changes a skill, an eval or the config, once the repository has a `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`, billed to your Claude subscription) or an `ANTHROPIC_API_KEY` secret (billed to the API); without either the job skips.
+CI runs the gate cases with `--runs 3` (`.github/workflows/evals.yml`) on a pull request that changes a skill, an eval or the config, once the repository has an `ANTHROPIC_API_KEY` secret; without it the job skips.
 
 A case that needs files in its working directory adds a `case.yaml` (`schema_version: "1.1"`, `name`, `context.scaffold_script: scaffold.sh`) and a `scaffold.sh` beside its `prompt.md`; `--scaffold` runs it, and without the flag the case starts in an empty folder.
 
