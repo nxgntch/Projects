@@ -9,16 +9,14 @@ Ensure work happens in an isolated workspace: detect existing isolation first, t
 
 ## Rules
 
-1. **Before creating anything, check if you are already in an isolated workspace** — always, even when you are "obviously" not; harness-created isolation and submodules both fool eyeballing.
+1. **Before creating anything, check if you are already in an isolated workspace** — always, even when you are "obviously" not; harness-created isolation fools eyeballing.
 2. If you have a native worktree tool, use it: `git worktree add` when a native tool exists is the #1 mistake — it creates phantom state your harness can't see or manage.
-3. **In the git worktree fallback (1b), MUST verify a project-local worktree directory is ignored before creating the worktree.** If NOT ignored: add it to .gitignore and commit that first, or the worktree contents get committed into the repo.
+3. **In the git worktree fallback (1b), MUST verify a project-local worktree directory is ignored before creating the worktree.** If NOT ignored: add it to .gitignore and commit that first, or `git add -A` commits a broken embedded-repo entry.
 4. Honor a worktree preference already declared in your instructions without asking. Otherwise ask for consent before creating a worktree.
 5. **If baseline tests fail:** report failures and ask whether to proceed or investigate — a dirty baseline makes every later failure ambiguous, and proceeding past it is your human partner's call.
 6. Never fight the harness.
 
 ## Method
-
-**Announce at start:** "I'm using the using-git-worktrees skill to set up an isolated workspace."
 
 ### Step 0: Detect existing isolation
 
@@ -28,20 +26,13 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 BRANCH=$(git branch --show-current)
 ```
 
-**Submodule guard:** `GIT_DIR != GIT_COMMON` is also true inside git submodules. Before concluding "already in a worktree," verify you are not in a submodule:
-
-```bash
-# If this returns a path, you're in a submodule, not a worktree — treat as normal repo
-git rev-parse --show-superproject-working-tree 2>/dev/null
-```
-
-**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are already in a linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
+**If `GIT_DIR != GIT_COMMON`:** You are already in a linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
 
 Report with branch state:
 - On a branch: "Already in isolated workspace at `<path>` on branch `<name>`."
 - Detached HEAD: "Already in isolated workspace at `<path>` (detached HEAD, externally managed). Branch creation needed at finish time."
 
-**If `GIT_DIR == GIT_COMMON` (or in a submodule):** You are in a normal repo checkout. Without a declared preference, ask:
+**If `GIT_DIR == GIT_COMMON`:** You are in a normal repo checkout. Without a declared preference, ask:
 
 > "Would you like me to set up an isolated worktree? It protects your current branch from changes."
 
@@ -60,7 +51,7 @@ If the user declines, work in place and skip to Step 2.
 Safety verification (project-local directories only):
 
 ```bash
-git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
+git check-ignore -q "$LOCATION/$BRANCH_NAME"
 ```
 
 Create the worktree:
@@ -104,4 +95,4 @@ Ready to implement <feature-name>
 |---------|---------|
 | "I'm obviously not in a worktree — no need to check" | Run Step 0. The detection commands settle it. |
 | "`git worktree add` is quicker than hunting for a native tool" | Bypassing a native tool creates phantom state your harness can't see or manage. |
-| "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory commits the whole tree into the repo. |
+| "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory lets `git add -A` commit a broken embedded-repo entry. |
