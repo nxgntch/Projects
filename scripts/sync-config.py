@@ -104,6 +104,15 @@ def pinned_files(cfg, files):
     return out
 
 
+def repo_settings(p, settings):
+    """This repo's .claude/settings.json with its own marketplace and plugin entry taken from config; the rest is kept."""
+    old = list(settings.get("extraKnownMarketplaces", {}))
+    settings["extraKnownMarketplaces"] = {p["name"]: {"source": {"source": "github", "repo": p["repo"]}}}
+    others = {k: v for k, v in settings.get("enabledPlugins", {}).items() if k not in ["%s@%s" % (o, o) for o in old]}
+    settings["enabledPlugins"] = dict([("%s@%s" % (p["name"], p["name"]), True)] + list(others.items()))
+    return as_json(settings)
+
+
 def render(cfg):
     p = cfg["plugin"]
     owner = p["repo"].split("/")[0]
@@ -151,6 +160,9 @@ def render(cfg):
         "docs/settings.md": settings_md(cfg["settings"]),
         "README.md": readme(p),
     }
+    files[".claude/settings.json"] = repo_settings(p, json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8")))
+    tests = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    files[".github/workflows/tests.yml"] = re.sub(r"(push:\n    branches: \[)[^\]]*\]", lambda m: m.group(1) + p["branch"] + "]", tests, count=1)
     files.update(pinned_files(cfg, files))
     return files
 

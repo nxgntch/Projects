@@ -20,7 +20,8 @@ ok = ({n["id"] for n in site["nodes"]} == {n["id"] for n in full["nodes"]} and l
 sys.exit(not ok)
 PY
 [ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html " ] || fail "repo-map.py writes a page beyond the map and the one code graph"
-for want in 'vis-network@9.1.6' 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
+vis=$(get versions.vis-network) || fail "versions has no vis-network pin"
+for want in "vis-network@$vis" "<title>$(get plugin.displayName) Code Graph</title>" 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
   grep -qF "$want" "$site/code-graph.html" || fail "the code graph lost $want"
 done
 for f in index.html code-graph.html; do
