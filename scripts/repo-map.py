@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 # Loading sync-config.py must not leave a __pycache__ in the shipped scripts/ folder.
@@ -95,6 +96,19 @@ def sync_config():
     return module
 
 
+def graph_nodes():
+    """Each file's main node in the code graph (refresh-graph.py's choice), so map entries can open it."""
+    spec = importlib.util.spec_from_file_location("refresh_graph", str(ROOT / "scripts" / "refresh-graph.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    g = json.loads(GRAPH.read_text(encoding="utf-8"))
+    by_file = {}
+    for n in g["nodes"]:
+        by_file.setdefault(n.get("source_file"), []).append(n)
+    deg = Counter(x for e in g.get("links", []) if e.get("_origin") != "path" for x in (e["source"], e["target"]))
+    return {f: module.main_node(ns, f, deg) for f, ns in by_file.items() if f}
+
+
 def orchestrator(cfg):
     """Steps and links of the LangGraph graph, read from graph.ts; each step's prompt files from the config."""
     src = text("orchestrator/src/graph.ts")
@@ -128,6 +142,7 @@ def data():
     # New files count before they are staged, so a map built before `git add` matches the commit that adds them.
     tracked = files()
     readme = text("README.md")
+    node = graph_nodes()
 
     folders = []
     for cell, what in table(readme, "## Layout"):
@@ -148,6 +163,7 @@ def data():
             "use": use.get(name, ""),
             "description": frontmatter(md).get("description", ""),
             "lines": md.count("\n"),
+            "node": node.get(prefix + "SKILL.md", ""),
             "files": [t[len(prefix):] for t in tracked if t.startswith(prefix) and t != prefix + "SKILL.md"],
         })
     order = list(use)
@@ -157,7 +173,7 @@ def data():
     for row in cfg["hooks"]:
         script = row["run"].split()[0]
         hooks.append({"event": row["event"], "matcher": row.get("matcher", ""), "script": script,
-                      "run": row["run"], "about": header("hooks/" + script)})
+                      "run": row["run"], "about": header("hooks/" + script), "node": node.get("hooks/" + script, "")})
 
     settings = [{"name": k, "does": v, "script": ""} for k, v in cfg["settings"]["hooks"].items()]
     settings += [{"name": k, "does": v["does"], "script": v["script"]} for k, v in cfg["settings"]["scripts"].items()]
@@ -173,7 +189,8 @@ def data():
         "hooks": hooks,
         "generated": {"sources": [t for t in tracked if t.startswith("config/")], "outputs": sorted(sync.render(sync.load()))},
         "orchestrator": orchestrator(cfg),
-        "tests": [{"name": p.name, "about": header(str(p.relative_to(ROOT)))} for p in sorted(ROOT.glob("tests/*.sh"))],
+        "tests": [{"name": p.name, "about": header(str(p.relative_to(ROOT))), "node": node.get("tests/" + p.name, "")}
+                  for p in sorted(ROOT.glob("tests/*.sh"))],
         "rules": [{"change": c, "update": u, "checked": k} for c, u, k in table(text("AGENTS.md"), "## When you change X")],
         "settings": settings,
     }

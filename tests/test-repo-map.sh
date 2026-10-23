@@ -30,6 +30,11 @@ for f in index.html code-graph.html; do
 done
 grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not link the code graph beside it"
 grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
+grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
+grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
+grep -qF 'id="areas"' "$site/code-graph.html" || fail "the code graph has no area legend"
+grep -qF 'drawThreshold: depth ? 1 : 9' "$site/code-graph.html" || fail "focused views hide labels"
+grep -qF "'code-graph-layout:'" "$site/code-graph.html" || fail "the code graph lays out from scratch on every visit"
 grep -qF '<input id="notes" type="checkbox">' "$site/code-graph.html" || fail "the code graph has no notes toggle, or it starts on"
 for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
   ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
@@ -53,6 +58,11 @@ for s in d["skills"]:
 cfg = json.load(open("config/config.json", encoding="utf-8"))
 same("hook scripts", [h["script"] for h in d["hooks"]], [r["run"].split()[0] for r in cfg["hooks"]])
 same("tests", [t["name"] for t in d["tests"]], [os.path.basename(p) for p in glob.glob("tests/*.sh")])
+g = json.load(open("graphify-out/graph.json", encoding="utf-8"))
+wp = [x["id"] for x in g["nodes"] if x.get("source_file") == "skills/writing-plans/SKILL.md"]
+if any("node" not in e for e in d["skills"] + d["hooks"] + d["tests"]) or next(s for s in d["skills"] if s["name"] == "writing-plans")["node"] not in wp \
+        or "code-graph.html#" not in page:
+    fails.append("map entries do not link their code-graph node")
 graph = open("orchestrator/src/graph.ts", encoding="utf-8").read()
 same("orchestrator steps", d["orchestrator"]["nodes"], re.findall(r'\.addNode\("(\w+)"', graph))
 fails += ["orchestrator step %s has no edge leaving it: graph.ts links the map did not read" % n for n in d["orchestrator"]["nodes"] if n not in {a for a, b in d["orchestrator"]["edges"]}]

@@ -8,7 +8,7 @@ map shows"). It runs itself with graphify's interpreter:
   python3 scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
       removed) or a link was lost,
-      then drop graphify's file-less library nodes, link each code or config file to the files it names
+      then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names) and build _site/ to publish
 
@@ -116,7 +116,7 @@ def spine_links(nodes, edges, texts):
     """part_of links that join every node to the project: a node with no link inside its own file to the file's main
     node, and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
     the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
-    pair already linked gets none."""
+    pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
     for n in nodes:
         by_file.setdefault(n["source_file"], []).append(n)
@@ -127,11 +127,14 @@ def spine_links(nodes, edges, texts):
         near.setdefault(e["source"], set()).add(e["target"])
         near.setdefault(e["target"], set()).add(e["source"])
     linked = {frozenset((e["source"], e["target"])) for e in edges}
+    parts = {frozenset((e["source"], e["target"])) for e in edges if e.get("relation") == "part_of"}
     links = []
 
-    def link(s, t, relation, f):
-        if s != t and frozenset((s, t)) not in linked:
+    def link(s, t, relation, f, against=linked):
+        if s != t and frozenset((s, t)) not in against:
             linked.add(frozenset((s, t)))
+            if relation == "part_of":
+                parts.add(frozenset((s, t)))
             links.append({"source": s, "target": t, "relation": relation, "confidence": "EXTRACTED", "confidence_score": 1.0,
                           "source_file": f, "weight": 1.0, "_origin": "spine"})
 
@@ -148,7 +151,7 @@ def spine_links(nodes, edges, texts):
                 break
             d, names = os.path.dirname(d), INDEX
         if up:
-            link(main[f], main[up[0]], "part_of", f)
+            link(main[f], main[up[0]], "part_of", f, parts)  # the trail climbs only part_of, so another link is no substitute
     for f, text in sorted(texts.items()):
         m = f.endswith("/graders/skill-fired.md") and re.search(r'"skill".*\?([a-z][\w-]*)"', text)
         skill = m and "skills/%s/SKILL.md" % m.group(1)
@@ -190,6 +193,12 @@ def carry_names(old_nodes, new_nodes):
     return names, [c for c, ids in sorted(new.items()) if len(ids) > 2 and c not in names]
 
 
+def unscanned(nodes, scanned):
+    """IDs of nodes from files graphify no longer reads (ignored or deleted): their old nodes would stay frozen.
+    A path-made file node stays; path_links remakes one for each file a script still names."""
+    return [n["id"] for n in nodes if n.get("_origin") != "path" and n.get("source_file") not in scanned]
+
+
 def auto_names(nodes, communities, taken):
     """Names for regrouped communities from what owns most of their nodes: skills/<x>/ is "<x> skill", evals/<x>/ is
     "<x> eval", orchestrator/ is "Orchestrator", any other file its own name. Only a majority owner names a community;
@@ -208,7 +217,10 @@ def auto_names(nodes, communities, taken):
         top, count = Counter(owner(f) for f in files).most_common(1)[0] if files else ("", 0)
         if 2 * count <= len(files):
             continue
-        name = top if top not in taken else "%s (%s)" % (top, Counter(f.split("/")[-1] for f in files).most_common(1)[0][0])
+        # A file-named owner gets its folder, not its own name again.
+        by_name = top in {f.split("/")[-1] for f in files}
+        tail = Counter((os.path.dirname(f) or "root") if by_name else f.split("/")[-1] for f in files).most_common(1)[0][0]
+        name = top if top not in taken else "%s (%s)" % (top, tail)
         if name not in taken:
             names[c] = name
             taken.add(name)
@@ -374,7 +386,8 @@ def finish(tokens, dropped=()):
                  "restore anything the extraction missed, then run finish again.")
     # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path and
     # spine links are rebuilt from every tracked file each run.
-    out["nodes"] = [n for n in out["nodes"] if n.get("source_file") and n.get("_origin") != "path"]
+    drop = set(unscanned(out["nodes"], rel(f for fl in inc["files"].values() for f in fl)))
+    out["nodes"] = [n for n in out["nodes"] if n.get("source_file") and n.get("_origin") != "path" and n["id"] not in drop]
     ids = {n["id"] for n in out["nodes"]}
     out["edges"] = [e for e in out["edges"] if e["source"] in ids and e["target"] in ids and e.get("_origin") not in ("path", "spine")]
     tracked = [f for f in subprocess.check_output(["git", "ls-files"], cwd=str(ROOT), universal_newlines=True).splitlines()

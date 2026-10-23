@@ -75,15 +75,25 @@ check(rg.auto_names(anodes, [1, 2, 3, 4, 5], {"Orchestrator"}) == {1: "a skill",
       "auto_names did not name each community after the skill, eval or file most of its nodes come from, "
       "add its commonest file name when that name is taken, and skip a community with no majority")
 
+check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
+                    {"id": "c", "source_file": "config/config.json", "_origin": "path"}], {"skills/s/SKILL.md"}) == ["a"],
+      "a node of a file graphify no longer reads was kept, or a path-made file node was dropped")
+check(rg.auto_names([{"id": "x%d" % i, "community": 9, "source_file": "scripts/p.html"} for i in range(3)], [9], {"p.html"}) == {9: "p.html (scripts)"},
+      "a taken file name was suffixed with itself instead of its folder")
+
 snodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("rd", "README.md", "README.md"), ("sk", "s skill", "skills/s/SKILL.md"), ("rule", "a rule", "skills/s/SKILL.md"),
     ("sec", "a section", "skills/s/SKILL.md"), ("run", "run.sh", "skills/s/scripts/run.sh"), ("cy", "case", "evals/c/case.yaml"),
     ("pm", "prompt.md", "evals/c/prompt.md"), ("gf", "skill-fired.md", "evals/c/graders/skill-fired.md"),
     ("er", "README.md", "evals/README.md"), ("h", "h.sh", "hooks/h.sh")]]
 grader = {"evals/c/graders/skill-fired.md": 'input_match: \'"skill"\\s*:\\s*"(?:[\\w-]+:)?s"\'\n'}
-got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(snodes, [{"source": "sk", "target": "sec"}, {"source": "run", "target": "sk"}], grader)}
-check(got == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"), ("pm", "cy", "part_of"), ("gf", "cy", "part_of"),
-              ("er", "rd", "part_of"), ("h", "rd", "part_of"), ("gf", "sk", "references")},
+spine = rg.spine_links(snodes, [{"source": "sk", "target": "sec"}, {"source": "run", "target": "sk", "relation": "references"},
+                                {"source": "h", "target": "rd", "relation": "part_of"}], grader)
+got = {(l["source"], l["target"], l["relation"]) for l in spine}
+check(("run", "sk", "part_of") in got and not any(l["source"] == "h" and l["target"] == "rd" for l in spine),
+      "a file already linked to its folder's main file some other way got no part_of, or a part_of was doubled")
+check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"), ("pm", "cy", "part_of"), ("gf", "cy", "part_of"),
+              ("er", "rd", "part_of"), ("gf", "sk", "references")},
       "spine_links did not join each node with no link in its file to the file, each file to the nearest SKILL.md, README.md, "
       "case.yaml, prompt.md or package.json above it (the root README last), and an eval's skill-fired grader to its skill: %r" % sorted(got))
 

@@ -13,6 +13,9 @@
   --accent: #0a6b62; --accent-soft: #d6ece8; --edge: rgba(86, 101, 95, .35); --spine: rgba(86, 101, 95, .16);
   --c0: #1f8a7d; --c1: #c2622f; --c2: #4a6fc2; --c3: #a8437f; --c4: #6f8f22;
   --c5: #b48a12; --c6: #6a55bd; --c7: #2f8db8; --c8: #be4b4b; --c9: #7d6a4c; --c-other: #9aa8a3;
+  /* Nodes are coloured by the part of the repo they live in; these follow the palette in both themes. */
+  --a-skills: var(--c0); --a-evals: var(--c1); --a-orchestrator: var(--c2); --a-tests: var(--c3); --a-hooks: var(--c4);
+  --a-scripts: var(--c5); --a-docs: var(--c6); --a-other: var(--c-other);
   --display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -42,7 +45,8 @@ h1 { font: 700 1.35rem/1.1 var(--display); margin: 0; letter-spacing: -.01em; }
 .stats b { color: var(--ink); font-weight: 500; }
 header nav { margin-left: auto; display: flex; gap: 14px; font-size: .92rem; }
 
-.app { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); min-height: 0; }
+.app { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
+aside > * { min-width: 0; }
 aside { border-right: 1px solid var(--rule); background: var(--panel); overflow-y: auto; padding: 14px 16px 24px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 18px; align-content: start; }
 .stage { position: relative; min-height: 0; }
 #graph { position: absolute; inset: 0; }
@@ -74,7 +78,7 @@ input[type="search"]:focus { border-color: var(--accent); }
 .facts { margin: 0 0 10px; display: grid; gap: 3px; font-size: .9rem; }
 .facts div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; }
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; min-width: 0; }
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .rel { margin: 10px 0 4px; font: 500 .72rem var(--mono); color: var(--accent); }
 .links { list-style: none; margin: 0; padding: 0; display: grid; }
 .links button { width: 100%; border: 0; background: none; padding: 4px 0; display: flex; gap: 8px; align-items: baseline; text-align: left; cursor: pointer; border-top: 1px solid var(--rule); }
@@ -96,12 +100,12 @@ input[type="search"]:focus { border-color: var(--accent); }
 .comm { display: flex; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 4px; cursor: pointer; font-size: .9rem; }
 .comm:hover { background: var(--accent-soft); }
 .comm input { accent-color: var(--accent); margin: 0; }
-.comm span:nth-of-type(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.comm .cname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .comm.off { opacity: .45; }
 .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: .85rem; }
 .hubs { display: flex; flex-wrap: wrap; gap: 6px; }
-.hub { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); cursor: pointer; font-size: .86rem; }
+.hub { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); cursor: pointer; font-size: .86rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub:hover { border-color: var(--accent); }
 .hub small { font: 400 .7rem var(--mono); color: var(--muted); }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); margin: 12px 0 10px; }
@@ -134,6 +138,7 @@ input[type="search"]:focus { border-color: var(--accent); }
     <section class="sheet" id="sheet"><p class="empty">Click a node, or search, to see what it is and what it links to.</p></section>
     <section>
       <div class="row"><p class="lbl">Communities</p><span><button class="linkbtn" id="all" type="button">All</button> · <button class="linkbtn" id="none" type="button">None</button></span></div>
+      <div class="comms" id="areas" aria-label="Colours"></div>
       <label class="comm"><input id="notes" type="checkbox"> Show notes (comments and docstrings)</label>
       <div class="comms" id="comms"></div>
     </section>
@@ -166,11 +171,13 @@ function build(data) {
     byComm.get(n.community).members.push(n.id);
   }
   const comms = [...byComm.values()].sort((a, b) => b.members.length - a.members.length);
-  comms.forEach((c, i) => { c.token = i < 10 ? `--c${i}` : '--c-other'; });
   return { data, nodes, links, adj, comms, commOf: new Map(comms.map(c => [c.id, c])) };
 }
 
-const colorOf = n => css(G.commOf.get(n.community).token);
+const AREAS = ['skills', 'evals', 'orchestrator', 'tests', 'hooks', 'scripts', 'docs'];
+const area = n => { const top = (n.source_file || '').split('/')[0]; return AREAS.includes(top) ? top : 'other'; };
+const areaTok = n => `--a-${area(n)}`;
+const colorOf = n => css(areaTok(n));
 function visNode(n) {
   const c = colorOf(n);
   return { id: n.id, label: n.label, value: G.adj.get(n.id).length, title: `${n.label}\n${n.source_file || ''}`,
@@ -184,13 +191,28 @@ function visEdge(l, i) {
 }
 
 // The part_of spine (node -> file -> folder's main file -> README) says where a node sits in the project.
+// Where a node sits: up its part_of links, through its code parent in the same file (a class holds its methods, a
+// file its functions, a note the code it explains), or straight to its file's main node, up to the README.
+const fileMain = f => {
+  G.mains = G.mains || new Map();
+  if (!G.mains.has(f)) {
+    const ns = G.data.nodes.filter(n => n.source_file === f), base = f.split('/').pop();
+    G.mains.set(f, (ns.find(n => n.label === base) || ns.sort((a, b) => G.adj.get(b.id).length - G.adj.get(a.id).length || (a.id < b.id ? -1 : 1))[0]).id);
+  }
+  return G.mains.get(f);
+};
+function parentOf(x, seen) {
+  const n = G.nodes.get(x), ok = o => !seen.has(o);
+  let up = G.adj.get(x).find(([l, o, dir]) => l.relation === 'part_of' && dir === 'out' && ok(o));
+  up = up || G.adj.get(x).find(([l, o, dir]) => G.nodes.get(o).source_file === n.source_file && ok(o)
+    && ((['contains', 'method'].includes(l.relation) && dir === 'in') || (l.relation === 'rationale_for' && dir === 'out')));
+  if (up) return up[1];
+  const m = n.source_file && fileMain(n.source_file);
+  return m && m !== x && ok(m) ? m : null;
+}
 function trail(id) {
   const out = [id], seen = new Set([id]);
-  for (let x = id; out.length < 12;) {
-    const up = G.adj.get(x).find(([l, o, dir]) => l.relation === 'part_of' && dir === 'out' && !seen.has(o));
-    if (!up) break;
-    x = up[1]; seen.add(x); out.push(x);
-  }
+  for (let x = parentOf(id, seen); x && out.length < 12; x = parentOf(x, seen)) { seen.add(x); out.push(x); }
   return out;
 }
 
@@ -207,6 +229,7 @@ function within(id, d) {
 
 function applyVisibility() {
   const near = current && depth ? within(current, depth) : null;
+  net.setOptions({ nodes: { scaling: { label: { drawThreshold: depth ? 1 : 9 } } } });  // a focused view is small enough to label
   let shown = 0;
   nodesDS.update(G.data.nodes.map(n => {
     // Notes (docstrings and comments) are a third of the nodes and each hangs off its function: hidden until asked for.
@@ -226,7 +249,7 @@ const labelCount = () => G.labelCount || (G.labelCount = G.data.nodes.reduce((m,
 // graphify takes a label when it names one node; otherwise only the ID is unique.
 const ref = n => labelCount().get(n.label) === 1 ? n.label : n.id;
 const cliLine = cmd => `<div class="cli"><code>${esc(cmd)}</code><button class="copy" data-copy="${esc(cmd)}" aria-label="Copy command">Copy</button></div>`;
-const linkList = ids => `<ul class="links">${ids.map(id => `<li><button data-id="${esc(id)}"><span class="dot" style="background:var(${G.commOf.get(G.nodes.get(id).community).token})"></span><span>${esc(G.nodes.get(id).label)}</span></button></li>`).join('')}</ul>`;
+const linkList = ids => `<ul class="links">${ids.map(id => `<li><button data-id="${esc(id)}"><span class="dot" style="background:var(${areaTok(G.nodes.get(id))})"></span><span>${esc(G.nodes.get(id).label)}</span></button></li>`).join('')}</ul>`;
 
 function affected(id, maxDepth) {
   const seen = new Set([id]), levels = [];
@@ -295,7 +318,7 @@ function renderSheet() {
   $('#trail').innerHTML = trail(current).map(id => `<li><button data-id="${esc(id)}">${esc(G.nodes.get(id).label)}</button></li>`).join('');
   $('#sheet').innerHTML = `<h2>${esc(n.label)}</h2>
     <dl class="facts"><div><dt>File</dt><dd><code>${esc(n.source_file ? n.source_file + (n.source_location ? ':' + n.source_location : '') : 'none')}</code></dd></div>
-    <div><dt>Group</dt><dd><span class="dot" style="background:var(${c.token})"></span> ${esc(c.name)}</dd></div>
+    <div><dt>Group</dt><dd>${esc(c.name)}</dd></div>
     <div><dt>ID</dt><dd><code>${esc(n.id)}</code></dd></div>
     <div><dt>Links</dt><dd>${fmt(G.adj.get(current).length)}</dd></div></dl>
     <div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="explain" aria-selected="${tab === 'explain'}">Explain</button><button class="tab" role="tab" data-tab="affected" aria-selected="${tab === 'affected'}">Affected</button><button class="tab" role="tab" data-tab="path" aria-selected="${tab === 'path'}">Path</button></div>
@@ -316,8 +339,8 @@ function select(id, { move = true } = {}) {
 
 function renderComms() {
   $('#comms').innerHTML = G.comms.map(c => `<label class="comm${hidden.has(c.id) ? ' off' : ''}"><input type="checkbox" data-comm="${esc(c.id)}"${hidden.has(c.id) ? '' : ' checked'}>
-    <span class="dot" style="background:var(${c.token})"></span><span>${esc(c.name)}</span><span class="count">${c.members.length}</span></label>`).join('');
-  for (const s of document.querySelectorAll('.comm span:nth-of-type(2)')) s.title = 'Click the name to show only this community';
+    <span class="cname">${esc(c.name)}</span><span class="count">${c.members.length}</span></label>`).join('');
+  for (const s of document.querySelectorAll('.cname')) s.title = 'Click the name to show only this community';
 }
 
 function search() {
@@ -331,7 +354,7 @@ function search() {
   }
   hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   $('#hits').innerHTML = hits.slice(0, 30).map(([, , n], i) => `<li><button class="hit" role="option" aria-selected="${i === 0}" data-id="${esc(n.id)}">
-    <span class="dot" style="background:var(${G.commOf.get(n.community).token})"></span><span>${esc(n.label)}</span><small>${esc(n.source_file || '')}</small></button></li>`).join('')
+    <span class="dot" style="background:var(${areaTok(n)})"></span><span>${esc(n.label)}</span><small>${esc(n.source_file || '')}</small></button></li>`).join('')
     || '<li class="empty">Nothing matches. Try part of a file path.</li>';
 }
 
@@ -344,28 +367,55 @@ function start(data) {
   G = build(data);
   const d = G.data, commit = d.built_at_commit ? String(d.built_at_commit).slice(0, 7) : null;
   $('#stats').innerHTML = `<b>${fmt(G.nodes.size)}</b> nodes · <b>${fmt(G.links.length)}</b> links · <b>${fmt(G.comms.length)}</b> communities${commit ? ` · built from <b>${esc(commit)}</b>` : ''}`;
-  // A golden-angle spiral seed keeps the first physics pass from piling every node on one point.
-  nodesDS = new vis.DataSet(G.data.nodes.map((n, i) => Object.assign(visNode(n), { hidden: n.file_type === 'rationale', x: 30 * Math.sqrt(i) * Math.cos(i * 2.4), y: 30 * Math.sqrt(i) * Math.sin(i * 2.4) })));
+  // The layout is the slow part; each viewer keeps it per graph build, so only their first visit waits.
+  const layoutKey = 'code-graph-layout:' + (d.built_at_commit || 'unbuilt');
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(layoutKey) || 'null'); } catch (e) { /* storage blocked: lay out */ }
+  // Hidden notes have no saved position: a note starts beside a node it links to.
+  if (saved && !G.data.nodes.every(n => saved[n.id] || n.file_type === 'rationale')) saved = null;
+  const at = (n, i) => {
+    const near = saved && (saved[n.id] || G.adj.get(n.id).map(([, o]) => saved[o]).find(Boolean));
+    return near ? { x: near[0] + (saved[n.id] ? 0 : 12), y: near[1] + (saved[n.id] ? 0 : 12) }
+      : { x: 30 * Math.sqrt(i) * Math.cos(i * 2.4), y: 30 * Math.sqrt(i) * Math.sin(i * 2.4) };
+  };
+  nodesDS = new vis.DataSet(G.data.nodes.map((n, i) => Object.assign(visNode(n), { hidden: n.file_type === 'rationale' }, at(n, i))));
   edgesDS = new vis.DataSet(G.links.map(visEdge));
   net = new vis.Network($('#graph'), { nodes: nodesDS, edges: edgesDS }, {
     nodes: { shape: 'dot', borderWidth: 1, scaling: { min: 5, max: 28, label: { enabled: true, min: 11, max: 22, drawThreshold: 9 } } },
     edges: { smooth: false, arrows: { to: { enabled: false } } },
-    physics: { solver: 'forceAtlas2Based', forceAtlas2Based: { gravitationalConstant: -55, centralGravity: .006, springLength: 110, springConstant: .07, damping: .45, avoidOverlap: .6 },
+    physics: saved ? false : { solver: 'forceAtlas2Based', forceAtlas2Based: { gravitationalConstant: -55, centralGravity: .006, springLength: 110, springConstant: .07, damping: .45, avoidOverlap: .6 },
       stabilization: { iterations: 250, fit: true } },
     interaction: { hover: true, tooltipDelay: 150, hideEdgesOnDrag: true, keyboard: false },
     layout: { improvedLayout: false },
   });
-  net.once('stabilizationIterationsDone', () => {
+  const ready = () => {
     net.setOptions({ physics: false });
     applyVisibility();
     const fromHash = decodeURIComponent(location.hash.slice(1));
     if (G.nodes.has(fromHash)) select(fromHash);
-  });
+  };
+  if (saved) { net.fit(); ready(); }
+  else {
+    // A golden-angle spiral seed (at) keeps the first physics pass from piling every node on one point.
+    net.on('stabilizationProgress', p => { $('#status').textContent = `Laying out… ${Math.round(100 * p.iterations / p.total)}%`; });
+    net.once('stabilizationIterationsDone', () => {
+      const pos = net.getPositions(), keep = {};
+      for (const id in pos) keep[id] = [Math.round(pos[id].x), Math.round(pos[id].y)];
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith('code-graph-layout:') && k !== layoutKey) localStorage.removeItem(k);
+        localStorage.setItem(layoutKey, JSON.stringify(keep));
+      } catch (e) { /* storage blocked or full: the next visit lays out again */ }
+      ready();
+    });
+  }
   net.on('click', p => { if (p.nodes.length) select(p.nodes[0], { move: false }); });
   $('#hubs').innerHTML = [...G.nodes.keys()].sort((a, b) => G.adj.get(b).length - G.adj.get(a).length).slice(0, 6).map(id => {
     const n = G.nodes.get(id);
-    return `<button class="hub" data-id="${esc(id)}"><span class="dot" style="background:var(${G.commOf.get(n.community).token})"></span>${esc(n.label)} <small>${fmt(G.adj.get(id).length)}</small></button>`;
+    return `<button class="hub" data-id="${esc(id)}"><span class="dot" style="background:var(${areaTok(n)})"></span>${esc(n.label)} <small>${fmt(G.adj.get(id).length)}</small></button>`;
   }).join('');
+  const counts = new Map();
+  for (const n of G.data.nodes) counts.set(area(n), (counts.get(area(n)) || 0) + 1);
+  $('#areas').innerHTML = [...AREAS, 'other'].filter(a => counts.get(a)).map(a => `<span class="comm"><span class="dot" style="background:var(--a-${a})"></span><span>${a}</span><span class="count">${counts.get(a)}</span></span>`).join('');
   renderComms();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
   new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -384,11 +434,15 @@ document.addEventListener('click', e => {
   if (tb) { tab = tb.dataset.tab; renderSheet(); return; }
   const ph = e.target.closest('#pathhits [data-id]');
   if (ph) { pathTarget = ph.dataset.id; renderSheet(); return; }
-  const cn = e.target.closest('.comm span:nth-of-type(2)');
+  const cn = e.target.closest('.cname');
   if (cn) {
     e.preventDefault();
     const id = G.comms.find(c => c.name === cn.textContent).id;
     G.comms.forEach(c => { if (c.id !== id) hidden.add(c.id); else hidden.delete(c.id); });
+    // Showing a community leaves focus mode (it would intersect to nothing), and a notes-only community turns notes on.
+    depth = 0;
+    for (const x of document.querySelectorAll('[data-depth]')) x.setAttribute('aria-pressed', String(x.dataset.depth === '0'));
+    if (G.commOf.get(id).members.every(m => G.nodes.get(m).file_type === 'rationale')) { notes = true; $('#notes').checked = true; }
     renderComms(); applyVisibility();
     net.fit({ nodes: G.commOf.get(id).members, animation: { duration: 400 } });
     return;
