@@ -2,7 +2,8 @@
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out, or a
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
-# community's members, so no stale or doubled name survives. clean() removes only the run's temp files, and finish with
+# community's members, so no stale or doubled name survives. path_links links code and config to the files they name
+# (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html (the full graph page) is tracked and cost.json is not; without graphify the
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
 # change that removes code and deletes a doc refreshes end to end on a copy, writing graph.html and no cost.json
@@ -38,6 +39,25 @@ check(rg.dangling(chunk_edges, [{"id": "doc_a"}], old, [{"id": "new_fn"}], {"REA
       "a link to a node this run's code pass made was called dangling, or a link to nothing was missed")
 check(rg.unextracted({"README.md", "AGENTS.md"}, {"README.md"}) == ["AGENTS.md"],
       "a re-read doc the extraction gave no node was not reported")
+
+tracked = ["tests/lib.bash", "tests/test-a.sh", "README.md", "config/config.json", "CLAUDE.md", "AGENTS.md", "hooks/x.sh", "docs/a.md"]
+pnodes = [{"id": "tests_lib", "label": "lib.bash", "source_file": "tests/lib.bash"},
+          {"id": "ta_f", "label": "f()", "source_file": "tests/test-a.sh"}, {"id": "ta", "label": "test-a.sh", "source_file": "tests/test-a.sh"},
+          {"id": "rd", "label": "Readme", "source_file": "README.md"}, {"id": "hx", "label": "x.sh", "source_file": "hooks/x.sh"},
+          {"id": "ag", "label": "AGENTS.md", "source_file": "AGENTS.md"}, {"id": "cl", "label": "CLAUDE.md", "source_file": "CLAUDE.md"}]
+texts = {"tests/test-a.sh": '. "$(dirname "$0")/lib.bash"\nbash hooks/x.sh\nbash tests/test-a.sh\n', "README.md": "Run tests/lib.bash and x.sh.\n",
+         "config/config.json": '{"run": "x.sh", "doc": "docs/a.md"}', "CLAUDE.md": "@AGENTS.md\nsee tests/lib.bash\n", "hooks/x.sh": "echo xx.sh\n"}
+made, links = rg.path_links(pnodes, [{"source": "hx", "target": "ta"}], texts, tracked)
+pairs = {(l["source"], l["target"]) for l in links}
+check(pairs == {("ta", "tests_lib"), ("config_config_json", "hx"), ("config_config_json", "docs_a_md"), ("cl", "ag")},
+      "path_links did not link exactly the files code and config name (by path, or by a basename only one file has), "
+      "plus a CLAUDE.md @import; prose, self-mentions, partial names and already-linked pairs add none: %r" % sorted(pairs))
+check(sorted(n["source_file"] for n in made) == ["config/config.json", "docs/a.md"] and all(n["_origin"] == "path" for n in made),
+      "a named or naming file with no node did not get one file node marked _origin path: %r" % made)
+check(all(l["_origin"] == "path" and l["relation"] == "references" and l["source_file"] for l in links),
+      "a path link is not a references link marked _origin path with its naming file: %r" % links)
+check(rg.missing_nodes([{"id": "p", "source_file": "docs/a.md", "_origin": "path"}], [], {"docs/a.md"}) == [],
+      "a path-made file node was reported missing from a doc's re-read")
 
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
 before = ([node(i, 4, "Repo Map Build") for i in "abc"] + [node(i, 5, "Old Two") for i in "xy"]
