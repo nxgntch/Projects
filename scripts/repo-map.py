@@ -14,7 +14,6 @@ import html
 import importlib.util
 import json
 import re
-import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -208,7 +207,8 @@ def main(argv):
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
     (out / "index.html").write_text(page, encoding="utf-8")
-    shutil.copyfile(str(CODE_GRAPH), str(out / "code-graph.html"))
+    (out / "code-graph.html").write_text(CODE_GRAPH.read_text(encoding="utf-8").replace(
+        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])), encoding="utf-8")
     (out / "graph.json").write_text(json.dumps(page_graph(json.loads(GRAPH.read_text(encoding="utf-8"))), ensure_ascii=False,
                                                separators=(",", ":")), encoding="utf-8")
     return 0
