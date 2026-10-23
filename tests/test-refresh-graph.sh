@@ -3,9 +3,9 @@
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives. clean() removes only the run's temp files, and finish with
-# nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
+# nothing pending says to run prepare first. graph.html (the full graph page) is tracked and cost.json is not; without graphify the
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
-# change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json
+# change that removes code and deletes a doc refreshes end to end on a copy, writing graph.html and no cost.json
 # (skipped while the committed graph still has docs awaiting a model re-read).
 . "$(dirname "$0")/lib.bash"
 python3 -I -B - <<'PY'
@@ -74,9 +74,8 @@ check("cost.json" not in open("scripts/refresh-graph.py").read(), "finish still 
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
-for f in graph.html cost.json; do
-  refuses git ls-files --error-unmatch "graphify-out/$f"   # still tracked: nothing reads it
-done
+refuses git ls-files --error-unmatch graphify-out/cost.json   # still tracked: nothing reads it
+git ls-files --error-unmatch graphify-out/graph.html >/dev/null 2>&1 || fail "graphify-out/graph.html is not committed; the repo map publishes it"
 out=$(python3 -I scripts/refresh-graph.py bogus 2>&1) || true
 if command -v graphify >/dev/null; then has "$out" prepare; else has "$out" "graphify is not installed"; fi
 mkdir "$TMP/fake"   # a graphify whose interpreter lacks graphify (this python3), or whose shebang has an argument
@@ -106,7 +105,8 @@ EDIT
   rm "$T/$(get paths.specs)/2026-10-14-central-config-design.md"
   rm -f "$T/graphify-out/graph.html" "$T/graphify-out/cost.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
-  for f in graph.html cost.json; do [ ! -e "$T/graphify-out/$f" ] || fail "refresh wrote graphify-out/$f, which nothing reads"; done
+  [ -s "$T/graphify-out/graph.html" ] || fail "refresh did not write graphify-out/graph.html, the full graph page"
+  [ ! -e "$T/graphify-out/cost.json" ] || fail "refresh wrote graphify-out/cost.json, which nothing reads"
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
   fi
