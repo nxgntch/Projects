@@ -34,6 +34,7 @@ grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does 
 grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
 grep -qF 'id="areas"' "$site/code-graph.html" || fail "the code graph has no area legend"
 grep -qF 'drawThreshold: depth ? 1 : 9' "$site/code-graph.html" || fail "focused views hide labels"
+grep -qF "'code-graph-layout:'" "$site/code-graph.html" || fail "the code graph lays out from scratch on every visit"
 grep -qF '<input id="notes" type="checkbox">' "$site/code-graph.html" || fail "the code graph has no notes toggle, or it starts on"
 for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
   ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
