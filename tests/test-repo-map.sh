@@ -2,23 +2,24 @@
 # The repo map site is built from the repo's own sources: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in the map's data, no placeholder is left unfilled, and repo-map.py <dir>
 # writes the map, the code graph and its graph.json as standards-mode pages that link each other by relative paths,
-# plus graphify's full graph page (graphify-out/graph.html) as full-graph.html.
+# plus full-graph.html, which draws every node and link of that graph.json.
 # The site is published as a Claude artifact, so no built copy is committed and no Stop hook asks for a republish.
 . "$(dirname "$0")/lib.bash"
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
 refuses python3 -I scripts/repo-map.py --build
 cmp -s "$site/graph.json" graphify-out/graph.json || fail "the site's graph.json is not graphify-out/graph.json"
-cmp -s "$site/full-graph.html" graphify-out/graph.html || fail "the site's full-graph.html is not graphify-out/graph.html"
-for f in index.html code-graph.html; do
+cmp -s "$site/full-graph.html" scripts/full-graph.html || fail "the site's full-graph.html is not scripts/full-graph.html"
+for f in index.html code-graph.html full-graph.html; do
   [ "$(head -c 15 "$site/$f")" = '<!doctype html>' ] || fail "$f has no doctype, so browsers render it in quirks mode"
   grep -q 'name="viewport"' "$site/$f" || fail "$f has no viewport meta"
   ! grep -qE '\{\{[A-Z_]+\}\}|claude\.ai/artifact' "$site/$f" || fail "$f has a placeholder or a claude.ai link"
 done
 grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not link the code graph beside it"
-grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
+for f in code-graph.html full-graph.html; do grep -qF 'href="./"' "$site/$f" || fail "$f does not link back to the map"; done
+grep -qF 'href="code-graph.html"' "$site/full-graph.html" || fail "the full graph does not link the code graph"
 for f in index.html code-graph.html; do grep -qF 'href="full-graph.html"' "$site/$f" || fail "$f does not link the full graph"; done
-for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
+for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html full-graph.html; do
   ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
 done
 ! grep -q 'stop-hook' .claude/settings.json || fail "a Stop hook still asks for a republish"

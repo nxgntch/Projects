@@ -10,11 +10,12 @@ __pycache__/
 node_modules/
 # claude plugin eval results (evals/README.md)
 /evals/results/
-# graphify's local extraction cache and run sidecars (graph.json, graph.html and GRAPH_REPORT.md are committed)
+# graphify's local extraction cache and run sidecars (graph.json and GRAPH_REPORT.md are committed)
 /graphify-out/cache/
 /graphify-out/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
 /graphify-out/.graphify_*
 !/graphify-out/.graphify_labels.json
+/graphify-out/graph.html
 /graphify-out/cost.json
 # the repo map site scripts/repo-map.py builds (published as a Claude artifact)
 /_site/

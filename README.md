@@ -291,14 +291,14 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
+| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` and `full-graph.html` (every node and link) with `graphify-out/graph.json` beside them; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test, side by side, before a push |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret) |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
-| `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `graph.html` (every node and link), `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
+| `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
