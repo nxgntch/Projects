@@ -21,6 +21,7 @@ has "$out" "Base: $(git rev-parse "origin/$(get plugin.branch)")"; lacks "$out" 
 FAKE_REVIEW=$'**blocking** a.sh:1 wrong\nVERDICT: BLOCK' exits 1 bash "$ROOT/.githooks/pre-push"
 has "$out" "a.sh:1 wrong"; has "$out" "push stopped"
 FAKE_EXIT=1 FAKE_REVIEW="Not logged in" bash "$ROOT/.githooks/pre-push" | grep -q "review skipped (Claude Code failed: Not logged in)"
+FAKE_EXIT=1 FAKE_REVIEW=$'API Error: flagged\nMessage ID: m1' bash "$ROOT/.githooks/pre-push" | grep -q "review skipped (Claude Code failed: API Error: flagged)"
 rm "$TMP/bin/claude"; bare=; for d in ${PATH//:/ }; do [ -x "$d/claude" ] || bare+=${bare:+:}$d; done
 out=$(PATH=$bare bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with no claude: $out"
 has "$out" "review skipped"
