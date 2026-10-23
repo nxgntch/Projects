@@ -19,6 +19,13 @@ comment (ponytail Rule 9; older code: `ponytail:`).
 
 ### Scan
 
+In a git checkout, scan the tip the user means: `git fetch origin`, then
+`git rev-list --count HEAD..origin/HEAD` (above 0: behind; no `origin/HEAD`:
+`git remote set-head origin --auto`). Behind: scan `origin/HEAD` in
+`git worktree add --detach <dir> origin/HEAD` (never switch the user's branch;
+`git worktree remove <dir>` after), or ask. Name the scanned commit
+(`git rev-parse --short HEAD` there) above the ledger.
+
 Grep comment markers, skipping `.git` and everything `.gitignore` ignores:
 
 `git grep --no-index --exclude-standard -nE '(#|//|/[*]|^[[:space:]]*[*]|-- )[[:space:]]*(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
