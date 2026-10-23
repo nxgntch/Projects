@@ -6,7 +6,8 @@ pointed at Ollama), Codex and Cursor.
 **Repo map:** a Claude artifact that maps the whole repo, built from its own
 files, with the code graph beside it. Build it with
 `python3 scripts/repo-map.py <dir>` and publish `<dir>/index.html` as an
-artifact with `code-graph.html` and `graph.json` as its files.
+artifact with `code-graph.html`, `graph.json` and `full-graph.html` (every
+node and link) as its files.
 
 | Source | Role |
 | --- | --- |
@@ -297,7 +298,7 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.github/` | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret) |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
-| `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
+| `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `graph.html` (every node and link), `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update

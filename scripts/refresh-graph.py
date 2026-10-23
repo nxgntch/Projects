@@ -8,7 +8,8 @@ map shows"). It runs itself with graphify's interpreter:
   python3 scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
       removed) or a link was lost,
-      then write the graph and keep community names
+      then drop graphify's file-less library nodes, link each code or config file to the files it names
+      (path_links), write the graph and keep community names
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
@@ -17,6 +18,7 @@ import glob
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "graphify-out"
 PROMPT = OUT / ".graphify_prompt.md"
 CHUNK = OUT / ".graphify_chunk_01.json"
+PROSE = (".md", ".txt", ".csv")
 TEMP = (".graphify_detect.json", ".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
         ".graphify_uncached.txt", ".graphify_semantic.json", ".graphify_extract.json", ".graphify_analysis.json",
         ".graphify_old.json", ".graphify_prompt.md", ".needs_update")
@@ -35,7 +38,7 @@ TEMP = (".graphify_detect.json", ".graphify_incremental.json", ".graphify_ast.js
 def missing_nodes(old_nodes, chunk_nodes, reread_files, dropped=()):
     """Old nodes of re-read files that no chunk defines and that are not named in dropped: the merge would delete them."""
     have = {n["id"] for n in chunk_nodes} | set(dropped)
-    return [n for n in old_nodes if n.get("source_file") in reread_files and n["id"] not in have]
+    return [n for n in old_nodes if n.get("source_file") in reread_files and n["id"] not in have and n.get("_origin") != "path"]
 
 
 def unextracted(reread_docs, chunk_files):
@@ -59,6 +62,46 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
             "endpoint removed" if s not in new_ids or t not in new_ids else "lost")
         out.append((f, s, t, r, status))
     return out
+
+
+def path_links(nodes, edges, texts, tracked):
+    """Links from each file in texts to every tracked file it names: by path, by a path relative to its own folder, or
+    by a basename only one tracked file has; graphify links no paths in shell scripts or config. Markdown is prose: only its @import lines count. A file
+    with no node gets one. Returns (new file nodes, new links); a pair already linked gets none."""
+    by_file, made = {}, []
+    for n in nodes:
+        by_file.setdefault(n.get("source_file"), []).append(n)
+    deg = Counter(x for e in edges for x in (e["source"], e["target"]))
+
+    def anchor(f):
+        """The node named after the file, else its best-connected node, else a new file node."""
+        ns = by_file.get(f)
+        if not ns:
+            ns = by_file[f] = [{"id": re.sub(r"[^a-z0-9]+", "_", f.lower()).strip("_"), "label": os.path.basename(f),
+                                "file_type": "document" if f.endswith(PROSE) else "code", "source_file": f, "_origin": "path"}]
+            made.append(ns[0])
+        named = [n for n in ns if n.get("label") == os.path.basename(f)]
+        return (named or sorted(ns, key=lambda n: (-deg[n["id"]], n["id"])))[0]["id"]
+
+    names = Counter(os.path.basename(t) for t in tracked)
+    linked = {frozenset((e["source"], e["target"])) for e in edges}
+    links = []
+    for f in sorted(texts):
+        text = texts[f]
+        if f.endswith(PROSE):
+            text = "\n".join(line[1:] for line in text.splitlines() if line.startswith("@"))
+        for t in tracked:
+            b, rel = os.path.basename(t), os.path.relpath(t, os.path.dirname(f) or ".")
+            if t == f or not (t in text or not rel.startswith("..") and re.search(r"(?<![\w./-])(?:\./)?%s(?![\w-])" % re.escape(rel), text)
+                              or names[b] == 1 and re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(b), text)):
+                continue
+            pair = frozenset((anchor(f), anchor(t)))
+            if pair in linked:
+                continue
+            linked.add(pair)
+            links.append({"source": anchor(f), "target": anchor(t), "relation": "references", "confidence": "EXTRACTED",
+                          "confidence_score": 1.0, "source_file": f, "weight": 1.0, "_origin": "path"})
+    return made, links
 
 
 def dangling(chunk_edges, chunk_nodes, old_nodes, ast_nodes, reread_files):
@@ -151,7 +194,7 @@ def prepare():
     # shortcut: one chunk for every re-read doc; split into chunks of 20-25 (SKILL.md Step B1) when a change re-reads more.
     reread = rel(uncached)
     existing = ["%s %s | %s" % (n["source_file"], n["id"], n.get("label", "")) for n in load("graph.json")["nodes"]
-                if n.get("source_file") in reread]
+                if n.get("source_file") in reread and n.get("_origin") != "path"]
     body = spec_path().read_text(encoding="utf-8").split("```", 2)[1].strip("\n")
     keep = ("These nodes already exist for your files. For each one the file still defines, include its node object "
             "with this exact ID (%d in all):\n%s" % (len(existing), "\n".join(existing)))
@@ -170,7 +213,7 @@ def prepare():
 def name_communities(old_nodes):
     """Re-cluster, carry the old communities' names (carry_names) and re-cluster again if the labels changed.
     Returns (carried names by community string, communities left without a name)."""
-    cluster_only = ["graphify", "cluster-only", ".", "--no-viz"]
+    cluster_only = ["graphify", "cluster-only", "."]
     subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
     names, unnamed = carry_names(old_nodes, load("graph.json")["nodes"])
     labels_path = OUT / ".graphify_labels.json"
@@ -249,6 +292,22 @@ def finish(tokens, dropped=()):
     if any(x[4] == "lost" for x in lost):
         sys.exit("A file that was not re-read lost a link (above): rename the re-extracted nodes back to the IDs it used, "
                  "restore anything the extraction missed, then run finish again.")
+    # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path links
+    # are rebuilt from every tracked file each run.
+    out["nodes"] = [n for n in out["nodes"] if n.get("source_file") and n.get("_origin") != "path"]
+    ids = {n["id"] for n in out["nodes"]}
+    out["edges"] = [e for e in out["edges"] if e["source"] in ids and e["target"] in ids and e.get("_origin") != "path"]
+    tracked = [f for f in subprocess.check_output(["git", "ls-files"], cwd=str(ROOT), universal_newlines=True).splitlines()
+               if not f.startswith("graphify-out/") and (ROOT / f).is_file()]  # a deleted file is still listed until committed
+    texts = {}
+    for f in tracked:
+        try:
+            texts[f] = (ROOT / f).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):  # a binary or unreadable file names nothing
+            pass
+    made, links = path_links(out["nodes"], out["edges"], texts, tracked)
+    out["nodes"] += made
+    out["edges"] += links
     G = build_from_json(out, root=str(ROOT), directed=False)
     if G.number_of_nodes() == 0:
         sys.exit("ERROR: the graph is empty; graph.json is left as it was.")
@@ -275,7 +334,7 @@ def finish(tokens, dropped=()):
         print("needs a name: community %d (%s)" % (c, top))
     clean()
     if unnamed:
-        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
+        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only .")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Build the repo map site from this repo's own sources.
 
-  python3 scripts/repo-map.py <dir>    write <dir>/index.html (the map), <dir>/code-graph.html and <dir>/graph.json
+  python3 scripts/repo-map.py <dir>    write <dir>/index.html (the map), <dir>/code-graph.html, <dir>/graph.json
+                                       and <dir>/full-graph.html (graphify's own page of every node and link)
 
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
 orchestrator/src/graph.ts. Nothing is typed into the page, so rebuilding it is all it takes to
 bring it up to date. The code graph page loads graph.json, a copy of graphify-out/graph.json. The site
-is published as a Claude artifact: index.html, with code-graph.html and graph.json as its files;
+is published as a Claude artifact: index.html, with code-graph.html, graph.json and full-graph.html as its files;
 tests/test-repo-map.sh checks the build still covers the whole repo.
 """
 import html
@@ -27,6 +28,8 @@ TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
 CODE_GRAPH = Path(__file__).resolve().parent / "code-graph.html"
 # The code graph page's data, published as graph.json beside it.
 GRAPH = ROOT / "graphify-out" / "graph.json"
+# graphify's own page of every node and link, written by each refresh.
+FULL_GRAPH = ROOT / "graphify-out" / "graph.html"
 
 
 def text(rel):
@@ -180,6 +183,7 @@ def main(argv):
     (out / "index.html").write_text(page, encoding="utf-8")
     shutil.copyfile(str(CODE_GRAPH), str(out / "code-graph.html"))
     shutil.copyfile(str(GRAPH), str(out / "graph.json"))
+    shutil.copyfile(str(FULL_GRAPH), str(out / "full-graph.html"))
     return 0
 
 
