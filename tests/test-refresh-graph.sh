@@ -123,7 +123,7 @@ if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
 refuses git ls-files --error-unmatch graphify-out/cost.json   # still tracked: nothing reads it
-refuses git ls-files --error-unmatch graphify-out/graph.html   # scripts/full-graph.html draws graph.json itself
+refuses git ls-files --error-unmatch graphify-out/graph.html   # scripts/code-graph.html draws graph.json itself
 out=$(python3 -I scripts/refresh-graph.py bogus 2>&1) || true
 if command -v graphify >/dev/null; then has "$out" prepare; else has "$out" "graphify is not installed"; fi
 mkdir "$TMP/fake"   # a graphify whose interpreter lacks graphify (this python3), or whose shebang has an argument

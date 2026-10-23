@@ -6,8 +6,8 @@ pointed at Ollama), Codex and Cursor.
 **Repo map:** a Claude artifact that maps the whole repo, built from its own
 files, with the code graph beside it. Build it with
 `python3 scripts/repo-map.py <dir>` and publish `<dir>/index.html` as an
-artifact with `code-graph.html`, `graph.json` and `full-graph.html` (every
-node and link) as its files.
+artifact with `code-graph.html` (every node and link) and `graph.json` as
+its files.
 
 | Source | Role |
 | --- | --- |
@@ -294,7 +294,7 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` and `full-graph.html` (every node and link) with `graphify-out/graph.json` beside them; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
+| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` (every node and link, with explain, affected and path lookups) with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test, side by side, before a push |
