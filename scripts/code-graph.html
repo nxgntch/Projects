@@ -13,6 +13,9 @@
   --accent: #0a6b62; --accent-soft: #d6ece8; --edge: rgba(86, 101, 95, .35); --spine: rgba(86, 101, 95, .16);
   --c0: #1f8a7d; --c1: #c2622f; --c2: #4a6fc2; --c3: #a8437f; --c4: #6f8f22;
   --c5: #b48a12; --c6: #6a55bd; --c7: #2f8db8; --c8: #be4b4b; --c9: #7d6a4c; --c-other: #9aa8a3;
+  /* Nodes are coloured by the part of the repo they live in; these follow the palette in both themes. */
+  --a-skills: var(--c0); --a-evals: var(--c1); --a-orchestrator: var(--c2); --a-tests: var(--c3); --a-hooks: var(--c4);
+  --a-scripts: var(--c5); --a-docs: var(--c6); --a-other: var(--c-other);
   --display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -97,7 +100,7 @@ input[type="search"]:focus { border-color: var(--accent); }
 .comm { display: flex; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 4px; cursor: pointer; font-size: .9rem; }
 .comm:hover { background: var(--accent-soft); }
 .comm input { accent-color: var(--accent); margin: 0; }
-.comm span:nth-of-type(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.comm .cname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .comm.off { opacity: .45; }
 .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: .85rem; }
@@ -135,6 +138,7 @@ input[type="search"]:focus { border-color: var(--accent); }
     <section class="sheet" id="sheet"><p class="empty">Click a node, or search, to see what it is and what it links to.</p></section>
     <section>
       <div class="row"><p class="lbl">Communities</p><span><button class="linkbtn" id="all" type="button">All</button> · <button class="linkbtn" id="none" type="button">None</button></span></div>
+      <div class="comms" id="areas" aria-label="Colours"></div>
       <label class="comm"><input id="notes" type="checkbox"> Show notes (comments and docstrings)</label>
       <div class="comms" id="comms"></div>
     </section>
@@ -167,11 +171,13 @@ function build(data) {
     byComm.get(n.community).members.push(n.id);
   }
   const comms = [...byComm.values()].sort((a, b) => b.members.length - a.members.length);
-  comms.forEach((c, i) => { c.token = i < 10 ? `--c${i}` : '--c-other'; });
   return { data, nodes, links, adj, comms, commOf: new Map(comms.map(c => [c.id, c])) };
 }
 
-const colorOf = n => css(G.commOf.get(n.community).token);
+const AREAS = ['skills', 'evals', 'orchestrator', 'tests', 'hooks', 'scripts', 'docs'];
+const area = n => { const top = (n.source_file || '').split('/')[0]; return AREAS.includes(top) ? top : 'other'; };
+const areaTok = n => `--a-${area(n)}`;
+const colorOf = n => css(areaTok(n));
 function visNode(n) {
   const c = colorOf(n);
   return { id: n.id, label: n.label, value: G.adj.get(n.id).length, title: `${n.label}\n${n.source_file || ''}`,
@@ -223,6 +229,7 @@ function within(id, d) {
 
 function applyVisibility() {
   const near = current && depth ? within(current, depth) : null;
+  net.setOptions({ nodes: { scaling: { label: { drawThreshold: depth ? 1 : 9 } } } });  // a focused view is small enough to label
   let shown = 0;
   nodesDS.update(G.data.nodes.map(n => {
     // Notes (docstrings and comments) are a third of the nodes and each hangs off its function: hidden until asked for.
@@ -242,7 +249,7 @@ const labelCount = () => G.labelCount || (G.labelCount = G.data.nodes.reduce((m,
 // graphify takes a label when it names one node; otherwise only the ID is unique.
 const ref = n => labelCount().get(n.label) === 1 ? n.label : n.id;
 const cliLine = cmd => `<div class="cli"><code>${esc(cmd)}</code><button class="copy" data-copy="${esc(cmd)}" aria-label="Copy command">Copy</button></div>`;
-const linkList = ids => `<ul class="links">${ids.map(id => `<li><button data-id="${esc(id)}"><span class="dot" style="background:var(${G.commOf.get(G.nodes.get(id).community).token})"></span><span>${esc(G.nodes.get(id).label)}</span></button></li>`).join('')}</ul>`;
+const linkList = ids => `<ul class="links">${ids.map(id => `<li><button data-id="${esc(id)}"><span class="dot" style="background:var(${areaTok(G.nodes.get(id))})"></span><span>${esc(G.nodes.get(id).label)}</span></button></li>`).join('')}</ul>`;
 
 function affected(id, maxDepth) {
   const seen = new Set([id]), levels = [];
@@ -311,7 +318,7 @@ function renderSheet() {
   $('#trail').innerHTML = trail(current).map(id => `<li><button data-id="${esc(id)}">${esc(G.nodes.get(id).label)}</button></li>`).join('');
   $('#sheet').innerHTML = `<h2>${esc(n.label)}</h2>
     <dl class="facts"><div><dt>File</dt><dd><code>${esc(n.source_file ? n.source_file + (n.source_location ? ':' + n.source_location : '') : 'none')}</code></dd></div>
-    <div><dt>Group</dt><dd><span class="dot" style="background:var(${c.token})"></span> ${esc(c.name)}</dd></div>
+    <div><dt>Group</dt><dd>${esc(c.name)}</dd></div>
     <div><dt>ID</dt><dd><code>${esc(n.id)}</code></dd></div>
     <div><dt>Links</dt><dd>${fmt(G.adj.get(current).length)}</dd></div></dl>
     <div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="explain" aria-selected="${tab === 'explain'}">Explain</button><button class="tab" role="tab" data-tab="affected" aria-selected="${tab === 'affected'}">Affected</button><button class="tab" role="tab" data-tab="path" aria-selected="${tab === 'path'}">Path</button></div>
@@ -332,8 +339,8 @@ function select(id, { move = true } = {}) {
 
 function renderComms() {
   $('#comms').innerHTML = G.comms.map(c => `<label class="comm${hidden.has(c.id) ? ' off' : ''}"><input type="checkbox" data-comm="${esc(c.id)}"${hidden.has(c.id) ? '' : ' checked'}>
-    <span class="dot" style="background:var(${c.token})"></span><span>${esc(c.name)}</span><span class="count">${c.members.length}</span></label>`).join('');
-  for (const s of document.querySelectorAll('.comm span:nth-of-type(2)')) s.title = 'Click the name to show only this community';
+    <span class="cname">${esc(c.name)}</span><span class="count">${c.members.length}</span></label>`).join('');
+  for (const s of document.querySelectorAll('.cname')) s.title = 'Click the name to show only this community';
 }
 
 function search() {
@@ -347,7 +354,7 @@ function search() {
   }
   hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   $('#hits').innerHTML = hits.slice(0, 30).map(([, , n], i) => `<li><button class="hit" role="option" aria-selected="${i === 0}" data-id="${esc(n.id)}">
-    <span class="dot" style="background:var(${G.commOf.get(n.community).token})"></span><span>${esc(n.label)}</span><small>${esc(n.source_file || '')}</small></button></li>`).join('')
+    <span class="dot" style="background:var(${areaTok(n)})"></span><span>${esc(n.label)}</span><small>${esc(n.source_file || '')}</small></button></li>`).join('')
     || '<li class="empty">Nothing matches. Try part of a file path.</li>';
 }
 
@@ -380,8 +387,11 @@ function start(data) {
   net.on('click', p => { if (p.nodes.length) select(p.nodes[0], { move: false }); });
   $('#hubs').innerHTML = [...G.nodes.keys()].sort((a, b) => G.adj.get(b).length - G.adj.get(a).length).slice(0, 6).map(id => {
     const n = G.nodes.get(id);
-    return `<button class="hub" data-id="${esc(id)}"><span class="dot" style="background:var(${G.commOf.get(n.community).token})"></span>${esc(n.label)} <small>${fmt(G.adj.get(id).length)}</small></button>`;
+    return `<button class="hub" data-id="${esc(id)}"><span class="dot" style="background:var(${areaTok(n)})"></span>${esc(n.label)} <small>${fmt(G.adj.get(id).length)}</small></button>`;
   }).join('');
+  const counts = new Map();
+  for (const n of G.data.nodes) counts.set(area(n), (counts.get(area(n)) || 0) + 1);
+  $('#areas').innerHTML = [...AREAS, 'other'].filter(a => counts.get(a)).map(a => `<span class="comm"><span class="dot" style="background:var(--a-${a})"></span><span>${a}</span><span class="count">${counts.get(a)}</span></span>`).join('');
   renderComms();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
   new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -400,7 +410,7 @@ document.addEventListener('click', e => {
   if (tb) { tab = tb.dataset.tab; renderSheet(); return; }
   const ph = e.target.closest('#pathhits [data-id]');
   if (ph) { pathTarget = ph.dataset.id; renderSheet(); return; }
-  const cn = e.target.closest('.comm span:nth-of-type(2)');
+  const cn = e.target.closest('.cname');
   if (cn) {
     e.preventDefault();
     const id = G.comms.find(c => c.name === cn.textContent).id;
