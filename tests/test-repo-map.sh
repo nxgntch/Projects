@@ -30,6 +30,8 @@ for f in index.html code-graph.html; do
 done
 grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not link the code graph beside it"
 grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
+grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
+grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
 grep -qF '<input id="notes" type="checkbox">' "$site/code-graph.html" || fail "the code graph has no notes toggle, or it starts on"
 for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
   ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
