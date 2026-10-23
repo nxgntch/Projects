@@ -126,6 +126,7 @@ done
 if command -v graphify >/dev/null; then
   GPY=$(head -1 "$(command -v graphify)" | sed 's/^#!//')
   "$GPY" -I -B -c 'import importlib.util as u, sys; s = u.spec_from_file_location("rg", "scripts/refresh-graph.py"); m = u.module_from_spec(s); s.loader.exec_module(m); sys.exit("Read every file in this list COMPLETELY" not in m.spec_path().read_text(encoding="utf-8"))' || fail "spec_path() is not graphify's current extraction spec"
+  "$GPY" -I -c 'import sys; from pathlib import Path; from graphify.detect import detect; r = detect(Path(".")); sys.exit(any(f.endswith(".html") for fl in r["files"].values() for f in fl))' || fail "graphify still reads a page template as a document, so each edit costs a model re-read"
   O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
   copy_repo; T=$PWD
   git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty

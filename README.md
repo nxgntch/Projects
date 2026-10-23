@@ -148,6 +148,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   and other files need graphify's own skill. For a change here,
   `python3 scripts/refresh-graph.py prepare|finish` runs that skill's update in two commands
   (`prepare`, then `finish` after the one extraction agent; see `AGENTS.md`).
+- **Page templates skipped:** `.graphifyignore` keeps `scripts/*.html` out of
+  graphify's document re-reads; `repo-map.py` names them, so path links keep
+  them in the graph.
 - **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
   repo bypasses with `core.hooksPath .githooks`.
 - **Kept current:** refresh when you want the published graph current, then
