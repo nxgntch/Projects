@@ -314,7 +314,7 @@ HITS=$(git grep -nIE '(^|[^"'"'"'])#[0-9]{3,}([^0-9A-Fa-f]|$)|commands/[a-z-]+\.
 [ -z "$HITS" ] || fail "shipped files cite upstream issues or commands/ files this plugin does not have: $HITS"
 
 # Each eval case names an existing skill in its skill-fired grader and is tagged gate or known-gap (evals/README.md);
-# evals.tag in config/config.json picks the cases CI gates on.
+# evals.tag in config/config.json picks the gate cases.
 for d in evals/*/; do
   git check-ignore -q "$d" && continue   # evals/results/: local eval output
   n=$(sed -n "s/.*)?\([a-z-]*\)\"'\$/\1/p" "$d/graders/skill-fired.md" 2>/dev/null)
