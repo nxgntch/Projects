@@ -116,7 +116,7 @@ def spine_links(nodes, edges, texts):
     """part_of links that join every node to the project: a node with no link inside its own file to the file's main
     node, and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
     the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
-    pair already linked gets none."""
+    pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
     for n in nodes:
         by_file.setdefault(n["source_file"], []).append(n)
@@ -127,11 +127,14 @@ def spine_links(nodes, edges, texts):
         near.setdefault(e["source"], set()).add(e["target"])
         near.setdefault(e["target"], set()).add(e["source"])
     linked = {frozenset((e["source"], e["target"])) for e in edges}
+    parts = {frozenset((e["source"], e["target"])) for e in edges if e.get("relation") == "part_of"}
     links = []
 
-    def link(s, t, relation, f):
-        if s != t and frozenset((s, t)) not in linked:
+    def link(s, t, relation, f, against=linked):
+        if s != t and frozenset((s, t)) not in against:
             linked.add(frozenset((s, t)))
+            if relation == "part_of":
+                parts.add(frozenset((s, t)))
             links.append({"source": s, "target": t, "relation": relation, "confidence": "EXTRACTED", "confidence_score": 1.0,
                           "source_file": f, "weight": 1.0, "_origin": "spine"})
 
@@ -148,7 +151,7 @@ def spine_links(nodes, edges, texts):
                 break
             d, names = os.path.dirname(d), INDEX
         if up:
-            link(main[f], main[up[0]], "part_of", f)
+            link(main[f], main[up[0]], "part_of", f, parts)  # the trail climbs only part_of, so another link is no substitute
     for f, text in sorted(texts.items()):
         m = f.endswith("/graders/skill-fired.md") and re.search(r'"skill".*\?([a-z][\w-]*)"', text)
         skill = m and "skills/%s/SKILL.md" % m.group(1)

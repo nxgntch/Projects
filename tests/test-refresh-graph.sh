@@ -81,9 +81,13 @@ snodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("pm", "prompt.md", "evals/c/prompt.md"), ("gf", "skill-fired.md", "evals/c/graders/skill-fired.md"),
     ("er", "README.md", "evals/README.md"), ("h", "h.sh", "hooks/h.sh")]]
 grader = {"evals/c/graders/skill-fired.md": 'input_match: \'"skill"\\s*:\\s*"(?:[\\w-]+:)?s"\'\n'}
-got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(snodes, [{"source": "sk", "target": "sec"}, {"source": "run", "target": "sk"}], grader)}
-check(got == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"), ("pm", "cy", "part_of"), ("gf", "cy", "part_of"),
-              ("er", "rd", "part_of"), ("h", "rd", "part_of"), ("gf", "sk", "references")},
+spine = rg.spine_links(snodes, [{"source": "sk", "target": "sec"}, {"source": "run", "target": "sk", "relation": "references"},
+                                {"source": "h", "target": "rd", "relation": "part_of"}], grader)
+got = {(l["source"], l["target"], l["relation"]) for l in spine}
+check(("run", "sk", "part_of") in got and not any(l["source"] == "h" and l["target"] == "rd" for l in spine),
+      "a file already linked to its folder's main file some other way got no part_of, or a part_of was doubled")
+check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"), ("pm", "cy", "part_of"), ("gf", "cy", "part_of"),
+              ("er", "rd", "part_of"), ("gf", "sk", "references")},
       "spine_links did not join each node with no link in its file to the file, each file to the nearest SKILL.md, README.md, "
       "case.yaml, prompt.md or package.json above it (the root README last), and an eval's skill-fired grader to its skill: %r" % sorted(got))
 
