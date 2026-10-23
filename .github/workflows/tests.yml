@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request: {}
+  workflow_dispatch: {} # ci-fix.yml re-runs the tests after pushing a fix
 jobs:
   tests:
     runs-on: ubuntu-latest

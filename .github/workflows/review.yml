@@ -1,0 +1,46 @@
+name: review
+# An AI review of every pull request (.github/prompts/review.md: AGENTS.md rules and the ponytail-review skill).
+# Its check fails on blocking findings; make it a required check so every change, from anyone, passes it.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (ci-fix.yml re-runs the review after its push)
+        required: true
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: review-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+jobs:
+  review:
+    # Forks get no secrets, and a draft is not ready to review.
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the diff needs the base branch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: orchestrator/package.json
+      - id: run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          REVIEW: ${{ runner.temp }}/review.md
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::notice::ANTHROPIC_API_KEY is not set; review skipped"; exit 0; fi
+          npm install -g @anthropic-ai/claude-code@2.1.303
+          export BASE=$(gh pr view "$PR" --json baseRefName -q .baseRefName)
+          # The reviewer gets no GitHub token: it reads the checkout and writes $REVIEW, nothing else.
+          env -u GH_TOKEN claude -p "$(cat .github/prompts/review.md)" --allowedTools "Read,Grep,Glob,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+          [ -s "$REVIEW" ] || { echo "::error::the reviewer wrote no review"; exit 1; }
+          { cat "$REVIEW"; printf '\n_Internal review: .github/workflows/review.yml at %s_\n' "$(git rev-parse --short HEAD)"; } > "$REVIEW.post"
+          gh pr comment "$PR" --body-file "$REVIEW.post"
+          if [ "$(tail -n 1 "$REVIEW")" = "VERDICT: BLOCK" ]; then echo "::error::blocking findings: see the review comment on the pull request"; exit 1; fi

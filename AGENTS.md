@@ -10,6 +10,8 @@ On Windows (Git Bash), test-cursor-hooks.sh, test-install-cursor.sh, test-plan-d
 
 To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. CI runs the whole suite on Linux in under 2 minutes. On Windows, starting processes is slow (the whole suite takes several minutes), so run the tests for what you changed and let CI run the rest.
 
+Every pull request also gets an AI review (`.github/workflows/review.yml`, prompt in `.github/prompts/review.md`): its check fails on blocking findings, so fix them or answer them on the pull request. When tests fail on a pull request branch, `.github/workflows/ci-fix.yml` tries one root-cause fix (`.github/prompts/ci-fix.md`), pushes it only if the whole suite passes, and re-runs tests and review; a second failure is left to you.
+
 ## When you change X, also update Y
 
 | You change | Also update | Checked by |

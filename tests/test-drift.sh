@@ -414,4 +414,14 @@ bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
 # A skill's scripts never source a path that leaves its folder: hooks may source skills, never the reverse.
 bad=$(grep -nE '^[^#]*(^|[[:space:];&(])(\.|source)[[:space:]].*/\.\./' skills/*/scripts/* || true)
 [ -z "$bad" ] || fail "a skill script sources a file outside its skill folder: $bad"
+# Every change goes through the in-repo review and CI-fix workflows, whoever pushes it.
+R=.github/workflows/review.yml; F=.github/workflows/ci-fix.yml
+for f in "$R" "$F" .github/prompts/review.md .github/prompts/ci-fix.md; do [ -s "$f" ] || fail "$f is missing"; done
+grep -q 'pull_request:' "$R" && grep -q 'workflow_dispatch:' "$R" || fail "review.yml must run on every pull request and on dispatch"
+grep -qF 'VERDICT: BLOCK' "$R" && grep -qF 'exit 1' "$R" || fail "review.yml does not fail its check on blocking findings"
+grep -qF 'workflows: [tests]' "$F" && grep -qF "conclusion == 'failure'" "$F" || fail "ci-fix.yml does not run when tests fail"
+grep -qF 'gh workflow run tests.yml' "$F" && grep -qF 'gh workflow run review.yml' "$F" || fail "ci-fix.yml does not re-run tests and review after its push"
+grep -qF 'ci-fix:' "$F" && ! grep -qE 'push (-f|--force)' "$F" || fail "ci-fix.yml has no stop after its own fix, or force-pushes"
+grep -qF 'workflow_dispatch:' .github/workflows/tests.yml || fail "tests.yml cannot be re-run after a CI fix"
+for f in "$R" "$F"; do grep -qF 'head.repo.full_name == github.repository' "$f" || grep -qF 'head_repository.full_name == github.repository' "$f" || fail "$f runs on forks, which have no secrets"; done
 echo PASS
