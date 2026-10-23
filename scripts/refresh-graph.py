@@ -65,8 +65,8 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
 
 
 def path_links(nodes, edges, texts, tracked):
-    """Links from each file in texts to every tracked file it names, by path or by a basename only one tracked file
-    has; graphify links no paths in shell scripts or config. Markdown is prose: only its @import lines count. A file
+    """Links from each file in texts to every tracked file it names: by path, by a path relative to its own folder, or
+    by a basename only one tracked file has; graphify links no paths in shell scripts or config. Markdown is prose: only its @import lines count. A file
     with no node gets one. Returns (new file nodes, new links); a pair already linked gets none."""
     by_file, made = {}, []
     for n in nodes:
@@ -91,8 +91,9 @@ def path_links(nodes, edges, texts, tracked):
         if f.endswith(PROSE):
             text = "\n".join(line[1:] for line in text.splitlines() if line.startswith("@"))
         for t in tracked:
-            b = os.path.basename(t)
-            if t == f or not (t in text or names[b] == 1 and re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(b), text)):
+            b, rel = os.path.basename(t), os.path.relpath(t, os.path.dirname(f) or ".")
+            if t == f or not (t in text or not rel.startswith("..") and re.search(r"(?<![\w./-])(?:\./)?%s(?![\w-])" % re.escape(rel), text)
+                              or names[b] == 1 and re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(b), text)):
                 continue
             pair = frozenset((anchor(f), anchor(t)))
             if pair in linked:
@@ -297,7 +298,7 @@ def finish(tokens, dropped=()):
     ids = {n["id"] for n in out["nodes"]}
     out["edges"] = [e for e in out["edges"] if e["source"] in ids and e["target"] in ids and e.get("_origin") != "path"]
     tracked = [f for f in subprocess.check_output(["git", "ls-files"], cwd=str(ROOT), universal_newlines=True).splitlines()
-               if not f.startswith("graphify-out/")]
+               if not f.startswith("graphify-out/") and (ROOT / f).is_file()]  # a deleted file is still listed until committed
     texts = {}
     for f in tracked:
         try:

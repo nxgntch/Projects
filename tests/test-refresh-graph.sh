@@ -3,6 +3,7 @@
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives. path_links links code and config to the files they name
+# (a full path, a path relative to their folder, or a basename only one file has)
 # (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html (the full graph page) is tracked and cost.json is not; without graphify the
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
@@ -47,10 +48,14 @@ pnodes = [{"id": "tests_lib", "label": "lib.bash", "source_file": "tests/lib.bas
           {"id": "ag", "label": "AGENTS.md", "source_file": "AGENTS.md"}, {"id": "cl", "label": "CLAUDE.md", "source_file": "CLAUDE.md"}]
 texts = {"tests/test-a.sh": '. "$(dirname "$0")/lib.bash"\nbash hooks/x.sh\nbash tests/test-a.sh\n', "README.md": "Run tests/lib.bash and x.sh.\n",
          "config/config.json": '{"run": "x.sh", "doc": "docs/a.md"}', "CLAUDE.md": "@AGENTS.md\nsee tests/lib.bash\n", "hooks/x.sh": "echo xx.sh\n"}
+tracked += ["evals/c/case.yaml", "evals/c/scaffold.sh", "evals/d/scaffold.sh"]
+pnodes += [{"id": "cy", "label": "case config", "source_file": "evals/c/case.yaml"},
+           {"id": "sc", "label": "scaffold.sh", "source_file": "evals/c/scaffold.sh"}, {"id": "sd", "label": "scaffold.sh", "source_file": "evals/d/scaffold.sh"}]
+texts["evals/c/case.yaml"] = "setup: ./scaffold.sh\nlike: evals/d/x/scaffold.sh\n"
 made, links = rg.path_links(pnodes, [{"source": "hx", "target": "ta"}], texts, tracked)
 pairs = {(l["source"], l["target"]) for l in links}
-check(pairs == {("ta", "tests_lib"), ("config_config_json", "hx"), ("config_config_json", "docs_a_md"), ("cl", "ag")},
-      "path_links did not link exactly the files code and config name (by path, or by a basename only one file has), "
+check(pairs == {("ta", "tests_lib"), ("config_config_json", "hx"), ("config_config_json", "docs_a_md"), ("cl", "ag"), ("cy", "sc")},
+      "path_links did not link exactly the files code and config name (by path, by a path relative to its own folder, or by a basename only one file has), "
       "plus a CLAUDE.md @import; prose, self-mentions, partial names and already-linked pairs add none: %r" % sorted(pairs))
 check(sorted(n["source_file"] for n in made) == ["config/config.json", "docs/a.md"] and all(n["_origin"] == "path" for n in made),
       "a named or naming file with no node did not get one file node marked _origin path: %r" % made)
