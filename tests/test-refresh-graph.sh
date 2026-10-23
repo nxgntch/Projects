@@ -75,6 +75,12 @@ check(rg.auto_names(anodes, [1, 2, 3, 4, 5], {"Orchestrator"}) == {1: "a skill",
       "auto_names did not name each community after the skill, eval or file most of its nodes come from, "
       "add its commonest file name when that name is taken, and skip a community with no majority")
 
+check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
+                    {"id": "c", "source_file": "config/config.json", "_origin": "path"}], {"skills/s/SKILL.md"}) == ["a"],
+      "a node of a file graphify no longer reads was kept, or a path-made file node was dropped")
+check(rg.auto_names([{"id": "x%d" % i, "community": 9, "source_file": "scripts/p.html"} for i in range(3)], [9], {"p.html"}) == {9: "p.html (scripts)"},
+      "a taken file name was suffixed with itself instead of its folder")
+
 snodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("rd", "README.md", "README.md"), ("sk", "s skill", "skills/s/SKILL.md"), ("rule", "a rule", "skills/s/SKILL.md"),
     ("sec", "a section", "skills/s/SKILL.md"), ("run", "run.sh", "skills/s/scripts/run.sh"), ("cy", "case", "evals/c/case.yaml"),
