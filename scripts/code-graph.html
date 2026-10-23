@@ -503,7 +503,7 @@ function renderHeader() {
   }).join('');
   $('#q').placeholder = `Search ${fmt(G.nodes.size)} nodes by name, ID or file`;
   $('#footer').innerHTML = `<span>Data: <code>graphify-out/graph.json</code>${commit ? `, built from commit <code>${esc(commit)}</code>` : ''}.</span>
-    <span>CI publishes it with the repo map on each push to main.</span>`;
+    <span>Published with the repo map as a Claude artifact.</span>`;
 }
 
 function renderIndex() {

@@ -273,7 +273,7 @@ $("promptRows").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, f
 $("testRows").innerHTML = D.tests.map((t) => `<tr class="f"><td class="key"><code>${esc(t.name)}</code></td><td>${md(t.about)}</td></tr>`).join("");
 $("ruleRows").innerHTML = D.rules.map((r) => `<tr class="f"><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
 $("settingRows").innerHTML = D.settings.map((s) => `<tr class="f"><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
-$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; CI rebuilds it on every push to main.`;
+$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; rebuild it with that script to bring it up to date.`;
 
 // Filter every section at once: hide entries that miss, hide sections left empty, and show the hit count on each nav stop.
 function filter() {
@@ -315,7 +315,7 @@ for (const a of document.querySelectorAll(".route a")) a.addEventListener("click
 filter();
 syncFolds();
 
-// The artifact viewer renders mermaid itself; anywhere else (GitHub Pages, a local file) the page loads it.
+// The artifact viewer renders mermaid itself; anywhere else (a local file) the page loads it.
 // It draws on first open, since mermaid cannot measure text inside a folded section.
 addEventListener("load", () => {
   if (window.mermaid) return;

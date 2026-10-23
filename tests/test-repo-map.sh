@@ -2,7 +2,7 @@
 # The repo map site is built from the repo's own sources: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in the map's data, no placeholder is left unfilled, and repo-map.py <dir>
 # writes the map, the code graph and its graph.json as standards-mode pages that link each other by relative paths.
-# CI builds and publishes the site on push to main, so no built copy is committed and no Stop hook asks for a republish.
+# The site is published as a Claude artifact, so no built copy is committed and no Stop hook asks for a republish.
 . "$(dirname "$0")/lib.bash"
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
@@ -15,9 +15,8 @@ for f in index.html code-graph.html; do
 done
 grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not link the code graph beside it"
 grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
-grep -qF 'python3 scripts/repo-map.py _site' .github/workflows/repo-map.yml || fail "CI does not build the site"
 for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
-  ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; CI builds the site"
+  ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
 done
 ! grep -q 'stop-hook' .claude/settings.json || fail "a Stop hook still asks for a republish"
 python3 -I - "$site/index.html" <<'PY'
@@ -60,4 +59,4 @@ PY
 # Cloud sessions install graphify at session start, so they can query and refresh the graph.
 grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify so cloud sessions can query and refresh the graph"
 ! git grep -nF -e '.agents/skills/graphify' -e '.claude/skills/graphify' -- ':!graphify-out' ':!docs/specs' ':!tests/test-repo-map.sh' || fail "something still names the vendored graphify skill"
-echo "repo map: CI builds the site"
+echo "repo map: the site builds from the sources"

@@ -6,8 +6,8 @@
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
 orchestrator/src/graph.ts. Nothing is typed into the page, so rebuilding it is all it takes to
-bring it up to date. The code graph page loads graph.json, a copy of graphify-out/graph.json. CI
-(.github/workflows/repo-map.yml) builds the site and publishes it to GitHub Pages on each push to main;
+bring it up to date. The code graph page loads graph.json, a copy of graphify-out/graph.json. The site
+is published as a Claude artifact: index.html, with code-graph.html and graph.json as its files;
 tests/test-repo-map.sh checks the build still covers the whole repo.
 """
 import html
