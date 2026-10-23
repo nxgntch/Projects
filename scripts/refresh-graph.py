@@ -266,7 +266,7 @@ def prepare():
 def name_communities(old_nodes):
     """Re-cluster, carry the old communities' names (carry_names) and re-cluster again if the labels changed.
     Returns (carried names by community string, communities left without a name)."""
-    cluster_only = ["graphify", "cluster-only", "."]
+    cluster_only = ["graphify", "cluster-only", ".", "--no-viz"]
     subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
     names, unnamed = carry_names(old_nodes, load("graph.json")["nodes"])
     labels_path = OUT / ".graphify_labels.json"
@@ -388,7 +388,7 @@ def finish(tokens, dropped=()):
         print("needs a name: community %d (%s)" % (c, top))
     clean()
     if unnamed:
-        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only .")
+        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))

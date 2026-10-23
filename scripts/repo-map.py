@@ -2,7 +2,7 @@
 """Build the repo map site from this repo's own sources.
 
   python3 scripts/repo-map.py <dir>    write <dir>/index.html (the map), <dir>/code-graph.html, <dir>/graph.json
-                                       and <dir>/full-graph.html (graphify's own page of every node and link)
+                                       and <dir>/full-graph.html (every node and link of that graph.json)
 
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
@@ -28,8 +28,8 @@ TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
 CODE_GRAPH = Path(__file__).resolve().parent / "code-graph.html"
 # The code graph page's data, published as graph.json beside it.
 GRAPH = ROOT / "graphify-out" / "graph.json"
-# graphify's own page of every node and link, written by each refresh.
-FULL_GRAPH = ROOT / "graphify-out" / "graph.html"
+# The full graph page, copied beside the map; it draws the same graph.json.
+FULL_GRAPH = Path(__file__).resolve().parent / "full-graph.html"
 
 
 def text(rel):
