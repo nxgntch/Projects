@@ -295,7 +295,9 @@ done
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:' \
-            -- $SCRIPTS .claude/settings.json .github/workflows 'scripts/*.html' graphify-out/graph.html | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+            -- $SCRIPTS .claude/settings.json .github/workflows 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+          # graphify's page: only its script tags load anything; its data lines quote commands as text.
+          git grep -nIE '<script[^>]* src=' -- graphify-out/graph.html; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
