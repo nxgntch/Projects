@@ -9,8 +9,8 @@ map shows"). It runs itself with graphify's interpreter:
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
       removed) or a link was lost,
       then drop graphify's file-less library nodes, link each code or config file to the files it names
-      (path_links), join every node to the project through its file and folder (spine_links), write the graph and
-      keep community names
+      (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
+      community names, name regrouped ones by owner (auto_names) and build _site/ to publish
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
@@ -190,6 +190,31 @@ def carry_names(old_nodes, new_nodes):
     return names, [c for c, ids in sorted(new.items()) if len(ids) > 2 and c not in names]
 
 
+def auto_names(nodes, communities, taken):
+    """Names for regrouped communities from what owns most of their nodes: skills/<x>/ is "<x> skill", evals/<x>/ is
+    "<x> eval", orchestrator/ is "Orchestrator", any other file its own name. Only a majority owner names a community;
+    a taken name gets its commonest file name added, and one still taken is left for a person."""
+    def owner(f):
+        parts = f.split("/")
+        if parts[0] in ("skills", "evals") and len(parts) > 2:
+            return "%s %s" % (parts[1], "skill" if parts[0] == "skills" else "eval")
+        return "Orchestrator" if parts[0] == "orchestrator" else parts[-1]
+    by = {}
+    for n in nodes:
+        by.setdefault(n["community"], []).append(n.get("source_file") or "")
+    names = {}
+    for c in sorted(communities):
+        files = by.get(c, [])
+        top, count = Counter(owner(f) for f in files).most_common(1)[0] if files else ("", 0)
+        if 2 * count <= len(files):
+            continue
+        name = top if top not in taken else "%s (%s)" % (top, Counter(f.split("/")[-1] for f in files).most_common(1)[0][0])
+        if name not in taken:
+            names[c] = name
+            taken.add(name)
+    return names
+
+
 def load(name):
     return json.loads((OUT / name).read_text(encoding="utf-8"))
 
@@ -272,6 +297,8 @@ def name_communities(old_nodes):
     labels_path = OUT / ".graphify_labels.json"
     saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
     # Only carried names stay: a saved name on any other community number now labels different files.
+    names.update(auto_names(load("graph.json")["nodes"], unnamed, set(names.values())))
+    unnamed = [c for c in unnamed if c not in names]
     carried = {str(c): n for c, n in names.items()}
     if carried != saved:
         labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
@@ -392,7 +419,8 @@ def finish(tokens, dropped=()):
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
-    print("Next: commit graphify-out/; then republish the repo map artifact.")
+    subprocess.check_call([sys.executable, str(ROOT / "scripts" / "repo-map.py"), "_site"], cwd=str(ROOT))
+    print("Next: commit graphify-out/; publish _site/index.html as the repo map artifact, with its other files beside it.")
     return 0
 
 

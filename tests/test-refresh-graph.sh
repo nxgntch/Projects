@@ -65,6 +65,16 @@ check(all(l["_origin"] == "path" and l["relation"] == "references" and l["source
 check(rg.missing_nodes([{"id": "p", "source_file": "docs/a.md", "_origin": "path"}], [], {"docs/a.md"}) == [],
       "a path-made file node was reported missing from a doc's re-read")
 
+an = lambda c, f: {"id": "%s%d" % (f, c), "community": c, "source_file": f}
+anodes = ([an(1, f) for f in ("skills/a/SKILL.md", "skills/a/scripts/x.sh", "tests/t.sh")]
+          + [an(2, f) for f in ("evals/e/prompt.md", "evals/e/graders/b.md", "README.md")]
+          + [an(3, f) for f in ("README.md", "AGENTS.md", "hooks/h.sh")]
+          + [dict(an(4, f), id="d%d" % i) for i, f in enumerate(("skills/a/scripts/x.sh", "skills/a/scripts/x.sh", "skills/a/y.md"))]
+          + [dict(an(5, f), id="o%d" % i) for i, f in enumerate(("orchestrator/src/a.ts", "orchestrator/src/a.ts", "README.md"))])
+check(rg.auto_names(anodes, [1, 2, 3, 4, 5], {"Orchestrator"}) == {1: "a skill", 2: "e eval", 4: "a skill (x.sh)", 5: "Orchestrator (a.ts)"},
+      "auto_names did not name each community after the skill, eval or file most of its nodes come from, "
+      "add its commonest file name when that name is taken, and skip a community with no majority")
+
 snodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("rd", "README.md", "README.md"), ("sk", "s skill", "skills/s/SKILL.md"), ("rule", "a rule", "skills/s/SKILL.md"),
     ("sec", "a section", "skills/s/SKILL.md"), ("run", "run.sh", "skills/s/scripts/run.sh"), ("cy", "case", "evals/c/case.yaml"),
@@ -144,6 +154,7 @@ EDIT
   rm "$T/$(get paths.specs)/2026-10-14-central-config-design.md"
   rm -f "$T/graphify-out/graph.html" "$T/graphify-out/cost.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
+  [ -s "$T/_site/index.html" ] || fail "finish did not build the site"
   for f in graph.html cost.json; do [ ! -e "$T/graphify-out/$f" ] || fail "refresh wrote graphify-out/$f, which nothing reads"; done
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
