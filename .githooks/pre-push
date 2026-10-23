@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run every check before a push; a PR starts from a push, so this covers PRs too.
+# Run every check, then a Claude review, before a push; a PR starts from a push, so this covers PRs too.
+prompt=$(cd "$(dirname "$0")" && pwd)/review.md
 cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
 # The tests never write to the checkout (each works in its own temp dir), so they run side by side.
@@ -12,3 +13,11 @@ for i in "${!tests[@]}"; do
 done
 [ "$failed" = 0 ] || exit 1
 echo "pre-push: all checks passed."
+# The review runs on the pusher's own Claude Code login, so it needs no secret; without one, the tests are the gate.
+branch=$(python3 -I -c 'import json; print(json.load(open("config/config.json"))["plugin"]["branch"])')
+if ! command -v claude >/dev/null || ! BASE=$(git merge-base HEAD "origin/$branch" 2>/dev/null) || git diff --quiet "$BASE" HEAD; then
+  echo "pre-push: review skipped (needs Claude Code, origin/$branch and a change against it)."; exit 0
+fi
+review=$( { cat "$prompt"; echo "Base: $BASE"; } | claude -p --allowedTools Read Grep Glob 'Bash(git diff:*)' 'Bash(git log:*)' 2>&1) || { echo "pre-push: review skipped (Claude Code failed: ${review##*$'\n'})."; exit 0; }
+echo "$review"
+case "$review" in *"VERDICT: BLOCK") echo "pre-push: the review found blocking issues; push stopped."; exit 1 ;; esac
