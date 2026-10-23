@@ -134,6 +134,7 @@ input[type="search"]:focus { border-color: var(--accent); }
     <section class="sheet" id="sheet"><p class="empty">Click a node, or search, to see what it is and what it links to.</p></section>
     <section>
       <div class="row"><p class="lbl">Communities</p><span><button class="linkbtn" id="all" type="button">All</button> · <button class="linkbtn" id="none" type="button">None</button></span></div>
+      <label class="comm"><input id="notes" type="checkbox"> Show notes (comments and docstrings)</label>
       <div class="comms" id="comms"></div>
     </section>
   </aside>
@@ -151,7 +152,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => n.toLocaleString('en-US');
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-let G, net, nodesDS, edgesDS, current = null, depth = 0;
+let G, net, nodesDS, edgesDS, current = null, depth = 0, notes = false;
 const hidden = new Set();
 
 function build(data) {
@@ -208,7 +209,8 @@ function applyVisibility() {
   const near = current && depth ? within(current, depth) : null;
   let shown = 0;
   nodesDS.update(G.data.nodes.map(n => {
-    const h = hidden.has(n.community) || (near && !near.has(n.id));
+    // Notes (docstrings and comments) are a third of the nodes and each hangs off its function: hidden until asked for.
+    const h = hidden.has(n.community) || (near && !near.has(n.id)) || (!notes && n.file_type === 'rationale');
     if (!h) shown++;
     return { id: n.id, hidden: h };
   }));
@@ -302,6 +304,7 @@ function renderSheet() {
 
 function select(id, { move = true } = {}) {
   if (!G.nodes.has(id)) return;
+  if (!notes && G.nodes.get(id).file_type === 'rationale') { notes = true; $('#notes').checked = true; applyVisibility(); }
   current = id;
   if (pathTarget === id) pathTarget = null;
   if (hidden.has(G.nodes.get(id).community)) { hidden.delete(G.nodes.get(id).community); renderComms(); }
@@ -342,7 +345,7 @@ function start(data) {
   const d = G.data, commit = d.built_at_commit ? String(d.built_at_commit).slice(0, 7) : null;
   $('#stats').innerHTML = `<b>${fmt(G.nodes.size)}</b> nodes · <b>${fmt(G.links.length)}</b> links · <b>${fmt(G.comms.length)}</b> communities${commit ? ` · built from <b>${esc(commit)}</b>` : ''}`;
   // A golden-angle spiral seed keeps the first physics pass from piling every node on one point.
-  nodesDS = new vis.DataSet(G.data.nodes.map((n, i) => Object.assign(visNode(n), { x: 30 * Math.sqrt(i) * Math.cos(i * 2.4), y: 30 * Math.sqrt(i) * Math.sin(i * 2.4) })));
+  nodesDS = new vis.DataSet(G.data.nodes.map((n, i) => Object.assign(visNode(n), { hidden: n.file_type === 'rationale', x: 30 * Math.sqrt(i) * Math.cos(i * 2.4), y: 30 * Math.sqrt(i) * Math.sin(i * 2.4) })));
   edgesDS = new vis.DataSet(G.links.map(visEdge));
   net = new vis.Network($('#graph'), { nodes: nodesDS, edges: edgesDS }, {
     nodes: { shape: 'dot', borderWidth: 1, scaling: { min: 5, max: 28, label: { enabled: true, min: 11, max: 22, drawThreshold: 9 } } },
@@ -354,7 +357,7 @@ function start(data) {
   });
   net.once('stabilizationIterationsDone', () => {
     net.setOptions({ physics: false });
-    $('#status').textContent = `${fmt(G.nodes.size)} nodes`;
+    applyVisibility();
     const fromHash = decodeURIComponent(location.hash.slice(1));
     if (G.nodes.has(fromHash)) select(fromHash);
   });
@@ -408,6 +411,7 @@ document.addEventListener('input', e => {
     .map(n => `<li><button class="hit" data-id="${esc(n.id)}"><span>${esc(n.label)}</span><small>${esc(n.source_file || '')}</small></button></li>`).join('');
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'notes') { notes = e.target.checked; applyVisibility(); return; }
   if (e.target.id === 'depth') { affDepth = Number(e.target.value); renderSheet(); return; }
   if (e.target.id === 'undirected') { undirected = e.target.checked; renderSheet(); return; }
   if (!e.target.dataset.comm) return;
