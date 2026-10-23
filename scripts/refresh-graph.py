@@ -279,7 +279,7 @@ def finish(tokens, dropped=()):
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
-    print("Next: commit graphify-out/; CI publishes the code graph when it reaches main.")
+    print("Next: commit graphify-out/; then republish the repo map artifact.")
     return 0
 
 

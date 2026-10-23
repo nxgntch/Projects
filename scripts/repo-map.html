@@ -315,7 +315,7 @@ for (const a of document.querySelectorAll(".route a")) a.addEventListener("click
 filter();
 syncFolds();
 
-// The artifact viewer renders mermaid itself; anywhere else (GitHub Pages, a local file) the page loads it.
+// The artifact viewer renders mermaid itself; anywhere else (a local file) the page loads it.
 // It draws on first open, since mermaid cannot measure text inside a folded section.
 addEventListener("load", () => {
   if (window.mermaid) return;

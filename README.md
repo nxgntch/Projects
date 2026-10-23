@@ -3,9 +3,10 @@
 One plugin that brings the same workflow to Claude Code (including Claude Code
 pointed at Ollama), Codex and Cursor.
 
-**Repo map:** this repo's GitHub Pages site (Settings → Pages shows its address)
-maps the whole repo, built from its own files, with the code graph beside it.
-Build it locally with `python3 scripts/repo-map.py <dir>`.
+**Repo map:** a Claude artifact that maps the whole repo, built from its own
+files, with the code graph beside it. Build it with
+`python3 scripts/repo-map.py <dir>` and publish `<dir>/index.html` as an
+artifact with `code-graph.html` and `graph.json` as its files.
 
 | Source | Role |
 | --- | --- |
@@ -148,8 +149,8 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   (`prepare`, then `finish` after the one extraction agent; see `AGENTS.md`).
 - **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
   repo bypasses with `core.hooksPath .githooks`.
-- **Kept current:** refresh when you want the published graph current; CI
-  publishes on push to main.
+- **Kept current:** refresh when you want the published graph current, then
+  republish the repo map artifact.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
 query the graph before searching files. writing-plans, systematic-debugging
@@ -289,12 +290,12 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the GitHub Pages site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
+| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test, side by side, before a push |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
-| `.github/` | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret); each push to main builds the repo map and the code graph and publishes them as the GitHub Pages site |
+| `.github/` | CI runs every test on each push and pull request, and the gate-tagged skill evals on a pull request that changes a skill, an eval or the config (with the `ANTHROPIC_API_KEY` secret) |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
