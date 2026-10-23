@@ -59,4 +59,4 @@ PY
 # Cloud sessions install graphify at session start, so they can query and refresh the graph.
 grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify so cloud sessions can query and refresh the graph"
 ! git grep -nF -e '.agents/skills/graphify' -e '.claude/skills/graphify' -- ':!graphify-out' ':!docs/specs' ':!tests/test-repo-map.sh' || fail "something still names the vendored graphify skill"
-echo "repo map: CI builds the site"
+echo "repo map: the site builds from the sources"
