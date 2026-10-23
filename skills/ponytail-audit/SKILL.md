@@ -19,6 +19,11 @@ paged when it breaks.
 
 ### 1. Map first
 
+- In a git checkout, audit the tip the user means: `git fetch origin`, then
+  `git rev-list --count HEAD..origin/HEAD` (above 0: behind; no `origin/HEAD`:
+  `git remote set-head origin --auto`). Behind: audit `origin/HEAD` in
+  `git worktree add --detach <dir> origin/HEAD` (never switch the user's
+  branch; `git worktree remove <dir>` after), or ask.
 - Scope: the folder or package the user names; nothing named, the whole repo.
 - If `graphify-out/graph.json` exists, start from `graphify-out/GRAPH_REPORT.md`:
   god nodes in code are flows to read fully; low-cohesion communities and
@@ -57,7 +62,8 @@ paged when it breaks.
 Follow `../ponytail-review/references/findings.md` Output: its plain English,
 groups, numbering and four-part finding.
 
-Start the reply with `What this repo does:` in two or three sentences, and the load you assumed.
+Start the reply with `What this repo does:` in two or three sentences, the commit you
+audited (`git rev-parse --short HEAD` in the tree you read; pasted code: say so), and the load you assumed.
 Nothing comes before it: what you could not read goes under `Not checked:`.
 
 Then findings in the three groups of `../ponytail-review/references/findings.md`
