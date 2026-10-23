@@ -8,7 +8,17 @@
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
 refuses python3 -I scripts/repo-map.py --build
-cmp -s "$site/graph.json" graphify-out/graph.json || fail "the site's graph.json is not graphify-out/graph.json"
+python3 -I - "$site/graph.json" <<'PY' || fail "the site's graph.json is not the trimmed graph"
+import json, os, sys
+site, full = json.load(open(sys.argv[1], encoding="utf-8")), json.load(open("graphify-out/graph.json", encoding="utf-8"))
+links = lambda d: {(l["source"], l["target"], l["relation"]) for l in d["links"]}
+ok = ({n["id"] for n in site["nodes"]} == {n["id"] for n in full["nodes"]} and links(site) == links(full)
+      and all(set(n) <= {"id", "label", "community", "community_name", "source_file", "source_location", "file_type"} for n in site["nodes"])
+      and all(set(l) <= {"source", "target", "relation", "confidence", "source_file", "source_location"} for l in site["links"])
+      and set(site) <= {"nodes", "links", "hyperedges", "built_at_commit"}
+      and os.path.getsize(sys.argv[1]) < 0.85 * os.path.getsize("graphify-out/graph.json"))
+sys.exit(not ok)
+PY
 [ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html " ] || fail "repo-map.py writes a page beyond the map and the one code graph"
 for want in 'vis-network@9.1.6' 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
   grep -qF "$want" "$site/code-graph.html" || fail "the code graph lost $want"

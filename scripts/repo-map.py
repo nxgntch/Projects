@@ -6,7 +6,7 @@
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
 orchestrator/src/graph.ts. Nothing is typed into the page, so rebuilding it is all it takes to
-bring it up to date. The code graph page loads graph.json, a copy of graphify-out/graph.json. The site
+bring it up to date. The code graph page loads graph.json, graphify-out/graph.json trimmed to the fields it reads. The site
 is published as a Claude artifact: index.html, with code-graph.html and graph.json as its files;
 tests/test-repo-map.sh checks the build still covers the whole repo.
 """
@@ -27,6 +27,19 @@ TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
 CODE_GRAPH = Path(__file__).resolve().parent / "code-graph.html"
 # The code graph page's data, published as graph.json beside it.
 GRAPH = ROOT / "graphify-out" / "graph.json"
+
+
+def page_graph(data):
+    """graph.json with only the fields code-graph.html reads, so the published copy loads lighter."""
+    keep = lambda d, keys: {k: d[k] for k in keys if k in d}
+    out = {"nodes": [keep(n, ("id", "label", "community", "community_name", "source_file", "source_location", "file_type"))
+                     for n in data["nodes"]],
+           "links": [keep(l, ("source", "target", "relation", "confidence", "source_file", "source_location"))
+                     for l in data.get("links", data.get("edges", []))],
+           "hyperedges": [keep(h, ("id", "label", "nodes")) for h in data.get("hyperedges", [])]}
+    if data.get("built_at_commit"):
+        out["built_at_commit"] = data["built_at_commit"]
+    return out
 
 
 def text(rel):
@@ -179,7 +192,8 @@ def main(argv):
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
     (out / "index.html").write_text(page, encoding="utf-8")
     shutil.copyfile(str(CODE_GRAPH), str(out / "code-graph.html"))
-    shutil.copyfile(str(GRAPH), str(out / "graph.json"))
+    (out / "graph.json").write_text(json.dumps(page_graph(json.loads(GRAPH.read_text(encoding="utf-8"))), ensure_ascii=False,
+                                               separators=(",", ":")), encoding="utf-8")
     return 0
 
 
