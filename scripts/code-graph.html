@@ -439,6 +439,10 @@ document.addEventListener('click', e => {
     e.preventDefault();
     const id = G.comms.find(c => c.name === cn.textContent).id;
     G.comms.forEach(c => { if (c.id !== id) hidden.add(c.id); else hidden.delete(c.id); });
+    // Showing a community leaves focus mode (it would intersect to nothing), and a notes-only community turns notes on.
+    depth = 0;
+    for (const x of document.querySelectorAll('[data-depth]')) x.setAttribute('aria-pressed', String(x.dataset.depth === '0'));
+    if (G.commOf.get(id).members.every(m => G.nodes.get(m).file_type === 'rationale')) { notes = true; $('#notes').checked = true; }
     renderComms(); applyVisibility();
     net.fit({ nodes: G.commOf.get(id).members, animation: { duration: 400 } });
     return;
