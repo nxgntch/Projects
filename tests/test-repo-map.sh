@@ -58,6 +58,11 @@ for s in d["skills"]:
 cfg = json.load(open("config/config.json", encoding="utf-8"))
 same("hook scripts", [h["script"] for h in d["hooks"]], [r["run"].split()[0] for r in cfg["hooks"]])
 same("tests", [t["name"] for t in d["tests"]], [os.path.basename(p) for p in glob.glob("tests/*.sh")])
+g = json.load(open("graphify-out/graph.json", encoding="utf-8"))
+wp = [x["id"] for x in g["nodes"] if x.get("source_file") == "skills/writing-plans/SKILL.md"]
+if any("node" not in e for e in d["skills"] + d["hooks"] + d["tests"]) or next(s for s in d["skills"] if s["name"] == "writing-plans")["node"] not in wp \
+        or "code-graph.html#" not in page:
+    fails.append("map entries do not link their code-graph node")
 graph = open("orchestrator/src/graph.ts", encoding="utf-8").read()
 same("orchestrator steps", d["orchestrator"]["nodes"], re.findall(r'\.addNode\("(\w+)"', graph))
 fails += ["orchestrator step %s has no edge leaving it: graph.ts links the map did not read" % n for n in d["orchestrator"]["nodes"] if n not in {a for a, b in d["orchestrator"]["edges"]}]

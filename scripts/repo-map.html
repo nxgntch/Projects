@@ -241,6 +241,8 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 // The sources are Markdown: keep inline code and bold, show link text only.
 const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+// An entry with a node in the code graph opens it there; one the graph has not seen yet stays plain text.
+const nodeLink = (id, label) => id ? `<a href="code-graph.html#${encodeURIComponent(id)}">${label}</a>` : label;
 const colour = (i) => `var(--c${(i % 6) + 1})`;
 const p = D.plugin;
 
@@ -256,7 +258,7 @@ $("folderList").innerHTML = D.folders.map((f, i) => `<div class="cell f"><div cl
 $("workflowList").innerHTML = D.workflow.map((w) => `<div class="cell f"><h3>${md(w.stage)}</h3><span class="name">${md(w.skill)}</span><span class="out">${md(w.output)}</span></div>`).join("");
 
 $("skillList").innerHTML = D.skills.map((s) => `<article class="cell f">
-  <div class="top"><span class="name">${esc(s.name)}</span><span class="n">${s.lines} lines</span></div>
+  <div class="top"><span class="name">${nodeLink(s.node, esc(s.name))}</span><span class="n">${s.lines} lines</span></div>
   <p>${md(s.use || s.description)}</p>
   <details><summary>${s.files.length ? `Description and ${s.files.length} supporting ${s.files.length === 1 ? "file" : "files"}` : "Description"}</summary>
     <p>${md(s.description)}</p>${s.files.length ? `<ul>${s.files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}</details>
@@ -264,13 +266,13 @@ $("skillList").innerHTML = D.skills.map((s) => `<article class="cell f">
 
 const events = [...new Set(D.hooks.map((h) => h.event))];
 $("hookList").innerHTML = events.map((e, i) => `<div class="event"><h3><i class="stop" style="--line:${colour(i)}"></i>${esc(e)}</h3>${D.hooks.filter((h) => h.event === e).map((h) => `
-  <div class="hook f"><code>${esc(h.run)}</code>${h.matcher ? `<span>On ${esc(h.matcher)}</span>` : ""}<span>${md(h.about)}</span></div>`).join("")}</div>`).join("");
+  <div class="hook f"><code>${nodeLink(h.node, esc(h.run))}</code>${h.matcher ? `<span>On ${esc(h.matcher)}</span>` : ""}<span>${md(h.about)}</span></div>`).join("")}</div>`).join("");
 
 $("sources").innerHTML += D.generated.sources.map((s) => `<code class="f">${esc(s)}</code>`).join("");
 $("outputs").innerHTML = D.generated.outputs.map((o) => `<code class="f">${esc(o)}</code>`).join("");
 
 $("promptRows").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, files]) => `<tr class="f"><td class="key">${esc(step)}</td><td>${files.map((f) => `<code>${esc(f)}</code>`).join(", ")}</td></tr>`).join("");
-$("testRows").innerHTML = D.tests.map((t) => `<tr class="f"><td class="key"><code>${esc(t.name)}</code></td><td>${md(t.about)}</td></tr>`).join("");
+$("testRows").innerHTML = D.tests.map((t) => `<tr class="f"><td class="key"><code>${nodeLink(t.node, esc(t.name))}</code></td><td>${md(t.about)}</td></tr>`).join("");
 $("ruleRows").innerHTML = D.rules.map((r) => `<tr class="f"><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
 $("settingRows").innerHTML = D.settings.map((s) => `<tr class="f"><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
 $("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; rebuild it with that script to bring it up to date.`;
