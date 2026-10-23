@@ -1,13 +1,30 @@
 #!/usr/bin/env bash
 # .githooks/pre-push, the one copy of the test loop CI runs: it passes when every test passes, fails and prints the
-# output of any test that fails, and refuses to run over uncommitted changes.
+# output of any test that fails, and refuses to run over uncommitted changes. Then a stand-in claude reviews the change
+# against origin/<plugin.branch>: a BLOCK verdict stops the push; no claude, a failing one or no change skips the review.
 . "$(dirname "$0")/lib.bash"
-mkdir -p "$TMP/repo/tests"; cd "$TMP/repo"; git init -q
-echo 'echo fine' > tests/a.sh; git add -A; git commit -qm pass
+mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
+printf '#!/usr/bin/env bash\ntail -n1; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
+chmod +x "$TMP/bin/claude"; export PATH="$TMP/bin:$PATH" FAKE_REVIEW="VERDICT: PASS"
+printf '{"plugin": {"branch": "%s"}}\n' "$(get plugin.branch)" > config/config.json
+echo 'echo fine' > tests/a.sh; git add -A; git commit -qm pass; git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD
+out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with every test passing: $out"
+has "$out" "review skipped"   # nothing to review against origin
+echo 'echo also fine' > tests/c.sh; git add -A; git commit -qm change
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with every test passing: $out"
 echo 'echo broken; exit 1' > tests/b.sh; git add -A; git commit -qm fail
 exits 1 bash "$ROOT/.githooks/pre-push"
 has "$out" broken; has "$out" "tests/b.sh failed"
-git rm -q tests/b.sh; git commit -qm fixed; echo x > untracked
+git rm -q tests/b.sh; git commit -qm fixed
+out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed on a PASS review: $out"
+has "$out" "Base: $(git rev-parse "origin/$(get plugin.branch)")"; lacks "$out" "review skipped"
+FAKE_REVIEW=$'**blocking** a.sh:1 wrong\nVERDICT: BLOCK' exits 1 bash "$ROOT/.githooks/pre-push"
+has "$out" "a.sh:1 wrong"; has "$out" "push stopped"
+FAKE_EXIT=1 FAKE_REVIEW="Not logged in" bash "$ROOT/.githooks/pre-push" | grep -q "review skipped (Claude Code failed: Not logged in)"
+FAKE_EXIT=1 FAKE_REVIEW=$'API Error: flagged\nMessage ID: m1' bash "$ROOT/.githooks/pre-push" | grep -q "review skipped (Claude Code failed: API Error: flagged)"
+rm "$TMP/bin/claude"; bare=; for d in ${PATH//:/ }; do [ -x "$d/claude" ] || bare+=${bare:+:}$d; done
+out=$(PATH=$bare bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with no claude: $out"
+has "$out" "review skipped"
+echo x > untracked
 refuses bash "$ROOT/.githooks/pre-push"
 echo PASS

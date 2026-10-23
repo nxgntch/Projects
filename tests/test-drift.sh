@@ -294,8 +294,8 @@ done
 # exact text of the line to checks.authorizedUpstream in config/config.json.
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
-          git grep -nIE '\b(curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:' \
-            -- $SCRIPTS .claude/settings.json .github/workflows 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+          git grep -nIE '\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:' \
+            -- $SCRIPTS .githooks .claude/settings.json .github/workflows 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
