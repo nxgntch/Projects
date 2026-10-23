@@ -15,7 +15,11 @@ The list runs 1 to 6 in this order. Each SKILL.md gives its own Missing test
    every process repeats, memory or lists that only grow, a query per item,
    O(n^2) on big input, per-process state that must be shared.
 - **5. Speed:** big slowdowns are problems; small wins (work repeated in a hot
-   loop) are suggestions, since some software counts every millisecond.
+   loop) are suggestions, since some software counts every millisecond. For
+   a repo whose product is agent instructions (skills, plugins, prompts,
+   hooks), the cost is context: text loaded every session (skill
+   descriptions, session/subagent hook output) and on every invoke (skill
+   bodies); measure it and compare with the host's listing budget.
 - **6. Lean:** code that should not exist or should be smaller. Split by job,
    never by line count or into helpers that only shorten a function.
 

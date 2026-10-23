@@ -143,7 +143,10 @@ from it: unambiguous, not complete. Each kind carries only that:
   file, and the values the spec pins. A body appears only for an algorithm
   the signature and tests do not determine (say which library call or data
   structure in one line if that is the only choice), or exact copy the spec fixes.
-- **A verification step:** the command and the output that means it passed.
+- **A verification step:** the command and the output that means it passed. When a task
+  moves or removes text a rule keeps verbatim, it is a containment check:
+  `git diff -U0 BASE HEAD -- old.md | sed -n 's/^-//p' | grep -v '^--' | grep -vxF -f new.md`
+  prints nothing.
 - **A step only the executor takes:** dispatching a subagent (a reviewer
   included), writing the observation log, or an outward action (publish,
   push, open a PR). Mark it `(controller)`: implementers never dispatch
