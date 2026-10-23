@@ -9,7 +9,8 @@ map shows"). It runs itself with graphify's interpreter:
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
       removed) or a link was lost,
       then drop graphify's file-less library nodes, link each code or config file to the files it names
-      (path_links), write the graph and keep community names
+      (path_links), join every node to the project through its file and folder (spine_links), write the graph and
+      keep community names
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
@@ -30,6 +31,8 @@ OUT = ROOT / "graphify-out"
 PROMPT = OUT / ".graphify_prompt.md"
 CHUNK = OUT / ".graphify_chunk_01.json"
 PROSE = (".md", ".txt", ".csv")
+# A folder's main file, first match wins; every file is part of the nearest one above it, up to the root README.
+INDEX = ("SKILL.md", "README.md", "case.yaml", "prompt.md", "package.json")
 TEMP = (".graphify_detect.json", ".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
         ".graphify_uncached.txt", ".graphify_semantic.json", ".graphify_extract.json", ".graphify_analysis.json",
         ".graphify_old.json", ".graphify_prompt.md", ".needs_update")
@@ -64,6 +67,12 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
     return out
 
 
+def main_node(ns, f, deg):
+    """A file's main node: the one named after the file, else its best-connected node."""
+    named = [n for n in ns if n.get("label") == os.path.basename(f)]
+    return (named or sorted(ns, key=lambda n: (-deg[n["id"]], n["id"])))[0]["id"]
+
+
 def path_links(nodes, edges, texts, tracked):
     """Links from each file in texts to every tracked file it names: by path, by a path relative to its own folder, or
     by a basename only one tracked file has; graphify links no paths in shell scripts or config. Markdown is prose: only its @import lines count. A file
@@ -74,14 +83,13 @@ def path_links(nodes, edges, texts, tracked):
     deg = Counter(x for e in edges for x in (e["source"], e["target"]))
 
     def anchor(f):
-        """The node named after the file, else its best-connected node, else a new file node."""
+        """The file's main node, else a new file node."""
         ns = by_file.get(f)
         if not ns:
             ns = by_file[f] = [{"id": re.sub(r"[^a-z0-9]+", "_", f.lower()).strip("_"), "label": os.path.basename(f),
                                 "file_type": "document" if f.endswith(PROSE) else "code", "source_file": f, "_origin": "path"}]
             made.append(ns[0])
-        named = [n for n in ns if n.get("label") == os.path.basename(f)]
-        return (named or sorted(ns, key=lambda n: (-deg[n["id"]], n["id"])))[0]["id"]
+        return main_node(ns, f, deg)
 
     names = Counter(os.path.basename(t) for t in tracked)
     linked = {frozenset((e["source"], e["target"])) for e in edges}
@@ -102,6 +110,51 @@ def path_links(nodes, edges, texts, tracked):
             links.append({"source": anchor(f), "target": anchor(t), "relation": "references", "confidence": "EXTRACTED",
                           "confidence_score": 1.0, "source_file": f, "weight": 1.0, "_origin": "path"})
     return made, links
+
+
+def spine_links(nodes, edges, texts):
+    """part_of links that join every node to the project: a node with no link inside its own file to the file's main
+    node, and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
+    the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
+    pair already linked gets none."""
+    by_file = {}
+    for n in nodes:
+        by_file.setdefault(n["source_file"], []).append(n)
+    deg = Counter(x for e in edges if e.get("_origin") != "path" for x in (e["source"], e["target"]))  # path_links' choice
+    main = {f: main_node(ns, f, deg) for f, ns in by_file.items()}
+    near = {}
+    for e in edges:
+        near.setdefault(e["source"], set()).add(e["target"])
+        near.setdefault(e["target"], set()).add(e["source"])
+    linked = {frozenset((e["source"], e["target"])) for e in edges}
+    links = []
+
+    def link(s, t, relation, f):
+        if s != t and frozenset((s, t)) not in linked:
+            linked.add(frozenset((s, t)))
+            links.append({"source": s, "target": t, "relation": relation, "confidence": "EXTRACTED", "confidence_score": 1.0,
+                          "source_file": f, "weight": 1.0, "_origin": "spine"})
+
+    for f in sorted(by_file):
+        own = {n["id"] for n in by_file[f]}
+        for n in by_file[f]:
+            if not near.get(n["id"], set()) & own:
+                link(n["id"], main[f], "part_of", f)
+        d, b = os.path.dirname(f), os.path.basename(f)
+        names = INDEX[:INDEX.index(b)] if b in INDEX else INDEX
+        while True:
+            up = [p for p in (os.path.join(d, x) if d else x for x in names) if p in main]
+            if up or not d:
+                break
+            d, names = os.path.dirname(d), INDEX
+        if up:
+            link(main[f], main[up[0]], "part_of", f)
+    for f, text in sorted(texts.items()):
+        m = f.endswith("/graders/skill-fired.md") and re.search(r'"skill".*\?([a-z][\w-]*)"', text)
+        skill = m and "skills/%s/SKILL.md" % m.group(1)
+        if skill in main and f in main:
+            link(main[f], main[skill], "references", f)
+    return links
 
 
 def dangling(chunk_edges, chunk_nodes, old_nodes, ast_nodes, reread_files):
@@ -292,11 +345,11 @@ def finish(tokens, dropped=()):
     if any(x[4] == "lost" for x in lost):
         sys.exit("A file that was not re-read lost a link (above): rename the re-extracted nodes back to the IDs it used, "
                  "restore anything the extraction missed, then run finish again.")
-    # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path links
-    # are rebuilt from every tracked file each run.
+    # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path and
+    # spine links are rebuilt from every tracked file each run.
     out["nodes"] = [n for n in out["nodes"] if n.get("source_file") and n.get("_origin") != "path"]
     ids = {n["id"] for n in out["nodes"]}
-    out["edges"] = [e for e in out["edges"] if e["source"] in ids and e["target"] in ids and e.get("_origin") != "path"]
+    out["edges"] = [e for e in out["edges"] if e["source"] in ids and e["target"] in ids and e.get("_origin") not in ("path", "spine")]
     tracked = [f for f in subprocess.check_output(["git", "ls-files"], cwd=str(ROOT), universal_newlines=True).splitlines()
                if not f.startswith("graphify-out/") and (ROOT / f).is_file()]  # a deleted file is still listed until committed
     texts = {}
@@ -308,6 +361,7 @@ def finish(tokens, dropped=()):
     made, links = path_links(out["nodes"], out["edges"], texts, tracked)
     out["nodes"] += made
     out["edges"] += links
+    out["edges"] += spine_links(out["nodes"], out["edges"], texts)
     G = build_from_json(out, root=str(ROOT), directed=False)
     if G.number_of_nodes() == 0:
         sys.exit("ERROR: the graph is empty; graph.json is left as it was.")

@@ -3,7 +3,8 @@
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives. path_links links code and config to the files they name
-# (a full path, a path relative to their folder, or a basename only one file has)
+# (a full path, a path relative to their folder, or a basename only one file has), and spine_links makes every node part
+# of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
 # (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html (the full graph page) is tracked and cost.json is not; without graphify the
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
@@ -63,6 +64,18 @@ check(all(l["_origin"] == "path" and l["relation"] == "references" and l["source
       "a path link is not a references link marked _origin path with its naming file: %r" % links)
 check(rg.missing_nodes([{"id": "p", "source_file": "docs/a.md", "_origin": "path"}], [], {"docs/a.md"}) == [],
       "a path-made file node was reported missing from a doc's re-read")
+
+snodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
+    ("rd", "README.md", "README.md"), ("sk", "s skill", "skills/s/SKILL.md"), ("rule", "a rule", "skills/s/SKILL.md"),
+    ("sec", "a section", "skills/s/SKILL.md"), ("run", "run.sh", "skills/s/scripts/run.sh"), ("cy", "case", "evals/c/case.yaml"),
+    ("pm", "prompt.md", "evals/c/prompt.md"), ("gf", "skill-fired.md", "evals/c/graders/skill-fired.md"),
+    ("er", "README.md", "evals/README.md"), ("h", "h.sh", "hooks/h.sh")]]
+grader = {"evals/c/graders/skill-fired.md": 'input_match: \'"skill"\\s*:\\s*"(?:[\\w-]+:)?s"\'\n'}
+got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(snodes, [{"source": "sk", "target": "sec"}, {"source": "run", "target": "sk"}], grader)}
+check(got == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"), ("pm", "cy", "part_of"), ("gf", "cy", "part_of"),
+              ("er", "rd", "part_of"), ("h", "rd", "part_of"), ("gf", "sk", "references")},
+      "spine_links did not join each node with no link in its file to the file, each file to the nearest SKILL.md, README.md, "
+      "case.yaml, prompt.md or package.json above it (the root README last), and an eval's skill-fired grader to its skill: %r" % sorted(got))
 
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
 before = ([node(i, 4, "Repo Map Build") for i in "abc"] + [node(i, 5, "Old Two") for i in "xy"]
