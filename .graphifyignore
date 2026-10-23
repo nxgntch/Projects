@@ -1,0 +1,2 @@
+# graphify reads .html as documents, so each template edit cost a model re-read; repo-map.py names them, so path links keep them in the graph.
+scripts/*.html
