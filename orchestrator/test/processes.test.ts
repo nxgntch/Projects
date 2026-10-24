@@ -10,6 +10,9 @@ import { paths, settings } from "../src/config.ts";
 import { changes, makeTools, shell } from "../src/tools.ts";
 import { modelDeps } from "../src/workers.ts";
 
+// Each test starts node processes; beside the other test files in pre-push, 5 s (vitest's default) ran out at ~5.1 s.
+vi.setConfig({ testTimeout: 30000 });
+
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
 
 /** Runs the cli as spawnSync would, without blocking the event loop that the concurrent tests share. */
