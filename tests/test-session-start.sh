@@ -28,9 +28,15 @@ has "$c" "1 open observations"
 c=$(PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude <&- 2>"$TMP/err" | json '["hookSpecificOutput"]["additionalContext"]')
 has "$c" "1 open observations"; lacks "$(cat "$TMP/err")" "unbound variable"
 # A stalled sync costs the sync, not the contract: the limit passes, the skipped line shows, and the contract is intact.
-mkdir "$TMP/slow"; printf '#!/bin/sh\nsleep 30\n' > "$TMP/slow/git"; chmod +x "$TMP/slow/git"
+mkdir "$TMP/slow"; printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30\n' "$TMP/slow/pid" > "$TMP/slow/git"; chmod +x "$TMP/slow/git"
 s=$SECONDS; c=$(echo '{"source":"startup"}' | PATH="$TMP/slow:$PATH" PWF_SYNC_LIMIT=2 PWF_OBSERVE_ROOT="$TMP/c3" bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
 [ $((SECONDS - s)) -lt 15 ] || fail "a stalled sync held the hook for $((SECONDS - s))s"
 has "$c" "Default workflow"; has "$c" "[observe-sync] sync still running after 2s; skipped this session."
+# The stalled git does not outlive the hook.
+# A zombie (no reaper in some containers) is dead too.
+sleep 1; case $(ps -o stat= -p "$(cat "$TMP/slow/pid")" 2>/dev/null) in ''|Z*) ;; *) kill "$(cat "$TMP/slow/pid")"; fail "the stalled git outlived the hook" ;; esac
+# A non-numeric limit falls back to the default instead of skipping the sync at once.
+c=$(PWF_SYNC_LIMIT=abc PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null | json '["hookSpecificOutput"]["additionalContext"]')
+lacks "$c" "still running"; has "$c" "1 open observations"
 unset PWF_OBSERVE_REMOTE
 echo PASS
