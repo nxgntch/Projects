@@ -16,8 +16,7 @@
   },
   "hooks": [
     { "event": "SessionStart", "run": "plan-inject.sh", "cursorRun": "session-start.sh", "timeout": 5 },
-    { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 10 },
-    { "event": "SessionStart", "run": "observe-sync.sh start", "cursorRun": "observe-sync.sh start", "timeout": 60 },
+    { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 60 },
     { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
     { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
     { "event": "Stop", "run": "observe.sh stop claude", "cursorRun": "observe.sh stop", "timeout": 5 },

@@ -25,7 +25,9 @@ if [ ! -f "${CURSOR_PROJECT_DIR:-.}/graphify-out/graph.json" ] && [[ "$contract_
   contract_content="${contract_content%%"$graph_head"*}${graph_rest}"
 fi
 
-observe_status="$("$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null)" || observe_status=""  # $BASH: no PATH lookup
+# Sync the log first, so the status line counts what the remote holds; clear and compact keep the same log. $BASH: no PATH lookup.
+IFS= read -r -t 1 -d '' input || true
+observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || "$BASH" "$SCRIPT_DIR/observe-sync.sh" start 2>/dev/null; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
 . "$SCRIPT_DIR/json.sh"

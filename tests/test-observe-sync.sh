@@ -165,7 +165,34 @@ out=$(bash "$S" start); [ -z "$out" ] || fail "start warned in a clone on a bran
 [ -f "$TMP/seven/skill-observations/observation-log/0008-g.md" ] || fail "start did not pull the default branch into a clone on another branch"
 echo h > "$TMP/seven/skill-observations/observation-log/0009-h.md"; bash "$S" stop
 git -C "$TMP/remote.git" cat-file -e HEAD:skill-observations/observation-log/0009-h.md 2>/dev/null || fail "stop did not push to the default branch from a clone on another branch"
+# A relative PWF_OBSERVE_CLONE is refused: nothing is cloned into the cwd, and the warning is on stdout.
+mkdir "$TMP/rel"; out=$(cd "$TMP/rel" && PWF_OBSERVE_CLONE=projects_log PWF_OBSERVE_ROOT="$TMP/relroot" bash "$ROOT/$S" start 2>/dev/null)
+has "$out" "must be an absolute path"; [ ! -e "$TMP/rel/projects_log" ] || fail "a relative PWF_OBSERVE_CLONE was cloned into the cwd"
+# A clone whose origin is not PWF_OBSERVE_REMOTE: start warns that it syncs with another origin.
+git init -q --bare "$TMP/new.git"; git clone -q "$TMP/remote.git" "$TMP/orig" 2>/dev/null
+out=$(PWF_OBSERVE_REMOTE="$TMP/new.git" PWF_OBSERVE_ROOT="$TMP/orig" bash "$S" start); has "$out" "syncs with another origin"
+out=$(PWF_OBSERVE_ROOT="$TMP/orig" bash "$S" start); lacks "$out" "another origin"
+# A folder name with a backslash (awk -v would read \t as a tab): log files left by a failed clone are still moved aside.
+bs="$TMP/bs\tdir"; mkdir -p "$bs/skill-observations/observation-log"; echo l > "$bs/skill-observations/observation-log/0001-l.md"
+out=$(PWF_OBSERVE_ROOT="$bs" bash "$S" start); lacks "$out" "not a clone"; [ -d "$bs/.git" ] || fail "a backslash in the log root blocked the clone: $out"
+# A failed push in a stop prints nothing on stdout (Cursor expects JSON or nothing there), the warning is on stderr.
+mv "$TMP/remote.git" "$TMP/away.git"; echo p > "$TMP/seven/skill-observations/observation-log/0010-p.md"
+out=$(PWF_OBSERVE_ROOT="$TMP/seven" bash "$S" stop 2>"$TMP/stop.err"); mv "$TMP/away.git" "$TMP/remote.git"
+[ -z "$out" ] || fail "a failed push wrote to stdout: $out"; has "$(cat "$TMP/stop.err")" "could not push"
+# Two clones close the same observation differently: both stops, then B's start and stop, leave no rebase and no conflict marker.
+git init -q --bare "$TMP/cl.git"; export PWF_OBSERVE_REMOTE="$TMP/cl.git"; CA="$TMP/clA"; CB="$TMP/clB"
+PWF_OBSERVE_ROOT="$CA" bash "$S" start; mkdir -p "$CA/$L/archive"; printf -- '---\nstatus: open\n---\n' > "$CA/$L/0001-c.md"; PWF_OBSERVE_ROOT="$CA" bash "$S" stop
+PWF_OBSERVE_ROOT="$CB" bash "$S" start
+printf -- '---\nstatus: actioned\n---\n' > "$CA/$L/0001-c.md"; git -C "$CA" mv "$L/0001-c.md" "$L/archive/0001-c.md"
+printf -- '---\nstatus: declined\n---\n' > "$CB/$L/0001-c.md"; mkdir -p "$CB/$L/archive"; git -C "$CB" mv "$L/0001-c.md" "$L/archive/0001-c.md"; printf -- '---\nstatus: declined\nx: 1\n---\n' > "$CB/$L/archive/0001-c.md"
+PWF_OBSERVE_ROOT="$CA" bash "$S" stop; PWF_OBSERVE_ROOT="$CB" bash "$S" stop
+PWF_OBSERVE_ROOT="$CB" bash "$S" start >/dev/null; PWF_OBSERVE_ROOT="$CB" bash "$S" stop
+for d in "$CA" "$CB"; do [ ! -d "$d/.git/rebase-merge" ] && [ ! -d "$d/.git/rebase-apply" ] || fail "a sync left a rebase in progress in $d"; done
+! grep -rq '^<<<<<<<' "$CB/skill-observations" || fail "a sync wrote conflict markers into the log"
+! git -C "$TMP/cl.git" grep -q '^<<<<<<<' HEAD || fail "a stop pushed conflict markers"
+export PWF_OBSERVE_REMOTE="$TMP/remote.git"
 # The plugin's own hooks run the sync, so it runs in sessions that start outside this repo; the project settings no longer do, so it never runs twice.
-for a in start stop; do get hooks.run | grep -qx "observe-sync.sh $a" || fail "the plugin's hooks do not run observe-sync.sh $a"; done
+get hooks.run | grep -qx "observe-sync.sh stop" || fail "the plugin's hooks do not run observe-sync.sh stop"
+! get hooks.run | grep -qx "observe-sync.sh start" || fail "observe-sync.sh start still has its own hook: session start runs it before the status line"
 ! grep -q observe-sync .claude/settings.json || fail "the project settings still run observe-sync.sh, so a session in this repo syncs twice"
 echo "observe-sync: the log round-trips through its git remote"

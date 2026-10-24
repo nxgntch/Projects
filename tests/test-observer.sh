@@ -144,6 +144,9 @@ echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalCo
 echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
 CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"
 [ "$(CLAUDE_CODE_REMOTE=true bash "$O" status | wc -l)" -eq 1 ] || fail "status is not one line"
+# A cloud container whose log syncs to a remote is not discarded: no such sentence.
+has "$(CLAUDE_CODE_REMOTE=true bash "$O" status)" "container is discarded"
+lacks "$(CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git bash "$O" status)" "container is discarded"
 
 # Nothing to apply, no skill name, a name the lookup refuses: {} every time.
 for body in '{"tool_input":{"skill":"'"$N"':other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do
@@ -230,6 +233,11 @@ stopin s6 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block
 # A Windows transcript_path (backslashes, as JSON escapes them) still finds the transcript.
 w="$T/win\\tr.jsonl"; mkdir -p "$T/win"; cp "$tr" "$w"   # on Windows the backslash is a folder
 tr="${w//\\/\\\\}" stopin s7 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop lost a backslashed transcript_path"
+# A transcript with no timestamp is skipped, not an error.
+echo '{"type":"user"}' > "$T/nots.jsonl"; keep_tr="$tr"; tr="$T/nots.jsonl"
+stopin s10 "$said" | bash "$O" stop claude > "$T/nots.out" || fail "stop failed on a transcript with no timestamp"
+[ ! -s "$T/nots.out" ] || fail "stop answered a transcript with no timestamp: $(cat "$T/nots.out")"
+tr="$keep_tr"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
 # Entries resolved before today move to archive/; one resolved today stays.

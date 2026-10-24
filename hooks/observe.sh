@@ -39,7 +39,7 @@ status() {
       fi
     fi
   fi
-  if [ -n "${CLAUDE_CODE_REMOTE:-}" ]; then
+  if [ -n "${CLAUDE_CODE_REMOTE:-}" ] && [ -z "${PWF_OBSERVE_REMOTE:-}" ]; then
     [ -n "$msg" ] || msg="[task-observer]"
     msg="$msg This cloud container is discarded at the end: also put each observation in full in your final reply."
   fi
@@ -65,7 +65,7 @@ skill() {
 }
 
 stop() {
-  local input re msg t ts sid asked reason
+  local input re msg t ts sid asked reason disc
   input=$(cat)
   [ -n "$d" ] && [ -d "$d/observation-log" ] || return 0
   json_true stop_hook_active "$input" && return 0
@@ -90,7 +90,8 @@ stop() {
   [ -z "$(find "$d/observation-log" -maxdepth 1 -name '[0-9]*.md' -newermt "$ts" 2>/dev/null | head -n 1)" ] || return 0
   # The last 100 sessions are plenty to ask each one once.
   mkdir -p "${asked%/*}" && { tail -n 99 "$asked" 2>/dev/null; printf '%s\n' "$sid"; } > "$asked.new" && mv "$asked.new" "$asked"
-  reason="[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh (and in full in your reply when this container is discarded), or say none is pending. Asked once per session."
+  disc=; { [ -z "${CLAUDE_CODE_REMOTE:-}" ] || [ -n "${PWF_OBSERVE_REMOTE:-}" ]; } || disc=" (and in full in your reply when this container is discarded)"
+  reason="[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh${disc}, or say none is pending. Asked once per session."
   hook_block "${1:-cursor}" "$reason"
 }
 

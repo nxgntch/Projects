@@ -10,8 +10,10 @@ remote="${PWF_OBSERVE_REMOTE:-}"
 [ -n "$remote" ] || exit 0
 observe_root || exit 0   # a relative root must not clone into the cwd
 clone="${PWF_OBSERVE_CLONE:-$root}"
-# stdout: a SessionStart hook that exits 0 shows the agent its stdout, never its stderr.
-warn() { echo "observe-sync: $*"; exit 0; }
+# stdout at start: a SessionStart hook that exits 0 shows the agent its stdout, never its stderr. At stop stdout must stay empty or JSON (Cursor).
+[ "${1:-}" = stop ] && out=2 || out=1
+warn() { echo "observe-sync: $*" >&"$out"; exit 0; }
+case $clone in (/*|[A-Za-z]:[/\\]*) ;; (*) warn "PWF_OBSERVE_CLONE must be an absolute path, got '$clone'" ;; esac
 # The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
 branch() { b=$(git -C "$clone" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == "ref:" && $3 == "HEAD" { sub("refs/heads/", "", $2); print $2 }'); echo "${b:-$(git -C "$clone" branch --show-current)}"; }
 # The per-clone id allocation files (hooks never share them: two clones issue ids from their own copy).
@@ -26,6 +28,7 @@ rel=${root#"$clone"}; rel=${rel#/}; rel=${rel:+$rel/}; union="${rel// /?}skill-o
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
+      [ "$(git -C "$clone" remote get-url origin 2>/dev/null)" = "$remote" ] || warn "$clone syncs with another origin than PWF_OBSERVE_REMOTE ($remote); leaving it alone"
       # The id counter is per-clone state a remote may still track: set it aside so an upstream change cannot conflict with it, put it back after.
       info_add attributes "$union"
       keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" checkout -q -- "$id_glob" 2>/dev/null
@@ -35,7 +38,7 @@ case "$1" in
     else
       if [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
         # Only log and plan files is what the log scripts leave after a failed clone; anything else is not ours to move.
-        other=$(find "$clone" -type f | awk -v a="$OBS_DIR/" -v b="${PWF_PLANS_ROOT:+$PWF_PLANS_ROOT/}" 'index($0, a) != 1 && (b == "" || index($0, b) != 1)' | head -1)
+        other=$(find "$clone" -type f | A="$OBS_DIR/" B="${PWF_PLANS_ROOT:+$PWF_PLANS_ROOT/}" awk 'index($0, ENVIRON["A"]) != 1 && (ENVIRON["B"] == "" || index($0, ENVIRON["B"]) != 1)' | head -1)
         [ -z "$other" ] || warn "$clone exists and is not a clone of $remote; leaving it alone"
         aside="$clone.unsynced-$(date -u +%Y%m%d%H%M%S)"
         mv "$clone" "$aside" || warn "could not move $clone aside for a clone of $remote; observations stay local this session"
