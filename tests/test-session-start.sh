@@ -28,7 +28,7 @@ has "$c" "1 open observations"
 c=$(PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude <&- 2>"$TMP/err" | json '["hookSpecificOutput"]["additionalContext"]')
 has "$c" "1 open observations"; lacks "$(cat "$TMP/err")" "unbound variable"
 # A quick sync costs no fixed wait: the old 1 s wait made every start 1000+ ms. The fastest of three, not their total,
-# so a loaded machine (pre-push and CI run every test at once) slows some starts without failing the check.
+# so a loaded machine (pre-push runs every test at once) slows some starts without failing the check.
 ms=$(PWF_OBSERVE_ROOT="$TMP/c2" python3 -I -c 'import subprocess,sys,time
 def run():
     t = time.monotonic(); subprocess.run(["bash", sys.argv[1], "claude"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL); return time.monotonic() - t
