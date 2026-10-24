@@ -91,7 +91,7 @@
         { "path": "skills/writing-plans/SKILL.md", "chars": 10900 }
       ]
     },
-    "preCommit": {"always": ["tests/test-config.sh", "tests/test-drift.sh"], "never": ["tests/test-refresh-graph.sh"], "runAllFor": ["tests/lib.bash", "config/config.json", ".githooks/"]},
+    "preCommit": {"always": ["tests/test-config.sh", "tests/test-drift.sh"], "never": ["tests/test-refresh-graph.sh"], "runAllFor": ["tests/lib.bash", "config/config.json", ".githooks/"], "byPrefix": {"orchestrator/": ["tests/test-orchestrator.sh"]}},
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],
     "authorizedUpstream": [
       "claude -p --tools Read,Grep,Glob",

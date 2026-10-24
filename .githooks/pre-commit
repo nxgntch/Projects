@@ -2,7 +2,7 @@
 # Before a commit, run the tests that name a staged file plus checks.preCommit's always tests; pre-push runs them all.
 here=$(cd "$(dirname "$0")" && pwd); . "$here/run-tests.sh"
 cd "$(git rev-parse --show-toplevel)"
-# A runAllFor path (a trailing / is a folder) selects every test; never tests stay for pre-push (the graph refresh needs a model).
+# A runAllFor path (a trailing / is a folder) selects every test, a byPrefix folder its listed tests (code no test names by path); never tests stay for pre-push (the graph refresh needs a model).
 tests=()
 while IFS= read -r -d '' t; do tests+=("$t"); done < <(git diff --cached --name-only -z --diff-filter=ACMRD | python3 -I -c '
 import glob, json, os, sys
@@ -14,7 +14,8 @@ if staged:
         pick = every
     else:
         names = set(staged) | {os.path.basename(p) for p in staged}
-        pick = [t for t in every if t in cfg["always"] or t in staged or any(n in open(t, encoding="utf-8").read() for n in names)]
+        listed = {t for pre, ts in cfg["byPrefix"].items() for p in staged if p.startswith(pre) for t in ts}
+        pick = [t for t in every if t in cfg["always"] or t in staged or t in listed or any(n in open(t, encoding="utf-8").read() for n in names)]
     sys.stdout.write("".join(t + "\0" for t in pick if t not in cfg["never"]))')
 [ "${#tests[@]}" -gt 0 ] || exit 0
 [ -z "$(git status --porcelain | grep -v '^[MADRC] ')" ] || echo "pre-commit: the checks ran on the working tree, which differs from what you commit; pre-push checks the commit itself."
