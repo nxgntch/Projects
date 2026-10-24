@@ -2,6 +2,7 @@
 # .githooks/pre-push, the one copy of the test loop CI runs: it passes when every test passes, fails and prints the
 # output of any test that fails, and refuses to run over uncommitted changes. Then a stand-in claude reviews the commits
 # the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict stops the push; no claude, a failing one or no change skips the review.
+# Files under graphify-out/ are named in the review, not shown.
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
@@ -21,6 +22,10 @@ out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed on a PASS r
 has "$out" "Base: $(git rev-parse "origin/$(get plugin.branch)")"; lacks "$out" "review skipped"
 has "$out" "also fine"   # the prompt carries the diff
 has "$(cat "$TMP/args")" "--tools Read,Grep,Glob"; lacks "$(cat "$TMP/args")" "Bash("
+# Generated graph files are named in the review, never shown: one large file must not crowd out the rest.
+before=$(git rev-parse HEAD); mkdir -p graphify-out; echo '{"GRAPHDATA": 1}' > graphify-out/graph.json; git add -A; git commit -qm graph
+out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$before" | bash "$ROOT/.githooks/pre-push" 2>&1) || fail "graph-only push failed: $out"
+has "$out" "graphify-out/graph.json"; lacks "$out" "GRAPHDATA"; lacks "$out" "review skipped"
 FAKE_REVIEW=$'x\n**VERDICT: BLOCK**' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_REVIEW=$'x\nVERDICT: BLOCK.' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_QUIET=1 FAKE_REVIEW="no verdict here" exits 1 bash "$ROOT/.githooks/pre-push"; has "$out" "the review gave no VERDICT line; push stopped."
