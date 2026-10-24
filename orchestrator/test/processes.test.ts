@@ -149,21 +149,28 @@ test("changes shows new files whose path is longer than 255 bytes", async () => 
   expect((await changes(root, "HEAD")).output).toContain("+deep");
 });
 
-test.concurrent("a claude that exits without reading a long prompt rejects with its own message, not EPIPE", async () => {
+test("a claude that exits without reading a long prompt rejects with its own message, not EPIPE", async () => {
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   writeFileSync(join(bin, "claude"), "#!/bin/sh\necho \"error: unknown option '--tools'\" >&2\nexit 1\n", { mode: 0o755 });
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
-  const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
-  for (let i = 0; i < 5; i++) {
-    const saved = process.env.PATH;
-    process.env.PATH = env.PATH;
-    try {
-      await expect(deps.plan({ spec: "x".repeat(40000), feedback: null })).rejects.toThrow(/unknown option '--tools'/);
-    } finally {
-      process.env.PATH = saved;
-    }
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
+    for (let i = 0; i < 5; i++) await expect(deps.plan({ spec: "x".repeat(40000), feedback: null })).rejects.toThrow(/unknown option '--tools'/);
+  } finally {
+    vi.unstubAllEnvs();
   }
 }, 20000);
+
+test("a command killed by a signal has no exit code to report", async () => {
+  const r = await shell(tmpdir(), "kill -9 $$");
+  expect(r.ok).toBe(false);
+  expect(r.output).not.toContain("[exit");
+});
+
+test("shell keeps working when the output cap is 0 characters", async () => {
+  const r = await shell(tmpdir(), "echo hi", undefined, 0);
+  expect(r).toEqual({ ok: true, output: "[cut to the last 0 characters]\n" });
+});
 
 test("a command that fails says its exit code", async () => {
   const r = await shell(tmpdir(), "false");

@@ -59,18 +59,18 @@ export function shell(root: string, command: string, seconds = settings.commandT
     const keep = (d: Buffer) => {
       chunks.push(d);
       size += d.length;
-      while (size - chunks[0].length >= chars * 4) (cut = true), (size -= chunks.shift()!.length);
+      while (chunks.length > 1 && size - chunks[0].length >= chars * 4) (cut = true), (size -= chunks.shift()!.length);
     };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     child.on("error", (e) => done({ ok: false, output: String(e) }));
     child.on("close", (code) => {
       let output = Buffer.concat(chunks).toString();
-      if (output.length > chars) (cut = true), (output = output.slice(-chars));
+      if (output.length > chars) (cut = true), (output = output.slice(output.length - chars));
       done({
         ok: code === 0,
         output:
-          (cut ? `[cut to the last ${chars} characters]\n` : "") + output + (code === 0 ? "" : `\n[exit ${code}]`) + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
+          (cut ? `[cut to the last ${chars} characters]\n` : "") + output + (code ? `\n[exit ${code}]` : "") + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
       });
     });
   });
