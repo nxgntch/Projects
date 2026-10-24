@@ -1,7 +1,7 @@
 # Sourced by the hooks. run_tests <hook> <action> <test>...: runs the tests side by side (each writes only to its own temp
 # dirs), prints each failing test's output and "<hook>: <test> failed; <action> stopped.", and returns 1 if any failed.
 run_tests() {
-  local hook=$1 action=$2 out i failed=0 pids=(); shift 2
+  local hook=$1 action=$2 out i t failed=0 pids=(); shift 2
   out=$(mktemp -d)
   for t in "$@"; do bash "$t" >"$out/${t##*/}" 2>&1 & pids+=($!); done
   for i in "${!pids[@]}"; do

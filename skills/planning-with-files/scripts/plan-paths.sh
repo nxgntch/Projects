@@ -258,14 +258,14 @@ phase_counts() {
     ' "$@"
 }
 
-# attestation_path <path/to/task_plan.md>: the one file holding that plan's
-# SHA-256, however the plan was reached: .attestation in a .planning/<id>/
-# plan, .plan-attestation beside a root plan.
 # plan_tracked <path/to/task_plan.md>: 0 when git tracks it, a plan that came with the repo and may be someone else's.
 plan_tracked() {
     git -C "$(dirname "$1")" ls-files --error-unmatch -- "$(basename "$1")" >/dev/null 2>&1
 }
 
+# attestation_path <path/to/task_plan.md>: the one file holding that plan's
+# SHA-256, however the plan was reached: .attestation in a .planning/<id>/
+# plan, .plan-attestation beside a root plan.
 attestation_path() {
     case "$1" in
         "${PWF_PLANNING}"/*|*/"${PWF_PLANNING}"/*) printf '%s\n' "${1%task_plan.md}.attestation" ;;

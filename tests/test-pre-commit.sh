@@ -33,6 +33,8 @@ printf 'cd "$(mktemp -d)" && git init -q && git commit -q --allow-empty -m inner
 git add -A; git commit -qm inner --no-verify; git config core.hooksPath "$ROOT/.githooks"
 echo "# 2" >> tests/test-inner.sh; out=$(git commit -qam outer 2>&1) || fail "commit -a failed through the hook: $out"
 git fsck --no-dangling 2>&1 | grep -q . && fail "the hook's tests wrote into the repo's index"; git config --unset core.hooksPath
+# run_tests keeps its own variables: the caller's t survives.
+t=keep; . "$ROOT/.githooks/run-tests.sh"; run_tests x y tests/test-always.sh; [ "$t" = keep ] || fail "run_tests overwrote the caller's t"
 # The session hook sets the repo's hooks path once and leaves another one alone.
 repo; bash -c "$hook"; [ "$(git config core.hooksPath)" = .githooks ] || fail "the session hook did not turn the hooks on"
 repo; git config core.hooksPath .husky; bash -c "$hook"; [ "$(git config core.hooksPath)" = .husky ] || fail "the session hook replaced a hooks path"
