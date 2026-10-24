@@ -121,9 +121,9 @@ sh "$PWF/phase-status.sh" 2 in_progress
 [ "$(grep -c '\*\*Status:\*\* in_progress' "$PLANNING"/*/task_plan.md)" = 2 ]
 refuses sh "$PWF/phase-status.sh" 9 complete
 sh "$PWF/phase-status.sh" 01 complete; [ "$(sh "$PWF/list-plans.sh" | grep -c ' 1/')" = 1 ] || fail "phase-status 01 did not set Phase 1"
+refuses sh "$PWF/phase-status.sh" 1 done
 # A long name cut at a dash leaves no trailing dash on the plan id.
 init_plan "$(printf 'a%.0s' $(seq 1 39)) bcd"; ls "$PLANNING" | grep -q -- '-$' && fail "a plan id ends in a dash"
-refuses sh "$PWF/phase-status.sh" 1 done
 init_plan "Other"
 phase_plan pending > task_plan.md
 refuses sh "$PWF/phase-status.sh" 1 complete
