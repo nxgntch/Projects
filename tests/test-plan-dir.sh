@@ -174,4 +174,4 @@ out=$(echo '{"tool_input":{"file_path":"src/a.py"}}' | PWF_REMIND_MINUTES=0 bash
 [ "$out" = "{}" ] || fail "a finished plan still reminds: $out"
 lacks "$(bash "$ROOT/hooks/plan-inject.sh")" "Continue from the current phase"
 printf '### Phase 1\n**Status:** pending\n' > task_plan.md
-has "$(PWF_INJECT_BYTES=abc bash "$ROOT/hooks/plan-inject.sh")" "Phase 1"
+has "$(PWF_INJECT_BYTES=abc bash "$ROOT/hooks/plan-inject.sh")" "phases: 0/1 complete"
