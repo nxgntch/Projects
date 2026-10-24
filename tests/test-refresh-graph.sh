@@ -11,7 +11,7 @@
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
 # change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json
 # (skipped while the committed graph still has docs awaiting a model re-read). status fails while a file the committed
-# graph covers changed or went away, or a graphed file was added since the last refresh; CI runs it.
+# graph covers changed or went away, or a graphed file was added since the last refresh; this test runs it on the repo.
 . "$(dirname "$0")/lib.bash"
 python3 -I -B - <<'PY'
 import importlib.util, sys
@@ -225,5 +225,7 @@ exits 1 python3 -I scripts/refresh-graph.py status
 has "$out" "stale: docs/a.md (changed)"; has "$out" "stale: docs/gone.md (deleted)"; has "$out" "stale: docs/new.md (added)"
 has "$out" "stale: docs/café.md (added)"; has "$out" "stale: tool2 (added)"; has "$out" "Refresh it:"
 lacks "$out" "data.csv"; lacks "$out" "LICENSE"; lacks "$out" "x.skip.md"; lacks "$out" "graph: current"
-cd "$ROOT"; grep -q 'python3 scripts/refresh-graph.py status' .github/workflows/tests.yml || fail "CI no longer fails on a stale graph"
+cd "$ROOT"
+# The committed graph covers this checkout, so pre-push and CI stop a push or pull request whose graph is stale (AGENTS.md).
+python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (AGENTS.md)"; }
 echo "refresh-graph: checks pass"

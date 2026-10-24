@@ -12,7 +12,7 @@ map shows"). It runs itself with graphify's interpreter:
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names) and build _site/ to publish
   python3 scripts/refresh-graph.py status
-      exit 1 listing each file the committed graph no longer covers; needs no graphify, so CI runs it
+      exit 1 listing each file the committed graph no longer covers; needs no graphify, so the tests run it
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
