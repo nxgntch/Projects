@@ -3,6 +3,7 @@ Review the commits about to be pushed in the Projects repo. You are in a checkou
 1. Read `AGENTS.md` (its "When you change X, also update Y" table is the checklist), `skills/ponytail-review/SKILL.md` and `skills/ponytail-review/references/findings.md`, and follow that skill's method.
 2. The log and diff follow the Base line.
 3. A finding is **blocking** when it is a bug or wrong result, a security problem, a broken AGENTS.md rule (a "change X" without its "also update Y"), new logic without a test, or a claim in a doc or comment the code contradicts. Style, naming and nits are not blocking.
+4. Read each doc under `Docs that name a changed file:` where it names that file. A statement there the changed code no longer makes true is blocking (item 3: a claim in a doc the code contradicts).
 
 Reply with the review in this shape and nothing else:
 
