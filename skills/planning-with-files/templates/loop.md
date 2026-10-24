@@ -11,7 +11,8 @@ A bare `/loop <interval>` reads this file and runs the prompt below. Override it
 
 Find this task's plan with the installed `sh scripts/resolve-plan-dir.sh --plan-file`,
 honoring `PLAN_ID` and `PWF_PLAN_ROOT`. The printed path is the plan (a bare
-`task_plan.md` is the root plan). If it prints nothing, a selector was rejected or
+`task_plan.md` is the root plan); a printed path that does not exist yet means no
+plan exists yet (SKILL.md Setup creates it). If it prints nothing, a selector was rejected or
 several open plans make the choice ambiguous: stop this tick and report the missing
 pin. Do not substitute another task or the root plan.
 
