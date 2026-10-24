@@ -30,10 +30,10 @@
     "semantic_hash": "e82cb270ea720d0e97fc5e518cdb4774"
   },
   ".githooks/pre-push": {
-    "mtime": 1792829391.967826,
-    "seen": 1792830932.3671422,
-    "ast_hash": "5165d911a3221ac761148fb867cb1ea2",
-    "semantic_hash": "5165d911a3221ac761148fb867cb1ea2"
+    "mtime": 1792832146.260589,
+    "seen": 1792832239.0639098,
+    "ast_hash": "b8d8cd8e771d994329762f60dda644e5",
+    "semantic_hash": "b8d8cd8e771d994329762f60dda644e5"
   },
   "config/config.json": {
     "mtime": 1792830423.6954126,
@@ -162,10 +162,10 @@
     "semantic_hash": "4857d1ba729071f56975537c341912ad"
   },
   "orchestrator/src/cli.ts": {
-    "mtime": 1792822318.736518,
-    "seen": 1792823113.430346,
-    "ast_hash": "da5752ad77e828e85ebd7ad6d3739bf1",
-    "semantic_hash": "da5752ad77e828e85ebd7ad6d3739bf1"
+    "mtime": 1792832146.2611666,
+    "seen": 1792832239.0639663,
+    "ast_hash": "f2aa4faacc8c033ceb70e4c0d6595e74",
+    "semantic_hash": "f2aa4faacc8c033ceb70e4c0d6595e74"
   },
   "orchestrator/src/config.ts": {
     "mtime": 1792822318.7372222,
@@ -456,10 +456,10 @@
     "semantic_hash": "07d479811b423195c2f621559eda26b9"
   },
   "AGENTS.md": {
-    "mtime": 1792830566.0968585,
-    "seen": 1792830932.3673096,
-    "ast_hash": "2abb89a65678562c3edba73be887a8b1",
-    "semantic_hash": "2abb89a65678562c3edba73be887a8b1"
+    "mtime": 1792832146.259346,
+    "seen": 1792832239.0645676,
+    "ast_hash": "67f1823e9f2a741efb3f8a24a9bb828c",
+    "semantic_hash": "67f1823e9f2a741efb3f8a24a9bb828c"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
@@ -480,10 +480,10 @@
     "semantic_hash": "3ea36c02d31874b6a8352a2efbbda341"
   },
   "docs/README.md": {
-    "mtime": 1792589475.704745,
-    "seen": 1792591727.9239972,
-    "ast_hash": "1eac42bbbab07d6030abee7ea64616de",
-    "semantic_hash": "1eac42bbbab07d6030abee7ea64616de"
+    "mtime": 1792832146.2599556,
+    "seen": 1792832239.0645697,
+    "ast_hash": "522c48d40a21df5c1d1d944f87a16e75",
+    "semantic_hash": "522c48d40a21df5c1d1d944f87a16e75"
   },
   "docs/settings.md": {
     "mtime": 1792822370.9101367,
@@ -1212,10 +1212,10 @@
     "semantic_hash": "f605addbcb3d4cb647c19a287e06eb8d"
   },
   "tests/test-pre-push.sh": {
-    "mtime": 1792830417.2772257,
-    "seen": 1792830932.367298,
-    "ast_hash": "60390c340c9e47b0b96d2cf70a7cf410",
-    "semantic_hash": "60390c340c9e47b0b96d2cf70a7cf410"
+    "mtime": 1792832146.2608852,
+    "seen": 1792832239.0645473,
+    "ast_hash": "d9ccc2eb030d19787c6ee0c21d9b8e6a",
+    "semantic_hash": "d9ccc2eb030d19787c6ee0c21d9b8e6a"
   },
   "evals/dispatch-isolated-env/graders/behaviour.md": {
     "mtime": 1792529547.4254317,
