@@ -46,6 +46,11 @@ python3 -I -c 'import json,sys; json.loads(open(sys.argv[1], "rb").read().decode
 exits 2 sh "$L" bogus x
 sh "$L" note x --agent ../../evil >/dev/null
 [ -f "$PLANNING/$PLAN_ID/ledger-evil.jsonl" ] && [ -z "$(find "$TMP" -maxdepth 1 -name '*.jsonl')" ] || fail "an --agent path was not cut to its name"
+# A glob in --files stays literal even when it matches a file; an --agent over 64 characters is refused.
+mkdir -p src; : > src/a.ts
+sh "$L" progress x --agent glob --files 'src/*.ts,app/[id]/page.tsx' >/dev/null
+[ "$(json '["files"]' < "$PLANNING/$PLAN_ID/ledger-glob.jsonl")" = "['src/*.ts', 'app/[id]/page.tsx']" ] || fail "--files globs were expanded"
+exits 2 sh "$L" note x --agent "$(printf 'a%.0s' $(seq 1 65))"
 # With no open plan (the only one finished), nothing is written, least of all in the project root.
 F="$TMP/finished"; mkdir "$F"; cd "$F"; git init -q
 init_plan "Done Task"

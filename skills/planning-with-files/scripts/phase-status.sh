@@ -170,7 +170,7 @@ fi
 # its label and bullet stay, anything after the word goes.
 rewrite() {
     awk -v target="${PHASE_NUM}" -v newstatus="${NEW_STATUS}" "${PHASE_AWK}"'
-        phase_line() == "status" && phase_no == target && !done {
+        phase_line() == "status" && phase_no + 0 == target + 0 && !done {
             sub(/(complete|in_progress|pending)([ \t].*|\r)?$/, newstatus)
             done = 1
         }

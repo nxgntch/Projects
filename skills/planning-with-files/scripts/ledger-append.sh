@@ -126,6 +126,7 @@ if [ "${valid}" -ne 1 ]; then
     exit 2
 fi
 
+[ "${#AGENT}" -le 64 ] || { printf "[ledger] --agent is longer than 64 characters.\n" >&2; exit 2; }
 AGENT="$(sanitize_agent "${AGENT}")"
 
 # Flatten line breaks, then truncate summary to 200 BEFORE escaping (200 is a
@@ -164,7 +165,8 @@ if [ -n "${FILES_CSV}" ]; then
     # processes (about 0.1 s apiece in Git Bash). Escaping never adds or drops a comma.
     FILES_CSV="$(json_escape "${FILES_CSV}")"
     first=1
-    # Word-split on commas only.
+    # Word-split on commas only; no globbing, so a name like src/*.ts stays literal.
+    set -f
     OLD_IFS="$IFS"
     IFS=','
     more=0
@@ -192,6 +194,7 @@ if [ -n "${FILES_CSV}" ]; then
         IFS=','
     done
     IFS="$OLD_IFS"
+    set +f
     if [ "${more}" -gt 0 ]; then
         [ "${first}" -eq 1 ] || FILES_JSON="${FILES_JSON},"
         FILES_JSON="${FILES_JSON}\"+${more} more\""
