@@ -10,14 +10,8 @@ cd "$(git rev-parse --show-toplevel)"
   case "$(git rev-parse -q --verify "$sha^{commit}" 2>/dev/null || echo "$sha")" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
 done
 # The tests write only to their own temp dirs (and npm ci to the git-ignored orchestrator/node_modules), so they run side by side.
-out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
-tests=(tests/*.sh); pids=()
-for t in "${tests[@]}"; do bash "$t" >"$out/${t##*/}" 2>&1 & pids+=($!); done
-failed=0
-for i in "${!tests[@]}"; do
-  wait "${pids[i]}" || { cat "$out/${tests[i]##*/}"; echo "pre-push: ${tests[i]} failed; push stopped."; failed=1; }
-done
-[ "$failed" = 0 ] || exit 1
+. "$(dirname "$prompt")/run-tests.sh"
+run_tests pre-push push tests/*.sh || exit 1
 echo "pre-push: all checks passed."
 # The review runs on the pusher's own Claude Code login, so it needs no secret; without one, the tests are the gate.
 branch=$(python3 -I -c 'import json; print(json.load(open("config/config.json"))["plugin"]["branch"])')

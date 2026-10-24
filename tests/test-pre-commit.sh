@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# .githooks/pre-commit runs, side by side, checks.preCommit's always tests plus each test naming a staged file (a runAllFor
+# path selects every test; never tests never run), stops the commit on a failure and notes a working tree that differs
+# from the index. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
+. "$(dirname "$0")/lib.bash"
+hook=$(python3 -I -c 'import json; print(next(h["command"] for e in json.load(open(".claude/settings.json"))["hooks"]["SessionStart"] for h in e["hooks"] if "core.hooksPath" in h["command"]))')
+mkdir -p "$TMP/repo/tests" "$TMP/repo/config" "$TMP/repo/src"; cd "$TMP/repo"; git init -q
+printf '{"checks": {"preCommit": {"always": ["tests/test-always.sh"], "never": ["tests/test-never.sh"], "runAllFor": ["tests/lib.bash"]}}}\n' > config/config.json
+for t in always names-a other never; do printf 'touch "$TMP/ran-%s"\n' "$t" > "tests/test-$t.sh"; done
+echo '# src/my a.sh' >> tests/test-names-a.sh; echo '# src/my a.sh' >> tests/test-never.sh
+echo x > tests/lib.bash; git add -A; git commit -qm base --no-verify; export TMP
+ran() { [ -e "$TMP/ran-$1" ]; }
+run() { rm -f "$TMP"/ran-*; out=$(bash "$ROOT/.githooks/pre-commit" 2>&1) || fail "pre-commit failed: $out"; }
+run; ran always && fail "ran a test with nothing staged"
+echo 1 > "src/my a.sh"; git add -A; run
+ran always && ran names-a || fail "skipped a selected test: $out"; ran other && fail "ran an unrelated test"; ran never && fail "ran a never test"
+git commit -qm a --no-verify; git rm -q "src/my a.sh"; run
+ran names-a || fail "a deletion skipped the test naming the file"; git commit -qm rm --no-verify
+echo y > tests/lib.bash; git add -A; run
+ran other || fail "a runAllFor path did not select every test"; ran never && fail "ran a never test"
+echo 'echo broken; exit 1' >> tests/test-other.sh; git add -A
+exits 1 bash "$ROOT/.githooks/pre-commit"; has "$out" broken; has "$out" "tests/test-other.sh failed; commit stopped."
+git commit -qm b --no-verify; echo 'exit 0' > tests/test-other.sh; git add -A; echo z > tests/lib.bash; run
+has "$out" "the checks ran on the working tree"
+# The session hook sets the repo's hooks path once and leaves another one alone.
+repo; bash -c "$hook"; [ "$(git config core.hooksPath)" = .githooks ] || fail "the session hook did not turn the hooks on"
+repo; git config core.hooksPath .husky; bash -c "$hook"; [ "$(git config core.hooksPath)" = .husky ] || fail "the session hook replaced a hooks path"
+echo PASS

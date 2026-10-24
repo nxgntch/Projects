@@ -1,12 +1,12 @@
 # Working on this repo
 
-The pre-push hook (`.githooks/pre-push`) runs `tests/*.sh` before every push; nothing runs them elsewhere. Run once per clone to turn it on (needs bash, git, Python 3.8+ (`checks.python.tests`) and, for `test-orchestrator.sh`, Node 22.18+ (`orchestrator/package.json` engines, the one place to change it)):
+The pre-commit hook (`.githooks/pre-commit`) runs, before each commit, the tests that name a staged file plus `checks.preCommit`'s `always` tests (a `runAllFor` path runs them all; `never` tests wait for the push). The pre-push hook (`.githooks/pre-push`) runs every `tests/*.sh` before every push; nothing runs them elsewhere. Claude Code sessions here turn both on (a SessionStart command in `.claude/settings.json`, which leaves a hooks path already set alone); in any other clone, run once to turn them on (needs bash, git, Python 3.8+ (`checks.python.tests`) and, for `test-orchestrator.sh`, Node 22.18+ (`orchestrator/package.json` engines, the one place to change it)):
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-After the tests pass, the hook asks your local Claude Code to review the commits the remote does not have yet (a new branch: everything since `origin/<plugin.branch>`), with files under `graphify-out/` named but not shown and a list of the docs that name a changed file other than a doc, matched by file name (prompt in `.githooks/review.md`) and stops the push on blocking findings; with no Claude Code, no login or nothing to compare, it skips the review.
+After its tests pass, the pre-push hook asks your local Claude Code to review the commits the remote does not have yet (a new branch: everything since `origin/<plugin.branch>`), with files under `graphify-out/` named but not shown and a list of the docs that name a changed file other than a doc, matched by file name (prompt in `.githooks/review.md`) and stops the push on blocking findings; with no Claude Code, no login or nothing to compare, it skips the review.
 
 On Windows (Git Bash), test-cursor-hooks.sh, test-install-cursor.sh, test-plan-dir.sh and test-plan-select.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
 
