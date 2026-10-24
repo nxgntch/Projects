@@ -3,7 +3,7 @@ import { createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Observation, Plan, Review, type Deps } from "./graph.ts";
-import { bound, changes, makeTools, shell, writeObservation } from "./tools.ts";
+import { bound, changes, initObservations, makeTools, shell, writeObservation } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -125,12 +125,13 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       ask("plan", false, `Spec:\n${spec}` + (last ? `\n\nYour last plan:\n${last}` : "") + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : "") + facts(notes), Plan),
     implement: ({ plan, task, notes }) =>
       ask("implement", true, `Plan: ${plan.title}\n\nGlobal Constraints:\n${plan.constraints}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}` + facts(notes)),
-    debug: ({ task, failure, tried }) =>
+    debug: ({ task, failure, tried, constraints, notes }) =>
       ask(
         "debug",
         true,
-        `Task: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}` +
-          (tried.length ? `\n\nEarlier attempts that did not fix it:\n${tried.map((t, i) => `${i + 1}. ${t}`).join("\n")}` : ""),
+        `Global Constraints:\n${constraints}\n\nTask: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}` +
+          (tried.length ? `\n\nEarlier attempts that did not fix it:\n${tried.map((t, i) => `${i + 1}. ${t}`).join("\n")}` : "") +
+          facts(notes),
       ),
     review: async ({ plan, base }) => {
       const diff = await changes(root, base);
@@ -150,7 +151,13 @@ ${diff.output}`;
         z.object({ observations: z.array(Observation) }),
       );
       const files: string[] = [];
-      for (const o of observations) files.push(await writeObservation(o, `orchestrator run: ${request}`));
+      if (observations.length) await initObservations();
+      // A failed write keeps the files already written: they are reported, and the rest are dropped with one line.
+      try {
+        for (const o of observations) files.push(await writeObservation(o, `orchestrator run: ${request}`));
+      } catch (e) {
+        console.error(`observe step failed: ${String(e instanceof Error ? e.message : e).replace(/\s*\n\s*/g, " ")}`);
+      }
       return files;
     },
   };

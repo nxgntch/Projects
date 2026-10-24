@@ -6,7 +6,6 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "start": "node src/cli.ts",
     "check": "tsc && vitest run"
   },
   "dependencies": {

@@ -118,10 +118,12 @@ commands_verified: none
 `;
 }
 
+const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [skillPath(`task-observer/scripts/${name}`), ...args], { cwd: repo });
+/** Creates the task-observer log (PWF_OBSERVE_ROOT) once, before a batch of writeObservation calls. */
+export const initObservations = () => script("init-workspace.sh");
+
 /** Logs one observation through the task-observer scripts, which pick the id and the log (PWF_OBSERVE_ROOT); returns the file's path. */
 export async function writeObservation(o: Observation, context: string): Promise<string> {
-  const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [skillPath(`task-observer/scripts/${name}`), ...args], { cwd: repo });
-  await script("init-workspace.sh");
   const s = slug(o.title);
   const { stdout } = await script("new-observation.sh", /^\d{4}-/.test(s) ? `obs-${s}` : s || "observation");
   const file = stdout.trim();

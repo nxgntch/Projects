@@ -59,21 +59,36 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
   }
 }, 10000);
 
-test.concurrent("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
+test.concurrent("--auto stops a model that asks again after the auto answer, after two brainstorm calls", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
   writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
   const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
-  const rounds = readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
-  expect(r.signal, `the --auto loop was still running after ${rounds} brainstorm rounds`).toBeNull();
   expect(r.status).toBe(1);
-  expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
-  expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
-  // A stopped run keeps its checkpoints, so --thread can resume it.
+  expect(String(r.stderr)).toContain("asked again in --auto");
+  expect(readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n")).toHaveLength(2);
+  // An error keeps the checkpoints, so --thread can resume it.
   expect(await checkpointOf(root, String(r.stdout))).toBeDefined();
 }, 40000);
+
+test.concurrent("a run that ends stopped leaves no checkpoints, and its hint carries --root and --model", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo: the run stops at its first step
+  const r = await cli(["--root", root, "--model", "claude-code:m", "--auto", "x"]);
+  expect(r.status).toBe(1);
+  expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
+  expect(r.stdout).toMatch(new RegExp(`--thread \\S+ --root ${root} --model claude-code:m`));
+  expect((await cli(["--root", root, "--auto", "x"])).stdout).not.toContain("--model");
+});
+
+test.concurrent("an unknown --thread id says so, with no resume hint", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  const r = await cli(["--root", root, "--thread", "nope"]);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain("No run with id nope");
+  expect(r.stdout + r.stderr).not.toContain("--thread nope");
+});
 
 /** The checkpoint the cli stored for the run whose `Thread <id>;` line is in `stdout`, or undefined. */
 const checkpointOf = (root: string, stdout: string) =>

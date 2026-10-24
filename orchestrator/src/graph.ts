@@ -60,7 +60,7 @@ export interface Deps {
   plan(input: { spec: string; feedback: string | null; notes?: string | null; last?: string }): Promise<Plan>;
   implement(input: { plan: Plan; task: Task; notes?: string | null }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
-  debug(input: { task: Task; failure: string; tried: string[] }): Promise<string>;
+  debug(input: { task: Task; failure: string; tried: string[]; constraints: string; notes: string | null }): Promise<string>;
   /** `base` is the commit the run started from; the review sees every change since. */
   review(input: { plan: Plan; base: string }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
@@ -182,11 +182,12 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
       }
       const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
-      if (!commit.ok) return { attempts: settings.maxAttempts, failure: `Could not commit: ${commit.output}` };
+      // Thrown, not a failed attempt: nothing is wrong with the task, so a resume re-runs the check and the commit.
+      if (!commit.ok) throw new Error(`Could not commit: ${commit.output}`);
       return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null };
     })
     .addNode("debug", async (s) => {
-      const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried });
+      const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried, constraints: s.plan!.constraints, notes: s.notes });
       return { tried: [...s.tried, summary] };
     })
     // A later task can break an earlier one, so every check runs again before the review.
@@ -203,7 +204,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addNode("review", async (s) => {
       const review = await deps.review({ plan: s.plan!, base: s.base });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
-      const minor = review.findings.filter((f) => f.severity === "minor").map((f) => f.issue);
+      const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
       const findings = review.findings.filter((f) => f.severity !== "minor").map((f) => f.issue).join("\n");
       if (!findings) return { outcome: "done" as const, minor };
       const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
