@@ -131,11 +131,15 @@ export async function writeObservation(o: Observation, context: string): Promise
   return file;
 }
 
+/** The real path of the repo's core.hooksPath, or null when unset: a repo can move its hooks out of .git, and a file written there runs on the next commit too. */
+export function hooksFolder(root: string): string | null {
+  const hooksPath = spawnSync("git", ["config", "core.hooksPath"], { cwd: root, encoding: "utf8" }).stdout?.trim();
+  return hooksPath ? real(resolve(root, hooksPath)) : null;
+}
+
 /** Workspace tools; run_command asks `approve` before every command. */
 export function makeTools(root: string, approve: (command: string) => Promise<boolean>) {
-  // A repo can move its hooks out of .git (core.hooksPath); a file written there runs on the next commit too.
-  const hooksPath = spawnSync("git", ["config", "core.hooksPath"], { cwd: root, encoding: "utf8" }).stdout?.trim();
-  const hooks = hooksPath ? real(resolve(root, hooksPath)).toLowerCase() : null; // real paths, any case: macOS and Windows ignore it
+  const hooks = hooksFolder(root)?.toLowerCase() ?? null; // any case: macOS and Windows ignore it
   const writable = (path: string) => {
     const full = inside(root, path);
     const at = real(full).toLowerCase();

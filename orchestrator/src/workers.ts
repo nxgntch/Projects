@@ -3,7 +3,7 @@ import { createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Observation, Plan, Review, type Deps } from "./graph.ts";
-import { bound, changes, initObservations, makeTools, shell, writeObservation } from "./tools.ts";
+import { bound, changes, hooksFolder, initObservations, makeTools, shell, writeObservation } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -48,10 +48,12 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
 
 const tools = (edits: boolean) => [...settings.claudeCodeTools.read, ...(edits ? settings.claudeCodeTools.edit : [])];
 
-/** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. */
-export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema?: z.ZodType): string[] {
+/** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. `hooks` is the repo's hooks folder (hooksFolder). */
+export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema?: z.ZodType, hooks?: string | null): string[] {
   // No hooks: plugins' session-start text (workflow rules, the observer's report-back line) is for a person's session, and got steps refused.
-  const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true }), "--model", model];
+  // Claude Code already protects .git and .husky; a custom hooks folder is denied here (Edit covers Write; // is an absolute path).
+  const deny = edits && hooks ? { permissions: { deny: [`Edit(//${hooks.replace(/\\/g, "/").replace(/^\/+/, "")}/**)`] } } : {};
+  const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true, ...deny }), "--model", model];
   args.push("--append-system-prompt", system(step), "--tools", tools(edits).join(","));
   if (edits) args.push("--permission-mode", "acceptEdits");
   if (schema) args.push("--json-schema", JSON.stringify(z.toJSONSchema(schema, { target: "draft-7" })));
@@ -65,9 +67,10 @@ export const claudeCodeEnv = (): NodeJS.ProcessEnv => ({ ...process.env, ...sett
 class Refusal extends Error {}
 
 function claudeCode(model: string, root: string): Ask {
+  const hooks = hooksFolder(root);
   const once: Ask = (step, edits, prompt, schema) =>
     new Promise((done, fail) => {
-      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema), { cwd: root, env: claudeCodeEnv(), detached: true });
+      const child = spawn("claude", claudeCodeArgs(model, step, edits, schema, hooks), { cwd: root, env: claudeCodeEnv(), detached: true });
       const limit = bound(child, settings.stepTimeoutSeconds);
       let out = "";
       let err = "";

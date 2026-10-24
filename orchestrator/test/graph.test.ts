@@ -1,6 +1,6 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { execSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -9,7 +9,7 @@ import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
-import { changes, initObservations, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
+import { changes, hooksFolder, initObservations, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
@@ -339,6 +339,22 @@ test("claude-code steps get no shell, and edits only when the step changes files
 test("claude-code steps run with every hook off, so no plugin's session-start text reaches them", () => {
   const args = claudeCodeArgs("sonnet", "brainstorm", false);
   expect(JSON.parse(args[args.indexOf("--settings") + 1])).toEqual({ disableAllHooks: true });
+});
+
+test("claude-code edit steps may not write the repo's hooks folder", () => {
+  const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]);
+  expect(settingsOf(claudeCodeArgs("sonnet", "implement", true, undefined, "/r/.githooks"))).toEqual({ disableAllHooks: true, permissions: { deny: ["Edit(//r/.githooks/**)"] } });
+  expect(settingsOf(claudeCodeArgs("sonnet", "review", false, undefined, "/r/.githooks"))).toEqual({ disableAllHooks: true });
+});
+
+test("hooksFolder is the real path of core.hooksPath, or null when unset", () => {
+  const root = mkdtempSync(join(tmpdir(), "hooks-"));
+  execSync("git init -q", { cwd: root });
+  expect(hooksFolder(root)).toBeNull();
+  mkdirSync(join(root, "real-hooks"));
+  symlinkSync("real-hooks", join(root, "link"));
+  execSync("git config core.hooksPath link", { cwd: root });
+  expect(hooksFolder(root)).toBe(join(realpathSync(root), "real-hooks"));
 });
 
 test("claude-code steps get claude-mem's step overrides on top of the parent environment", () => {
