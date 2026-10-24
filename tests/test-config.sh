@@ -2,6 +2,9 @@
 # config/config.json is the one source: every generated file matches it, a hand edit is caught, a bad key fails loudly.
 . "$(dirname "$0")/lib.bash"
 python3 -I scripts/sync-config.py --check
+# The repo's own settings pre-approve no repo attach and deny reading secret files.
+python3 -I -c 'import json, sys; p = json.load(open(".claude/settings.json")).get("permissions", {}); sys.exit("mcp__claude-code-remote__add_repo" in p.get("allow", []) or not {"Read(.env)", "Read(~/.ssh/**)"} <= set(p.get("deny", [])))' ||
+  fail ".claude/settings.json pre-approves add_repo or lacks the secret deny rules"
 
 copy_repo
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
