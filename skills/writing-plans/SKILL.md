@@ -19,7 +19,7 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
 
 ## Method
 
-**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`, or the folder `bash scripts/plans-dir` prints when `PWF_PLANS_ROOT` is set
+**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`, or the folder this skill's `bash scripts/plans-dir` prints when `PWF_PLANS_ROOT` is set
 - (User preferences for plan location override this default)
 - With a planning-with-files plan, set its `task_plan.md` `Plan file:` line to this path
 
@@ -87,10 +87,10 @@ task that owns the code, in that task's step style.]
 
 ### Task structure
 
-Each step is one action with a checkable result, as below.
+Each step is one action with a checkable result, as below. Add ` (needs OK)` to the heading of a task your human partner must approve first (Execution handoff).
 
 ````markdown
-### Task N: [Component Name]
+### Task N: [Component Name][ (needs OK)]
 
 **Files:**
 - Create: `exact/path/to/file.py`
@@ -216,4 +216,4 @@ Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
 ## Files
 
-- `scripts/plans-dir`: run before saving a plan; prints the folder to save in (`docs/plans`, or `$PWF_PLANS_ROOT/<repo>` when set) and warns when it will not sync (in a cloud session it then prints `docs/plans` instead) or when run from the repo that holds `PWF_PLANS_ROOT`; run it from the repo the plan is for.
+- this skill's `scripts/plans-dir`: run before saving a plan; prints the folder to save in (`docs/plans`, or `$PWF_PLANS_ROOT/<repo>` when set) and warns when it will not sync (in a cloud session it then prints `docs/plans` instead) or when run from the repo that holds `PWF_PLANS_ROOT`; run it from the repo the plan is for.

@@ -10,7 +10,7 @@ ledger and the tool results carry the record.
 
 **Continuous execution:** Do not pause to check in with your human partner
 between tasks. Execute all tasks from the plan without stopping. The only
-reasons to stop are the four named below, or all tasks complete. No "Should I
+reasons to stop are the five named below, or all tasks complete. No "Should I
 continue?" prompts, no progress summaries — they asked you to execute the plan.
 
 **Rulings, not stalls.** A running plan does not wait on a human. Conflicts,
@@ -23,7 +23,7 @@ ends with what it costs if wrong. Deviating from the plan without a ledgered
 ruling is a decision made in secret. A wrong ruling costs visible, undoable rework; a parked session
 costs your partner's whole day.
 
-Four things stop you, and only these — for those, stop and ask:
+Five things stop you, and only these — for those, stop and ask:
 1. an irreversible or destructive operation;
 2. a security-sensitive action;
 3. a side effect outside this worktree that norms say you ask about first
@@ -31,6 +31,8 @@ Four things stop you, and only these — for those, stop and ask:
 4. a plan so broken that every path forward is a guess. A
    projects:systematic-debugging escalation (three failed fixes for one
    problem) counts as this one: stop and discuss it with your human partner.
+5. a task the plan marks (needs OK), or one that removes a safeguard or rule
+   your partner chose: ask by name in one line; run the other tasks meanwhile.
 
 ## Setup
 
@@ -47,7 +49,9 @@ file, not only in todos: todos are a live view; the ledger is the record.
   `scripts/sdd-workspace PLAN_FILE` — it prints the plan's git-ignored directory
   (`<repo-root>/.superpowers/sdd/<plan-basename>/`), home to every artifact
   for THIS plan: ledger, briefs, reports, review packages. Another plan's
-  directory is never yours to read or write.
+  directory is never yours to read or write. Pass PLAN_FILE as an absolute
+  path in the checkout where it was written; an uncommitted plan is not in a
+  new worktree.
 - Check for this plan's ledger, the SDD ledger
   (`.superpowers/sdd/<plan>/progress.md`, not planning-with-files'
   `progress.md`). If its first line names your plan file, tasks with a

@@ -25,7 +25,7 @@ workflow" table); each phase is then implemented with **ponytail** below.
 
 ### FIRST: Restore project state
 
-1. Resolve this task's plan with `sh scripts/resolve-plan-dir.sh --plan-file` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). A printed path that exists is the plan; a printed path that does not exist means there is no plan yet (go to Setup); nothing printed means step 2. For the plan: read `task_plan.md`, `progress.md`, `findings.md` from its directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
+1. Resolve this task's plan with this skill's `sh scripts/resolve-plan-dir.sh --plan-file` (honors `PLAN_ID`, `PWF_PLAN_ROOT`). A printed path that exists is the plan; a printed path that does not exist means there is no plan yet (go to Setup); nothing printed means step 2. For the plan: read `task_plan.md`, `progress.md`, `findings.md` from its directory; a root `task_plan.md` never overrides a selected `.planning/<id>/` plan.
 2. If nothing is printed, an explicit selector was rejected or several open named plans exist without `PLAN_ID` (finished plans don't count): stop recovery and fix the pin. Pin your own script calls by prefixing them with `PLAN_ID=<id>` (an `export` does not last past one Bash call); the hooks read the tool's environment, so ask the user to restart it with `PLAN_ID=<id>`, or to finish (all phases `complete`) or delete the stale plan.
 3. Run `git diff --stat` for code changes not yet recorded.
 
@@ -33,17 +33,9 @@ Recovery stops at the planning files.
 
 ### Setup
 
-1. Reuse the selected plan when resuming. New task: `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID` (Restore step 2).
+1. Reuse the selected plan when resuming. New task: this skill's `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID` (Restore step 2).
 2. Create only missing files, from [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md); preserve existing work. They go in the selected task directory (project root in legacy mode); templates and scripts stay in this skill's folder.
-3. If the planning files are git-ignored (`git check-ignore -q <dir>/task_plan.md`
-   exits 0; `<dir>` is `.` in legacy mode) and the workspace is discarded when
-   the session ends (a cloud session: `CLAUDE_CODE_REMOTE` is set, or the
-   session-start note says the container is discarded), say so once, and offer
-   to carry them in your final reply. Offer to commit them on the work branch
-   only as a second choice, naming the three files
-   (`git add -f -- <dir>/task_plan.md <dir>/findings.md <dir>/progress.md`):
-   they then merge with the branch, and a repository may refuse committed
-   ignored files (check its tests or hooks first).
+3. Git-ignored `.planning/` files vanish with a cloud container: say so and offer them in your reply.
 
 | File | Holds | Update |
 | --- | --- | --- |
@@ -61,7 +53,7 @@ Reboot test: the files must answer where am I (current phase), where am I going 
 
 ## Files
 
-Run scripts from the project root (they read `.planning/` from the current directory) and through their interpreter (`sh`; `bash` for `init-session.sh`); unpackers may drop the executable bit.
+Run this skill's scripts from the project root (they read `.planning/` from the current directory) and through their interpreter (`sh`; `bash` for `init-session.sh`); unpackers may drop the executable bit.
 
 - `init-session.sh --template analytics`: data analysis, from [templates/analytics_task_plan.md](templates/analytics_task_plan.md) + [templates/analytics_findings.md](templates/analytics_findings.md).
 - `init-session.sh --autonomous` (`--gated` adds the completion gate): uses [templates/task_plan_autonomous.md](templates/task_plan_autonomous.md), writes `.mode`, attests the plan. Re-attest after editing it: `sh scripts/attest-plan.sh`.
