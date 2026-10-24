@@ -3,6 +3,7 @@
 # output of any test that fails, and refuses to run over uncommitted changes. Then a stand-in claude reviews the change
 # against origin/<plugin.branch>: a BLOCK verdict stops the push; no claude, a failing one or no change skips the review.
 . "$(dirname "$0")/lib.bash"
+exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
 printf '#!/usr/bin/env bash\necho "$*" > "$TMP/args"; in=$(cat); [ -n "$FAKE_EXIT" ] || echo "$in"; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
 chmod +x "$TMP/bin/claude"; export TMP PATH="$TMP/bin:$PATH" FAKE_REVIEW="VERDICT: PASS"
