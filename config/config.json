@@ -24,6 +24,7 @@
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": ["user-prompt-submit.sh"],
+  "integrity": {"mermaid": "sha384-rbtjAdnIQE/aQJGEgXrVUlMibdfTSa4PQju4HDhN3sR2PmaKFzhEafuePsl9H/9I", "vis-network": "sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"},
   "versions": {"graphifyy": "0.9.93", "mermaid": "11.4.1", "vis-network": "9.1.6"},
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd", "designSystem": "design-system" },
   "orchestrator": {

@@ -95,6 +95,13 @@ def sync_config():
     return module
 
 
+def integrity(page):
+    """The page with each {{INTEGRITY:<name>}} set to config's hash for that CDN script."""
+    for name, digest in sync_config().load()["integrity"].items():
+        page = page.replace("{{INTEGRITY:%s}}" % name, digest)
+    return page
+
+
 def graph_nodes():
     """Each file's main node in the code graph (refresh-graph.py's choice), so map entries can open it."""
     spec = importlib.util.spec_from_file_location("refresh_graph", str(ROOT / "scripts" / "refresh-graph.py"))
@@ -206,9 +213,9 @@ def main(argv):
     page = page.replace("{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
-    (out / "index.html").write_text(page, encoding="utf-8")
-    (out / "code-graph.html").write_text(CODE_GRAPH.read_text(encoding="utf-8").replace(
-        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])), encoding="utf-8")
+    (out / "index.html").write_text(integrity(page), encoding="utf-8")
+    (out / "code-graph.html").write_text(integrity(CODE_GRAPH.read_text(encoding="utf-8").replace(
+        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"]))), encoding="utf-8")
     (out / "graph.json").write_text(json.dumps(page_graph(json.loads(GRAPH.read_text(encoding="utf-8"))), ensure_ascii=False,
                                                separators=(",", ":")), encoding="utf-8")
     return 0

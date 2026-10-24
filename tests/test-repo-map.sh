@@ -8,6 +8,10 @@
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
 refuses python3 -I scripts/repo-map.py --build
+# The CDN scripts carry config's integrity hashes, so a changed file on the CDN does not run.
+grep -qF "$(get integrity.mermaid)" "$site/index.html" || fail "the map's mermaid script has no integrity hash"
+grep -qF "$(get integrity.vis-network)" "$site/code-graph.html" || fail "the code graph's vis-network script has no integrity hash"
+! grep -qF "{{INTEGRITY:" "$site/index.html" "$site/code-graph.html" || fail "an integrity placeholder was left unfilled"
 python3 -I - "$site/graph.json" <<'PY' || fail "the site's graph.json is not the trimmed graph"
 import json, os, sys
 site, full = json.load(open(sys.argv[1], encoding="utf-8")), json.load(open("graphify-out/graph.json", encoding="utf-8"))
