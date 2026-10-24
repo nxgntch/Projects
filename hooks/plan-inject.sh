@@ -57,12 +57,12 @@ if [ -f "$PLAN_FILE" ]; then
     if plan_mode_has "$PLAN_FILE" 'autonomous|gate'; then
         ATTEST="$(attestation_path "$PLAN_FILE")"
         if [ ! -f "$ATTEST" ]; then
-            echo "[planning-with-files] Autonomous plan is not attested; nothing injected. Run sh scripts/attest-plan.sh after approving it."
+            echo "[planning-with-files] Autonomous plan is not attested; nothing injected. Run sh \"$SKILL_SCRIPTS/attest-plan.sh\" after approving it."
             exit 0
         fi
         SUM="$(plan_sha256 "$PLAN_FILE")"
         if [ -z "$SUM" ] || [ "$SUM" != "$(tr -d '[:space:]' < "$ATTEST")" ]; then
-            echo "[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh scripts/attest-plan.sh to approve the current contents, or restore it from git."
+            echo "[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh \"$SKILL_SCRIPTS/attest-plan.sh\" to approve the current contents, or restore it from git."
             exit 0
         fi
     fi
@@ -71,8 +71,12 @@ if [ -f "$PLAN_FILE" ]; then
     # The compact summary unless PWF_INJECT=full or the plan has no phases,
     # capped at PWF_INJECT_BYTES so one huge line can't flood the session.
     # progress.md and findings.md are named, not injected: read them on demand.
-    { [ "${PWF_INJECT:-}" != "full" ] && "$BASH" --posix "$SKILL_SCRIPTS/plan-summary.sh" "$PLAN_FILE" || head -50 "$PLAN_FILE"; } | head -c "${PWF_INJECT_BYTES:-16384}"
+    INJECT_BYTES="${PWF_INJECT_BYTES:-16384}"; case $INJECT_BYTES in ''|*[!0-9]*) INJECT_BYTES=16384 ;; esac
+    { [ "${PWF_INJECT:-}" != "full" ] && "$BASH" --posix "$SKILL_SCRIPTS/plan-summary.sh" "$PLAN_FILE" || head -50 "$PLAN_FILE"; } | head -c "$INJECT_BYTES"
     echo ""
-    echo "[planning-with-files] Read ${PLAN_PREFIX}progress.md for recent work and ${PLAN_PREFIX}findings.md for research context when you need them. Continue from the current phase."
+    NEXT="Continue from the current phase."
+    IFS=$'\t' read -r TOTAL COMPLETE _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
+    [ "${TOTAL:-0}" -gt 0 ] && [ "$TOTAL" = "${COMPLETE:-}" ] && NEXT="All phases complete."
+    echo "[planning-with-files] Read ${PLAN_PREFIX}progress.md for recent work and ${PLAN_PREFIX}findings.md for research context when you need them. $NEXT"
 fi
 exit 0

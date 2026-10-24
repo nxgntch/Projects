@@ -24,6 +24,7 @@ a=$(PLANNING_DISABLED=1 bash "$ROOT/hooks/plan-inject.sh"); b=$(PLANNING_DISABLE
 c=$(PLANNING_DISABLED=1 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null); d=$(echo '{}' | PLANNING_DISABLED=1 bash "$ROOT/hooks/stop.sh" claude)
 [ "$a|$b|$c|$d" = '|{}|{}|' ] || fail "PLANNING_DISABLED=1 left a planning hook on: $a|$b|$c|$d"
 echo '{}' | bash "$ROOT/hooks/stop.sh" claude | grep -q '"decision":"block"'
+has "$(echo '{}' | XDG_CACHE_HOME="$(mktemp -d "$TMP/XXXXXX")" bash "$ROOT/hooks/stop.sh" claude)" "waiting for the user"
 # The loop guard holds with a space before the colon too (a fresh stall cache, so only the guard can keep it silent).
 [ -z "$(echo '{"stop_hook_active" : true}' | XDG_CACHE_HOME="$(mktemp -d "$TMP/XXXXXX")" bash "$ROOT/hooks/stop.sh" claude)" ] || fail "stop_hook_active with a space before the colon did not hold the loop guard"
 
@@ -53,6 +54,11 @@ out=$(start); has "$out" "PLAN TAMPERED"; lacks "$out" "ACTIVE PLAN"
 sh "$PWF/attest-plan.sh" >/dev/null; has "$(start)" "ACTIVE PLAN"
 rm "$PLANNING"/*/.attestation
 out=$(start); has "$out" "not attested"; lacks "$out" "ACTIVE PLAN"
+# The not-attested and tampered messages carry a command that works as printed, from the project root.
+has "$out" "sh \"$PWF/attest-plan.sh\""
+exits 0 sh "$PWF/attest-plan.sh"
+echo "edit" >> "$PLANNING"/*/task_plan.md
+out=$(start); has "$out" "PLAN TAMPERED"; has "$out" "sh \"$PWF/attest-plan.sh\""
 # A project-root .mode makes a plain plan autonomous, so it needs an attestation too.
 repo "with space."
 init_plan "Plain"
@@ -160,3 +166,12 @@ repo; init_plan "Doc7"; out=$(PATH="$TMP/nocanon" "$(command -v sh)" "$PWF/plan-
 repo; init_plan "A"; init_plan "B"; phase_plan pending > task_plan.md
 out=$(PLAN_ID=typo sh "$PWF/plan-doctor.sh" 2>&1); lacks "$out" "PASS  resolver: legacy root plan"
 echo PASS
+
+# A finished plan: no edit reminder, no "continue" nudge. A bad PWF_INJECT_BYTES falls back to the default.
+repo
+printf '### Phase 1\n**Status:** complete\n### Phase 2\n**Status:** complete\n' > task_plan.md
+out=$(echo '{"tool_input":{"file_path":"src/a.py"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)
+[ "$out" = "{}" ] || fail "a finished plan still reminds: $out"
+lacks "$(bash "$ROOT/hooks/plan-inject.sh")" "Continue from the current phase"
+printf '### Phase 1\n**Status:** pending\n' > task_plan.md
+has "$(PWF_INJECT_BYTES=abc bash "$ROOT/hooks/plan-inject.sh")" "Phase 1"

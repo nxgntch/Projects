@@ -19,6 +19,9 @@ if [ -f "$PLAN_FILE" ]; then
     else
         case "${INPUT:-}" in *task_plan.md*|*progress.md*|*findings.md*) echo '{}'; exit 0 ;; esac
     fi
+    # A finished plan needs no reminder (0 phases is an open plan, not a finished one).
+    IFS=$'\t' read -r TOTAL COMPLETE _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
+    if [ "${TOTAL:-0}" -gt 0 ] && [ "$TOTAL" = "${COMPLETE:-}" ]; then echo '{}'; exit 0; fi
     case $PLAN_FILE in */*) PLAN_DIR="${PLAN_FILE%/*}" ;; *) PLAN_DIR=. ;; esac
     if [ -n "$(find "$PLAN_DIR/progress.md" -mmin "-${PWF_REMIND_MINUTES:-10}" 2>/dev/null)" ]; then
         echo '{}'; exit 0
