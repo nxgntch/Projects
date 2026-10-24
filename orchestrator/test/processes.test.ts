@@ -2,7 +2,7 @@
 // The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -50,6 +50,21 @@ test.concurrent("a timed-out command is stopped with everything it started", asy
   expect(r.ok).toBe(false);
   expect(r.output).toMatch(/timed out after 1s/);
 }, 10000);
+
+test("a claude-code edit step is denied the repo's hooks folder", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' "$@" > "$0.args"\necho '{"result": "done"}'\n`, { mode: 0o755 });
+  const root = mkdtempSync(join(tmpdir(), "repo-"));
+  execSync("git init -q && git config core.hooksPath .githooks", { cwd: root });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    const deps = modelDeps({ root, model: "claude-code:any", approve: async () => false });
+    await deps.implement({ plan: { title: "p", markdown: "", constraints: "", tasks: [] }, task: { title: "t", brief: "b", verify: "true" } });
+    expect(readFileSync(join(bin, "claude.args"), "utf8")).toContain(`Edit(/${join(realpathSync(root), ".githooks")}/**)`);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async () => {
   const bin = mkdtempSync(join(tmpdir(), "bin-"));

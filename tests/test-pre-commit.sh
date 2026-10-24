@@ -23,6 +23,16 @@ echo 'echo broken; exit 1' >> tests/test-other.sh; git add -A
 exits 1 bash "$ROOT/.githooks/pre-commit"; has "$out" broken; has "$out" "tests/test-other.sh failed; commit stopped."
 git commit -qm b --no-verify; echo 'exit 0' > tests/test-other.sh; git add -A; echo z > tests/lib.bash; run
 has "$out" "the checks ran on the working tree"
+# A rename runs the tests naming the old path; a broken config stops the commit instead of skipping every check.
+mkdir -p src; echo 1 > "src/my a.sh"; git add -A; git commit -qm back --no-verify; git mv "src/my a.sh" src/b.sh; run
+ran names-a || fail "a rename skipped the test naming the old path"; git commit -qm mv --no-verify
+cp config/config.json good.json; echo '{' > config/config.json; git add -A
+exits 1 bash "$ROOT/.githooks/pre-commit"; mv good.json config/config.json; git add -A
+# Through git: commit -a hands the hook an absolute GIT_INDEX_FILE, which a test's own temp repo must not inherit.
+printf 'cd "$(mktemp -d)" && git init -q && git commit -q --allow-empty -m inner\n' > tests/test-inner.sh
+git add -A; git commit -qm inner --no-verify; git config core.hooksPath "$ROOT/.githooks"
+echo "# 2" >> tests/test-inner.sh; out=$(git commit -qam outer 2>&1) || fail "commit -a failed through the hook: $out"
+git fsck --no-dangling 2>&1 | grep -q . && fail "the hook's tests wrote into the repo's index"; git config --unset core.hooksPath
 # The session hook sets the repo's hooks path once and leaves another one alone.
 repo; bash -c "$hook"; [ "$(git config core.hooksPath)" = .githooks ] || fail "the session hook did not turn the hooks on"
 repo; git config core.hooksPath .husky; bash -c "$hook"; [ "$(git config core.hooksPath)" = .husky ] || fail "the session hook replaced a hooks path"
