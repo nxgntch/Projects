@@ -19,7 +19,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade.
 
 **1. Get git SHAs:**
 ```bash
-BASE_SHA=$(git merge-base origin/main HEAD)  # your default branch (origin/HEAD is unset when the remote was added by hand or by a CI checkout), or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
+BASE_SHA=$(git merge-base origin/main HEAD)  # your default branch (origin/HEAD is unset when the remote was added by hand or by an automated checkout), or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 

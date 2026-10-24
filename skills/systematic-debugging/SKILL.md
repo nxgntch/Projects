@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, error, test or CI failure, or unexpected behavior, including when asked for a quick fix, before proposing fixes
+description: Use when encountering any bug, error, test failure, or unexpected behavior, including when asked for a quick fix, before proposing fixes
 ---
 
 # Systematic Debugging
@@ -31,7 +31,7 @@ Find the root cause of a bug before attempting any fix.
 1. **Read error messages carefully.** Don't skip errors or warnings; they often contain the solution. Read stack traces completely; note line numbers, file paths, error codes.
 2. **Reproduce consistently.** Exact steps? Every time? If not reproducible, gather more data, don't guess.
 3. **Check recent changes.** Git diff, recent commits, new dependencies, config changes, environment differences. If a `mem_search` tool (claude-mem) is available, search it for earlier fixes in the same files.
-4. **Gather evidence in multi-component systems** (CI → build → signing, API → service → database). **BEFORE proposing fixes, add diagnostic instrumentation:**
+4. **Gather evidence in multi-component systems** (build server → build → signing, API → service → database). **BEFORE proposing fixes, add diagnostic instrumentation:**
    ```
    For EACH component boundary:
      - Log what data enters component
@@ -43,7 +43,7 @@ Find the root cause of a bug before attempting any fix.
    THEN analyze evidence to identify failing component
    THEN investigate that specific component
    ```
-   Worked example (CI → build → signing), read when instrumenting layers: `references/multi-component-example.md`
+   Worked example (build server → build → signing), read when instrumenting layers: `references/multi-component-example.md`
 5. **Trace data flow** when the error is deep in the call stack: where does the bad value originate? What called this with it? Keep tracing up to the source; fix at the source, not the symptom. Full technique: `root-cause-tracing.md`. If `graphify-out/graph.json` exists, `graphify path "<entry point>" "<failing function>"` shows how they link (calls, imports or contains); walk the calls.
 
 ### Phase 2: Pattern Analysis
@@ -136,5 +136,5 @@ Supporting techniques, part of systematic debugging:
 - [root-cause-tracing.md](root-cause-tracing.md) - bad value deep in the call stack, or a test polluting state: trace backward to the original trigger (includes `scripts/find-polluter.sh`, which finds the polluting test)
 - [defense-in-depth.md](defense-in-depth.md) - after fixing a bug caused by invalid data: add validation at multiple layers
 - [condition-based-waiting.md](condition-based-waiting.md) - flaky or timing tests with sleeps: replace arbitrary timeouts with condition polling
-- [references/multi-component-example.md](references/multi-component-example.md) - worked example (CI → build → signing), read when instrumenting layers in Phase 1
+- [references/multi-component-example.md](references/multi-component-example.md) - worked example (build server → build → signing), read when instrumenting layers in Phase 1
 - [scripts/find-polluter.sh](scripts/find-polluter.sh) - finds the test that pollutes state; see root-cause-tracing.md
