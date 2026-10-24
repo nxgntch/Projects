@@ -203,3 +203,12 @@ get hooks.run | grep -qx "observe-sync.sh stop" || fail "the plugin's hooks do n
 ! get hooks.run | grep -qx "observe-sync.sh start" || fail "observe-sync.sh start still has its own hook: session start runs it before the status line"
 ! grep -q observe-sync .claude/settings.json || fail "the project settings still run observe-sync.sh, so a session in this repo syncs twice"
 echo "observe-sync: the log round-trips through its git remote"
+# A url.<base>.insteadOf rewrite does not hide the stored origin: with PWF_OBSERVE_REMOTE written in the rewritten form, start and stop still sync.
+git init -q --bare "$TMP/rw.git"
+printf '[safe]\n\tdirectory = *\n[url "%s/"]\n\tinsteadOf = mirror:\n' "$TMP" > "$TMP/rw.gitconfig"
+rw() { GIT_CONFIG_GLOBAL="$TMP/rw.gitconfig" PWF_OBSERVE_REMOTE="mirror:rw.git" PWF_OBSERVE_ROOT="$TMP/rwA" bash "$S" "$1"; }
+out=$(rw start 2>&1); lacks "$out" "another origin"; [ -d "$TMP/rwA/.git" ] || fail "setup: start did not clone through the rewrite: $out"
+out=$(rw start 2>&1); lacks "$out" "another origin"
+mkdir -p "$TMP/rwA/skill-observations/observation-log"; echo r > "$TMP/rwA/skill-observations/observation-log/0001-r.md"
+out=$(rw stop 2>&1); lacks "$out" "another origin"
+git -C "$TMP/rw.git" cat-file -e HEAD:skill-observations/observation-log/0001-r.md 2>/dev/null || fail "stop refused a clone whose origin url is rewritten by insteadOf: $out"

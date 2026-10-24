@@ -246,9 +246,12 @@ when the check fails), and finish with a review.
   text says) start another round; minor ones (style, extras the plan doesn't
   ask for) are listed at the end. The reviewer doesn't see the saved spec and plan files.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
-  (`orchestrator.checkpointFile`, kept out of git), so you can stop and resume.
-  A step the model refuses is tried once more; refused again, the run stops and
-  prints the `--thread` command that resumes it.
+  (`orchestrator.checkpointFile`, kept out of git). A run that stops on an error
+  (e.g. a step the model refuses twice) keeps its checkpoints and prints the
+  command that resumes it; a run that reaches an outcome (done, or stopped by a
+  limit or a failing check) deletes them and cannot be resumed. Resume with the
+  same `--root` (and the same `--model`, if you gave one): another root has another
+  checkpoint file.
 - **Commands:** every command the model wants to run asks you first. The check
   commands run without asking because you approved them in the plan.
 - **Commits:** start from a clean git tree. Each task becomes a commit once its
@@ -273,7 +276,7 @@ Run it from the project you want to change, or point at it with `--root <dir>`:
 ```bash
 npm ci --prefix Projects/orchestrator                         # once per clone
 node Projects/orchestrator/src/cli.ts "add a dark mode toggle"
-node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
+node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>]   # resume a run that stopped on an error
 ```
 
 - **Tokens:** each model call prints the tokens it used (and, for

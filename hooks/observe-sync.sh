@@ -14,8 +14,8 @@ clone="${PWF_OBSERVE_CLONE:-$root}"
 [ "${1:-}" = stop ] && out=2 || out=1
 warn() { echo "observe-sync: $*" >&"$out"; exit 0; }
 case $clone in (/*|[A-Za-z]:[/\\]*) ;; (*) warn "PWF_OBSERVE_CLONE must be an absolute path, got '$clone'" ;; esac
-# A clone of another origin is never pulled from, committed to or pushed.
-same_origin() { [ "$(git -C "$clone" remote get-url origin 2>/dev/null)" = "$remote" ] || warn "$clone syncs with another origin than PWF_OBSERVE_REMOTE ($remote); leaving it alone"; }
+# A clone of another origin is never pulled from, committed to or pushed. Compared as stored: `remote get-url` applies url.<base>.insteadOf rewrites, which the raw setting never matches.
+same_origin() { [ "$(git -C "$clone" config --get remote.origin.url 2>/dev/null)" = "$remote" ] || warn "$clone syncs with another origin than PWF_OBSERVE_REMOTE ($remote); leaving it alone"; }
 # The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
 branch() { b=$(git -C "$clone" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == "ref:" && $3 == "HEAD" { sub("refs/heads/", "", $2); print $2 }'); echo "${b:-$(git -C "$clone" branch --show-current)}"; }
 # The per-clone id allocation files (hooks never share them: two clones issue ids from their own copy).
