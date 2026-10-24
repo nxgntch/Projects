@@ -225,6 +225,12 @@ stopin s2 "$said" | bash "$O" stop | json '["followup_message"]' | grep -q 'new-
 asked="$XDG_CACHE_HOME/pwf-observe/stop-asked"; seq 1 150 | sed 's/^/old/' >> "$asked"
 stopin s9 "$said" | bash "$O" stop claude >/dev/null
 [ "$(wc -l < "$asked")" -le 100 ] && grep -qx s9 "$asked" || fail "the asked list grows without bound: $(wc -l < "$asked") lines"
+# The stop reason's "discarded container" hint follows the sync state, as the status line does.
+mkdir -p "$T/stopclone/.git"; hint="in full in your reply"
+stopout() { stopin "$1" "$said" | env "${@:2}" bash "$O" stop claude; }   # <session> [VAR=value...]
+has "$(stopout c1 CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/stopnone")" "$hint"
+lacks "$(stopout c2 CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/stopclone")" "$hint"
+out=$(stopout c3 CLAUDE_CODE_REMOTE=); has "$out" '"decision"'; lacks "$out" "$hint"
 # A reply that only says none is pending, or counts the log, is not an unwritten observation; 0005's wording still is.
 [ "$(stopin s4 'Done. I did not log any new observations; none is pending.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply saying no observation is pending"
 [ "$(stopin s5 'Zero new observations; 0 open observations left.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply counting no observations"
