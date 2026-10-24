@@ -90,8 +90,8 @@
     "semantic_hash": "f3e446cc25fbc3639a583b37aa3a8b32"
   },
   "hooks/superpowers-session-start.sh": {
-    "mtime": 1792822318.734939,
-    "seen": 1792823113.4303288,
+    "mtime": 1792829174.9521525,
+    "seen": 1792829220.9893358,
     "ast_hash": "49be5cb20ba5f9917af0c4bcaa495668",
     "semantic_hash": "49be5cb20ba5f9917af0c4bcaa495668"
   },
@@ -438,10 +438,10 @@
     "semantic_hash": "ba3dffe91a1ba5efa5127de8e87d6ffc"
   },
   "tests/test-session-start.sh": {
-    "mtime": 1792822318.7611322,
-    "seen": 1792823113.4304323,
-    "ast_hash": "32156bc0aa44f7025c1378829e004b00",
-    "semantic_hash": "32156bc0aa44f7025c1378829e004b00"
+    "mtime": 1792829147.3421123,
+    "seen": 1792829220.989597,
+    "ast_hash": "b57763eb0454d47575dbfafe17e94d06",
+    "semantic_hash": "b57763eb0454d47575dbfafe17e94d06"
   },
   "tests/test-single-copy.sh": {
     "mtime": 1792822318.7611322,
