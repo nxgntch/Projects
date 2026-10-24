@@ -37,12 +37,7 @@ The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`),
 
 1. In the session's first tool batch, run `bash scripts/init-workspace.sh && bash scripts/session-start-scan.sh`. The first creates any missing part of the log (idempotent); the second prints counts, the active principles' headings and one line per entry (file, then `status`, `skill`, `proposes_skill`, `title`), never bodies; `--full` prints each entry's whole frontmatter instead (the review uses it). Build awareness from those four fields, and hold it without surfacing it unprompted. The scan does not replace the per-skill lookup (How to log).
 2. An empty scan over a log known to be non-empty is a broken command until proven otherwise (the scan halts on it with `SCAN COMMAND BROKEN`), and a refused print is never an empty log. `LOST ENTRIES` and `NOTE` lines are findings: report them.
-3. Review state.
-   - In Claude Code the plugin's session-start hook shows it in one line, with "Offer the review." when one is due.
-   - Without that line, read `skill-observations/last-review-date.txt` yourself: a date is the last review, `never` means none. A review is due when that is `never` or `PWF_REVIEW_DAYS` (default 7) or more days old, and open observations exist.
-   - An existing `skill-observations/review-started.txt` not reading `completed` is a stopped review: say "started YYYY-MM-DD, no review recorded" and treat it as due.
-   - When due, offer it in one line and carry on with the user's task unless they opt in; never gate their work on it.
-   - Up to ~15 open, offer the whole review; above that, a slice of fixed size (the 10 oldest, or one skill's entries), saying how many are open and roughly how many distinct findings they make (cluster on `title` and `skill`).
+3. Review state. The plugin's session-start hook shows it. Before offering a review, or with no hook line, follow `references/review.md` "When no hook ran".
 4. Name in one line any `skill:` value that no longer resolves to an installed skill, saying what you resolved against, and in one line any staged work in `skill-updates/PENDING.md` awaiting install.
 
 ### What to watch for
@@ -93,7 +88,7 @@ Before surfacing: every file carries `status:` and a non-empty `siblings_checked
 ## Files
 
 - `references/signals.md`: when unsure whether something is an observation, when sorting many candidates, when a defect that is not the deliverable is eating the session, or before writing any "later" into a recommendation.
-- `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run.
+- `references/review.md`: when the user opts into a due review or asks for one, or in a scheduled run; its "When no hook ran" before offering one or with no hook line (Session start, step 3).
 - [references/file-format.md](references/file-format.md): the observation file format, the folder tree, and the Before writing checks.
 - `references/acting.md`: before an action Rule 1 allows, or before closing only part of a multi-skill entry: partly applied entries and carriers, where changes go.
 - `scripts/observe-env.sh`: sourced by the other scripts; not run directly.

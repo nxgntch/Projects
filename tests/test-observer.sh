@@ -126,7 +126,8 @@ mklog() { # <last-review-date>: a log at $PWF_OBSERVE_ROOT with one open entry n
   echo "$1" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 }
 due() { bash "$O" status | grep -q 'Offer the review\.'; }
-grep -q PWF_REVIEW_DAYS "$k/SKILL.md" || fail "SKILL.md does not name PWF_REVIEW_DAYS"
+sed -n '/^## When no hook ran/,/^## /p' "$k/references/review.md" | grep -q PWF_REVIEW_DAYS || fail "review.md When no hook ran does not name PWF_REVIEW_DAYS"
+[ "$(grep -c 'review.md.*When no hook ran' "$k/SKILL.md")" -ge 2 ] || fail "SKILL.md does not link review.md When no hook ran from Session start and Files"
 
 # No log: status is silent (a cloud container still gets its one sentence) and the lookup prints {} and creates nothing.
 export PWF_OBSERVE_ROOT="$T/h none"
