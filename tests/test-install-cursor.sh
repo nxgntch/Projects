@@ -44,6 +44,10 @@ python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["retiredH
 echo '{"version":1,"hooks":{"stop":[{"command":"bash \"/old/clone/hooks/old-hook.sh\""}]}}' > "$HOME/.cursor/hooks.json"
 bash "$C/scripts/install-cursor.sh" >/dev/null
 refuses grep -q old-hook "$HOME/.cursor/hooks.json"
+# A reinstall over an old config holding an observe-sync.sh start row removes it and keeps the stop row.
+echo '{"version":1,"hooks":{"sessionStart":[{"command":"bash \"/old/clone/hooks/observe-sync.sh\" start"}],"stop":[{"command":"bash \"/old/clone/hooks/observe-sync.sh\" stop"}]}}' > "$HOME/.cursor/hooks.json"
+bash "$C/scripts/install-cursor.sh" >/dev/null
+refuses grep -q 'observe-sync.sh.* start' "$HOME/.cursor/hooks.json"; grep -q 'observe-sync.sh.* stop' "$HOME/.cursor/hooks.json"
 # --project --uninstall in a folder with no .cursor removes nothing and creates nothing.
 mkdir "$TMP/empty"; out=$(cd "$TMP/empty" && bash "$ROOT/scripts/install-cursor.sh" --project --uninstall 2>&1)
 has "$out" "nothing to remove"

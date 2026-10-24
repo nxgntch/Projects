@@ -5,8 +5,8 @@
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
-printf '#!/usr/bin/env bash\necho "$*" > "$TMP/args"; in=$(cat); [ -n "$FAKE_EXIT" ] || echo "$in"; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
-chmod +x "$TMP/bin/claude"; export TMP PATH="$TMP/bin:$PATH" FAKE_REVIEW="VERDICT: PASS"
+printf '#!/usr/bin/env bash\necho "$*" > "$TMP/args"; in=$(cat); [ -n "$FAKE_EXIT$FAKE_QUIET" ] || echo "$in"; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
+chmod +x "$TMP/bin/claude"; export TMP PATH="$TMP/bin:$PATH" FAKE_REVIEW="VERDICT: PASS"; zero=0000000000000000000000000000000000000000
 printf '{"plugin": {"branch": "%s"}}\n' "$(get plugin.branch)" > config/config.json
 echo 'echo fine' > tests/a.sh; git add -A; git commit -qm pass; git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with every test passing: $out"
@@ -23,7 +23,9 @@ has "$out" "also fine"   # the prompt carries the diff
 has "$(cat "$TMP/args")" "--tools Read,Grep,Glob"; lacks "$(cat "$TMP/args")" "Bash("
 FAKE_REVIEW=$'x\n**VERDICT: BLOCK**' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_REVIEW=$'x\nVERDICT: BLOCK.' exits 1 bash "$ROOT/.githooks/pre-push"
-other=$(git rev-parse HEAD~1); zero=0000000000000000000000000000000000000000
+FAKE_QUIET=1 FAKE_REVIEW="no verdict here" exits 1 bash "$ROOT/.githooks/pre-push"; has "$out" "the review gave no VERDICT line; push stopped."
+git tag -a -m rel v1; printf 'refs/tags/v1 %s refs/tags/v1 %s\n' "$(git rev-parse v1)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "an annotated tag on HEAD was refused"
+other=$(git rev-parse HEAD~1)
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$other" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "pushed another commit: $out"
 has "$out" "check out the branch you push"
 printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null

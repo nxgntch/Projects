@@ -13,7 +13,9 @@ jobs:
           fetch-depth: 0 # test-drift.sh compares against origin/<plugin.branch>
       - id: node # the Node floor; package.json stays the one place for it
         run: |
-          echo "v=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)" >> "$GITHUB_OUTPUT"
+          v=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
+          [ -n "$v" ] || { echo "no node floor in orchestrator/package.json"; exit 1; }
+          echo "v=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4 # test-orchestrator.sh
         with:
           node-version: ${{ steps.node.outputs.v }}

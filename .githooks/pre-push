@@ -5,7 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
 # git sends one line per pushed ref ("<local ref> <local sha> <remote ref> <remote sha>"); the checks run on HEAD, so any other commit is refused.
 [ -t 0 ] || while read -r _ sha _; do
-  case "$sha" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
+  case "$(git rev-parse -q --verify "$sha^{commit}" 2>/dev/null || echo "$sha")" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
 done
 # The tests never write to the checkout (each works in its own temp dir), so they run side by side.
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
@@ -28,4 +28,8 @@ review=$( { cat "$prompt"; echo "Base: $BASE"; git log "$BASE"..HEAD; git diff "
   echo "pre-push: review skipped (Claude Code failed: $err)."; exit 0
 }
 echo "$review"
-case "${review##*VERDICT: }" in BLOCK*) echo "pre-push: the review found blocking issues; push stopped."; exit 1 ;; esac
+case "${review##*VERDICT: }" in
+  PASS*) ;;
+  BLOCK*) echo "pre-push: the review found blocking issues; push stopped."; exit 1 ;;
+  *) echo "pre-push: the review gave no VERDICT line; push stopped."; exit 1 ;;
+esac

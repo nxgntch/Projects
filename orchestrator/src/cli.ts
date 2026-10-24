@@ -44,7 +44,8 @@ if (opts.thread && !(await saver.getTuple(config))) {
   process.exit(1);
 }
 // The flags a resume needs to find the same run: another --root has another checkpoint file, another --model another worker.
-const resumeHint = (thread: string, root: string, model?: string) => `--thread ${thread} --root ${root}${model ? ` --model ${model}` : ""}`;
+const sh = (v: string) => (/^[\w@%+=:,./-]+$/.test(v) ? v : `'${v.replace(/'/g, `'\\''`)}'`);
+const resumeHint = (thread: string, root: string, model?: string) => `--thread ${thread} --root ${sh(root)}${model ? ` --model ${sh(model)}` : ""}`;
 const hint = resumeHint(thread, root, opts.model);
 console.log(`Thread ${thread}; stop any time and resume with ${hint}`);
 

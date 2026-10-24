@@ -26,8 +26,19 @@ if [ ! -f "${CURSOR_PROJECT_DIR:-.}/graphify-out/graph.json" ] && [[ "$contract_
 fi
 
 # Sync the log first, so the status line counts what the remote holds; clear and compact keep the same log. $BASH: no PATH lookup.
-IFS= read -r -t 1 -d '' input || true
-observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || "$BASH" "$SCRIPT_DIR/observe-sync.sh" start 2>/dev/null; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
+# A stalled sync must not cost the contract (the hook has a timeout): stop waiting after sync_limit seconds, under that timeout.
+sync_limit=${PWF_SYNC_LIMIT:-40}
+sync_start() {
+  local f p n=0; f=$(mktemp) || return 0
+  "$BASH" "$SCRIPT_DIR/observe-sync.sh" start >"$f" 2>&1 & p=$!
+  while kill -0 "$p" 2>/dev/null; do
+    [ "$n" -lt "$sync_limit" ] || { kill "$p" 2>/dev/null; echo "[observe-sync] sync still running after ${sync_limit}s; skipped this session."; break; }
+    sleep 1; n=$((n + 1))
+  done
+  cat "$f"; rm -f "$f"
+}
+input=; IFS= read -r -t 1 -d '' input || true
+observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
 . "$SCRIPT_DIR/json.sh"

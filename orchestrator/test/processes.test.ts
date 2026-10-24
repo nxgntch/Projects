@@ -74,11 +74,12 @@ test.concurrent("--auto stops a model that asks again after the auto answer, aft
 }, 40000);
 
 test.concurrent("a run that ends stopped leaves no checkpoints, and its hint carries --root and --model", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo: the run stops at its first step
+  const root = mkdtempSync(join(tmpdir(), "cli root-")); // not a git repo: the run stops at its first step; the space must be quoted in the hint
   const r = await cli(["--root", root, "--model", "claude-code:m", "--auto", "x"]);
   expect(r.status).toBe(1);
   expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
-  expect(r.stdout).toMatch(new RegExp(`--thread \\S+ --root ${root} --model claude-code:m`));
+  expect(r.stdout).toMatch(/--thread \S+ --root /);
+  expect(String(r.stdout)).toContain(`--root '${root}' --model claude-code:m`);
   expect((await cli(["--root", root, "--auto", "x"])).stdout).not.toContain("--model");
 });
 
