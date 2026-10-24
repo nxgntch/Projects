@@ -176,4 +176,11 @@ out=$(echo '{"tool_input":{"file_path":"src/a.py"}}' | PWF_REMIND_MINUTES=0 bash
 lacks "$(bash "$ROOT/hooks/plan-inject.sh")" "Continue from the current phase"
 printf '### Phase 1\n**Status:** pending\n' > task_plan.md
 has "$(PWF_INJECT_BYTES=abc bash "$ROOT/hooks/plan-inject.sh")" "phases: 0/1 complete"
+# No plan: the 5th edit in a session nudges once to start one; fewer edits, a later edit or no session id stay silent.
+repo
+edit() { echo "{\"session_id\":\"$1\",\"tool_input\":{\"file_path\":\"a.md\"}}" | bash "$ROOT/hooks/post-tool-use.sh" claude; }
+for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit"; done
+has "$(edit s1)" "planning-with-files"
+[ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
+[ "$(edit s2)" = "{}" ] || fail "another session shared the count"
 echo PASS
