@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .githooks/pre-push, the one copy of the test loop CI runs: it passes when every test passes, fails and prints the
-# output of any test that fails, and refuses to run over uncommitted changes. Then a stand-in claude reviews the change
-# against origin/<plugin.branch>: a BLOCK verdict stops the push; no claude, a failing one or no change skips the review.
+# output of any test that fails, and refuses to run over uncommitted changes. Then a stand-in claude reviews the commits
+# the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict stops the push; no claude, a failing one or no change skips the review.
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
@@ -29,6 +29,9 @@ other=$(git rev-parse HEAD~1)
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$other" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "pushed another commit: $out"
 has "$out" "check out the branch you push"
 printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null
+# A branch the remote already has: only the new commits are reviewed.
+out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1)
+has "$out" "Base: $other"; lacks "$out" "also fine"
 printf '(delete) %s refs/heads/x %s\n' "$zero" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null
 FAKE_REVIEW=$'**blocking** a.sh:1 wrong\nVERDICT: BLOCK' exits 1 bash "$ROOT/.githooks/pre-push"
 has "$out" "a.sh:1 wrong"; has "$out" "push stopped"

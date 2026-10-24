@@ -33,8 +33,8 @@ sync_start() {
   # Own process group (set -m), so a timeout also stops the git it started.
   set -m; "$BASH" "$SCRIPT_DIR/observe-sync.sh" start >"$f" 2>&1 & p=$!; set +m
   while kill -0 "$p" 2>/dev/null; do
-    [ "$n" -lt "$sync_limit" ] || { kill -- "-$p" 2>/dev/null; echo "[observe-sync] sync still running after ${sync_limit}s; skipped this session."; break; }
-    sleep 1; n=$((n + 1))
+    [ "$n" -lt $((sync_limit * 10)) ] || { kill -- "-$p" 2>/dev/null; echo "[observe-sync] sync still running after ${sync_limit}s; skipped this session."; break; }
+    sleep 0.1; n=$((n + 1))   # tenths: a quick sync costs no fixed wait
   done
   cat "$f"; rm -f "$f"
 }

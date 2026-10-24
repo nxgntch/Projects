@@ -4,7 +4,9 @@ prompt=$(cd "$(dirname "$0")" && pwd)/review.md
 cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
 # git sends one line per pushed ref ("<local ref> <local sha> <remote ref> <remote sha>"); the checks run on HEAD, so any other commit is refused.
-[ -t 0 ] || while read -r _ sha _; do
+# A remote sha already in HEAD's history is where the review starts: only the commits the remote lacks are reviewed.
+[ -t 0 ] || while read -r _ sha _ rsha; do
+  [ "${rsha:-0}" = 0000000000000000000000000000000000000000 ] || ! git merge-base --is-ancestor "${rsha:-0}" HEAD 2>/dev/null || PUSHED=$rsha
   case "$(git rev-parse -q --verify "$sha^{commit}" 2>/dev/null || echo "$sha")" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
 done
 # The tests never write to the checkout (each works in its own temp dir), so they run side by side.
@@ -19,7 +21,7 @@ done
 echo "pre-push: all checks passed."
 # The review runs on the pusher's own Claude Code login, so it needs no secret; without one, the tests are the gate.
 branch=$(python3 -I -c 'import json; print(json.load(open("config/config.json"))["plugin"]["branch"])')
-if ! command -v claude >/dev/null || ! BASE=$(git merge-base HEAD "origin/$branch" 2>/dev/null) || git diff --quiet "$BASE" HEAD; then
+if ! command -v claude >/dev/null || ! BASE=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)} || git diff --quiet "$BASE" HEAD; then
   echo "pre-push: review skipped (needs Claude Code, origin/$branch and a change against it)."; exit 0
 fi
 review=$( { cat "$prompt"; echo "Base: $BASE"; git log "$BASE"..HEAD; git diff "$BASE"...HEAD; } | claude -p --tools Read,Grep,Glob 2>&1) || {
