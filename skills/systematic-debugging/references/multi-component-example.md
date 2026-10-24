@@ -1,6 +1,6 @@
 # Multi-Component Instrumentation Example
 
-A signing step fails in CI but works locally. Instrument every boundary, run once, and read which layer loses the value:
+A signing step fails on the build server but works locally. Instrument every boundary, run once, and read which layer loses the value:
 
 ```bash
 # Layer 1: Workflow

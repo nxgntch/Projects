@@ -25,7 +25,7 @@
 #   completed plans stay silent in --gate mode, including legacy plans without .mode.
 #   Without --gate, the explicit advisory report is unchanged.
 #
-# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI sessions that share
+# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/unattended sessions that share
 # a cwd with a plan but never opted into it.
 
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0

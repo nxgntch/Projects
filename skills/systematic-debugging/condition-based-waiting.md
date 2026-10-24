@@ -2,7 +2,7 @@
 
 ## Overview
 
-Flaky tests often guess at timing with arbitrary delays. This creates race conditions where tests pass on fast machines but fail under load or in CI.
+Flaky tests often guess at timing with arbitrary delays. This creates race conditions where tests pass on fast machines but fail under load or on a shared build server.
 
 **Core principle:** Wait for the actual condition you care about, not a guess about how long it takes.
 
