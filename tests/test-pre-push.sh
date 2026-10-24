@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .githooks/pre-push, the repo's one test gate: it passes when every test passes, fails and prints the
 # output of any test that fails, and refuses to run over uncommitted changes. Then a stand-in claude reviews the commits
-# the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict stops the push; no claude, a failing one or no change skips the review.
+# the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict or no VERDICT line stops the push; no claude, a failing one or no change skips the review.
 # Files under graphify-out/ are named in the review, not shown. The prompt lists the docs (dated specs aside) that name a changed file.
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none

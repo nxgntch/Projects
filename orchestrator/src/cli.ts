@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Run from the project to work on: node <clone>/orchestrator/src/cli.ts "<request>"   (resume: --thread <id>)
-// --auto runs unattended (CI, schedules): it answers questions with settings.autoAnswer, approves the spec and
+// --auto runs unattended (schedules, scripts): it answers questions with settings.autoAnswer, approves the spec and
 // plan, and declines every command a model asks to run; the plan's checks still run and still decide.
 import { Command } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
