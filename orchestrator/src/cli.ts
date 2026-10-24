@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Run from the project to work on: node <clone>/orchestrator/src/cli.ts "<request>"   (resume: --thread <id>)
 // --auto runs unattended (schedules, scripts): it answers questions with settings.autoAnswer, approves the spec and
-// plan, and declines every command a model asks to run; the plan's checks still run and still decide.
+// plan, and declines every command a model asks to run mid-step, but runs the plan's checks unasked: those commands, and
+// the code they test, are model-written, so run --auto only in a throwaway checkout or container.
 import { Command } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { randomUUID } from "node:crypto";
@@ -28,6 +29,7 @@ mkdirSync(dirname(db), { recursive: true });
 // Keeps run progress out of git: out of the clean-tree check and out of each task's commit.
 const ignore = resolve(dirname(db), ".gitignore");
 if (!existsSync(ignore)) writeFileSync(ignore, "*\n");
+if (opts.auto) console.error("--auto: the plan's check commands and the code they test are written by the model and run without asking; use a throwaway checkout or container.");
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 // readline takes Ctrl+C from the terminal; pass it on so the run stops.
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));

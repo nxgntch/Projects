@@ -37,6 +37,12 @@ test.concurrent("the cli creates the planning folder's .gitignore and keeps an e
   expect(readFileSync(join(fresh, paths.planning, ".gitignore"), "utf8")).toBe("*\n");
 });
 
+test.concurrent("--auto warns that the plan's model-written checks run without asking", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-")); // not a git repo, so the run stops at its first step
+  expect((await cli(["--root", root, "--auto", "x"])).stderr).toContain("use a throwaway checkout or container");
+  expect((await cli(["--root", root, "x"])).stderr).not.toContain("use a throwaway checkout or container");
+});
+
 test.concurrent("a timed-out command is stopped with everything it started", async () => {
   const started = Date.now();
   const r = await shell(tmpdir(), "sleep 30 & wait", 1);
