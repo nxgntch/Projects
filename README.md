@@ -153,8 +153,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   them in the graph.
 - **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
   repo bypasses with `core.hooksPath .githooks`.
-- **Kept current:** refresh when you want the published graph current, then
-  republish the repo map artifact.
+- **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
+  pre-push and CI stop the push; refresh before you push, then republish the
+  repo map artifact once it merges.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
 query the graph before searching files. writing-plans, systematic-debugging
@@ -300,9 +301,9 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` (every node and link, with explain, affected and path lookups) with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
-| `.githooks/` | `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) that stops it on blocking findings |
+| `.githooks/` | `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) of the change and of the docs that name its files, which stops it on blocking findings |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
-| `.github/` | CI runs every test on every push to `main` and every pull request |
+| `.github/` | CI runs every test on every push to `main` and every pull request, including the stale-graph check |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |

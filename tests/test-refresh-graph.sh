@@ -2,14 +2,16 @@
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out, or a
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
-# community's members, so no stale or doubled name survives. path_links links code and config to the files they name
+# community's members, so no stale or doubled name survives; name_lines shows each unnamed community's placeholder and
+# each carried name whose files changed. path_links links code and config to the files they name
 # (a full path, a path relative to their folder, or a basename only one file has), and spine_links makes every node part
 # of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
 # (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
 # script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
 # change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json
-# (skipped while the committed graph still has docs awaiting a model re-read).
+# (skipped while the committed graph still has docs awaiting a model re-read). status fails while a file the committed
+# graph covers changed or went away, or a graphed file was added since the last refresh; this test runs it on the repo.
 . "$(dirname "$0")/lib.bash"
 python3 -I -B - <<'PY'
 import importlib.util, sys
@@ -74,6 +76,15 @@ anodes = ([an(1, f) for f in ("skills/a/SKILL.md", "skills/a/scripts/x.sh", "tes
 check(rg.auto_names(anodes, [1, 2, 3, 4, 5], {"Orchestrator"}) == {1: "a skill", 2: "e eval", 4: "a skill (x.sh)", 5: "Orchestrator (a.ts)"},
       "auto_names did not name each community after the skill, eval or file most of its nodes come from, "
       "add its commonest file name when that name is taken, and skip a community with no majority")
+
+ln = [{"id": "a", "community": 1, "source_file": "evals/README.md"}, {"id": "b", "community": 1, "source_file": "x.py"},
+      {"id": "c", "community": 2, "source_file": "y.md"}, {"id": "d", "community": 3, "source_file": "t.sh"},
+      {"id": "e", "community": 3, "source_file": "t.sh"}, {"id": "f", "community": 4, "source_file": "u.sh"}]
+check(rg.name_lines(ln, {"1": "Eval gate in CI", "2": "Other"}, [3, 4], {"3": "t.sh"}, {"evals/README.md"}) == [
+    'needs a name: community 3, graphify placeholder "t.sh" (t.sh x2)',
+    'needs a name: community 4, graphify placeholder "Community 4" (u.sh x1)',
+    'check the name still fits: community 1 "Eval gate in CI" (changed: evals/README.md)'],
+    "name_lines did not show each unnamed community's placeholder (Community N when none) and each carried name whose files changed")
 
 check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
                     {"id": "c", "source_file": "config/config.json", "_origin": "path"}], {"skills/s/SKILL.md"}) == ["a"],
@@ -201,4 +212,20 @@ EDIT
   (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
   fi
 fi
+# status: the committed graph's manifest still matches every file it covers and no graphed file was added since; no graphify needed.
+s=$TMP/st; mkdir -p "$s/scripts" "$s/docs"; cp scripts/refresh-graph.py "$s/scripts/"; cd "$s"; git init -q
+echo a > docs/a.md; echo b > docs/gone.md; printf '#!/bin/sh\n' > tool; echo '*.skip.md' > .graphifyignore
+exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: none committed"
+python3 -c 'import hashlib,json,os; os.makedirs("graphify-out"); json.dump({f: {"ast_hash": hashlib.md5(open(f,"rb").read()).hexdigest()} for f in ("docs/a.md","docs/gone.md","tool")}, open("graphify-out/manifest.json","w"))'
+git add -A; git commit -qm graph
+exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
+printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; git add -A; git commit -qm work
+exits 1 python3 -I scripts/refresh-graph.py status
+has "$out" "stale: docs/a.md (changed)"; has "$out" "stale: docs/gone.md (deleted)"; has "$out" "stale: docs/new.md (added)"
+has "$out" "stale: docs/café.md (added)"; has "$out" "stale: tool2 (added)"; has "$out" "Refresh it:"
+lacks "$out" "data.csv"; lacks "$out" "LICENSE"; lacks "$out" "x.skip.md"; lacks "$out" "graph: current"
+cd "$ROOT"
+# The committed graph covers this checkout, so pre-push and CI stop a push or pull request whose graph is stale (AGENTS.md).
+python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (AGENTS.md)"; }
 echo "refresh-graph: checks pass"

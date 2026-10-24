@@ -11,11 +11,15 @@ map shows"). It runs itself with graphify's interpreter:
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names) and build _site/ to publish
+  python3 scripts/refresh-graph.py status
+      exit 1 listing each file the committed graph no longer covers; needs no graphify, so the tests run it
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
 """
+import fnmatch
 import glob
+import hashlib
 import importlib.util
 import json
 import os
@@ -234,6 +238,22 @@ def auto_names(nodes, communities, taken):
     return names
 
 
+def name_lines(nodes, carried, unnamed, labels, changed):
+    """What finish asks of the agent: each unnamed community with graphify's placeholder, then each carried name whose
+    files changed this run, since a name kept by membership can still describe text that is gone."""
+    groups = {}
+    for n in nodes:
+        groups.setdefault(n["community"], []).append(n.get("source_file"))
+    lines = ['needs a name: community %d, graphify placeholder "%s" (%s)'
+             % (c, labels.get(str(c), "Community %d" % c), ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3)))
+             for c in unnamed]
+    for c in sorted(int(k) for k in carried):
+        hit = sorted(set(groups.get(c, [])) & set(changed))
+        if hit:
+            lines.append('check the name still fits: community %d "%s" (changed: %s)' % (c, carried[str(c)], ", ".join(hit)))
+    return lines
+
+
 def load(name):
     return json.loads((OUT / name).read_text(encoding="utf-8"))
 
@@ -323,6 +343,42 @@ def name_communities(old_nodes):
         labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
         subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
     return carried, unnamed
+
+
+def status():
+    """Exit 1 listing each file the committed graph no longer matches: changed or deleted since its manifest, or added
+    since the commit that last refreshed it, of a kind graphify reads. 0 when current or no graph is committed."""
+    if not (OUT / "manifest.json").exists():
+        print("graph: none committed")
+        return 0
+    manifest = load("manifest.json")
+    stale = {}
+    for f, e in manifest.items():
+        p = ROOT / f
+        if not p.is_file():
+            stale[f] = "deleted"
+        elif hashlib.md5(p.read_bytes()).hexdigest() != e.get("ast_hash"):
+            stale[f] = "changed"
+    git = lambda *a: subprocess.check_output(["git"] + list(a), cwd=str(ROOT)).decode("utf-8")
+    since = git("log", "-1", "--format=%H", "--", "graphify-out/manifest.json").strip()
+    ignore = (ROOT / ".graphifyignore").read_text(encoding="utf-8").splitlines() if (ROOT / ".graphifyignore").exists() else []
+    ignore = [l.strip() for l in ignore if l.strip() and not l.startswith("#")]
+    kinds = {Path(f).suffix for f in manifest} - {""}
+    added = git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", since, "HEAD").split("\0") if since else []
+    for f in added:
+        p = ROOT / f
+        if not f or f in manifest or f.startswith("graphify-out/") or any(fnmatch.fnmatch(f, g) for g in ignore) or not p.is_file():
+            continue
+        if p.suffix in kinds or (not p.suffix and p.read_bytes()[:2] == b"#!"):
+            stale[f] = "added"
+    if not stale:
+        print("graph: current")
+        return 0
+    for f in sorted(stale):
+        print("stale: %s (%s)" % (f, stale[f]))
+    print("Refresh it: python3 scripts/refresh-graph.py prepare (AGENTS.md). If prepare says no files changed, "
+          "add the listed files to .graphifyignore.")
+    return 1
 
 
 def tracked_files():
@@ -434,15 +490,15 @@ def finish(tokens, dropped=()):
                                                   suggested_questions=suggest_questions(G, comm, labels)), encoding="utf-8")
     health = diagnose_extraction(out, directed=False, root=str(ROOT))
     carried, unnamed = name_communities(old["nodes"])
-    groups = {}
-    for n in load("graph.json")["nodes"]:
-        groups.setdefault(n["community"], []).append(n.get("source_file"))
-    for c in unnamed:
-        top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
-        print("needs a name: community %d (%s)" % (c, top))
+    # name_communities' cluster-only run has written graphify's hub name for each community without one.
+    placeholders = json.loads((OUT / ".graphify_labels.json").read_text(encoding="utf-8"))
+    changed = reread_docs | rel(inc.get("new_files", {}).get("code", []))
+    asks = name_lines(load("graph.json")["nodes"], carried, unnamed, placeholders, changed)
+    for line in asks:
+        print(line)
     clean()
-    if unnamed:
-        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
+    if asks:
+        print("Name or confirm those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
@@ -452,6 +508,8 @@ def finish(tokens, dropped=()):
 
 
 def main(argv):
+    if argv == ["status"]:
+        return status()
     if importlib.util.find_spec("graphify") is None:
         exe = shutil.which("graphify")
         try:

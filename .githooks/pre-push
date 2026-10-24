@@ -24,7 +24,11 @@ branch=$(python3 -I -c 'import json; print(json.load(open("config/config.json"))
 if ! command -v claude >/dev/null || ! BASE=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)} || git diff --quiet "$BASE" HEAD; then
   echo "pre-push: review skipped (needs Claude Code, origin/$branch and a change against it)."; exit 0
 fi
-review=$( { cat "$prompt"; echo "Base: $BASE"; git log "$BASE"..HEAD; git diff "$BASE"...HEAD; } | claude -p --tools Read,Grep,Glob 2>&1) || {
+# Docs naming a changed file (dated specs are records), so the review also checks a stale line outside the diff.
+docs=$(git diff -z --name-only "$BASE"...HEAD -- . ':(exclude)*.md' ':(exclude)graphify-out' | while IFS= read -r -d '' f; do
+  git grep -l -z -F -e "${f##*/}" -- '*.md' ':(exclude)docs/specs' ':(exclude)graphify-out' | while IFS= read -r -d '' d; do echo "$d: $f"; done
+done | sort -u)
+review=$( { cat "$prompt"; echo "Base: $BASE"; git log "$BASE"..HEAD; git diff "$BASE"...HEAD -- . ':(exclude)graphify-out'; git diff --stat "$BASE"...HEAD -- graphify-out; echo "Docs that name a changed file:"; echo "${docs:-none}"; } | claude -p --tools Read,Grep,Glob 2>&1) || {
   # The CLI ends with request and message IDs: name its error line, or its last line when none says error.
   err=$(grep -m1 -i error <<< "$review") || err=${review##*$'\n'}
   echo "pre-push: review skipped (Claude Code failed: $err)."; exit 0
