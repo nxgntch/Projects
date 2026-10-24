@@ -28,7 +28,6 @@ git tag -a -m rel v1; printf 'refs/tags/v1 %s refs/tags/v1 %s\n' "$(git rev-pars
 other=$(git rev-parse HEAD~1)
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$other" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "pushed another commit: $out"
 has "$out" "check out the branch you push"
-printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null
 # A branch the remote already has: only the new commits are reviewed.
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1)
 has "$out" "Base: $other"; lacks "$out" "also fine"

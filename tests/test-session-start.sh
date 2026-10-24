@@ -28,8 +28,9 @@ has "$c" "1 open observations"
 c=$(PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude <&- 2>"$TMP/err" | json '["hookSpecificOutput"]["additionalContext"]')
 has "$c" "1 open observations"; lacks "$(cat "$TMP/err")" "unbound variable"
 # A quick sync costs no fixed wait: three starts take well under a second each.
-s=$SECONDS; for i in 1 2 3; do PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null; done
-[ $((SECONDS - s)) -lt 3 ] || fail "three session starts took $((SECONDS - s))s"
+# Milliseconds, not whole SECONDS: the old 1 s wait made three starts 3000+ ms; 2000 ms leaves room for a loaded machine.
+ms=$(PWF_OBSERVE_ROOT="$TMP/c2" python3 -I -c 'import subprocess,sys,time; t=time.monotonic(); [subprocess.run(["bash", sys.argv[1], "claude"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL) for _ in range(3)]; print(int((time.monotonic() - t) * 1000))' "$ROOT/hooks/superpowers-session-start.sh")
+[ "$ms" -lt 2000 ] || fail "three session starts took ${ms}ms"
 # A stalled sync costs the sync, not the contract: the limit passes, the skipped line shows, and the contract is intact.
 mkdir "$TMP/slow"; printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30\n' "$TMP/slow/pid" > "$TMP/slow/git"; chmod +x "$TMP/slow/git"
 s=$SECONDS; c=$(echo '{"source":"startup"}' | PATH="$TMP/slow:$PATH" PWF_SYNC_LIMIT=2 PWF_OBSERVE_ROOT="$TMP/c3" bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
