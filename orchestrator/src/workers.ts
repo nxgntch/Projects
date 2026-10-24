@@ -88,6 +88,7 @@ function claudeCode(model: string, root: string): Ask {
           fail(new Error(`claude ${why} on ${step}: ${e instanceof SyntaxError ? err || out || e : e}`));
         }
       });
+      child.stdin.on("error", () => {}); // a claude that exits early (bad option) closes stdin: its own error is the one to report
       child.stdin.end(prompt);
     });
   return (step, edits, prompt, schema) =>

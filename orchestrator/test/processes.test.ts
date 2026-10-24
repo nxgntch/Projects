@@ -1,7 +1,7 @@
 // Tests that wait on real processes and time limits; a file of their own so vitest runs them beside graph.test.ts.
 // The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
-import { execSync, spawn } from "node:child_process";
+import { execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -148,3 +148,55 @@ test("changes shows new files whose path is longer than 255 bytes", async () => 
   writeFileSync(join(dir, "long.txt"), "deep\n");
   expect((await changes(root, "HEAD")).output).toContain("+deep");
 });
+
+test.concurrent("a claude that exits without reading a long prompt rejects with its own message, not EPIPE", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "claude"), "#!/bin/sh\necho \"error: unknown option '--tools'\" >&2\nexit 1\n", { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
+  for (let i = 0; i < 5; i++) {
+    const saved = process.env.PATH;
+    process.env.PATH = env.PATH;
+    try {
+      await expect(deps.plan({ spec: "x".repeat(40000), feedback: null })).rejects.toThrow(/unknown option '--tools'/);
+    } finally {
+      process.env.PATH = saved;
+    }
+  }
+}, 20000);
+
+test("a command that fails says its exit code", async () => {
+  const r = await shell(tmpdir(), "false");
+  expect(r.ok).toBe(false);
+  expect(r.output).toContain("[exit 1]");
+  expect((await shell(tmpdir(), "echo hi")).output).not.toContain("[exit");
+});
+
+test("a character split across two output chunks is decoded whole", async () => {
+  const r = await shell(tmpdir(), "printf '\\303'; sleep 0.3; printf '\\251'");
+  expect(r.output).toBe("é");
+});
+
+test("the file tools refuse the hooks folder by another case or through a symlink", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hooks-"));
+  execSync("git init -q && git config core.hooksPath .githooks && mkdir .githooks && ln -s .githooks link", { cwd: root });
+  const write = makeTools(root, async () => false).all.find((t) => t.name === "write_file")!;
+  await expect(write.invoke({ path: ".GITHOOKS/pre-commit", content: "x" })).rejects.toThrow(/hooks folder/);
+  await expect(write.invoke({ path: "link/pre-commit", content: "x" })).rejects.toThrow(/hooks folder/);
+});
+
+test("SIGHUP to the orchestrator leaves no command running", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hup-"));
+  const script = join(dir, "run.ts");
+  writeFileSync(script, `import { shell } from ${JSON.stringify(new URL("../src/tools.ts", import.meta.url).pathname)};\nconsole.log("started");\nawait shell(${JSON.stringify(dir)}, "exec sleep 37");\n`);
+  const child = spawn("node", [script], { stdio: ["ignore", "pipe", "inherit"] });
+  const exited = new Promise((done) => child.on("close", done));
+  await new Promise((done) => child.stdout.once("data", done));
+  await new Promise((done) => setTimeout(done, 500)); // let the sleep start
+  child.kill("SIGHUP"); // only this child, never this process
+  await exited;
+  await new Promise((done) => setTimeout(done, 300));
+  const left = spawnSync("pgrep", ["-f", "^sleep 37$"], { encoding: "utf8" }).stdout.trim();
+  for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL"); // so a failure leaves nothing behind
+  expect(left).toBe("");
+}, 20000);
