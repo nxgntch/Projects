@@ -92,14 +92,21 @@ def path_links(nodes, edges, texts, tracked):
         return main_node(ns, f, deg)
 
     names = Counter(os.path.basename(t) for t in tracked)
+    # Longest first, in a lookahead: every basename starting at a position is a prefix of the longest one found there.
+    scan = re.compile("(?=(%s))" % "|".join(re.escape(b) for b in sorted(names, key=lambda b: (-len(b), b))))
     linked = {frozenset((e["source"], e["target"])) for e in edges}
     links = []
     for f in sorted(texts):
         text = texts[f]
         if f.endswith(PROSE):
             text = "\n".join(line[1:] for line in text.splitlines() if line.startswith("@"))
+        seen = set()  # every form below needs the target's basename in the text: one scan finds the candidates
+        for m in scan.findall(text):
+            seen.update(m[:i] for i in range(1, len(m) + 1))
         for t in tracked:
             b, rel = os.path.basename(t), os.path.relpath(t, os.path.dirname(f) or ".")
+            if b not in seen:
+                continue
             if t == f or not (t in text or not rel.startswith("..") and re.search(r"(?<![\w./-])(?:\./)?%s(?![\w-])" % re.escape(rel), text)
                               or names[b] == 1 and re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(b), text)):
                 continue
@@ -318,21 +325,18 @@ def name_communities(old_nodes):
     return carried, unnamed
 
 
+def tracked_files():
+    """Tracked files outside graphify-out/ that exist (a deleted file is still listed until committed). -z keeps
+    non-ASCII names unquoted."""
+    listed = subprocess.check_output(["git", "ls-files", "-z"], cwd=str(ROOT)).decode("utf-8").split("\0")
+    return [f for f in listed if f and not f.startswith("graphify-out/") and (ROOT / f).is_file()]
+
+
 def finish(tokens, dropped=()):
     if not (OUT / ".graphify_old.json").exists():
         print("nothing to finish: run refresh-graph.py prepare first", file=sys.stderr)
         return 2
-    from graphify.analyze import god_nodes, suggest_questions, surprising_connections
-    from graphify.build import build_from_json, build_merge
-    from graphify.cache import save_semantic_cache
-    from graphify.cli import _stamped_manifest_files
-    from graphify.cluster import cluster, score_all
-    from graphify.detect import save_manifest
-    from graphify.diagnostics import diagnose_extraction
-    from graphify.export import to_json
-    from graphify.report import generate
     old = load(".graphify_old.json")
-    shutil.copy(str(OUT / ".graphify_old.json"), str(OUT / "graph.json"))  # so finish can run again after a fix
     inc, det = load(".graphify_incremental.json"), load(".graphify_detect.json")
     uncached = [l for l in (OUT / ".graphify_uncached.txt").read_text(encoding="utf-8").splitlines() if l]
     reread_docs = rel(uncached)
@@ -351,6 +355,17 @@ def finish(tokens, dropped=()):
         sys.exit("%d existing node(s) are missing from the chunks. Add each one its file still defines from graph.json "
                  "to the chunk (source_file = the absolute path); name each one its file no longer has in "
                  "--drop ID,ID; then run finish again." % len(gone))
+    # Imported here, after the refusals above: they need no graphify and leave graph.json as it was.
+    from graphify.analyze import god_nodes, suggest_questions, surprising_connections
+    from graphify.build import build_from_json, build_merge
+    from graphify.cache import save_semantic_cache
+    from graphify.cli import _stamped_manifest_files
+    from graphify.cluster import cluster, score_all
+    from graphify.detect import save_manifest
+    from graphify.diagnostics import diagnose_extraction
+    from graphify.export import to_json
+    from graphify.report import generate
+    shutil.copy(str(OUT / ".graphify_old.json"), str(OUT / "graph.json"))  # so finish can run again after a fix
     new_edges = [e for c in chunks for e in c.get("edges", [])]
     ast = load(".graphify_ast.json")
     ends = dangling(new_edges, nodes, old["nodes"], ast["nodes"], reread_docs)
@@ -390,8 +405,7 @@ def finish(tokens, dropped=()):
     out["nodes"] = [n for n in out["nodes"] if n.get("source_file") and n.get("_origin") != "path" and n["id"] not in drop]
     ids = {n["id"] for n in out["nodes"]}
     out["edges"] = [e for e in out["edges"] if e["source"] in ids and e["target"] in ids and e.get("_origin") not in ("path", "spine")]
-    tracked = [f for f in subprocess.check_output(["git", "ls-files"], cwd=str(ROOT), universal_newlines=True).splitlines()
-               if not f.startswith("graphify-out/") and (ROOT / f).is_file()]  # a deleted file is still listed until committed
+    tracked = tracked_files()
     texts = {}
     for f in tracked:
         try:

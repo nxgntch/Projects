@@ -212,7 +212,7 @@ bash Projects/scripts/install-cursor.sh            # all projects (~/.cursor)
 bash Projects/scripts/install-cursor.sh --project  # only the current project
 ```
 
-Hooks and skills point into the clone, so keep it where it is. On Windows, turn on Developer Mode first: the script links the skills.
+The script needs `python3` on your PATH. Hooks and skills point into the clone, so keep it where it is. On Windows, turn on Developer Mode first: the script links the skills.
 
 - **Update:** `git pull`, then re-run the script.
 - **Remove:** re-run it with `--uninstall`.
