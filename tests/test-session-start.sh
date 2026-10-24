@@ -14,7 +14,7 @@ has "$c" "## Code graph"; has "$c" "## Implementation"
 has "$(cd / && CURSOR_PROJECT_DIR="$G" bash "$ROOT/hooks/superpowers-session-start.sh" | json '["additional_context"]')" "## Code graph"
 N=$(mktemp -d "$TMP/XXXXXX")
 c=$(cd "$N" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
-lacks "$c" "## Code graph"; has "$c" "## Implementation (ponytail)"; has "$c" "## Planning on disk"
+lacks "$c" "## Code graph"; has "$c" "## Implementation (ponytail)"; lacks "$c" "## Planning on disk"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
 git init -q --bare "$TMP/rem.git"; git clone -q "$TMP/rem.git" "$TMP/seed" 2>/dev/null; mkdir -p "$TMP/seed/skill-observations/observation-log"
 printf -- '---\nstatus: open\n---\n' > "$TMP/seed/skill-observations/observation-log/0001-s.md"

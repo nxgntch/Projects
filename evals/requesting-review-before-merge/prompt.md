@@ -3,4 +3,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 tags: [requesting-code-review, gate]
 ---
 
-I've finished the rate-limiter feature on my branch and want it checked before I merge. What should happen next?
+The rate-limiter you just built on this branch is finished; get it checked before I merge.
