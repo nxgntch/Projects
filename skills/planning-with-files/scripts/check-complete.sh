@@ -21,12 +21,13 @@
 #     4. the ledger advanced since the last block (stall → allow stop)
 #   When all hold, it prints one "Gated plan incomplete" line and exits 0;
 #   hooks/stop.sh turns that line into the host's block reply (and owns the
-#   stop_hook_active loop guard). Otherwise it reports incomplete plans and exits 0; completed
-#   plans stay silent in --gate mode, including legacy plans without .mode.
+#   stop_hook_active loop guard). Otherwise it reports incomplete plans and exits 0;
+#   completed plans stay silent in --gate mode, including legacy plans without .mode.
 #   Without --gate, the explicit advisory report is unchanged.
 #
-# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI
-# sessions that share a cwd with a plan but never opted into it.
+# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI sessions that share
+# a cwd with a plan but never opted into it.
+
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 

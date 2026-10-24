@@ -14,6 +14,8 @@ clone="${PWF_OBSERVE_CLONE:-$root}"
 [ "${1:-}" = stop ] && out=2 || out=1
 warn() { echo "observe-sync: $*" >&"$out"; exit 0; }
 case $clone in (/*|[A-Za-z]:[/\\]*) ;; (*) warn "PWF_OBSERVE_CLONE must be an absolute path, got '$clone'" ;; esac
+# A clone of another origin is never pulled from, committed to or pushed.
+same_origin() { [ "$(git -C "$clone" remote get-url origin 2>/dev/null)" = "$remote" ] || warn "$clone syncs with another origin than PWF_OBSERVE_REMOTE ($remote); leaving it alone"; }
 # The remote's default branch, not the checked-out one: a cloud session puts each repo on its own branch. An empty remote has none yet: the current one.
 branch() { b=$(git -C "$clone" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == "ref:" && $3 == "HEAD" { sub("refs/heads/", "", $2); print $2 }'); echo "${b:-$(git -C "$clone" branch --show-current)}"; }
 # The per-clone id allocation files (hooks never share them: two clones issue ids from their own copy).
@@ -28,7 +30,7 @@ rel=${root#"$clone"}; rel=${rel#/}; rel=${rel:+$rel/}; union="${rel// /?}skill-o
 case "$1" in
   start)
     if [ -d "$clone/.git" ]; then
-      [ "$(git -C "$clone" remote get-url origin 2>/dev/null)" = "$remote" ] || warn "$clone syncs with another origin than PWF_OBSERVE_REMOTE ($remote); leaving it alone"
+      same_origin
       # The id counter is per-clone state a remote may still track: set it aside so an upstream change cannot conflict with it, put it back after.
       info_add attributes "$union"
       keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" checkout -q -- "$id_glob" 2>/dev/null
@@ -51,6 +53,7 @@ case "$1" in
   stop)
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
     in_clone "$clone" "$root" || exit 0
+    same_origin
     top=$(git -C "$clone" rev-parse --show-toplevel)
     conflicts "$root"   # never commit conflict markers
     # "-- ." keeps the commit to the log root when it is a folder inside the clone; a PWF_PLANS_ROOT inside the same clone rides along.
