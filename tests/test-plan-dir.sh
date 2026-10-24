@@ -157,15 +157,16 @@ printf '# Plan\n- x\n' > "$N/task_plan.md"; out=$(echo '{}' | bash "$PWF/check-c
 # attest-plan.sh refuses a symlinked task_plan.md: the root plan, and a named plan.
 repo; phase_plan pending > real.md; ln -s real.md task_plan.md
 refuses sh "$PWF/attest-plan.sh"; [ -z "$(find . -name '*attestation*')" ] || fail "a symlinked root plan was attested"
+out=$(sh "$PWF/attest-plan.sh" 2>&1) && fail "a symlinked root plan was attested"; has "$out" "task_plan.md is a symlink; nothing was attested."; lacks "$out" "No task_plan.md found"
 repo; init_plan "Linked"; D=$(echo "$PWD/$PLANNING"/*-linked); mv "$D/task_plan.md" "$D/real.md"; ln -s real.md "$D/task_plan.md"
 refuses sh "$PWF/attest-plan.sh"; [ -z "$(find . -name '.attestation*')" ] || fail "a symlinked named plan was attested"
+out=$(sh "$PWF/attest-plan.sh" 2>&1) && fail "a symlinked named plan was attested"; has "$out" "task_plan.md is a symlink; nothing was attested."
 # plan-doctor with no canonicalizer on PATH names the fix.
 mkdir "$TMP/nocanon"; for c in uname head wc tr cat sed grep awk date dirname cut mkdir bash sh; do ln -s "$(command -v $c)" "$TMP/nocanon/$c"; done
 repo; init_plan "Doc7"; out=$(PATH="$TMP/nocanon" "$(command -v sh)" "$PWF/plan-doctor.sh" 2>&1); has "$out" "set PWF_TRUSTED_PYTHON"
 # A mistyped PLAN_ID beside a root plan and two open plans is no "legacy root plan".
 repo; init_plan "A"; init_plan "B"; phase_plan pending > task_plan.md
 out=$(PLAN_ID=typo sh "$PWF/plan-doctor.sh" 2>&1); lacks "$out" "PASS  resolver: legacy root plan"
-echo PASS
 
 # A finished plan: no edit reminder, no "continue" nudge. A bad PWF_INJECT_BYTES falls back to the default.
 repo
@@ -175,3 +176,4 @@ out=$(echo '{"tool_input":{"file_path":"src/a.py"}}' | PWF_REMIND_MINUTES=0 bash
 lacks "$(bash "$ROOT/hooks/plan-inject.sh")" "Continue from the current phase"
 printf '### Phase 1\n**Status:** pending\n' > task_plan.md
 has "$(PWF_INJECT_BYTES=abc bash "$ROOT/hooks/plan-inject.sh")" "phases: 0/1 complete"
+echo PASS

@@ -144,9 +144,12 @@ echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalCo
 echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
 CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"
 [ "$(CLAUDE_CODE_REMOTE=true bash "$O" status | wc -l)" -eq 1 ] || fail "status is not one line"
-# A cloud container whose log syncs to a remote is not discarded: no such sentence.
+# A remote whose clone failed (no clone on disk) leaves the container discarded: the sentence stays.
 has "$(CLAUDE_CODE_REMOTE=true bash "$O" status)" "container is discarded"
-lacks "$(CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git bash "$O" status)" "container is discarded"
+has "$(CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/noclone" bash "$O" status)" "container is discarded"
+# A cloud container whose log syncs to a remote, with its clone present, is not discarded: no such sentence.
+mkdir -p "$T/yesclone/.git"
+lacks "$(CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/yesclone" bash "$O" status)" "container is discarded"
 
 # Nothing to apply, no skill name, a name the lookup refuses: {} every time.
 for body in '{"tool_input":{"skill":"'"$N"':other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do

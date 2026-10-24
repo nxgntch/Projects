@@ -82,7 +82,10 @@ resolve_plan_file() {
         resolve_from_slug_cwd && return 0
         plan_file="./task_plan.md"
     fi
-    [ ! -L "${plan_file}" ] || return 1
+    if [ -L "${plan_file}" ]; then
+        printf "[plan-attest] task_plan.md is a symlink; nothing was attested.\n" >&2
+        return 3
+    fi
     [ -f "${plan_file}" ] || return 1
     printf "%s\n" "${plan_file}"
 }
@@ -109,6 +112,7 @@ esac
 # One ambiguity probe serves resolve_plan_file and the failure message below.
 AMBIGUITY="$(pwf_resolve --check-ambiguity 2>/dev/null)"
 plan_file="$(resolve_plan_file)" || {
+    [ "$?" -ne 3 ] || exit 1   # a symlinked plan: resolve_plan_file already said so
     # Name the actual cause. "No task_plan.md found" is true but misleading
     # when the plan exists and an explicit selector was rejected: a mistyped
     # PLAN_ID used to attest a DIFFERENT plan at rc=0, and an operator
