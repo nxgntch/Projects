@@ -16,7 +16,7 @@
 ## Community Hubs (Navigation)
 - Orchestrator baseline and samples
 - Design system generator
-- test-drift.sh
+- Settings checks (test-drift.sh, settings.json)
 - systematic-debugging skill
 - UI/UX CSV search functions
 - UI/UX search data (CSV)
@@ -48,7 +48,7 @@
 - planning-with-files skill (phase-status.sh)
 - Drift prevention plan
 - DesignSystemGenerator
-- test-plan-select.sh
+- Plan stop gate (check-complete.sh)
 - task-observer skill
 - Orchestrator and plugin design specs
 - SDD and plan task scripts
@@ -142,7 +142,7 @@ Nodes (28): run(), unit(), Orchestrator baseline README, Orchestrator baseline m
 Cohesion: 0.06
 Nodes (24): ansi_ljust(), _button_outline_text_color(), _category_line(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), format_ascii_box(), add_wrapped() (+16 more)
 
-### Community 2 - "test-drift.sh"
+### Community 2 - "Settings checks (test-drift.sh, settings.json)"
 Cohesion: 0.07
 Nodes (29): deniedMcpServers, env, PWF_OBSERVE_REMOTE, hooks, SessionStart, permissions, allow, $schema (+21 more)
 
@@ -262,7 +262,7 @@ Nodes (15): PLAN_ID, PWF_PLAN_ROOT, acquire_lock(), claim_lock_owner(), do_write
 Cohesion: 0.18
 Nodes (15): graphify --update refresh, Repo map build and publish pipeline, Stale graph stops push (test-refresh-graph.sh in pre-push and CI), Drift Prevention Implementation Plan, name_lines() in refresh-graph.py, Observations #0035 and #0036 (drift gaps), Review focus edge cases (spaces, non-ASCII names, no manifest, missing community), status() mode (manifest ast_hash MD5, added-file detection, no graphify) (+7 more)
 
-### Community 34 - "test-plan-select.sh"
+### Community 34 - "Plan stop gate (check-complete.sh)"
 Cohesion: 0.19
 Nodes (9): PWF_GATE_CAP / completion gate, Task 3: stop gate and plan resolver (S2, S3, S5, S7, S8, S10, S15, S16), planning-env.sh script, stop.sh script, advisory_report(), first_in_progress_phase(), ledger_line_count(), check-complete.sh script (+1 more)
 
@@ -426,7 +426,7 @@ Nodes (5): extraKnownMarketplaces, projects, source, repo, source
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Skills catalog` connect `Skills catalog` to `Orchestrator baseline and samples`, `test-drift.sh`, `systematic-debugging skill`, `UI/UX search data (CSV)`, `sync-config.py`, `Graders skill-fired and behaviour`, `planning-with-files skill`, `ponytail-audit skill`, `orchestrator/package.json`, `refresh-graph.py (merge and status)`, `writing-plans skill`, `lib.bash`, `Repo rules and config checks`, `README install and first session`, `verification-before-completion skill`, `Orchestrator graph tests`, `planning-with-files skill (ledger-append.sh)`, `dispatching-parallel-agents skill`, `test-driven-development skill`, `brainstorming skill`, `SDD per-task loop`, `claude-mem integration`, `test-plan-select.sh`, `task-observer skill`, `Orchestrator and plugin design specs`, `SDD and plan task scripts`, `SDD run ledger`, `Pre-push review rules and pinned versions`, `repo-map.py (map data)`, `shortcut: comment convention`, `ponytail skill`, `UI/UX and review eval graders`, `test-observe-sync.sh`, `UI/UX Search Test`, `test-observer.sh`, `observe-sync.sh`, `Final review and finishing a branch`, `sdd-dispatch-per-task eval`, `observe.sh`?**
+- **Why does `Skills catalog` connect `Skills catalog` to `Orchestrator baseline and samples`, `Settings checks (test-drift.sh, settings.json)`, `systematic-debugging skill`, `UI/UX search data (CSV)`, `sync-config.py`, `Graders skill-fired and behaviour`, `planning-with-files skill`, `ponytail-audit skill`, `orchestrator/package.json`, `refresh-graph.py (merge and status)`, `writing-plans skill`, `lib.bash`, `Repo rules and config checks`, `README install and first session`, `verification-before-completion skill`, `Orchestrator graph tests`, `planning-with-files skill (ledger-append.sh)`, `dispatching-parallel-agents skill`, `test-driven-development skill`, `brainstorming skill`, `SDD per-task loop`, `claude-mem integration`, `Plan stop gate (check-complete.sh)`, `task-observer skill`, `Orchestrator and plugin design specs`, `SDD and plan task scripts`, `SDD run ledger`, `Pre-push review rules and pinned versions`, `repo-map.py (map data)`, `shortcut: comment convention`, `ponytail skill`, `UI/UX and review eval graders`, `test-observe-sync.sh`, `UI/UX Search Test`, `test-observer.sh`, `observe-sync.sh`, `Final review and finishing a branch`, `sdd-dispatch-per-task eval`, `observe.sh`?**
   _High betweenness centrality (0.443) - this node is a cross-community bridge._
 - **Are the 21 inferred relationships involving `Graders skill-fired and behaviour` (e.g. with `dispatch-isolated-env behaviour grader (llm)` and `dispatch-isolated-env skill-fired grader (tool_used Skill)`) actually correct?**
   _`Graders skill-fired and behaviour` has 21 INFERRED edges - model-reasoned connections that need verification._
