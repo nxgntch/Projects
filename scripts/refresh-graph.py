@@ -11,11 +11,15 @@ map shows"). It runs itself with graphify's interpreter:
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names) and build _site/ to publish
+  python3 scripts/refresh-graph.py status
+      exit 1 listing each file the committed graph no longer covers; needs no graphify, so CI runs it
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
 """
+import fnmatch
 import glob
+import hashlib
 import importlib.util
 import json
 import os
@@ -341,6 +345,42 @@ def name_communities(old_nodes):
     return carried, unnamed
 
 
+def status():
+    """Exit 1 listing each file the committed graph no longer matches: changed or deleted since its manifest, or added
+    since the commit that last refreshed it, of a kind graphify reads. 0 when current or no graph is committed."""
+    if not (OUT / "manifest.json").exists():
+        print("graph: none committed")
+        return 0
+    manifest = load("manifest.json")
+    stale = {}
+    for f, e in manifest.items():
+        p = ROOT / f
+        if not p.is_file():
+            stale[f] = "deleted"
+        elif hashlib.md5(p.read_bytes()).hexdigest() != e.get("ast_hash"):
+            stale[f] = "changed"
+    git = lambda *a: subprocess.check_output(["git"] + list(a), cwd=str(ROOT)).decode("utf-8")
+    since = git("log", "-1", "--format=%H", "--", "graphify-out/manifest.json").strip()
+    ignore = (ROOT / ".graphifyignore").read_text(encoding="utf-8").splitlines() if (ROOT / ".graphifyignore").exists() else []
+    ignore = [l.strip() for l in ignore if l.strip() and not l.startswith("#")]
+    kinds = {Path(f).suffix for f in manifest} - {""}
+    added = git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", since, "HEAD").split("\0") if since else []
+    for f in added:
+        p = ROOT / f
+        if not f or f in manifest or f.startswith("graphify-out/") or any(fnmatch.fnmatch(f, g) for g in ignore) or not p.is_file():
+            continue
+        if p.suffix in kinds or (not p.suffix and p.read_bytes()[:2] == b"#!"):
+            stale[f] = "added"
+    if not stale:
+        print("graph: current")
+        return 0
+    for f in sorted(stale):
+        print("stale: %s (%s)" % (f, stale[f]))
+    print("Refresh it: python3 scripts/refresh-graph.py prepare (AGENTS.md). If prepare says no files changed, "
+          "add the listed files to .graphifyignore.")
+    return 1
+
+
 def tracked_files():
     """Tracked files outside graphify-out/ that exist (a deleted file is still listed until committed). -z keeps
     non-ASCII names unquoted."""
@@ -468,6 +508,8 @@ def finish(tokens, dropped=()):
 
 
 def main(argv):
+    if argv == ["status"]:
+        return status()
     if importlib.util.find_spec("graphify") is None:
         exe = shutil.which("graphify")
         try:

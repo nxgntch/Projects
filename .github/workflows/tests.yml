@@ -22,3 +22,4 @@ jobs:
           cache: npm
           cache-dependency-path: orchestrator/package-lock.json
       - run: bash .githooks/pre-push # the one copy of the test loop
+      - run: python3 scripts/refresh-graph.py status # the committed graph covers this commit (AGENTS.md)
