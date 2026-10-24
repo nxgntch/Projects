@@ -23,6 +23,10 @@ fi
 PLAN_PREFIX="${PLAN_FILE%task_plan.md}"
 
 if [ -f "$PLAN_FILE" ]; then
+    if plan_tracked "$PLAN_FILE"; then
+        echo "[planning-with-files] ${PLAN_FILE} is committed to git, so it may come from someone else: nothing injected. Read it yourself if this task continues it."
+        exit 0
+    fi
     # --- Nested-root conflict detection: fail CLOSED on ambiguity.
     # A named plan or a PWF_PLAN_ROOT pin is deliberate; the unpinned legacy
     # root task_plan.md is a cwd GUESS. If a direct child carries its own

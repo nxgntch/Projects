@@ -199,4 +199,11 @@ lacks "$(bash "$H/plan-inject.sh")" "not attested"
 repo; init_plan "Alpha"; mkdir "$PLANNING/beta"; : > "$PLANNING/beta/task_plan.md"
 [ -z "$(sh "$PWF/resolve-plan-dir.sh" --plan-file)" ] || fail "an empty beta plan did not make the lookup ambiguous"
 has "$(bash "$PWF/list-plans.sh")" "- beta - 0/0"
+
+# A plan committed to git may come from someone else: it is named, not injected, and never keeps the session going.
+repo committed; init_plan "Shipped"; git add -f "$PLANNING"/*/task_plan.md; git commit -qm plan --no-verify
+out=$(bash "$H/plan-inject.sh"); has "$out" "is committed to git"; lacks "$out" "ACTIVE PLAN"
+[ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ] || fail "stop.sh kept a committed plan going"
+# Outside any repo (an unzipped download), a plan is injected as before.
+cd "$(plan_in in_progress)"; has "$(bash "$H/plan-inject.sh")" "ACTIVE PLAN"
 echo PASS

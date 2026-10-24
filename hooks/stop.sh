@@ -16,6 +16,8 @@ if [ ! -f "$PLAN_FILE" ]; then
     # No plan file = no planning session, allow stop
     exit 0
 fi
+# A plan committed to git may be someone else's: it never keeps the session going.
+plan_tracked "$PLAN_FILE" && exit 0
 
 # The skill's one phase count (plan-paths.sh, loaded by planning-env.sh).
 IFS=$'\t' read -r TOTAL COMPLETE IN_PROGRESS _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"

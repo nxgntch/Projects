@@ -62,6 +62,6 @@ Run this skill's scripts from the project root (they read `.planning/` from the 
 - [templates/loop.md](templates/loop.md): planning-aware `/loop` prompt; copy to `.claude/loop.md`.
 - Parallel tasks: pin each agent host with its own `PLAN_ID` from `init-session.sh`, or use separate worktrees; `list-plans.sh` lists the plans.
 - `resolve-plan-dir.sh`: resolves this task's plan directory (Restore step 1).
-- `plan-summary.sh`: prints a compact plan summary (the hooks inject it).
+- `plan-summary.sh`: prints a compact plan summary (the hooks inject it, unless git tracks the plan: one that came with a repo is named, not injected).
 - `plan-paths.sh`: path helpers the other scripts source; not run directly.
 - [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md): the three planning files (Setup step 2).
