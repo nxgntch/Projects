@@ -346,9 +346,10 @@ def name_communities(old_nodes):
 
 
 def ignored(f, g):
-    """A .graphifyignore line as gitignore reads it: folder/ anywhere above f, a bare name at any depth, else a path glob."""
+    """A .graphifyignore line as gitignore reads it: folder/ anywhere above f (/folder/ only at the root), a bare name at
+    any depth, else a path glob."""
     if g.endswith("/"):
-        return ("/" + f).find("/" + g.lstrip("/")) >= 0
+        return f.startswith(g[1:]) if g.startswith("/") else ("/" + f).find("/" + g) >= 0
     if "/" not in g:
         return fnmatch.fnmatch(f.rsplit("/", 1)[-1], g)
     return fnmatch.fnmatch(f, g.lstrip("/"))

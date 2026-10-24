@@ -214,18 +214,19 @@ EDIT
 fi
 # status: the committed graph's manifest still matches every file it covers and no graphed file was added since; no graphify needed.
 s=$TMP/st; mkdir -p "$s/scripts" "$s/docs"; cp scripts/refresh-graph.py "$s/scripts/"; cd "$s"; git init -q
-echo a > docs/a.md; echo b > docs/gone.md; printf '#!/bin/sh\n' > tool; printf '*.skip.md\ndrafts/\nnotes.md\n' > .graphifyignore
+echo a > docs/a.md; echo b > docs/gone.md; printf '#!/bin/sh\n' > tool; printf '*.skip.md\ndrafts/\nnotes.md\n/top/\n' > .graphifyignore
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: none committed"
 python3 -c 'import hashlib,json,os; os.makedirs("graphify-out"); json.dump({f: {"ast_hash": hashlib.md5(open(f,"rb").read()).hexdigest()} for f in ("docs/a.md","docs/gone.md","tool")}, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm graph
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
 echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
-printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; git add -A; git commit -qm work
+printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; mkdir -p top docs/top; echo t > top/t.md; echo t > docs/top/t.md; git add -A; git commit -qm work
 exits 1 python3 -I scripts/refresh-graph.py status
 has "$out" "stale: docs/a.md (changed)"; has "$out" "stale: docs/gone.md (deleted)"; has "$out" "stale: docs/new.md (added)"
 has "$out" "stale: docs/café.md (added)"; has "$out" "stale: tool2 (added)"; has "$out" "Refresh it:"
 lacks "$out" "data.csv"; lacks "$out" "LICENSE"; lacks "$out" "x.skip.md"; lacks "$out" "graph: current"
 lacks "$out" "docs/drafts/d.md"; lacks "$out" "sub/notes.md"   # gitignore-style: a folder/ pattern and a bare name at any depth
+lacks "$out" "stale: top/t.md"; has "$out" "stale: docs/top/t.md (added)"   # a leading / anchors to the root
 # A copy with no git history still checks the manifest, with no traceback.
 cp -R "$s" "$TMP/nogit"; rm -rf "$TMP/nogit/.git"; cd "$TMP/nogit"
 exits 1 python3 -I scripts/refresh-graph.py status; has "$out" "stale: docs/a.md (changed)"; lacks "$out" "Traceback"; cd "$s"
