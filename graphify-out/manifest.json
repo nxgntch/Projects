@@ -30,10 +30,10 @@
     "semantic_hash": "3daa8a3b7228e292917e32ac36cbe503"
   },
   ".githooks/pre-push": {
-    "mtime": 1792825629.1179988,
-    "seen": 1792826213.4122844,
-    "ast_hash": "f6c0ce27e0f08f5ef6b14ec7e445cb6d",
-    "semantic_hash": "f6c0ce27e0f08f5ef6b14ec7e445cb6d"
+    "mtime": 1792826369.5801556,
+    "seen": 1792826373.8536038,
+    "ast_hash": "5165d911a3221ac761148fb867cb1ea2",
+    "semantic_hash": "5165d911a3221ac761148fb867cb1ea2"
   },
   "config/config.json": {
     "mtime": 1792825680.6176846,
@@ -1218,10 +1218,10 @@
     "semantic_hash": "f605addbcb3d4cb647c19a287e06eb8d"
   },
   "tests/test-pre-push.sh": {
-    "mtime": 1792825617.18347,
-    "seen": 1792826213.4124367,
-    "ast_hash": "d09e7113fc74baedfdf03116a3021dd8",
-    "semantic_hash": "d09e7113fc74baedfdf03116a3021dd8"
+    "mtime": 1792826364.6266885,
+    "seen": 1792826373.8537695,
+    "ast_hash": "462117a51bb14d8c463195dd36ba7d4a",
+    "semantic_hash": "462117a51bb14d8c463195dd36ba7d4a"
   },
   "evals/dispatch-isolated-env/graders/behaviour.md": {
     "mtime": 1792529547.4254317,

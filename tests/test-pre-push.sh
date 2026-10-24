@@ -28,11 +28,12 @@ out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$befor
 has "$out" "graphify-out/graph.json"; lacks "$out" "GRAPHDATA"; lacks "$out" "review skipped"
 # Docs that name a changed file reach the review, so a stale line outside the diff is checked; dated specs are records.
 mkdir -p docs/specs scripts; echo 'Run tool.sh to build.' > docs/guide.md; echo 'tool.sh was planned.' > docs/specs/old.md
-echo 'Use my tool.sh.' > docs/spaces.md; echo 'echo 1' > scripts/tool.sh; echo 'echo 1' > "scripts/my tool.sh"; git add -A; git commit -qm docs
+echo 'tool.sh' > graphify-out/GRAPH_REPORT.md; echo 'Use my tool.sh.' > docs/spaces.md; echo 'echo 1' > scripts/tool.sh; echo 'echo 1' > "scripts/my tool.sh"; git add -A; git commit -qm docs
 echo 'echo 2' > scripts/tool.sh; echo 'echo 2' > "scripts/my tool.sh"; git add -A; git commit -qm tool
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed: $out"
 has "$out" "Docs that name a changed file:"; has "$out" "docs/guide.md: scripts/tool.sh"
 has "$out" "docs/spaces.md: scripts/my tool.sh"; lacks "$out" "docs/specs/old.md: "   # the diff itself names old.md
+lacks "$out" "graphify-out/GRAPH_REPORT.md: "   # generated text is not a doc to check
 FAKE_REVIEW=$'x\n**VERDICT: BLOCK**' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_REVIEW=$'x\nVERDICT: BLOCK.' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_QUIET=1 FAKE_REVIEW="no verdict here" exits 1 bash "$ROOT/.githooks/pre-push"; has "$out" "the review gave no VERDICT line; push stopped."
