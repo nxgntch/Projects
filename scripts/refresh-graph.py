@@ -345,6 +345,15 @@ def name_communities(old_nodes):
     return carried, unnamed
 
 
+def ignored(f, g):
+    """A .graphifyignore line as gitignore reads it: folder/ anywhere above f, a bare name at any depth, else a path glob."""
+    if g.endswith("/"):
+        return ("/" + f).find("/" + g.lstrip("/")) >= 0
+    if "/" not in g:
+        return fnmatch.fnmatch(f.rsplit("/", 1)[-1], g)
+    return fnmatch.fnmatch(f, g.lstrip("/"))
+
+
 def status():
     """Exit 1 listing each file the committed graph no longer matches: changed or deleted since its manifest, or added
     since the commit that last refreshed it, of a kind graphify reads. 0 when current or no graph is committed."""
@@ -359,15 +368,18 @@ def status():
             stale[f] = "deleted"
         elif hashlib.md5(p.read_bytes()).hexdigest() != e.get("ast_hash"):
             stale[f] = "changed"
-    git = lambda *a: subprocess.check_output(["git"] + list(a), cwd=str(ROOT)).decode("utf-8")
-    since = git("log", "-1", "--format=%H", "--", "graphify-out/manifest.json").strip()
+    git = lambda *a: subprocess.check_output(["git"] + list(a), cwd=str(ROOT), stderr=subprocess.DEVNULL).decode("utf-8")
+    try:
+        since = git("log", "-1", "--format=%H", "--", "graphify-out/manifest.json").strip()
+    except (OSError, subprocess.CalledProcessError):  # no git or no history: only the manifest can be checked
+        since = ""
     ignore = (ROOT / ".graphifyignore").read_text(encoding="utf-8").splitlines() if (ROOT / ".graphifyignore").exists() else []
     ignore = [l.strip() for l in ignore if l.strip() and not l.startswith("#")]
     kinds = {Path(f).suffix for f in manifest} - {""}
     added = git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", since, "HEAD").split("\0") if since else []
     for f in added:
         p = ROOT / f
-        if not f or f in manifest or f.startswith("graphify-out/") or any(fnmatch.fnmatch(f, g) for g in ignore) or not p.is_file():
+        if not f or f in manifest or f.startswith("graphify-out/") or any(ignored(f, g) for g in ignore) or not p.is_file():
             continue
         if p.suffix in kinds or (not p.suffix and p.read_bytes()[:2] == b"#!"):
             stale[f] = "added"

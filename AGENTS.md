@@ -27,7 +27,7 @@ To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. The whole suite
 | A script (shebang or `.py`) | Keep it executable (`chmod +x`) and Python 3.6-compatible (`checks.python.scripts`); any `hooks/` or `tests/` file it names must exist | `test-drift.sh` |
 | A slash command named in any doc | Prefix skills with the plugin name (e.g. `/projects:ponytail`); a bare name must be a skill or a host built-in (`checks.hostCommands`); this plugin ships no commands | `test-drift.sh` |
 | A top-level folder | The Layout table in `README.md` | `test-drift.sh` |
-| A new doc (`.md`) | Link it from a doc that covers it (`README.md`, `docs/README.md`, `AGENTS.md` or its skill's `SKILL.md`); dated specs, eval cases and orchestrator samples are exempt | `test-drift.sh` |
+| A new doc (`.md`) | Link it from another doc (`README.md`, `docs/README.md`, `AGENTS.md` or its skill's `SKILL.md`); a dated spec, a test or a script naming it is no link; dated specs, eval cases and orchestrator samples are exempt | `test-drift.sh` |
 | The workflow table or the ponytail rules | Only `hooks/contract.md` / `skills/ponytail/SKILL.md`; never copy them | `test-single-copy.sh` |
 | Where specs, plans or design systems are saved | `paths` in `config/config.json`, `brainstorming` / `writing-plans` SKILL.md, `hooks/contract.md`, `docs/README.md`, `.gitignore`, `ui-ux-pro-max/scripts/design_system.py` | `test-drift.sh` |
 | The planning folder or SDD workspace name | `paths.planning` / `paths.sdd`, `.gitignore`, every script, hook, test and doc that names it; a rename may leave no old name behind | `test-drift.sh` |
