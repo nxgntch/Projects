@@ -333,4 +333,11 @@ export PWF_OBSERVE_ROOT="$T/floor root"; bash "$S/init-workspace.sh" >/dev/null
 F2="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 rm -f "$F2/archive/.id-floor"; mkdir "$F2/archive/.id-floor"
 exits 0 bash "$S/new-observation.sh" y; has "$out" "0001-y.md"; has "$out" "NOTE:"
+# A status: that is empty once its # comment is stripped is refused like a missing one (S13).
+export PWF_OBSERVE_ROOT="$T/status root"; bash "$S/init-workspace.sh" >/dev/null
+exits 1 bash -c 'printf -- "---\nid: 0\nstatus: # note\nsiblings_checked: x\n---\n" | bash "$1" y -' _ "$S/new-observation.sh"; has "$out" "BODY REFUSED"
+# Two open files share an id: resolve-observation.sh asks for the file name (T12).
+export PWF_OBSERVE_ROOT="$T/dup root"; bash "$S/init-workspace.sh" >/dev/null
+for x in a b; do printf -- '---\nid: 7\ntitle: t\nstatus: open\nskill: [x]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0007-$x.md"; done
+exits 1 bash "$S/resolve-observation.sh" 0007 actioned note; has "$out" "pass the file name instead"
 echo PASS
