@@ -136,4 +136,11 @@ esac
 # PYTHON_BIN is no longer a trusted interpreter, and an exported root pin must not leak into list-plans.
 ( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; PYTHON_BIN=$(command -v python3) trusted_python ) && fail "PYTHON_BIN is still trusted to run Python"
 (repo; init_plan "Pin"; out=$(PWF_ROOT_PIN=/nonexistent bash "$ROOT/skills/planning-with-files/scripts/list-plans.sh" 2>&1) || fail "an exported PWF_ROOT_PIN broke list-plans: $out"; has "$out" pin)
+# No plan: the 5th edit in a session nudges once to start one; fewer edits, a later edit or no session id stay silent.
+repo
+edit() { echo "{\"session_id\":\"$1\",\"tool_input\":{\"file_path\":\"a.md\"}}" | bash "$ROOT/hooks/post-tool-use.sh" claude; }
+for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit"; done
+has "$(edit s1)" "planning-with-files"
+[ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
+[ "$(edit s2)" = "{}" ] || fail "another session shared the count"
 echo PASS

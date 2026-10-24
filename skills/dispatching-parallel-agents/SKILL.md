@@ -14,6 +14,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
 3. Independent, but they share state (edit the same files, use the same resources) and would interfere? Dispatch sequential agents.
 4. Independent and parallel-safe? Dispatch in parallel. Good fits: 3+ test files failing with different root causes; subsystems broken independently; each problem understandable without the others.
 5. Don't dispatch in parallel for exploratory debugging (you don't know what's broken yet) or when understanding requires seeing the full system state.
+6. Cap how many agents run at once (about 10; seen once: ~25 background agents hit the account's rate limit and were killed mid-task). Dispatch the rest in waves as earlier ones finish.
 
 ## Method
 
@@ -23,6 +24,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
    - **Self-contained:** paste the error messages and test names; the agent doesn't know where to look.
    - **Constrained:** e.g. "Do NOT change production code" or "Fix tests only", or it may refactor everything.
    - **Isolated:** an agent that runs the project's scripts or hooks runs them with the project's settings unset and HOME and caches in a temp folder (or through the project's test harness); "don't edit files" does not stop a script from writing the live state its environment points at.
+   - **Restartable:** the agent writes its work to disk as it goes, so one killed by a rate limit resumes from what is there instead of starting over.
    - **Specific about output:** ask for the root cause and the changes, not just "fix it".
 
    ```markdown
@@ -41,7 +43,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
    Return: Summary of what you found and what you fixed.
    ```
 
-3. **Dispatch in parallel.** Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md`. Issue all dispatches in the same response; multiple calls in one response run in parallel, one per response runs sequentially.
+3. **Dispatch in parallel.** Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md`. Issue each wave's dispatches (Rule 6) in the same response; multiple calls in one response run in parallel, one per response runs sequentially.
 
    ```text
    Subagent (general-purpose): "Fix agent-tool-abort.test.ts failures"
@@ -55,4 +57,4 @@ description: Use when facing 2+ independent tasks that can be worked on without 
 
 Before you integrate: you read each summary, checked whether agents edited the same code, ran the full suite, and spot-checked for systematic errors.
 
-Before you dispatch: every agent that runs project scripts has that isolated environment.
+Before you dispatch: every agent that runs project scripts has that isolated environment, and no more agents than Rule 6's cap are running.
