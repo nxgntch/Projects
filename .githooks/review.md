@@ -1,7 +1,7 @@
-Review the commits about to be pushed in the Projects repo. You are in a checkout of them; the base is the commit on this prompt's last line.
+Review the commits about to be pushed in the Projects repo. You are in a checkout of them; the base is the commit on the prompt's `Base:` line.
 
 1. Read `AGENTS.md` (its "When you change X, also update Y" table is the checklist), `skills/ponytail-review/SKILL.md` and `skills/ponytail-review/references/findings.md`, and follow that skill's method.
-2. Read the change: `git diff <base>...HEAD` and `git log <base>..HEAD`.
+2. The log and diff follow the Base line.
 3. A finding is **blocking** when it is a bug or wrong result, a security problem, a broken AGENTS.md rule (a "change X" without its "also update Y"), new logic without a test, or a claim in a doc or comment the code contradicts. Style, naming and nits are not blocking.
 
 Reply with the review in this shape and nothing else:

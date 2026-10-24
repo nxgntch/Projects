@@ -1,7 +1,7 @@
 // Tests that wait on real processes and time limits; a file of their own so vitest runs them beside graph.test.ts.
 // The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
-import { execSync, spawn } from "node:child_process";
+import { execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -59,21 +59,37 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
   }
 }, 10000);
 
-test.concurrent("--auto stops a run whose questions never end once recursionLimit steps have passed", async () => {
+test.concurrent("--auto stops a model that asks again after the auto answer, after two brainstorm calls", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
   writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
   const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
-  const rounds = readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
-  expect(r.signal, `the --auto loop was still running after ${rounds} brainstorm rounds`).toBeNull();
   expect(r.status).toBe(1);
-  expect(String(r.stderr)).toContain(`Recursion limit of ${settings.recursionLimit}`);
-  expect(rounds).toBeLessThanOrEqual(settings.recursionLimit);
-  // A stopped run keeps its checkpoints, so --thread can resume it.
+  expect(String(r.stderr)).toContain("asked again in --auto");
+  expect(readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n")).toHaveLength(2);
+  // An error keeps the checkpoints, so --thread can resume it.
   expect(await checkpointOf(root, String(r.stdout))).toBeDefined();
 }, 40000);
+
+test.concurrent("a run that ends stopped leaves no checkpoints, and its hint carries --root and --model", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli root-")); // not a git repo: the run stops at its first step; the space must be quoted in the hint
+  const r = await cli(["--root", root, "--model", "claude-code:m", "--auto", "x"]);
+  expect(r.status).toBe(1);
+  expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
+  expect(r.stdout).toMatch(/--thread \S+ --root /);
+  expect(String(r.stdout)).toContain(`--root '${root}' --model claude-code:m`);
+  expect((await cli(["--root", root, "--auto", "x"])).stdout).not.toContain("--model");
+});
+
+test.concurrent("an unknown --thread id says so, with no resume hint", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  const r = await cli(["--root", root, "--thread", "nope"]);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain("No run with id nope");
+  expect(r.stdout + r.stderr).not.toContain("--thread nope");
+});
 
 /** The checkpoint the cli stored for the run whose `Thread <id>;` line is in `stdout`, or undefined. */
 const checkpointOf = (root: string, stdout: string) =>
@@ -148,3 +164,62 @@ test("changes shows new files whose path is longer than 255 bytes", async () => 
   writeFileSync(join(dir, "long.txt"), "deep\n");
   expect((await changes(root, "HEAD")).output).toContain("+deep");
 });
+
+test("a claude that exits without reading a long prompt rejects with its own message, not EPIPE", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "claude"), "#!/bin/sh\necho \"error: unknown option '--tools'\" >&2\nexit 1\n", { mode: 0o755 });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
+    for (let i = 0; i < 5; i++) await expect(deps.plan({ spec: "x".repeat(40000), feedback: null })).rejects.toThrow(/unknown option '--tools'/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}, 20000);
+
+test("a command killed by a signal has no exit code to report", async () => {
+  const r = await shell(tmpdir(), "kill -9 $$");
+  expect(r.ok).toBe(false);
+  expect(r.output).not.toContain("[exit");
+});
+
+test("shell keeps working when the output cap is 0 characters", async () => {
+  const r = await shell(tmpdir(), "echo hi", undefined, 0);
+  expect(r).toEqual({ ok: true, output: "[cut to the last 0 characters]\n" });
+});
+
+test("a command that fails says its exit code", async () => {
+  const r = await shell(tmpdir(), "false");
+  expect(r.ok).toBe(false);
+  expect(r.output).toContain("[exit 1]");
+  expect((await shell(tmpdir(), "echo hi")).output).not.toContain("[exit");
+});
+
+test("a character split across two output chunks is decoded whole", async () => {
+  const r = await shell(tmpdir(), "printf '\\303'; sleep 0.3; printf '\\251'");
+  expect(r.output).toBe("é");
+});
+
+test("the file tools refuse the hooks folder by another case or through a symlink", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hooks-"));
+  execSync("git init -q && git config core.hooksPath .githooks && mkdir .githooks && ln -s .githooks link", { cwd: root });
+  const write = makeTools(root, async () => false).all.find((t) => t.name === "write_file")!;
+  await expect(write.invoke({ path: ".GITHOOKS/pre-commit", content: "x" })).rejects.toThrow(/hooks folder/);
+  await expect(write.invoke({ path: "link/pre-commit", content: "x" })).rejects.toThrow(/hooks folder/);
+});
+
+test("SIGHUP to the orchestrator leaves no command running", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hup-"));
+  const script = join(dir, "run.ts");
+  writeFileSync(script, `import { shell } from ${JSON.stringify(new URL("../src/tools.ts", import.meta.url).pathname)};\nconsole.log("started");\nawait shell(${JSON.stringify(dir)}, "exec sleep 37");\n`);
+  const child = spawn("node", [script], { stdio: ["ignore", "pipe", "inherit"] });
+  const exited = new Promise((done) => child.on("close", done));
+  await new Promise((done) => child.stdout.once("data", done));
+  await new Promise((done) => setTimeout(done, 500)); // let the sleep start
+  child.kill("SIGHUP"); // only this child, never this process
+  await exited;
+  await new Promise((done) => setTimeout(done, 300));
+  const left = spawnSync("pgrep", ["-f", "^sleep 37$"], { encoding: "utf8" }).stdout.trim();
+  for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL"); // so a failure leaves nothing behind
+  expect(left).toBe("");
+}, 20000);

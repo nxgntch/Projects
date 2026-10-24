@@ -9,7 +9,7 @@ import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
-import { changes, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
+import { changes, initObservations, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
@@ -543,6 +543,7 @@ test("observation files the orchestrator writes pass the task-observer scan", as
   const before = process.env.PWF_OBSERVE_ROOT;
   process.env.PWF_OBSERVE_ROOT = `${mkdtempSync(join(tmpdir(), "observe-"))}/obs root`;
   try {
+    await initObservations();
     const files: string[] = [];
     files.push(await writeObservation(observation('Debug: retried "same" fix', ["ponytail"]), "orchestrator run: add dark mode"));
     files.push(await writeObservation(observation("2026-10 plan", []), "orchestrator run: add dark mode"));
@@ -632,13 +633,84 @@ test("joined checks keep each command's cd and comment to itself", async () => {
   expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why")))).ok).toBe(true);
 });
 
-test("a failed commit stops the run", async () => {
-  const { calls, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git add") ? { ok: false, output: "hook rejected" } : cleanRepo(c)));
+test("a failed commit throws, and a resume after fixing it commits the task", async () => {
+  let broken = true;
+  const { gits, step, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git add") && broken ? { ok: false, output: "hook rejected" } : cleanRepo(c)));
+  await expect(toApprovedPlan()).rejects.toThrow("Could not commit: hook rejected");
+  broken = false;
+  await step(null);
+  expect((await outcome()).outcome).toBe("done");
+  expect(gits.filter((c) => c.startsWith("git add") && c.includes("'t1'"))).toHaveLength(2);
+});
+
+test("the debug prompt carries the plan's Global Constraints and brainstorm's notes", async () => {
+  try {
+    const { deps, prompt } = fakeClaude(0);
+    await deps.debug({ task: validPlan.tasks[0], failure: "boom", tried: [], constraints: "never hardcode", notes: "uses vitest" });
+    expect(prompt()).toContain("Global Constraints:\nnever hardcode");
+    expect(prompt()).toContain("uses vitest");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("debug gets the plan's constraints and notes from the run", async () => {
+  const seen: unknown[] = [];
+  let first = true;
+  const { toApprovedPlan } = setup({
+    brainstorm: async () => ({ question: null, topic: "T", spec: "s", notes: "n1", design: null }),
+    plan: async () => ({ title: "T", markdown: "p", constraints: "C1", tasks: [{ title: "t1", brief: "b", verify: "check-1" }] }),
+    shell: async (c) => (c === "check-1" && first ? ((first = false), { ok: false, output: "bad" }) : { ok: true, output: "" }),
+    debug: async (i) => (seen.push(i), "fixed"),
+  });
   await toApprovedPlan();
-  const end = await outcome();
-  expect(end.outcome).toBe("stopped");
-  expect(end.failure).toContain("Could not commit: hook rejected");
-  expect(calls).not.toContain("review");
+  expect(seen[0]).toMatchObject({ constraints: "C1", notes: "n1" });
+});
+
+test("a minor finding from the first review round is still reported after the second", async () => {
+  let round = 0;
+  const { toApprovedPlan, outcome } = setup({
+    review: async () => (round++ ? { findings: [{ severity: "minor", issue: "second" }] } : { findings: [{ severity: "important", issue: "fix" }, { severity: "minor", issue: "first" }] }),
+  });
+  await toApprovedPlan();
+  expect(await outcome()).toMatchObject({ outcome: "done", minor: ["first", "second"] });
+});
+
+/** A fake claude that answers one brainstorm call with two observations; returns the observe dep and the log root. */
+function observing() {
+  const obs = (title: string) => ({ title, skill: [], area: "a", issue: "i", improvement: "m", principle: "p", siblings_checked: "none" });
+  const { deps } = fakeClaude(0, { observations: [obs("first one"), obs("second one")] });
+  const log = mkdtempSync(join(tmpdir(), "observe-"));
+  vi.stubEnv("PWF_OBSERVE_ROOT", log);
+  return { deps, dir: join(log, "skill-observations/observation-log") };
+}
+
+test("a failing second observation write still reports the first file, and the workspace is set up once", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const { deps, dir } = observing();
+    // Every number the second write could claim is taken, and a folder in place of the id floor keeps it from rising, so only that write fails.
+    mkdirSync(join(dir, "archive/.id-claims"), { recursive: true });
+    mkdirSync(join(dir, "archive/.id-floor"));
+    for (let i = 2; i <= 101; i++) writeFileSync(join(dir, `archive/.id-claims/${String(i).padStart(4, "0")}`), "");
+    const files = await deps.observe({ request: "r", friction: ["f"] });
+    expect(files.map((f) => basename(f))).toEqual(["0001-first-one.md"]);
+    expect(error.mock.calls.filter((c) => String(c[0]).startsWith("observe step failed"))).toHaveLength(1);
+    expect(readFileSync(join(dir, "../checkpoints.log"), "utf8").trim().split("\n")).toHaveLength(1);
+  } finally {
+    error.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});
+
+test("two observation writes set the workspace up once", async () => {
+  try {
+    const { deps, dir } = observing();
+    expect(await deps.observe({ request: "r", friction: ["f"] })).toHaveLength(2);
+    expect(readFileSync(join(dir, "../checkpoints.log"), "utf8").trim().split("\n")).toHaveLength(1);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 test("a step that throws resumes at that step", async () => {
@@ -689,7 +761,7 @@ test("a provider:name step may make more tool calls than LangGraph's default 25 
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     const deps = modelDeps({ root: tmpdir(), model: "ollama:fake", approve: async () => false });
-    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v" }, failure: "f", tried: [] })).resolves.toBe("done");
+    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v" }, failure: "f", tried: [], constraints: "", notes: null })).resolves.toBe("done");
     expect(requests).toBe(16);
   } finally {
     error.mockRestore();

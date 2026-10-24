@@ -14,7 +14,7 @@ subagent per task, no reviewer per task.
 prove each step with a test you watched fail and then pass, and leave a
 record that survives your own forgetting.
 
-2. Running rules (narration, continuous execution, rulings, the four stops): [run-ledger.md](../subagent-driven-development/references/run-ledger.md) — read it before the first task.
+2. Running rules (narration, continuous execution, rulings, the five stops): [run-ledger.md](../subagent-driven-development/references/run-ledger.md) — read it before the first task.
 3. Without a subagent tool (see the per-platform references in
    `../using-superpowers/references/`), never fabricate a dispatch; run
    the plan here.
@@ -201,7 +201,7 @@ Every task has its `task-done` completion line in the ledger, written only after
 | "I'll run the full suite at the end instead of per step" | Per-step runs show which step broke it; the end-of-task run is the contract. |
 | "The plan is wrong here, I'll just do the right thing" | Do it and ledger the ruling. |
 | "I'll write the ledger lines after a few tasks" | Compaction won't wait. One line per task, with the commit. |
-| "Let me check in before the next task" | Only the four stops stop you. |
+| "Let me check in before the next task" | Only the five stops stop you. |
 | "I read my own diff; the final reviewer is redundant" | Same author, same blind spots. |
 | "Tests should pass, the change was trivial" | "Should" is not evidence. Run it, read it. |
 | "Inline is cheap, I'll skip the final review too" | One whole-branch review is the floor. |

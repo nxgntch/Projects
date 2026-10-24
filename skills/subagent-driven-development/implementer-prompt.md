@@ -63,6 +63,9 @@ It's always OK to pause and clarify. Don't guess or make assumptions.
 While iterating, run the focused test for what you're changing; run the
 full suite once before committing, not after every edit.
 
+Never kill processes by name (`pkill`, `killall`): it can kill the shell
+running your own edit. Kill only a PID you started.
+
 ## You Do Not Dispatch Subagents
 
 Do all of this task's work yourself. Never spawn a subagent to
@@ -139,15 +142,20 @@ If the task review finds issues, you will be resumed with the findings.
 1. Fix them.
 2. Re-run the tests that cover the amended code.
 3. Append a fix report to your report file: what you changed, the covering
-   tests you ran, the command, and the output. Reviewers will not re-run
+   tests you ran, the command, and its raw output. Reviewers will not re-run
    tests for you — your report is the test evidence.
 4. Reply with the same short status contract as your first report.
 
 ## Report Format
 
+Build the report from the commit, not from memory of what you ran: check
+each change you describe against `git show --stat HEAD` (and the diff)
+before you write it down.
+
 Write your full report to the report file your prompt names:
 - What you implemented (or what you attempted, if blocked)
-- What you tested and test results
+- What you tested: the full-suite command and its raw output, pasted
+  verbatim, not a summary of it
 - **TDD Evidence:**
   - RED: command run, relevant failing output before implementation, and why the failure was expected
   - GREEN: command run and relevant passing output after implementation

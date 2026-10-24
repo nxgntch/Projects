@@ -35,7 +35,7 @@ For the full rule list per category (221 rules by category), read `references/qu
 ### Running the search tool
 
 ```bash
-python3 scripts/search.py "<query>" --domain <domain>
+python3 -B scripts/search.py "<query>" --domain <domain>
 ```
 
 `scripts/search.py` in these commands is in this skill's folder (the one holding this SKILL.md): run it by that full path from your project. It imports `core.py`, `design_system.py` and `reasoning_contract.py`, and reads `data/`.
@@ -69,14 +69,14 @@ Extract from the user request:
 Use `--design-system` when the task needs a coherent product-wide visual direction:
 
 ```bash
-python3 scripts/search.py "<product_type> <industry> <keywords>" --design-system -f markdown [-p "Project Name"]
+python3 -B scripts/search.py "<product_type> <industry> <keywords>" --design-system -f markdown [-p "Project Name"]
 ```
 
 This aggregates product/style/color/landing/typography matches, applies reasoning rules from `ui-reasoning.csv`, and returns pattern, style, colors, typography, effects, and anti-patterns to avoid.
 
 **Example:**
 ```bash
-python3 scripts/search.py "beauty spa wellness service" --design-system -f markdown -p "Serenity Spa"
+python3 -B scripts/search.py "beauty spa wellness service" --design-system -f markdown -p "Serenity Spa"
 ```
 
 #### Step 2b/2c: Persist and tune (as needed)
@@ -86,7 +86,7 @@ To save the design system across sessions (`design-system/<project-slug>/MASTER.
 #### Step 3: Supplement with Detailed Searches (as needed)
 
 ```bash
-python3 scripts/search.py "<keyword>" --domain <domain> [-n <max_results>]
+python3 -B scripts/search.py "<keyword>" --domain <domain> [-n <max_results>]
 ```
 
 Domains, an example query for each, and when to pass `--domain` explicitly: [references/search-guide.md](references/search-guide.md).
@@ -94,7 +94,7 @@ Domains, an example query for each, and when to pass `--domain` explicitly: [ref
 #### Step 4: Stack Guidelines
 
 ```bash
-python3 scripts/search.py "<keyword>" --stack <stack>
+python3 -B scripts/search.py "<keyword>" --stack <stack>
 ```
 
 **Available stacks:** `react`, `nextjs`, `vue`, `svelte`, `astro`, `nuxtjs`, `nuxt-ui`, `angular`, `laravel`, `swiftui`, `react-native`, `flutter`, `jetpack-compose`, `html-tailwind`, `shadcn`, `threejs`, `javafx`, `wpf`, `winui`, `avalonia`, `uno`, `uwp`. Use the stack detected in Step 1.

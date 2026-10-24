@@ -29,6 +29,8 @@ else
   out="$dir/task-${n}-brief.md"
 fi
 
+trap 'rm -f "$out.tmp.$$"' EXIT
+
 # Fences are tracked by character and run length: a fence closes only on the
 # same character, at least as many, and nothing else on the line, so a bash
 # fence (or a "#" line) inside a longer or ~~~ fence stays inside it. The
@@ -59,12 +61,13 @@ awk -v n="$n" '
     else if (inc) cons = cons $0 "\n"
   }
   END { if (found && cons != "") printf "\n%s", cons }
-' "$plan" > "$out"
+' "$plan" > "$out.tmp.$$"
 
-if [ ! -s "$out" ]; then
-  rm -f "$out"
+if [ ! -s "$out.tmp.$$" ]; then
+  rm -f "$out.tmp.$$"
   echo "task ${n} not found in ${plan} (no heading matching 'Task ${n}')" >&2
   exit 3
 fi
 
+mv "$out.tmp.$$" "$out"
 echo "wrote ${out}: $(wc -l < "$out" | tr -d ' ') lines"

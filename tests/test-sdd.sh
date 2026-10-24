@@ -102,6 +102,17 @@ bash "$SDD/task-brief" docs/a/crlf.md 3 "$TMP/c3.md" >/dev/null
 for w in 'Step 2: Commit' '## Section' 'Python 3.8+'; do grep -qF "$w" "$TMP/c3.md" || fail "CRLF brief lacks: $w"; done
 ! grep -q four "$TMP/c3.md" || fail "CRLF brief took in task 4"
 
+# A failed brief keeps an existing OUTFILE (S12), and the missing-plan and no-path refusals each name themselves (T12).
+printf 'keep me\n' > "$TMP/keep.md"
+exits 3 bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/keep.md"
+[ "$(cat "$TMP/keep.md")" = "keep me" ] || fail "a failed task-brief changed its OUTFILE"
+exits 2 bash "$SDD/review-package" docs/a/nope.md HEAD HEAD; has "$out" "no such plan file"
+exits 2 bash "$SDD/sdd-workspace" docs/a/nope.md; has "$out" "no such plan file"
+exits 2 bash "$SDD/task-brief" docs/a/nope.md 1 "$TMP/nope.md"; has "$out" "no such plan file"
+mkdir -p "$TMP/fakesdd/executing-plans" "$TMP/fakesdd/subagent-driven-development/scripts"; cp -R "$EP" "$TMP/fakesdd/executing-plans/scripts"
+printf '#!/usr/bin/env bash\necho nothing\n' > "$TMP/fakesdd/subagent-driven-development/scripts/task-brief"
+exits 1 bash "$TMP/fakesdd/executing-plans/scripts/task-start" docs/a/plan.md 1; has "$out" "did not report a path"
+
 # Outside git, the scripts fail and leave no .superpowers/; a folder with a space is fine inside git.
 ng=$(mktemp -d "${TMPDIR:-/tmp}/no git.XXXXXX"); trap 'rm -rf "$TMP" "$ng"' EXIT; printf '### Task 1: a\none\n' > "$ng/plan.md"; cd "$ng"
 refuses bash "$SDD/sdd-workspace" plan.md

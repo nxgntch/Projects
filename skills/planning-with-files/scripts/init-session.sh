@@ -101,7 +101,8 @@ slugify() {
         | tr '[:upper:]' '[:lower:]' \
         | tr '\r\n' '--' \
         | sed -e 's/[^a-z0-9]/-/g' -e 's/-\{2,\}/-/g' -e 's/^-//' -e 's/-$//' \
-        | cut -c1-40
+        | cut -c1-40 \
+        | sed -e 's/-$//'
 }
 
 short_uuid() {
@@ -286,6 +287,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     fi
 else
     PROJECT_NAME=project
+    inherit_root_mode
     echo "Initializing planning files for: $PROJECT_NAME (template: $TEMPLATE)"
     create_files_in "$PROJECT_ROOT"
     apply_v3_mode "$PROJECT_ROOT"

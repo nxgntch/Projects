@@ -85,4 +85,11 @@ grep -qF 'graphifyy==0.0.2' "$spec" || fail "sync rewrote a dated spec"
 printf 'pip install graphifyy==0.0.3.\n' >> README.md
 python3 -I scripts/sync-config.py >/dev/null
 grep -qF 'pip install graphifyy==9.9.9.' README.md || fail "sync swallowed the full stop after a pinned version"
+# A stale pin under graphify-out/ or skills/*/data/ is left alone; one elsewhere (a tracked file) is still rewritten.
+copy_repo
+for f in graphify-out/GRAPH_REPORT.md skills/ui-ux-pro-max/data/charts.csv docs/README.md; do echo 'pip install graphifyy==0.0.4' >> "$f"; done
+python3 -I scripts/sync-config.py >/dev/null
+grep -qF 'graphifyy==0.0.4' graphify-out/GRAPH_REPORT.md || fail "sync rewrote a pin under graphify-out/"
+grep -qF 'graphifyy==0.0.4' skills/ui-ux-pro-max/data/charts.csv || fail "sync rewrote a pin under skills/*/data/"
+! grep -qF 'graphifyy==0.0.4' docs/README.md || fail "sync left a stale pin in docs/"
 echo PASS

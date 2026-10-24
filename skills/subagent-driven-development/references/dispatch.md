@@ -13,7 +13,6 @@ your session's (often most expensive) model.
   risk. Scoped re-reviews of small fix diffs take a cheap-to-mid tier.
 - **Final whole-branch review:** always the most capable available model,
   not the session default.
-- **Fix-loop rounds 4-5:** at least one tier above the implementer that got stuck.
 
 **Turn count beats token price.** The cheapest models routinely take 2-3×
 the turns on multi-step work, costing more overall. Mid-tier is the floor

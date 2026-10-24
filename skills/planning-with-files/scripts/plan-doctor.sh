@@ -36,7 +36,7 @@ CANON="$(realpath . 2>/dev/null)" || CANON=""
 [ -z "${CANON}" ] && { CANON="$(readlink -f . 2>/dev/null)" || CANON=""; }
 case "${CANON}" in
     '')
-        warn "no realpath/readlink canonicalizer answered — containment falls back to a python spawn per check"
+        warn "no realpath/readlink canonicalizer answered — nothing resolves; set PWF_TRUSTED_PYTHON=<absolute python3 path>"
         ;;
     *\\*)
         info "canonicalizer emits Windows-style paths (${CANON}) — handled here; older planning-with-files resolved nothing on this machine"
@@ -50,9 +50,10 @@ esac
 RES=""
 if [ -f "${SCRIPT_DIR}/resolve-plan-dir.sh" ]; then
     RES="$(pwf_resolve 2>/dev/null)" || RES=""
+    ROOT_PLAN="$(pwf_resolve --plan-file 2>/dev/null)" || ROOT_PLAN=""
     if [ -n "${RES}" ]; then
         ok "resolver: active plan dir = ${RES}"
-    elif [ -f task_plan.md ]; then
+    elif [ -n "${ROOT_PLAN}" ] && [ -f "${ROOT_PLAN}" ]; then
         ok "resolver: legacy root plan (./task_plan.md)"
     elif [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
         info "resolver: several plans are open, so none is picked (see below)"

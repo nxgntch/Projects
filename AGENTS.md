@@ -1,6 +1,6 @@
 # Working on this repo
 
-CI (`.github/workflows/tests.yml`) runs `tests/*.sh` on every push and PR. Run once per clone so your pushes run them first too (needs bash, git, Python 3.8+ (`checks.python.tests`) and, for `test-orchestrator.sh`, Node 22.18+ (`orchestrator/package.json` engines, the one place to change it)):
+CI (`.github/workflows/tests.yml`) runs `tests/*.sh` on every push to `main` and every pull request. Run once per clone so your pushes run them first too (needs bash, git, Python 3.8+ (`checks.python.tests`) and, for `test-orchestrator.sh`, Node 22.18+ (`orchestrator/package.json` engines, the one place to change it)):
 
 ```bash
 git config core.hooksPath .githooks

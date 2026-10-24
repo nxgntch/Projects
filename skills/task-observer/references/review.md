@@ -2,6 +2,14 @@
 
 Cross-checks every open observation against the skills and turns the approved ones into changes: a branch of this plugin's repository for its own skills, a staged copy for any other. Nothing reaches an installed skill without the user. Run it when the user takes up the offered review, asks for one, or a scheduled run starts it.
 
+## When no hook ran
+
+- In Claude Code the plugin's session-start hook shows the review state in one line, with "Offer the review." when one is due.
+- Without that line, read `skill-observations/last-review-date.txt` yourself: a date is the last review, `never` means none. A review is due when that is `never` or `PWF_REVIEW_DAYS` (default 7) or more days old, and open observations exist.
+- An existing `skill-observations/review-started.txt` not reading `completed` is a stopped review: say "started YYYY-MM-DD, no review recorded" and treat it as due.
+- When due, offer it in one line and carry on with the user's task unless they opt in; never gate their work on it.
+- Up to ~15 open, offer the whole review; above that, a slice of fixed size (the 10 oldest, or one skill's entries), saying how many are open and roughly how many distinct findings they make (cluster on `title` and `skill`).
+
 ## Approval policy
 
 **Interactive (user present).**

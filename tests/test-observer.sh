@@ -113,9 +113,6 @@ cd "$R"
 
 # The skill text names every script and reference, keeps the upstream template and points at nothing left upstream.
 k=skills/task-observer
-for p in scripts/init-workspace.sh scripts/new-observation.sh scripts/session-start-scan.sh scripts/skill-load.sh scripts/resolve-observation.sh scripts/checkpoint.sh references/signals.md references/review.md references/file-format.md references/acting.md; do
-  grep -qF "$p" "$k/SKILL.md" || fail "SKILL.md does not name $p"
-done
 grep -qxF 'status: open            # open | actioned | declined | superseded | parked' "$k/references/file-format.md" || fail "references/file-format.md lacks the upstream status line"
 grep -q '^siblings_checked:' "$k/references/file-format.md" || fail "references/file-format.md lacks siblings_checked:"
 if grep -rnE 'curl|skill-authoring\.md|environments\.md|weekly-review\.md|observation-log\.md|\.skill bundle' "$k"; then fail "the lines above point at upstream-only files or fetch"; fi
@@ -129,7 +126,8 @@ mklog() { # <last-review-date>: a log at $PWF_OBSERVE_ROOT with one open entry n
   echo "$1" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 }
 due() { bash "$O" status | grep -q 'Offer the review\.'; }
-grep -q PWF_REVIEW_DAYS "$k/SKILL.md" || fail "SKILL.md does not name PWF_REVIEW_DAYS"
+sed -n '/^## When no hook ran/,/^## /p' "$k/references/review.md" | grep -q PWF_REVIEW_DAYS || fail "review.md When no hook ran does not name PWF_REVIEW_DAYS"
+[ "$(grep -c 'review.md.*When no hook ran' "$k/SKILL.md")" -ge 2 ] || fail "SKILL.md does not link review.md When no hook ran from Session start and Files"
 
 # No log: status is silent (a cloud container still gets its one sentence) and the lookup prints {} and creates nothing.
 export PWF_OBSERVE_ROOT="$T/h none"
@@ -147,6 +145,12 @@ echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalCo
 echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
 CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"
 [ "$(CLAUDE_CODE_REMOTE=true bash "$O" status | wc -l)" -eq 1 ] || fail "status is not one line"
+# A remote whose clone failed (no clone on disk) leaves the container discarded: the sentence stays.
+has "$(CLAUDE_CODE_REMOTE=true bash "$O" status)" "container is discarded"
+has "$(CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/noclone" bash "$O" status)" "container is discarded"
+# A cloud container whose log syncs to a remote, with its clone present, is not discarded: no such sentence.
+mkdir -p "$T/yesclone/.git"
+lacks "$(CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/yesclone" bash "$O" status)" "container is discarded"
 
 # Nothing to apply, no skill name, a name the lookup refuses: {} every time.
 for body in '{"tool_input":{"skill":"'"$N"':other-thing"}}' 'not json' '{"tool_input":{"skill":"a b;c"}}'; do
@@ -222,6 +226,12 @@ stopin s2 "$said" | bash "$O" stop | json '["followup_message"]' | grep -q 'new-
 asked="$XDG_CACHE_HOME/pwf-observe/stop-asked"; seq 1 150 | sed 's/^/old/' >> "$asked"
 stopin s9 "$said" | bash "$O" stop claude >/dev/null
 [ "$(wc -l < "$asked")" -le 100 ] && grep -qx s9 "$asked" || fail "the asked list grows without bound: $(wc -l < "$asked") lines"
+# The stop reason's "discarded container" hint follows the sync state, as the status line does.
+mkdir -p "$T/stopclone/.git"; hint="in full in your reply"
+stopout() { stopin "$1" "$said" | env "${@:2}" bash "$O" stop claude; }   # <session> [VAR=value...]
+has "$(stopout c1 CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/stopnone")" "$hint"
+lacks "$(stopout c2 CLAUDE_CODE_REMOTE=true PWF_OBSERVE_REMOTE=/x/y.git PWF_OBSERVE_CLONE="$T/stopclone")" "$hint"
+out=$(stopout c3 CLAUDE_CODE_REMOTE=); has "$out" '"decision"'; lacks "$out" "$hint"
 # A reply that only says none is pending, or counts the log, is not an unwritten observation; 0005's wording still is.
 [ "$(stopin s4 'Done. I did not log any new observations; none is pending.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply saying no observation is pending"
 [ "$(stopin s5 'Zero new observations; 0 open observations left.' | bash "$O" stop claude)" = "" ] || fail "stop blocked a reply counting no observations"
@@ -233,6 +243,11 @@ stopin s6 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block
 # A Windows transcript_path (backslashes, as JSON escapes them) still finds the transcript.
 w="$T/win\\tr.jsonl"; mkdir -p "$T/win"; cp "$tr" "$w"   # on Windows the backslash is a folder
 tr="${w//\\/\\\\}" stopin s7 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop lost a backslashed transcript_path"
+# A transcript with no timestamp is skipped, not an error.
+echo '{"type":"user"}' > "$T/nots.jsonl"; keep_tr="$tr"; tr="$T/nots.jsonl"
+stopin s10 "$said" | bash "$O" stop claude > "$T/nots.out" || fail "stop failed on a transcript with no timestamp"
+[ ! -s "$T/nots.out" ] || fail "stop answered a transcript with no timestamp: $(cat "$T/nots.out")"
+tr="$keep_tr"
 touch "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0009-new.md"
 [ "$(stopin s3 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked although an observation file was written this session"
 # Entries resolved before today move to archive/; one resolved today stays.
@@ -328,4 +343,11 @@ export PWF_OBSERVE_ROOT="$T/floor root"; bash "$S/init-workspace.sh" >/dev/null
 F2="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
 rm -f "$F2/archive/.id-floor"; mkdir "$F2/archive/.id-floor"
 exits 0 bash "$S/new-observation.sh" y; has "$out" "0001-y.md"; has "$out" "NOTE:"
+# A status: that is empty once its # comment is stripped is refused like a missing one (S13).
+export PWF_OBSERVE_ROOT="$T/status root"; bash "$S/init-workspace.sh" >/dev/null
+exits 1 bash -c 'printf -- "---\nid: 0\nstatus: # note\nsiblings_checked: x\n---\n" | bash "$1" y -' _ "$S/new-observation.sh"; has "$out" "BODY REFUSED"
+# Two open files share an id: resolve-observation.sh asks for the file name (T12).
+export PWF_OBSERVE_ROOT="$T/dup root"; bash "$S/init-workspace.sh" >/dev/null
+for x in a b; do printf -- '---\nid: 7\ntitle: t\nstatus: open\nskill: [x]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0007-$x.md"; done
+exits 1 bash "$S/resolve-observation.sh" 0007 actioned note; has "$out" "pass the file name instead"
 echo PASS

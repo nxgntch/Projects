@@ -115,7 +115,7 @@ check(30 not in names and 30 not in unnamed, "a small community now holding othe
 check(len(set(names.values())) == len(names), "one name sits on two communities: %r" % names)
 check(20 not in names and 21 not in names and {20, 21} <= set(unnamed),
       "a name two old communities shared is corrupt and must not be carried; both should be listed: %r %r" % (names, unnamed))
-import tempfile, io, contextlib
+import tempfile, io, contextlib, json, subprocess
 from pathlib import Path
 rg.OUT = Path(tempfile.mkdtemp())
 for n in rg.TEMP + (".graphify_chunk_01.json", "graph.json", ".graphify_labels.json"):
@@ -129,6 +129,37 @@ check(code == 2 and "run refresh-graph.py prepare first" in err.getvalue(), "fin
 check(not hasattr(rg, "SPEC") and hasattr(rg, "spec_path") and hasattr(rg, "name_communities"),
       "the extraction spec is still a vendored path, or community naming is not its own step")
 check("cost.json" not in open("scripts/refresh-graph.py").read(), "finish still writes graphify-out/cost.json, which nothing reads")
+# finish refuses before it imports graphify (not installed here) or touches graph.json: a chunk that leaves out an old node.
+rg.OUT = Path(tempfile.mkdtemp())
+rg.ROOT = Path(tempfile.mkdtemp())
+(rg.ROOT / "README.md").write_text("x")
+doc = str(rg.ROOT / "README.md")
+for n, data in {".graphify_old.json": {"nodes": [{"id": "a", "source_file": "README.md"}, {"id": "b", "source_file": "README.md"}], "links": []},
+                ".graphify_incremental.json": {}, ".graphify_detect.json": {},
+                ".graphify_chunk_01.json": {"nodes": [{"id": "a", "source_file": doc}], "edges": []}}.items():
+    (rg.OUT / n).write_text(json.dumps(data))
+(rg.OUT / ".graphify_uncached.txt").write_text(doc + "\n")
+(rg.OUT / "graph.json").write_text("keep me")
+err = io.StringIO()
+try:
+    with contextlib.redirect_stdout(err), contextlib.redirect_stderr(err):
+        rg.finish(0)
+    check(False, "finish accepted a chunk that leaves out the old node b")
+except SystemExit as e:
+    check(e.code not in (0, None) and "missing from the chunks" in str(e.code), "finish did not stop on the missing node: %r %r" % (e.code, err.getvalue()))
+except ImportError as e:
+    check(False, "finish imported graphify before refusing: %s" % e)
+check((rg.OUT / "graph.json").read_text() == "keep me", "a refused finish changed graph.json")
+# A tracked non-ASCII path comes back as is (git quotes it as "caf\303\251.md" without -z) and gets a path link.
+rg.ROOT = Path(tempfile.mkdtemp())
+subprocess.check_call(["git", "init", "-q"], cwd=str(rg.ROOT))
+(rg.ROOT / "caf\u00e9.md").write_text("x")
+(rg.ROOT / "a.py").write_text("open('caf\u00e9.md')")
+subprocess.check_call(["git", "add", "-A"], cwd=str(rg.ROOT))
+got = rg.tracked_files()
+check(got == ["a.py", "caf\u00e9.md"], "tracked_files did not return the non-ASCII path unquoted: %r" % got)
+_, nlinks = rg.path_links([], [], {"a.py": "open('caf\u00e9.md')"}, got)
+check(len(nlinks) == 1, "a.py naming the tracked caf\u00e9.md got no path link: %r" % nlinks)
 if fails:
     sys.exit("\n".join("FAIL: " + f for f in fails))
 PY
@@ -139,7 +170,7 @@ if command -v graphify >/dev/null; then has "$out" prepare; else has "$out" "gra
 mkdir "$TMP/fake"   # a graphify whose interpreter lacks graphify (this python3), or whose shebang has an argument
 for line in "#!$(python3 -I -c 'import sys; print(sys.executable)')" '#!/usr/bin/env python3'; do
   printf '%s\n' "$line" > "$TMP/fake/graphify"; chmod +x "$TMP/fake/graphify"
-  exits 2 env PATH="$TMP/fake:$PATH" timeout 30 python3 -I scripts/refresh-graph.py prepare
+  exits 2 env PATH="$TMP/fake:$PATH" python3 -I -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=30).returncode)' python3 -I scripts/refresh-graph.py prepare
   has "$out" "graphify is not installed"
 done
 

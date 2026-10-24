@@ -5,6 +5,7 @@
   python3 scripts/sync-config.py --check  exit 1 if any generated file differs
   python3 scripts/sync-config.py --dump   print path<TAB>line for every config path (tests/lib.bash reads it)
 """
+import fnmatch
 import json
 import re
 import subprocess
@@ -87,12 +88,12 @@ def pin(text, versions):
 
 
 def pinned_files(cfg, files):
-    """Tracked files whose pins differ from config versions, as path -> text; config/, tests/ and dated specs and plans keep what they say."""
-    skip = ("config/", "tests/", cfg["paths"]["specs"] + "/", cfg["paths"]["plans"] + "/")
+    """Tracked files whose pins differ from config versions, as path -> text; config/, tests/, graphify-out/, skills/*/data/ and dated specs and plans keep what they say."""
+    skip = ("config/", "tests/", "graphify-out/", cfg["paths"]["specs"] + "/", cfg["paths"]["plans"] + "/")
     listed = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode("utf-8").split("\0")
     out = {}
     for path in listed:
-        if not path or path.startswith(skip) or (ROOT / path).is_symlink() or not (ROOT / path).is_file():
+        if not path or path.startswith(skip) or fnmatch.fnmatchcase(path, "skills/*/data/*") or (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             continue
         try:
             text = files[path] if path in files else (ROOT / path).read_bytes().decode("utf-8")

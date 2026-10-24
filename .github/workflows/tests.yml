@@ -6,13 +6,19 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # test-drift.sh compares against origin/<plugin.branch>
+      - id: node # the Node floor; package.json stays the one place for it
+        run: |
+          v=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
+          [ -n "$v" ] || { echo "no node floor in orchestrator/package.json"; exit 1; }
+          echo "v=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4 # test-orchestrator.sh
         with:
-          node-version-file: orchestrator/package.json
+          node-version: ${{ steps.node.outputs.v }}
           cache: npm
           cache-dependency-path: orchestrator/package-lock.json
       - run: bash .githooks/pre-push # the one copy of the test loop

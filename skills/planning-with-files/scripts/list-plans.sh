@@ -26,28 +26,35 @@ list_plans() {
         return 0
     fi
     is_within_root "${PLAN_ROOT}" || root_error
-    _found=0
     printf '%s\n' 'Available plans:'
+    # A linked plan directory is never a plan: no resolver selects it, so
+    # listing it would advertise a PLAN_ID every route refuses. The plan file's
+    # one canonical path covers its (unlinked) directory too.
+    set --
     for _dir in "${PLAN_ROOT}"/*; do
         [ -d "${_dir}" ] || continue
-        # A linked plan directory is never a plan: no resolver selects
-        # it, so listing it would advertise a PLAN_ID every route refuses.
         [ -L "${_dir}" ] && continue
-        _id="${_dir##*/}"
-        slug_is_valid "${_id}" || continue
-        is_within_root "${_dir}" || continue
+        slug_is_valid "${_dir##*/}" || continue
         _plan_file="${_dir}/task_plan.md"
         [ -f "${_plan_file}" ] && [ -r "${_plan_file}" ] || continue
         is_within_root "${_plan_file}" || continue
-        _status="$(phase_counts "${_plan_file}" | awk -F '\t' '{ printf "%d/%d complete, %d in_progress, %d pending", $2, $1, $3, $4 }')" || continue
-        printf '%s\n' "- ${_id} - ${_status}"
-        _found=1
+        set -- "$@" "${_plan_file}"
     done
-    if [ "${_found}" -eq 0 ]; then
+    if [ $# -eq 0 ]; then
         printf '%s\n' 'No named plans found.'
-    else
-        printf '%s\n' 'Set PLAN_ID to pin a session to one plan.'
+        return 0
     fi
+    # One awk reads every plan; rows come back keyed by file, printed in listing order.
+    phase_counts "$@" | LIST_ORDER="$(printf '%s\n' "$@")" awk -F '\t' '
+        { row[$5] = sprintf("%d/%d complete, %d in_progress, %d pending", $2, $1, $3, $4) }
+        END {
+            n = split(ENVIRON["LIST_ORDER"], f, "\n")
+            for (k = 1; k <= n; k++) {
+                id = f[k]; sub(/\/task_plan\.md$/, "", id); sub(/.*\//, "", id)
+                print "- " id " - " row[f[k]]
+            }
+        }'
+    printf '%s\n' 'Set PLAN_ID to pin a session to one plan.'
 }
 
 case "${1:-}" in

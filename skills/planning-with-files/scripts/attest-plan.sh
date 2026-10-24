@@ -74,13 +74,17 @@ resolve_plan_file() {
     # cwd, so a slug plan directory as cwd keeps slug-mode storage.
     [ -f "${RESOLVER}" ] || return 1
     plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
-    if [ -z "${plan_file}" ] && [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+    if [ -z "${plan_file}" ] && [ "${AMBIGUITY}" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
         printf "[plan-attest] Multiple plans are available. Set PLAN_ID=<slug>; nothing was attested.\n" >&2
         return 1
     fi
     if [ "${plan_file}" = "task_plan.md" ]; then
         resolve_from_slug_cwd && return 0
         plan_file="./task_plan.md"
+    fi
+    if [ -L "${plan_file}" ]; then
+        printf "[plan-attest] task_plan.md is a symlink; nothing was attested.\n" >&2
+        return 3
     fi
     [ -f "${plan_file}" ] || return 1
     printf "%s\n" "${plan_file}"
@@ -105,7 +109,10 @@ case "${1:-}" in
     *) usage_error ;;
 esac
 
+# One ambiguity probe serves resolve_plan_file and the failure message below.
+AMBIGUITY="$(pwf_resolve --check-ambiguity 2>/dev/null)"
 plan_file="$(resolve_plan_file)" || {
+    [ "$?" -ne 3 ] || exit 1   # a symlinked plan: resolve_plan_file already said so
     # Name the actual cause. "No task_plan.md found" is true but misleading
     # when the plan exists and an explicit selector was rejected: a mistyped
     # PLAN_ID used to attest a DIFFERENT plan at rc=0, and an operator
@@ -117,7 +124,7 @@ plan_file="$(resolve_plan_file)" || {
         printf "[plan-attest] PLAN_ID=%s names no plan directory under .planning. An explicit selector is a binding: nothing was attested and no other plan was substituted.\n" "${PLAN_ID}" >&2
     elif [ -n "${PWF_PLAN_ROOT:-}" ]; then
         printf "[plan-attest] PWF_PLAN_ROOT=%s did not resolve to a project root holding a plan. An explicit pin is a binding: nothing was attested and no other plan was substituted.\n" "${PWF_PLAN_ROOT}" >&2
-    elif [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+    elif [ "${AMBIGUITY}" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
         :   # resolve_plan_file already printed the ambiguity notice
     else
         printf "[plan-attest] No task_plan.md found. Create a plan first.\n" >&2

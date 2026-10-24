@@ -10,6 +10,12 @@ for f in $(grep -ohE '"[A-Za-z/-]+\.csv"' skills/ui-ux-pro-max/scripts/*.py | tr
   [ -s "skills/ui-ux-pro-max/data/$f" ] || fail "data/$f is named in the scripts but missing or empty"
 done
 (cd "$T" && python3 "$S" "hooks" --stack react -n 1) | grep -q 'Found:\*\* [1-9]' || fail "--stack react finds no result"
+# A versioned stack query for a version the data has no legacy rows for falls back to the current rows.
+out=$(cd "$T" && python3 "$S" "react 18 useEffect cleanup" --stack react --json)
+has "$(printf '%s' "$out" | json '["results"][0]["Guideline"]')" "Clean up effects"
+out=$(cd "$T" && python3 "$S" "angular 17 signals forms" --stack angular --json)
+[ "$(printf '%s' "$out" | json '["count"]')" -gt 0 ] || fail "'angular 17 signals forms' found nothing"
+has "$out" "Use signals for state"
 PYTHONIOENCODING=cp1252 python3 "$S" "saas dashboard" --design-system -p Demo >/dev/null 2>&1 || fail "a cp1252 stdout (Windows) broke the box-drawing output"
 
 (cd / && python3 "$S" "saas dashboard" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "persist run from / with a space in --output-dir"
@@ -50,7 +56,7 @@ dsj() { (cd "$T" && python3 "$S" "$@" --design-system --json); }
 plain=$(dsj "kids education game" | json '["design_system"]["style"]["name"]')
 has "$(dsj "kids education game" --variance 5 | json '["design_system"]["style"]["name"]')" "$plain"
 [ -n "$(dsj "kids education game" --variance 5 | json '["design_system"]["style"]["keywords"]')" ] || fail "--variance 5 left the style without keywords"
-python3 -I - "$ROOT/skills/ui-ux-pro-max/scripts" <<'PY' || fail "a Decision_Rules value does not parse"
+python3 -I -B - "$ROOT/skills/ui-ux-pro-max/scripts" <<'PY' || fail "a Decision_Rules value does not parse"
 import csv, sys
 sys.path.insert(0, sys.argv[1])
 from reasoning_contract import parse_decision_rules
@@ -65,7 +71,7 @@ lacks "$d" "Dark mode by default"
 bg=$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')
 python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
 # Each dark word counts only as a whole word, and "dark-patterns" is the anti-pattern too.
-python3 -I - "${S%/*}" <<'PY' || fail "a query was read the wrong way as asking for a dark theme"
+python3 -I -B - "${S%/*}" <<'PY' || fail "a query was read the wrong way as asking for a dark theme"
 import sys
 sys.path.insert(0, sys.argv[1])
 from design_system import _query_wants_dark as w
@@ -119,4 +125,5 @@ out=$(sr "preconnect fonts"); has "$out" "**Domain:** ux"; has "$out" "Found:** 
 has "$(sr "touch target safe area")" "**Domain:** web"
 refuses sr modal -p Foo --domain ux
 refuses sr "x" --stack react --domain color
+[ ! -e skills/ui-ux-pro-max/scripts/__pycache__ ] || fail "the test left skills/ui-ux-pro-max/scripts/__pycache__"
 echo PASS

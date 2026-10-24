@@ -17,22 +17,17 @@
 #   The gate is OFF unless ALL of these hold (design "Gate decision table"):
 #     1. <plan-dir>/.mode exists and contains "gate" (explicit opt-in)
 #     2. an in_progress phase exists (not merely complete<total)
-#     3. the Stop hook input JSON on stdin does not set stop_hook_active=true
-#     4. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP)
-#     5. the ledger advanced since the last block (stall → allow stop)
-#   When all hold, it emits a single-line block-decision JSON on stdout and
-#   exits 0. Otherwise it reports incomplete plans and exits 0; completed
-#   plans stay silent in --gate mode, including legacy plans without .mode.
+#     3. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP)
+#     4. the ledger advanced since the last block (stall → allow stop)
+#   When all hold, it prints one "Gated plan incomplete" line and exits 0;
+#   hooks/stop.sh turns that line into the host's block reply (and owns the
+#   stop_hook_active loop guard). Otherwise it reports incomplete plans and exits 0;
+#   completed plans stay silent in --gate mode, including legacy plans without .mode.
 #   Without --gate, the explicit advisory report is unchanged.
 #
-# Stdin handling: the Claude Code Stop hook pipes a JSON payload on stdin. To
-# avoid hanging when nothing is piped, stdin is read ONLY when fd 0 is not a
-# TTY ([ -t 0 ]). Hook-piped input is EOF-terminated, so the read returns; an
-# interactive terminal (TTY) is skipped entirely. No data on stdin is treated
-# as stop_hook_active=false.
+# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI sessions that share
+# a cwd with a plan but never opted into it.
 
-# Per-invocation opt-out (PLANNING_DISABLED=1) for one-shot/CI
-# sessions that share a cwd with a plan but never opted into it.
 [ "${PLANNING_DISABLED:-}" = "1" ] && exit 0
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 
@@ -134,28 +129,6 @@ if ! plan_mode_has "${PLAN_FILE}" gate; then
     exit 0
 fi
 
-# Guard 3: stop_hook_active. Read the Stop hook JSON from stdin only when fd 0
-# is not a TTY (see header). A true value means we are already inside a forced
-# continuation; allow the stop to avoid runaway recursion.
-STDIN_JSON=""
-if [ ! -t 0 ]; then
-    STDIN_JSON="$(cat 2>/dev/null)"
-fi
-# Anchor on the VALUE: "stop_hook_active" immediately followed (allowing
-# whitespace and the colon) by true. A bare glob like *stop_hook_active*true*
-# false-positives on '{"stop_hook_active": false, "other": true}', which would
-# silently disable the gate. Newlines are collapsed so the match works whether
-# the payload is pretty-printed or single-line.
-STOP_HOOK_ACTIVE="$(
-    printf '%s' "${STDIN_JSON}" \
-        | tr '\n' ' ' \
-        | sed -n 's/.*"stop_hook_active"[[:space:]]*:[[:space:]]*true.*/FOUND/p'
-)"
-if [ "${STOP_HOOK_ACTIVE}" = "FOUND" ]; then
-    advisory_report
-    exit 0
-fi
-
 # Guard 2: an in_progress phase must exist. Merely complete<total is a normal
 # state and must NOT block.
 if [ "$IN_PROGRESS" -le 0 ]; then
@@ -169,8 +142,7 @@ ledger_line_count() {
     _total=0
     for _lf in "${PLAN_DIR}"/ledger-*.jsonl; do
         [ -f "${_lf}" ] || continue
-        _n="$(grep -c '' "${_lf}" 2>/dev/null || echo 0)"
-        _total=$((_total + _n))
+        _n=$(grep -c '' "$_lf" 2>/dev/null); _total=$((_total + ${_n:-0}))
     done
     printf "%s" "${_total}"
 }
@@ -222,12 +194,11 @@ PHASE_NAME="$(first_in_progress_phase)"
 if [ -z "${PHASE_NAME}" ]; then
     PHASE_NAME="unknown phase"
 fi
-PHASE_ESCAPED="$(json_escape "${PHASE_NAME}")"
 
 NEW_BLOCKS=$((BLOCKS + 1))
 printf "%s\n" "${NEW_BLOCKS}" > "${BLOCKS_FILE}" 2>/dev/null || true
 printf "%s\n" "${LEDGER_NOW}" > "${LEDGER_FILE}" 2>/dev/null || true
 
-printf '{"decision":"block","reason":"[planning-with-files] Gated plan incomplete: phase '\''%s'\'' is in_progress (%s/%s complete, gate block %s/%s). Finish or update the plan, then stop."}\n' \
-    "${PHASE_ESCAPED}" "${COMPLETE}" "${TOTAL}" "${NEW_BLOCKS}" "${CAP}"
+printf "[planning-with-files] Gated plan incomplete: phase '%s' is in_progress (%s/%s complete, gate block %s/%s). Finish or update the plan, then stop.\n" \
+    "${PHASE_NAME}" "${COMPLETE}" "${TOTAL}" "${NEW_BLOCKS}" "${CAP}"
 exit 0

@@ -11,11 +11,6 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/superpowers-session-start.sh\" claude",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/observe-sync.sh\" start",
             "timeout": 60
           }
         ]

@@ -18,7 +18,7 @@ const { values: opts, positionals } = parseArgs({
   options: { thread: { type: "string" }, model: { type: "string" }, root: { type: "string" }, auto: { type: "boolean" } },
 });
 if (!opts.thread && !positionals.length) {
-  console.error('usage: cli.ts "<request>" [--model claude-code:name | provider:name] [--root dir] [--auto] | cli.ts --thread <id> [--auto]');
+  console.error('usage: cli.ts "<request>" [--model claude-code:name | provider:name] [--root dir] [--auto] | cli.ts --thread <id> [--root dir] [--model name] [--auto]');
   process.exit(2);
 }
 
@@ -39,11 +39,23 @@ const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, 
 
 const thread = opts.thread ?? randomUUID();
 const config = { configurable: { thread_id: thread }, recursionLimit: settings.recursionLimit };
-console.log(`Thread ${thread}; stop any time and resume with --thread ${thread}`);
+if (opts.thread && !(await saver.getTuple(config))) {
+  console.error(`No run with id ${thread} in ${db}`);
+  process.exit(1);
+}
+// The flags a resume needs to find the same run: another --root has another checkpoint file, another --model another worker.
+const sh = (v: string) => (/^[\w@%+=:,./-]+$/.test(v) ? v : `'${v.replace(/'/g, `'\\''`)}'`);
+const resumeHint = (thread: string, root: string, model?: string) => `--thread ${thread} --root ${sh(root)}${model ? ` --model ${sh(model)}` : ""}`;
+const hint = resumeHint(thread, root, opts.model);
+console.log(`Thread ${thread}; stop any time and resume with ${hint}`);
 
 type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string };
+let autoAnswered = false;
 const reply = async (p: Pending): Promise<string | boolean> => {
   if (opts.auto) {
+    // One auto answer settles the design; a model that still asks would loop to the step cap.
+    if (p.kind === "question" && autoAnswered) throw new Error(`The model asked again in --auto after: ${settings.autoAnswer}`);
+    autoAnswered ||= p.kind === "question";
     console.log(p.kind === "question" ? `\n${p.text}\n> ${settings.autoAnswer}` : `Approved ${p.file} (--auto)`);
     return p.kind === "question" ? settings.autoAnswer : true;
   }
@@ -70,7 +82,7 @@ try {
   }
 } catch (e) {
   // Every finished step is checkpointed, so a resume re-runs only the one that failed.
-  console.error(`Stopped: ${e instanceof Error ? e.message : String(e)}\nResume with --thread ${thread}`);
+  console.error(`Stopped: ${e instanceof Error ? e.message : String(e)}\nResume with ${hint}`);
   process.exit(1);
 }
 rl.close();
@@ -80,5 +92,5 @@ process.exitCode = end.outcome === "done" ? 0 : 1;
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
 if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${m}`).join("\n")}`);
 if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);
-// A finished run has nothing to resume, so its checkpoints go; a stopped one keeps them for --thread.
-if (end.outcome === "done") await saver.deleteThread(thread);
+// A run that reached an outcome has nothing to resume, so its checkpoints go; a thrown error keeps them for --thread.
+await saver.deleteThread(thread);

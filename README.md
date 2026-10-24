@@ -40,7 +40,7 @@ ponytail owns _how little code_. The full contract is
 | [finishing-a-development-branch](skills/finishing-a-development-branch/SKILL.md) | Decide how to merge, open a PR or clean up finished work |
 | [planning-with-files](skills/planning-with-files/SKILL.md) | Keep `task_plan.md`, `findings.md` and `progress.md` on disk across sessions |
 | [ponytail](skills/ponytail/SKILL.md) | Make the smallest change that fully solves the task |
-| [ponytail-review](skills/ponytail-review/SKILL.md) | Review one change for over-engineering |
+| [ponytail-review](skills/ponytail-review/SKILL.md) | Review one change: bugs, risks, tests and over-engineering |
 | [ponytail-audit](skills/ponytail-audit/SKILL.md) | Rank bloat across the whole repo |
 | [ponytail-debt](skills/ponytail-debt/SKILL.md) | List the shortcuts ponytail left behind |
 | [task-observer](skills/task-observer/SKILL.md) | Log friction and corrections, then propose skill fixes |
@@ -55,7 +55,7 @@ You don't call skills by hand; the agent picks them. Ask for something like
 
 1. Questions, one per message, until the design is agreed; a bigger change
    ends with a spec in `docs/specs/`.
-2. A plan of small tasks, tracked in `task_plan.md`.
+2. A plan of small tasks, saved in `docs/plans/`, with progress in the run ledger.
 3. Each task built test-first, as the smallest change that works, and committed.
 4. The checks run and their output shown before the agent says it's done, then
    a review.
@@ -64,7 +64,7 @@ The stages and what each one saves are in [`hooks/contract.md`](hooks/contract.m
 
 ## Before you install
 
-This plugin replaces the separately installed `ponytail`, `planning-with-files`,
+This plugin replaces the separately installed `superpowers`, `ponytail`, `planning-with-files`,
 `task-observer` and `ui-ux-pro-max`. Leaving them on shows every skill twice, so
 remove them first:
 
@@ -212,7 +212,7 @@ bash Projects/scripts/install-cursor.sh            # all projects (~/.cursor)
 bash Projects/scripts/install-cursor.sh --project  # only the current project
 ```
 
-Hooks and skills point into the clone, so keep it where it is. On Windows, turn on Developer Mode first: the script links the skills.
+The script needs `python3` on your PATH. Hooks and skills point into the clone, so keep it where it is. On Windows, turn on Developer Mode first: the script links the skills.
 
 - **Update:** `git pull`, then re-run the script.
 - **Remove:** re-run it with `--uninstall`.
@@ -246,9 +246,12 @@ when the check fails), and finish with a review.
   text says) start another round; minor ones (style, extras the plan doesn't
   ask for) are listed at the end. The reviewer doesn't see the saved spec and plan files.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
-  (`orchestrator.checkpointFile`, kept out of git), so you can stop and resume.
-  A step the model refuses is tried once more; refused again, the run stops and
-  prints the `--thread` command that resumes it.
+  (`orchestrator.checkpointFile`, kept out of git). A run that stops on an error
+  (e.g. a step the model refuses twice) keeps its checkpoints and prints the
+  command that resumes it; a run that reaches an outcome (done, or stopped by a
+  limit or a failing check) deletes them and cannot be resumed. Resume with the
+  same `--root` (and the same `--model`, if you gave one): another root has another
+  checkpoint file.
 - **Commands:** every command the model wants to run asks you first. The check
   commands run without asking because you approved them in the plan.
 - **Commits:** start from a clean git tree. Each task becomes a commit once its
@@ -273,7 +276,7 @@ Run it from the project you want to change, or point at it with `--root <dir>`:
 ```bash
 npm ci --prefix Projects/orchestrator                         # once per clone
 node Projects/orchestrator/src/cli.ts "add a dark mode toggle"
-node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
+node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>]   # resume a run that stopped on an error
 ```
 
 - **Tokens:** each model call prints the tokens it used (and, for
@@ -299,7 +302,7 @@ node Projects/orchestrator/src/cli.ts --thread <id>           # resume a run
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) that stops it on blocking findings |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
-| `.github/` | CI runs every test on each push and pull request |
+| `.github/` | CI runs every test on every push to `main` and every pull request |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |

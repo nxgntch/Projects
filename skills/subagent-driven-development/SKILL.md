@@ -9,7 +9,7 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 
 ## Rules
 
-1. Running rules (narration, continuous execution, rulings, the four stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
+1. Running rules (narration, continuous execution, rulings, the five stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
 2. Subagents never inherit your session's context or history: you construct exactly what each one needs, which also keeps your own context free for coordination.
 3. Route the plan by fit:
 - No implementation plan → brainstorm first.
@@ -23,7 +23,7 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 ### The process
 
 1. Setup: worktree, workspace and ledger check, read plan (and spec), pre-flight table.
-2. Per task: BASE → `task-brief` → implementer (answer its questions) → review package → task review → fix loop (≤5 rounds, breaker at the cap) → completion line in the ledger.
+2. Per task: BASE → `task-brief` → implementer (answer its questions) → review package → task review → fix loop (≤3 rounds, then stop 4) → completion line in the ledger.
 3. Final whole-branch review: ONE fix dispatch, one scoped re-review, adjudicate residuals.
 4. Final message lists "Rulings I made"; delete this plan's workspace.
 5. Use projects:finishing-a-development-branch.
@@ -116,18 +116,18 @@ Two routes leave it immediately:
   a recorded ruling.
 
 Everything else enters the loop: read [references/fix-loop.md](references/fix-loop.md)
-and follow it — five rounds at most, each a fix plus a scoped re-review, then
-the breaker. Skip it when nothing enters the loop.
+and follow it — three rounds at most, each a fix plus a scoped re-review, then
+the breaker (stop 4). Skip it when nothing enters the loop.
 
 #### 5. Complete the task
 
 When the review comes back clean — or every open finding is parked with a
-ruling at the cap — append the completion line to the ledger in the same
+ruling at the cap, after stop 4 — append the completion line to the ledger in the same
 message as your other bookkeeping:
 
 - `Task <N>: complete (commits <base7>..<head7>, review clean)`
 - `Task <N>: complete (commits <base7>..<head7>, <K> parked)` after a
-  tripped breaker
+  tripped breaker (stop 4)
 
 Then mark the todo complete and move on. Never move to the next task while
 the review has open Critical/Important issues that are neither fixed nor
@@ -155,9 +155,9 @@ parked-with-ruling at the cap.
    ([references/fix-loop.md](references/fix-loop.md)): park with rulings, or
    rule on the load-bearing ones and ledger what you decided.
 
-Only the four stops (run-ledger.md) stop you here. There is no second fix wave —
-residual load-bearing findings surface to your human partner when
-finishing-a-development-branch presents the options.
+Only the five stops (run-ledger.md) stop you here. There is no second fix wave —
+residual load-bearing findings go in your final report, before you invoke
+projects:finishing-a-development-branch.
 
 ### Finish
 

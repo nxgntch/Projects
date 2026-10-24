@@ -33,18 +33,17 @@ if [ "${IN_PROGRESS:-0}" -eq 0 ]; then
     # so an idle plan must not produce one.
     exit 0
 fi
+. "$HOOK_DIR/json.sh"
 # Gated plan: the gate alone decides (its own loop guard, block cap and stall check).
 if plan_mode_has "$PLAN_FILE" gate; then
-    OUT="$(printf '%s' "$INPUT" | "$BASH" "$SKILL_SCRIPTS/check-complete.sh" --gate "$PLAN_FILE" 2>/dev/null)"
+    json_true stop_hook_active "$INPUT" && exit 0
+    OUT="$("$BASH" "$SKILL_SCRIPTS/check-complete.sh" --gate "$PLAN_FILE" 2>/dev/null)"
     case "$OUT" in
-        '{"decision":"block"'*)
-            if [ "${1:-}" = "claude" ]; then printf '%s\n' "$OUT"
-            else printf '%s\n' "$OUT" | sed 's/^{"decision":"block","reason":/{"followup_message":/'; fi ;;
+        '[planning-with-files] Gated plan incomplete'*) hook_block "${1:-cursor}" "$OUT" ;;
     esac
     exit 0
 fi
 # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
-. "$HOOK_DIR/json.sh"
 [ "${1:-}" = "claude" ] && json_true stop_hook_active "$INPUT" && exit 0
 # Stall guard: block again only after the plan changed since the last block,
 # so an untouched in-progress plan doesn't cost an extra turn every turn.
@@ -55,7 +54,7 @@ SUM="$(cksum < "$PLAN_FILE")"
 PREV=''; { read -r PREV < "$STALL"; } 2>/dev/null
 [ "$SUM" = "$PREV" ] && exit 0
 { mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
-MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}). Update progress.md, then read task_plan.md and continue working on the in-progress phase."
+MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}). Update progress.md, then read task_plan.md and continue working on the in-progress phase. If you are waiting for the user's answer or approval, say so in one line and stop."
 # Block the stop: Claude Code gets a block decision, Cursor a followup_message that auto-continues
 hook_block "${1:-cursor}" "$MSG"
 exit 0

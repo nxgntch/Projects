@@ -17,6 +17,7 @@ for arg in "$@"; do
     *) echo "usage: $0 [--project] [--uninstall]" >&2; exit 2 ;;
   esac
 done
+[ "$MODE" = install ] || [ -d "$BASE" ] || { echo "nothing to remove: $BASE"; exit 0; }
 mkdir -p "$BASE/skills"
 
 # A malformed hooks.json makes json.load fail before anything is written.

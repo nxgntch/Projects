@@ -41,8 +41,8 @@ export function bound(child: ChildProcess, seconds: number): { timedOut: () => b
   };
   const timer = setTimeout(() => ((fired = true), kill()), seconds * 1000);
   const interrupted = () => (kill(), process.exit(130));
-  process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
-  const stop = () => (clearTimeout(timer), process.off("SIGINT", interrupted).off("SIGTERM", interrupted));
+  process.once("SIGINT", interrupted).once("SIGTERM", interrupted).once("SIGHUP", interrupted);
+  const stop = () => (clearTimeout(timer), process.off("SIGINT", interrupted).off("SIGTERM", interrupted).off("SIGHUP", interrupted));
   child.once("close", stop).once("error", stop);
   return { timedOut: () => fired };
 }
@@ -52,21 +52,27 @@ export function shell(root: string, command: string, seconds = settings.commandT
   return new Promise((done) => {
     const child = spawn(command, { cwd: root, shell: true, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     const limit = bound(child, seconds);
-    let output = "";
+    // Bytes, decoded once at close: a character split across two chunks stays whole. Older bytes beyond 4 per kept character are dropped.
+    let chunks: Buffer[] = [];
+    let size = 0;
     let cut = false;
     const keep = (d: Buffer) => {
-      output += d;
-      if (output.length > chars) (cut = true), (output = output.slice(-chars));
+      chunks.push(d);
+      size += d.length;
+      while (chunks.length > 1 && size - chunks[0].length >= chars * 4) (cut = true), (size -= chunks.shift()!.length);
     };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     child.on("error", (e) => done({ ok: false, output: String(e) }));
-    child.on("close", (code) =>
+    child.on("close", (code) => {
+      let output = Buffer.concat(chunks).toString();
+      if (output.length > chars) (cut = true), (output = output.slice(output.length - chars));
       done({
         ok: code === 0,
-        output: (cut ? `[cut to the last ${chars} characters]\n` : "") + output + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
-      }),
-    );
+        output:
+          (cut ? `[cut to the last ${chars} characters]\n` : "") + output + (code ? `\n[exit ${code}]` : "") + (limit.timedOut() ? `\n[timed out after ${seconds}s]` : ""),
+      });
+    });
   });
 }
 
@@ -112,10 +118,12 @@ commands_verified: none
 `;
 }
 
+const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [skillPath(`task-observer/scripts/${name}`), ...args], { cwd: repo });
+/** Creates the task-observer log (PWF_OBSERVE_ROOT) once, before a batch of writeObservation calls. */
+export const initObservations = () => script("init-workspace.sh");
+
 /** Logs one observation through the task-observer scripts, which pick the id and the log (PWF_OBSERVE_ROOT); returns the file's path. */
 export async function writeObservation(o: Observation, context: string): Promise<string> {
-  const script = (name: string, ...args: string[]) => promisify(execFile)("bash", [skillPath(`task-observer/scripts/${name}`), ...args], { cwd: repo });
-  await script("init-workspace.sh");
   const s = slug(o.title);
   const { stdout } = await script("new-observation.sh", /^\d{4}-/.test(s) ? `obs-${s}` : s || "observation");
   const file = stdout.trim();
@@ -127,10 +135,11 @@ export async function writeObservation(o: Observation, context: string): Promise
 export function makeTools(root: string, approve: (command: string) => Promise<boolean>) {
   // A repo can move its hooks out of .git (core.hooksPath); a file written there runs on the next commit too.
   const hooksPath = spawnSync("git", ["config", "core.hooksPath"], { cwd: root, encoding: "utf8" }).stdout?.trim();
-  const hooks = hooksPath ? resolve(root, hooksPath) : null;
+  const hooks = hooksPath ? real(resolve(root, hooksPath)).toLowerCase() : null; // real paths, any case: macOS and Windows ignore it
   const writable = (path: string) => {
     const full = inside(root, path);
-    if (hooks && (full === hooks || full.startsWith(hooks + sep))) throw new Error(`${path} is in the repo's hooks folder`);
+    const at = real(full).toLowerCase();
+    if (hooks && (at === hooks || at.startsWith(hooks + sep))) throw new Error(`${path} is in the repo's hooks folder`);
     return full;
   };
   const Path = z.object({ path: z.string().describe("Path relative to the workspace root") });

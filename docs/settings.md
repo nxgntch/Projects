@@ -10,7 +10,7 @@ Environment variables, set before you start your coding tool.
 | `PLAN_ID` | Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan; the only way to select a finished plan. |
 | `PWF_PLAN_ROOT` | Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing. |
 | `PWF_TRUSTED_PYTHON` | Absolute path of a Python the planning scripts may run to resolve a path when realpath and readlink -f both fail; a relative path is ignored. Unset, they run no Python. |
-| `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, next step, last 3 decisions) by default; full injects the first 50 lines. |
+| `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, phase count, the in-progress phase in full, next step, last 3 decisions) by default; full injects the first 50 lines. |
 | `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md; default 16384. |
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
 | `PWF_OBSERVE_ROOT` | Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused. |

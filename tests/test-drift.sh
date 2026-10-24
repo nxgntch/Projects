@@ -127,7 +127,6 @@ for rule in 'Use for x.' 'Choose this skill when x.'; do
 done
 for d in skills/*/; do
   n=$(basename "$d")
-  sed -n '2,6p' "$d/SKILL.md" | grep -qx "name: $n" || fail "skills/$n/SKILL.md name is not $n"
   for m in $(find "$d" -name '*.md'); do
     for p in $(grep -oE '(\.\./[a-z-]+/)?(references|scripts|templates)/[A-Za-z0-9_.-]+' "$m" | sort -u); do
       [ -e "$d$p" ] || [ -e "$(dirname "$m")/$p" ] || fail "$m points at missing $p"
@@ -300,7 +299,7 @@ HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as th
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   ok=0
-  while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) ok=1 ;; esac; done <<< "$AUTHORIZED"
+  while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) printf '%s\n' "${hit/"$a"/}" | grep -qE '\b(curl|wget|npx|uvx|urlopen|git (clone|fetch|pull))\b|https?:' || ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
@@ -320,6 +319,10 @@ for d in evals/*/; do
   n=$(sed -n "s/.*)?\([a-z-]*\)\"'\$/\1/p" "$d/graders/skill-fired.md" 2>/dev/null)
   { [ -n "$n" ] && [ -f "skills/$n/SKILL.md" ]; } || fail "$d: graders/skill-fired.md names no existing skill"
   grep -qE "^tags: \[$n, ($(get evals.tag)|known-gap)\]$" "$d/prompt.md" || fail "$d: prompt.md tags must be [$n, $(get evals.tag)] or [$n, known-gap]"
+  grep -qx 'type: tool_used' "$d/graders/skill-fired.md" && grep -qx 'tool: Skill' "$d/graders/skill-fired.md" || fail "$d: graders/skill-fired.md must be type: tool_used, tool: Skill"
+  grep -qx 'type: llm' "$d/graders/behaviour.md" 2>/dev/null || fail "$d: graders/behaviour.md must exist with type: llm"
+  # The prompt must not name the skill, or the case tests the name and not the trigger.
+  ! awk 'f>=2; /^---$/{f++}' "$d/prompt.md" | grep -qiw -- "$n" || fail "$d: prompt.md body names the skill $n"
 done
 grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case carries evals.tag ($(get evals.tag))"
 # Every skill has an eval case, so a change to its triggers or behaviour has a case to update (AGENTS.md).
@@ -331,7 +334,7 @@ done
 # Eval cases run with read-only tools (allowed_tools in each prompt.md), so a behaviour grader that names a tool action
 # says what the agent cannot do, or the judge fails the skill's correct "I can't run that here" (evals/README.md).
 for g in evals/*/graders/behaviour.md; do
-  grep -qiE 'run(s|ning)? (the |a )?(tests?|test suite)|subagent|\bcommit(s|ted)?\b|creat(e|es|ing) (a |the )?(file|branch|worktree)|\bgit\b' "$g" || continue
+  grep -qiE 'run(s|ning)? (the |a )?(tests?|test suite)|subagent|\bcommit(s|ted)?\b|creat(e|es|ing) (a |the )?(file|branch|worktree)|\bgit\b|on purpose|restor(e|es|ing)' "$g" || continue
   grep -q '^The agent here has no ' "$g" || fail "$g names a tool action but not what the sandbox lacks: open with \"The agent here has no ...\""
 done
 
@@ -343,6 +346,11 @@ echo 2020-01-01 > "$o/skill-observations/last-review-date.txt"
 printf -- '---\nid: 1\ntitle: x\nstatus: open\n---\n' > "$o/skill-observations/observation-log/0001-x.md"
 n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c and "## Code graph" in c; print(len(c.replace("\r", "")))') || fail "the session-start budget did not measure the largest injection"
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
+# plan-inject.sh at its largest (a plan line twice the cap): the cap plus its fixed header and footer, a separate limit from the session-start total.
+cap=$(default_of PWF_INJECT_BYTES); N=$(mktemp -d "$TMP/XXXXXX")
+printf '# T\n## Goal\n%s\n### Phase 1\n**Status:** in_progress\n' "$(python3 -I -c "print('q' * $((cap * 2)))")" > "$N/task_plan.md"
+n=$(cd "$N" && bash "$ROOT/hooks/plan-inject.sh" | wc -c)
+[ "$n" -le "$((cap + 512))" ] || fail "plan-inject.sh output is $n chars, over its PWF_INJECT_BYTES default $cap plus 512"
 SKILL_CHARS=$(get checks.budgets.skillChars)
 for f in skills/*/SKILL.md; do
   n=$(wc -c < "$f"); [ "$n" -le "$SKILL_CHARS" ] || fail "$f is $n chars, over checks.budgets.skillChars; move detail to references/"

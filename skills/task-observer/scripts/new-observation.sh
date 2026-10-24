@@ -58,7 +58,7 @@ case ${2-} in
     why=$(printf '%s\n' "$body" | awk 'NR==1 {if (!/^---[[:space:]]*$/) {print "the first line is not ---"; bad=1; exit}; next}
       /^---[[:space:]]*$/ {done=1; exit}
       /^id:/ {id=1}
-      /^status:[[:space:]]*[^[:space:]]/ {st=1}
+      /^status:/ {v=$0; sub(/^status:[[:space:]]*/, "", v); sub(/^#.*/, "", v); sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v); if (v != "") st=1}
       /^siblings_checked:/ {v=$0; sub(/^siblings_checked:[[:space:]]*/, "", v); sub(/^#.*/, "", v); sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v); sb=(v != "" && v != "\"\"" && v != "\047\047")}
       END {if (bad) exit; if (!done) print "the frontmatter is not closed with ---"; else if (!id) print "no id: line";
            else if (!st) print "no status: value"; else if (!sb) print "siblings_checked: is missing or empty"}')

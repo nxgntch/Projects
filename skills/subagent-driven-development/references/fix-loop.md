@@ -3,7 +3,7 @@
 Loaded from SKILL.md step 4 when a task review leaves findings that enter the loop.
 
 A fix round is one fix dispatch plus one
-scoped re-review — never skip the re-review, however small the fix. Five
+scoped re-review — never skip the re-review, however small the fix. Three
 rounds maximum per task:
 
 **Rounds 1-3 — resume the original implementer** with the open findings
@@ -11,9 +11,7 @@ verbatim. If your harness cannot message a live subagent, dispatch a fresh
 implementer with the brief path, the report-file path, and the findings —
 the report file is the persistent memory either way.
 
-**Rounds 4-5 — dispatch a fresh implementer on a more capable model** (per dispatch.md Model selection), with the brief path, the report-file path, the open
-findings, and this framing: "A prior implementer attempted this task
-[N] times; you own it now. Read the report file for what was tried."
+A finding still open after 3 rounds is stop 4 (projects:systematic-debugging): stop and discuss it.
 
 **Every round:** name the covering test files in the fix message. The
 implementer fixes, re-runs those tests, appends its fix report to the same
@@ -30,14 +28,17 @@ the fix report contains the covering tests, the command run, and the output.
    never extend the loop.
 
 **After each round,** append to the ledger:
-`Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
+`Task <N>: fix round <R>/3 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
 
 Never fix findings yourself in the controller session — controller fixes
 pollute your context and skip review.
 
-**The breaker.** When round 5's re-review still leaves findings open, stop
-dispatching — more rounds won't converge. Adjudicate each open finding
-yourself; you hold the plan and the cross-task context the reviewer lacks:
+**The breaker.** When round 3's re-review still leaves findings open, stop
+dispatching — more rounds won't converge. That is stop 4 (run-ledger.md):
+stop and discuss it with your human partner, bringing your adjudication of
+each open finding; you hold the plan and the cross-task context the reviewer
+lacks. Ledger what is decided in these forms (the final review's residuals
+use them too):
 
 - **The reviewer is wrong, or the point is contestable:** park it —
   `Task <N>: parked — <finding> — Ruling: <why the code stands> — <cost if wrong>`

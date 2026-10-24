@@ -37,32 +37,10 @@ if [ -z "${_pwf_in_process:-}" ]; then
     [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
     . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 fi
-PLAN_ROOT="${PWD}/${PWF_PLANNING}"
-
-# --- PWF_PLAN_ROOT: absolute plan-root binding. ---
-# A thread whose cwd is a shared PARENT of the real project (e.g. /workspace
-# holding /workspace/project with its own .planning) resolves the parent's
-# plan on every call and never sees the nested one. PWF_PLAN_ROOT names the
-# project root whose .planning must be used, in place of the ${PWD}
-# default. A pin that is not a directory fails CLOSED: the resolver emits
-# nothing, so no caller can be handed the ambiguous cwd plan the pin was
-# escaping (the injection routes own the
-# user-facing notice; stdout here is the data channel and must stay clean).
-# With the variable unset, behavior is byte-identical to the legacy shape.
-PWF_ROOT_PIN=""
-if [ -n "${PWF_PLAN_ROOT:-}" ]; then
-    case "${PWF_PLAN_ROOT}" in
-        \\\\*|//*|[A-Za-z]:[!\\/]*) _pwf_pin_absolute=0 ;;
-        /*|[A-Za-z]:[\\/]*) _pwf_pin_absolute=1 ;;
-        *) _pwf_pin_absolute=0 ;;
-    esac
-    if [ "$_pwf_pin_absolute" = "1" ] && [ -d "${PWF_PLAN_ROOT}" ]; then
-        PWF_ROOT_PIN="${PWF_PLAN_ROOT}"
-        PLAN_ROOT="${PWF_PLAN_ROOT}/${PWF_PLANNING}"
-    else
-        exit 0
-    fi
-fi
+# The PWF_PLAN_ROOT pin is a binding: one that is not an absolute directory fails
+# CLOSED (stdout is the data channel, so no notice here; the injection routes own it).
+pwf_project_root || exit 0
+PLAN_ROOT="${PROJECT_ROOT}/${PWF_PLANNING}"
 
 # A linked plan directory (symlink or junction; `-L` sees both under Git
 # Bash) is never selectable: not by PLAN_ID, and it never counts below.
@@ -159,7 +137,7 @@ fi
 [ "$PLAN_AMBIGUOUS" = "1" ] && exit 0
 
 if [ -n "${PLAN_ID:-}" ]; then
-    resolve_from_env && exit 0
+    resolve_from_env
     exit 0
 fi
 resolve_open_plan
