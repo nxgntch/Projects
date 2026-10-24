@@ -21,8 +21,6 @@ PY_SCRIPTS=$(get checks.python.scripts)
 PY_TESTS=$(get checks.python.tests)
 NODE=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
 base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
-# On CI after a push to $BRANCH, HEAD is origin/$BRANCH: compare with the commit before it, or every "since" check is empty.
-[ "$base" != "$(git rev-parse HEAD)" ] || [ -z "${CI:-}" ] || base=$(git rev-parse HEAD^)
 # Every script: a file whose first line is a shebang (one awk reads every first line), plus any Python or shell file,
 # so a sourced helper with no shebang (hooks/json.sh) is checked too.
 SHEBANG=$(find skills hooks scripts -type f -exec awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' {} + | sort)
@@ -314,7 +312,7 @@ done
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE '\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:' \
-            -- $SCRIPTS .githooks .claude/settings.json .github/workflows 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue

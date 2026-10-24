@@ -8,7 +8,7 @@
 # of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
 # (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
-# script says to install it. With graphify installed (not on CI), spec_path() is its current extraction spec, and a
+# script says to install it. With graphify installed, spec_path() is its current extraction spec, and a
 # change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json
 # (skipped while the committed graph still has docs awaiting a model re-read). status fails while a file the committed
 # graph covers changed or went away, or a graphed file was added since the last refresh; this test runs it on the repo.
@@ -80,10 +80,10 @@ check(rg.auto_names(anodes, [1, 2, 3, 4, 5], {"Orchestrator"}) == {1: "a skill",
 ln = [{"id": "a", "community": 1, "source_file": "evals/README.md"}, {"id": "b", "community": 1, "source_file": "x.py"},
       {"id": "c", "community": 2, "source_file": "y.md"}, {"id": "d", "community": 3, "source_file": "t.sh"},
       {"id": "e", "community": 3, "source_file": "t.sh"}, {"id": "f", "community": 4, "source_file": "u.sh"}]
-check(rg.name_lines(ln, {"1": "Eval gate in CI", "2": "Other"}, [3, 4], {"3": "t.sh"}, {"evals/README.md"}) == [
+check(rg.name_lines(ln, {"1": "Old name", "2": "Other"}, [3, 4], {"3": "t.sh"}, {"evals/README.md"}) == [
     'needs a name: community 3, graphify placeholder "t.sh" (t.sh x2)',
     'needs a name: community 4, graphify placeholder "Community 4" (u.sh x1)',
-    'check the name still fits: community 1 "Eval gate in CI" (changed: evals/README.md)'],
+    'check the name still fits: community 1 "Old name" (changed: evals/README.md)'],
     "name_lines did not show each unnamed community's placeholder (Community N when none) and each carried name whose files changed")
 
 check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
@@ -226,6 +226,6 @@ has "$out" "stale: docs/a.md (changed)"; has "$out" "stale: docs/gone.md (delete
 has "$out" "stale: docs/café.md (added)"; has "$out" "stale: tool2 (added)"; has "$out" "Refresh it:"
 lacks "$out" "data.csv"; lacks "$out" "LICENSE"; lacks "$out" "x.skip.md"; lacks "$out" "graph: current"
 cd "$ROOT"
-# The committed graph covers this checkout, so pre-push and CI stop a push or pull request whose graph is stale (AGENTS.md).
+# The committed graph covers this checkout, so the pre-push hook stops a push whose graph is stale (AGENTS.md).
 python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (AGENTS.md)"; }
 echo "refresh-graph: checks pass"

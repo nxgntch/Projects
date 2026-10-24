@@ -154,7 +154,7 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
   repo bypasses with `core.hooksPath .githooks`.
 - **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
-  pre-push and CI stop the push; refresh before you push, then republish the
+  the pre-push hook stops the push; refresh before you push, then republish the
   repo map artifact once it merges.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
@@ -285,7 +285,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - **Baseline:** `bash orchestrator/baseline/run.sh <out-dir>` runs three fixed
   sample tasks and reports tokens, time and whether hidden checks pass; see
   [`orchestrator/baseline/README.md`](orchestrator/baseline/README.md).
-- **`--auto`:** runs unattended, e.g. in CI. It answers questions with
+- **`--auto`:** runs unattended, e.g. on a schedule. It answers questions with
   `orchestrator.autoAnswer`, approves the spec and plan, and declines every
   command a model asks to run; the plan's checks still decide.
 
@@ -303,7 +303,6 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) of the change and of the docs that name its files, which stops it on blocking findings |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
-| `.github/` | CI runs every test on every push to `main` and every pull request, including the stale-graph check |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |

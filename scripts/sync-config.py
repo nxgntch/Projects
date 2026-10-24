@@ -162,8 +162,6 @@ def render(cfg):
         "README.md": readme(p),
     }
     files[".claude/settings.json"] = repo_settings(p, json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8")))
-    tests = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
-    files[".github/workflows/tests.yml"] = re.sub(r"(push:\n    branches: \[)[^\]]*\]", lambda m: m.group(1) + p["branch"] + "]", tests, count=1)
     files.update(pinned_files(cfg, files))
     return files
 

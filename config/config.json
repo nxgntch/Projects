@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.58",
+    "version": "1.15.59",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -24,7 +24,7 @@
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
   ],
   "retiredHookScripts": ["user-prompt-submit.sh"],
-  "versions": {"graphifyy": "0.9.93", "mermaid": "11.4.1", "vis-network": "9.1.6", "actions/checkout": "v4", "actions/setup-node": "v4"},
+  "versions": {"graphifyy": "0.9.93", "mermaid": "11.4.1", "vis-network": "9.1.6"},
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd", "designSystem": "design-system" },
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",

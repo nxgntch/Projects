@@ -18,7 +18,7 @@ python3 -I scripts/sync-config.py --check
 grep -q '"version": "9.9.9"' .claude-plugin/plugin.json
 grep -q '"version": "9.9.9"' .codex-plugin/plugin.json
 
-# The repo's own settings and CI take the plugin name, repo and branch from config, not a hand-typed copy.
+# The repo's own settings take the plugin name and repo from config, not a hand-typed copy.
 copy_repo
 python3 -I - <<'PY'
 import json
@@ -27,14 +27,13 @@ open("config/config.json", "w").write(json.dumps(c, indent=2))
 PY
 python3 -I scripts/sync-config.py >/dev/null
 python3 -I -c 'import json, sys; s = json.load(open(".claude/settings.json")); sys.exit(not (s["extraKnownMarketplaces"] == {"renamed": {"source": {"source": "github", "repo": "someone/Else"}}} and s["enabledPlugins"].get("renamed@renamed") is True and "projects@projects" not in s["enabledPlugins"]))' || fail ".claude/settings.json does not take the plugin name and repo from config"
-grep -qF 'branches: [trunk]' .github/workflows/tests.yml || fail "tests.yml does not take plugin.branch from config"
 
 # Keys nothing reads, one per line: a key counts as read when a reader names it after a quote or a dot, outside comments.
 dead_keys() {
 python3 -I - <<'PY'
 import glob, json, re
 cfg = json.load(open("config/config.json"))
-files = [f for pat in ["scripts/*.py", "scripts/install-cursor.sh", "tests/*.sh", "tests/lib.bash", "orchestrator/src/*.ts", ".github/workflows/*.yml"] for f in sorted(glob.glob(pat))]
+files = [f for pat in ["scripts/*.py", "scripts/install-cursor.sh", "tests/*.sh", "tests/lib.bash", "orchestrator/src/*.ts"] for f in sorted(glob.glob(pat))]
 def code(f):
     for line in open(f):
         if not re.match(r"\s*(#|//)", line):
