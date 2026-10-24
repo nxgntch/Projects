@@ -234,6 +234,22 @@ def auto_names(nodes, communities, taken):
     return names
 
 
+def name_lines(nodes, carried, unnamed, labels, changed):
+    """What finish asks of the agent: each unnamed community with graphify's placeholder, then each carried name whose
+    files changed this run, since a name kept by membership can still describe text that is gone."""
+    groups = {}
+    for n in nodes:
+        groups.setdefault(n["community"], []).append(n.get("source_file"))
+    lines = ['needs a name: community %d, graphify placeholder "%s" (%s)'
+             % (c, labels.get(str(c), "Community %d" % c), ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3)))
+             for c in unnamed]
+    for c in sorted(int(k) for k in carried):
+        hit = sorted(set(groups.get(c, [])) & set(changed))
+        if hit:
+            lines.append('check the name still fits: community %d "%s" (changed: %s)' % (c, carried[str(c)], ", ".join(hit)))
+    return lines
+
+
 def load(name):
     return json.loads((OUT / name).read_text(encoding="utf-8"))
 
@@ -434,15 +450,15 @@ def finish(tokens, dropped=()):
                                                   suggested_questions=suggest_questions(G, comm, labels)), encoding="utf-8")
     health = diagnose_extraction(out, directed=False, root=str(ROOT))
     carried, unnamed = name_communities(old["nodes"])
-    groups = {}
-    for n in load("graph.json")["nodes"]:
-        groups.setdefault(n["community"], []).append(n.get("source_file"))
-    for c in unnamed:
-        top = ", ".join("%s x%d" % fc for fc in Counter(groups.get(c, [])).most_common(3))
-        print("needs a name: community %d (%s)" % (c, top))
+    # name_communities' cluster-only run has written graphify's hub name for each community without one.
+    placeholders = json.loads((OUT / ".graphify_labels.json").read_text(encoding="utf-8"))
+    changed = reread_docs | rel(inc.get("new_files", {}).get("code", []))
+    asks = name_lines(load("graph.json")["nodes"], carried, unnamed, placeholders, changed)
+    for line in asks:
+        print(line)
     clean()
-    if unnamed:
-        print("Name those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
+    if asks:
+        print("Name or confirm those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))

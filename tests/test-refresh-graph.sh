@@ -2,7 +2,8 @@
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out, or a
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
-# community's members, so no stale or doubled name survives. path_links links code and config to the files they name
+# community's members, so no stale or doubled name survives; name_lines shows each unnamed community's placeholder and
+# each carried name whose files changed. path_links links code and config to the files they name
 # (a full path, a path relative to their folder, or a basename only one file has), and spine_links makes every node part
 # of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
 # (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
@@ -74,6 +75,15 @@ anodes = ([an(1, f) for f in ("skills/a/SKILL.md", "skills/a/scripts/x.sh", "tes
 check(rg.auto_names(anodes, [1, 2, 3, 4, 5], {"Orchestrator"}) == {1: "a skill", 2: "e eval", 4: "a skill (x.sh)", 5: "Orchestrator (a.ts)"},
       "auto_names did not name each community after the skill, eval or file most of its nodes come from, "
       "add its commonest file name when that name is taken, and skip a community with no majority")
+
+ln = [{"id": "a", "community": 1, "source_file": "evals/README.md"}, {"id": "b", "community": 1, "source_file": "x.py"},
+      {"id": "c", "community": 2, "source_file": "y.md"}, {"id": "d", "community": 3, "source_file": "t.sh"},
+      {"id": "e", "community": 3, "source_file": "t.sh"}, {"id": "f", "community": 4, "source_file": "u.sh"}]
+check(rg.name_lines(ln, {"1": "Eval gate in CI", "2": "Other"}, [3, 4], {"3": "t.sh"}, {"evals/README.md"}) == [
+    'needs a name: community 3, graphify placeholder "t.sh" (t.sh x2)',
+    'needs a name: community 4, graphify placeholder "Community 4" (u.sh x1)',
+    'check the name still fits: community 1 "Eval gate in CI" (changed: evals/README.md)'],
+    "name_lines did not show each unnamed community's placeholder (Community N when none) and each carried name whose files changed")
 
 check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
                     {"id": "c", "source_file": "config/config.json", "_origin": "path"}], {"skills/s/SKILL.md"}) == ["a"],
