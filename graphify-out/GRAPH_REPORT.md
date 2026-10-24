@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3ccff288`
+- Built from commit: `aa6fa849`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -412,7 +412,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `task-observer skill` be split into smaller, more focused modules?**
   _Cohesion score 0.05009009009009009 - nodes in this community are weakly interconnected._
 - **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `Design system generator`, `Settings checks (test-drift.sh, settings.json)`, `ui-ux-pro-max skill`, `Eval gate tags and graders`, `UI/UX rule references`, `UI/UX Search Test`?**
-  _High betweenness centrality (0.091) - this node is a cross-community bridge._
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Should `Design system generator` be split into smaller, more focused modules?**
   _Cohesion score 0.04915514592933948 - nodes in this community are weakly interconnected._
 
