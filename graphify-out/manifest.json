@@ -1428,10 +1428,10 @@
     "semantic_hash": "8cb5edeb18c756f08c01b0ce584ae957"
   },
   ".githooks/review.md": {
-    "mtime": 1792825636.255021,
-    "seen": 1792826213.4124477,
-    "ast_hash": "82ece3bc3f31b3b3e4a38f8093ee01a6",
-    "semantic_hash": "82ece3bc3f31b3b3e4a38f8093ee01a6"
+    "mtime": 1792831211.1666522,
+    "seen": 1792831258.0676656,
+    "ast_hash": "fc069b8a3004169033ea312ff10e41fd",
+    "semantic_hash": "fc069b8a3004169033ea312ff10e41fd"
   },
   "docs/specs/2026-10-24-audit-remediation-design.md": {
     "mtime": 1792822318.7177358,
