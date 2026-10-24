@@ -177,6 +177,26 @@ for t in $(git ls-files | grep /); do
   [ "$ok" = 1 ] || fail "$t is under no README Layout row, so the repo map counts it nowhere"
 done
 
+# Every doc is linked from another file, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools.
+orphan=$(python3 -I - <<'PY'
+import os, re, subprocess
+files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if f and os.path.isfile(f)]
+texts = {}
+for f in files:
+    if not f.startswith("graphify-out/"):
+        try:
+            texts[f] = open(f, encoding="utf-8").read()
+        except (UnicodeDecodeError, OSError):
+            pass
+exempt = re.compile(r"README\.md$|docs/specs/|evals/[^/]+/|orchestrator/baseline/samples/|graphify-out/")
+for d in files:
+    if d.endswith(".md") and not exempt.match(d) and not any(
+            f != d and (d in t or os.path.relpath(d, os.path.dirname(f) or ".") in t) for f, t in texts.items()):
+        print(d)
+PY
+)
+[ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is named by no other file: link it from a doc that covers it"
+
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
 done
