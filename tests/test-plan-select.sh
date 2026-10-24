@@ -192,4 +192,8 @@ done
 # The injected summary has no Current Phase to contradict the in_progress phase.
 repo "stale "; init_plan "Stale"; sh "$PWF/phase-status.sh" 1 complete >/dev/null; sh "$PWF/phase-status.sh" 2 in_progress >/dev/null
 out=$(bash "$H/plan-inject.sh"); lacks "$out" "## Current Phase"; has "$out" "Phase 2"
+# An empty plan file is a plan with 0/0 phases: it competes, so two plans are ambiguous, and it is listed.
+repo; init_plan "Alpha"; mkdir "$PLANNING/beta"; : > "$PLANNING/beta/task_plan.md"
+[ -z "$(sh "$PWF/resolve-plan-dir.sh" --plan-file)" ] || fail "an empty beta plan did not make the lookup ambiguous"
+has "$(bash "$PWF/list-plans.sh")" "- beta - 0/0"
 echo PASS

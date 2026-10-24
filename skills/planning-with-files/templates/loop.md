@@ -9,13 +9,13 @@ This is the default loop prompt for planning-with-files.
 
 A bare `/loop <interval>` reads this file and runs the prompt below. Override it for one call with `/loop 5m "your prompt"`.
 
-Resolve this task's directory with the installed `sh scripts/resolve-plan-dir.sh`,
-honoring `PLAN_ID` and `PWF_PLAN_ROOT`. If a selector is rejected or
-several open plans make the choice ambiguous, stop this tick and report the missing
-pin. Do not substitute another task or the root plan. With no selected named
-plan or explicit selector, legacy root planning files may be used.
+Find this task's plan with the installed `sh scripts/resolve-plan-dir.sh --plan-file`,
+honoring `PLAN_ID` and `PWF_PLAN_ROOT`. The printed path is the plan (a bare
+`task_plan.md` is the root plan). If it prints nothing, a selector was rejected or
+several open plans make the choice ambiguous: stop this tick and report the missing
+pin. Do not substitute another task or the root plan.
 
-In that selected directory, re-read `task_plan.md`, `progress.md`, and the most
+In that plan's directory, re-read `task_plan.md`, `progress.md`, and the most
 recent 20 lines of `findings.md`. Every filename below belongs to that directory.
 
 Run the completion check: the installed `sh scripts/check-complete.sh`.

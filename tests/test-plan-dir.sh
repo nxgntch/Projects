@@ -136,4 +136,24 @@ esac
 # PYTHON_BIN is no longer a trusted interpreter, and an exported root pin must not leak into list-plans.
 ( . "$ROOT/skills/planning-with-files/scripts/plan-paths.sh"; PYTHON_BIN=$(command -v python3) trusted_python ) && fail "PYTHON_BIN is still trusted to run Python"
 (repo; init_plan "Pin"; out=$(PWF_ROOT_PIN=/nonexistent bash "$ROOT/skills/planning-with-files/scripts/list-plans.sh" 2>&1) || fail "an exported PWF_ROOT_PIN broke list-plans: $out"; has "$out" pin)
+# An empty worker ledger counts as zero lines: the gate blocks once, then stays silent (no arithmetic syntax error).
+repo; init_plan --gated "Empty Ledger"; P=$(echo "$PWD/$PLANNING"/*-empty-ledger/task_plan.md); : > "${P%task_plan.md}ledger-w1.jsonl"
+out=$(echo '{}' | bash "$PWF/check-complete.sh" --gate "$P" 2>&1); lacks "$out" "syntax error"; has "$out" "Gated plan incomplete"
+rm -f "${P%task_plan.md}".stop_blocks "${P%task_plan.md}".gate_last_ledger
+n=0; for i in 1 2 3 4; do out=$(echo '{}' | bash "$ROOT/hooks/stop.sh" claude 2>&1); case "$out" in '{"decision":"block"'*) n=$((n + 1)) ;; '') ;; *) fail "stop printed: $out" ;; esac; done
+[ "$n" = 1 ] || fail "$n of 4 stops blocked on an empty ledger, not 1"
+# --gate stays silent for a complete plan and for a plan with no phases.
+N=$(plan_in complete); echo gate > "$N/.mode"; out=$(echo '{}' | bash "$PWF/check-complete.sh" --gate "$N/task_plan.md" 2>&1); [ -z "$out" ] || fail "--gate spoke on a complete plan: $out"
+printf '# Plan\n- x\n' > "$N/task_plan.md"; out=$(echo '{}' | bash "$PWF/check-complete.sh" --gate "$N/task_plan.md" 2>&1); [ -z "$out" ] || fail "--gate spoke on a plan with no phases: $out"
+# attest-plan.sh refuses a symlinked task_plan.md: the root plan, and a named plan.
+repo; phase_plan pending > real.md; ln -s real.md task_plan.md
+refuses sh "$PWF/attest-plan.sh"; [ -z "$(find . -name '*attestation*')" ] || fail "a symlinked root plan was attested"
+repo; init_plan "Linked"; D=$(echo "$PWD/$PLANNING"/*-linked); mv "$D/task_plan.md" "$D/real.md"; ln -s real.md "$D/task_plan.md"
+refuses sh "$PWF/attest-plan.sh"; [ -z "$(find . -name '.attestation*')" ] || fail "a symlinked named plan was attested"
+# plan-doctor with no canonicalizer on PATH names the fix.
+mkdir "$TMP/nocanon"; for c in uname head wc tr cat sed grep awk date dirname cut mkdir bash sh; do ln -s "$(command -v $c)" "$TMP/nocanon/$c"; done
+repo; init_plan "Doc7"; out=$(PATH="$TMP/nocanon" "$(command -v sh)" "$PWF/plan-doctor.sh" 2>&1); has "$out" "set PWF_TRUSTED_PYTHON"
+# A mistyped PLAN_ID beside a root plan and two open plans is no "legacy root plan".
+repo; init_plan "A"; init_plan "B"; phase_plan pending > task_plan.md
+out=$(PLAN_ID=typo sh "$PWF/plan-doctor.sh" 2>&1); lacks "$out" "PASS  resolver: legacy root plan"
 echo PASS

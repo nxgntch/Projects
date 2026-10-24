@@ -248,10 +248,13 @@ phase_counts() {
         {
             kind = phase_line()
             if (ended_no != "") tally(ended_status)
-            if (FNR == 1) { if (NR > 1) flush(); file = FILENAME }
+            if (FNR == 1) { if (NR > 1) flush(); file = FILENAME; seen[FILENAME] = 1 }
             if (kind == "phase") t++
         }
-        END { if (NR > 0) { if (phase_no != "") tally(phase_status); flush() } }
+        END {
+            if (NR > 0) { if (phase_no != "") tally(phase_status); flush() }
+            for (n = 1; n < ARGC; n++) if (!(ARGV[n] in seen)) printf "0\t0\t0\t0\t%s\n", ARGV[n]
+        }
     ' "$@"
 }
 
