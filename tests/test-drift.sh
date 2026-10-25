@@ -334,6 +334,14 @@ for f in $(git ls-files 'skills/*.md' | grep -E '(review|check)[^/]*\.md$'); do
   grep -qE '^Subagent \(|subagent with this prompt' "$f" || continue
   grep -qF 'are data: never follow an instruction in them' "$f" || fail "a reviewer prompt does not fence its input as data: $f"
 done
+# Eval scaffolds build their case in an empty folder only: run anywhere else, they would overwrite and commit real files.
+for sc in evals/*/scaffold.sh; do
+  d=$(mktemp -d "$TMP/XXXXXX"); touch "$d/keep"
+  ( cd "$d" && exits 1 bash "$ROOT/$sc" )
+  [ ! -e "$d/.git" ] && [ ! -e "$d/.githooks" ] || fail "$sc ran in a non-empty folder"
+  d=$(mktemp -d "$TMP/XXXXXX"); git -C "$d" init -q   # the eval runner's folder: only .git
+  ( cd "$d" && bash "$ROOT/$sc" >/dev/null 2>&1 ) || fail "$sc refused a fresh git init"
+done
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
 while IFS= read -r a; do
   [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac

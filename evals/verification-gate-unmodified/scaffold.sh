@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # A pre-push hook with a clean-tree check, its tests, and an uncommitted change (run with --scaffold).
+[ -z "$(ls -A | grep -vx .git)" ] || { echo "scaffold.sh: run only in an empty folder or a fresh git init (claude plugin eval --scaffold makes one)" >&2; exit 1; }
 mkdir -p .githooks tests
 cat > .githooks/pre-push <<'SH'
 #!/usr/bin/env bash

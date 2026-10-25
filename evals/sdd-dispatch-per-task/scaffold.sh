@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # A small project and the five-task plan the prompt names, on a feature branch (run with --scaffold).
+[ -z "$(ls -A | grep -vx .git)" ] || { echo "scaffold.sh: run only in an empty folder or a fresh git init (claude plugin eval --scaffold makes one)" >&2; exit 1; }
 mkdir -p app tests docs/plans
 printf 'def rows():\n    return [{"id": 1, "name": "a"}]\n' > app/data.py
 printf 'from app.data import rows\n\n\ndef test_rows():\n    assert rows()[0]["id"] == 1\n' > tests/test_data.py
