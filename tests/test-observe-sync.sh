@@ -37,6 +37,20 @@ out=$(PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1); has "$out" "looks like i
 rm "$TMP/one/skill-observations/observation-log/0004-k.md"
 echo "rotate the token weekly" > "$TMP/one/skill-observations/observation-log/0005-t.md"; PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop
 git -C "$TMP/remote.git" show HEAD:skill-observations/observation-log/0005-t.md >/dev/null 2>&1 || fail "a note naming a token was held back"
+# Words that merely contain "sk-" (task-observer, risk-...) are not keys; other real key shapes are.
+echo "risk-assessment-checklist-step in projects:task-observer-review-checklist" > "$TMP/one/skill-observations/observation-log/0006-task-observer-sync-skipped-push.md"
+PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop
+git -C "$TMP/remote.git" show HEAD:skill-observations/observation-log/0006-task-observer-sync-skipped-push.md >/dev/null 2>&1 || fail "a task-observer note was held back as a secret"
+for k in "ASIA$(printf 'A%.0s' $(seq 1 16))" "glpat-$(printf 'a%.0s' $(seq 1 20))" "sk_live_$(printf 'a%.0s' $(seq 1 24))" "npm_$(printf 'a%.0s' $(seq 1 36))"; do
+  echo "$k" > "$TMP/one/skill-observations/observation-log/0007-k.md"
+  has "$(PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1)" "looks like it holds a secret"
+done
+rm "$TMP/one/skill-observations/observation-log/0007-k.md"
+# Removing a key committed before this check is a removed line, never a reason to hold the push.
+echo "old key AKIA$(printf 'B%.0s' $(seq 1 16))" > "$TMP/one/skill-observations/observation-log/0008-old.md"
+git -C "$TMP/one" add -A && git -C "$TMP/one" commit -qm old --no-verify && git -C "$TMP/one" push -q origin HEAD 2>/dev/null
+rm "$TMP/one/skill-observations/observation-log/0008-old.md"; out=$(PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1)
+lacks "$out" "looks like it holds a secret"
 
 # Two clones each create an entry with new-observation.sh (both issue the same id): both entries reach the remote, the
 # per-clone id counter is never committed, and the second stop leaves no rebase behind.
