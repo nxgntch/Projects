@@ -22,7 +22,7 @@ mkdir -p "$BASE/skills"
 
 # A malformed hooks.json makes json.load fail before anything is written.
 python3 -I - "$BASE/hooks.json" "$ROOT" "$MODE" "$ROOT/config/config.json" <<'PY'
-import json, os, re, sys
+import json, os, re, shlex, sys
 path, root, mode, config = sys.argv[1:]
 cfg = json.load(open(config))
 data = json.load(open(path)) if os.path.exists(path) else {"version": 1}
@@ -31,16 +31,21 @@ hooks = data.setdefault("hooks", {})
 # script is gone; another plugin's same-named hooks stay. retiredHookScripts keeps cleaning up
 # hooks the config no longer lists.
 names = [r["cursorRun"].split()[0] for r in cfg["hooks"]] + cfg["retiredHookScripts"]
-shape = re.compile(r'^bash "(.*/hooks/(?:%s)\.sh)"( .*)?$' % "|".join(re.escape(re.sub(r"\.sh$", "", n)) for n in names))
+# The path is shell-quoted (shlex: bare when safe, else in single quotes); older installs wrote it in double quotes.
+shape = re.compile(r'^bash ("(.*/hooks/(?:%s)\.sh)"|(\S*/hooks/(?:%s)\.sh)|(\'.*/hooks/(?:%s)\.sh\'))( .*)?$' % ((
+    "|".join(re.escape(re.sub(r"\.sh$", "", n)) for n in names),) * 3))
 def ours(command):
     m = shape.match(command)
-    return bool(m) and (m.group(1).startswith(root + "/hooks/") or not os.path.exists(m.group(1)))
+    if not m:
+        return False
+    path = m.group(2) or m.group(3) or shlex.split(m.group(4))[0]
+    return path.startswith(root + "/hooks/") or not os.path.exists(path)
 for event in list(hooks):
     hooks[event] = [e for e in hooks[event] if not ours(e.get("command", ""))]
 if mode == "install":
     for row in cfg["hooks"]:
         script, _, args = row["cursorRun"].partition(" ")
-        entry = {"command": f'bash "{root}/hooks/{script}"' + (" " + args if args else "")}
+        entry = {"command": "bash " + shlex.quote(f"{root}/hooks/{script}") + (" " + args if args else "")}
         if "matcher" in row:
             entry["matcher"] = row["matcher"]
         entry["timeout"] = row["timeout"]
