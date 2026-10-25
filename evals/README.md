@@ -16,7 +16,7 @@ claude plugin eval . --scaffold --ablation none --case tdd-test-first --runs 3
 
 Before merging a change to a skill, an eval or the config, run the gate cases with `--runs 5` from a logged-in session; nothing runs them in GitHub.
 
-A case that needs files in its working directory adds a `case.yaml` (`schema_version: "1.1"`, `name`, `context.scaffold_script: scaffold.sh`) and a `scaffold.sh` beside its `prompt.md`; `--scaffold` runs it, and without the flag the case starts in an empty folder.
+A case that needs files in its working directory adds a `case.yaml` (`schema_version: "1.1"`, `name`, `context.scaffold_script: scaffold.sh`) and a `scaffold.sh` beside its `prompt.md`; `--scaffold` runs it, and without the flag the case starts in an empty folder. Its first line refuses a folder holding anything but `.git` (copy the guard from an existing `scaffold.sh`); `tests/test-drift.sh` checks it.
 
 `--ablation none` makes `skill-fired` count toward the score; the default two-arm mode only reports it. Results go to `evals/results/`, which git ignores.
 

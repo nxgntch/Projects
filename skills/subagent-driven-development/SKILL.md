@@ -76,7 +76,7 @@ Build the dispatch from `bash scripts/task-brief PLAN_FILE N` and follow
 [references/dispatch.md](references/dispatch.md): what a dispatch contains, the report file, the
 implementer's no-subagents contract, and never more than one implementation subagent at a time.
 
-Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md`.
+Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md` (Cursor has none).
 
 Template: [implementer-prompt.md](implementer-prompt.md)
 
