@@ -8,6 +8,10 @@
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
 refuses python3 -I scripts/repo-map.py --build
+# Copied graphify commands quote node names for the shell, so a crafted label stays one word.
+shq=$(grep -m1 '^const shq' "$site/code-graph.html") || fail "the code graph quotes no copied command"
+node -e "$shq; process.exit(shq(\"a'b \$(x)\") === \"'a'\\\\''b \$(x)'\" ? 0 : 1)" || fail "shq does not quote for the shell"
+! grep -qE 'graphify (explain|affected|path) "\$\{' "$site/code-graph.html" || fail "a copied graphify command puts a node name in double quotes"
 # The CDN scripts carry config's integrity hashes, so a changed file on the CDN does not run.
 grep -qF "$(get integrity.mermaid)" "$site/index.html" || fail "the map's mermaid script has no integrity hash"
 grep -qF "$(get integrity.vis-network)" "$site/code-graph.html" || fail "the code graph's vis-network script has no integrity hash"

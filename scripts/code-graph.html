@@ -248,6 +248,7 @@ let tab = 'explain', affDepth = 2, pathTarget = null, undirected = false;
 const labelCount = () => G.labelCount || (G.labelCount = G.data.nodes.reduce((m, n) => m.set(n.label, (m.get(n.label) || 0) + 1), new Map()));
 // graphify takes a label when it names one node; otherwise only the ID is unique.
 const ref = n => labelCount().get(n.label) === 1 ? n.label : n.id;
+const shq = s => "'" + String(s).replace(/'/g, "'\\''") + "'"; // one shell word, whatever a node name holds
 const cliLine = cmd => `<div class="cli"><code>${esc(cmd)}</code><button class="copy" data-copy="${esc(cmd)}" aria-label="Copy command">Copy</button></div>`;
 const linkList = ids => `<ul class="links">${ids.map(id => `<li><button data-id="${esc(id)}"><span class="dot" style="background:var(${areaTok(G.nodes.get(id))})"></span><span>${esc(G.nodes.get(id).label)}</span></button></li>`).join('')}</ul>`;
 
@@ -288,14 +289,14 @@ function explainHTML(n) {
     groups.get(key).push(o);
   }
   const hyper = (G.data.hyperedges || []).filter(h => (h.nodes || []).includes(n.id));
-  return cliLine(`graphify explain "${ref(n)}"`)
+  return cliLine(`graphify explain ${shq(ref(n))}`)
     + (hyper.length ? `<p class="note">Part of ${hyper.map(h => esc(h.label)).join(', ')}.</p>` : '')
     + [...groups].sort((a, b) => b[1].length - a[1].length).map(([rel, ids]) => `<p class="rel">${esc(rel)} <span class="count">${ids.length}</span></p>${linkList(ids)}`).join('');
 }
 
 function affectedHTML(n) {
   const levels = affected(n.id, affDepth), total = levels.reduce((s, l) => s + l.length, 0);
-  return cliLine(`graphify affected "${n.id}"${affDepth === 2 ? '' : ` --depth ${affDepth}`}`)
+  return cliLine(`graphify affected ${shq(n.id)}${affDepth === 2 ? '' : ` --depth ${affDepth}`}`)
     + `<div class="controls"><label for="depth">Levels back</label><select id="depth">${[1, 2, 3, 4, 5].map(d => `<option${d === affDepth ? ' selected' : ''}>${d}</option>`).join('')}</select><span class="count">${fmt(total)} nodes</span></div>
       <p class="note">Walks back along calls, imports, references and other dependency links. The graph can miss dependents, so grep before you rely on an empty list.</p>`
     + (total ? levels.map((ids, i) => `<p class="rel">${i ? `Level ${i + 1}` : 'Direct'} <span class="count">${ids.length}</span></p>${linkList(ids)}`).join('') : `<p class="empty">Nothing depends on ${esc(n.label)} through dependency links.</p>`);
@@ -308,7 +309,7 @@ function pathHTML(n) {
   if (!t) return pick + `<p class="empty">Pick an end node to see the shortest chain of links from ${esc(n.label)}.</p>`;
   const chain = shortestPath(n.id, t.id, undirected);
   if (chain) net.selectNodes(chain);
-  return pick + cliLine(`graphify path "${ref(n)}" "${ref(t)}"${undirected ? ' --undirected' : ''}`)
+  return pick + cliLine(`graphify path ${shq(ref(n))} ${shq(ref(t))}${undirected ? ' --undirected' : ''}`)
     + (chain ? `<p class="rel">${chain.length - 1} hop${chain.length === 2 ? '' : 's'}</p>${linkList(chain)}` : `<p class="empty">No ${undirected ? '' : 'directed '}path. ${undirected ? '' : 'Try ignoring link direction.'}</p>`);
 }
 
