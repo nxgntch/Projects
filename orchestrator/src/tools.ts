@@ -22,7 +22,8 @@ export function inside(root: string, path: string): string {
     const rel = relative(r, f);
     if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`${path} is outside the workspace`);
     // A hook written there runs on the next commit, approved or not. Windows also reaches it as GIT~1 or ".git.".
-    const first = rel.split(sep)[0].toLowerCase().replace(/[. ]+$/, "");
+    // NTFS also reads ".git::$INDEX_ALLOCATION" as .git, and old HFS+ ignored zero-width characters.
+    const first = rel.split(sep)[0].toLowerCase().replace(/[\u200b-\u200d\u2060\ufeff]/g, "").replace(/:.*$/, "").replace(/[. ]+$/, "");
     if (first === ".git" || /^git~\d+$/.test(first)) throw new Error(`${path} is inside .git`);
   }
   return full;

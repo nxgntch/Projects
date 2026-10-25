@@ -7,11 +7,12 @@ import { Command } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { paths, settings } from "./config.ts";
 import { buildGraph } from "./graph.ts";
+import { inside } from "./tools.ts";
 import { modelDeps } from "./workers.ts";
 
 const { values: opts, positionals } = parseArgs({
@@ -24,10 +25,17 @@ if (!opts.thread && !positionals.length) {
 }
 
 const root = resolve(opts.root ?? process.cwd());
-const db = resolve(root, paths.planning, settings.checkpointFile);
+// A repo can commit .planning (or its .gitignore) as a symlink: refuse one that leads out of the root.
+let db: string, ignore: string;
+try {
+  db = inside(root, join(paths.planning, settings.checkpointFile));
+  ignore = inside(root, join(paths.planning, ".gitignore"));
+} catch {
+  console.error(`Refusing: ${paths.planning} leads outside ${root}`);
+  process.exit(1);
+}
 mkdirSync(dirname(db), { recursive: true });
 // Keeps run progress out of git: out of the clean-tree check and out of each task's commit.
-const ignore = resolve(dirname(db), ".gitignore");
 if (!existsSync(ignore)) writeFileSync(ignore, "*\n");
 if (opts.auto) console.error("--auto: the plan's check commands and the code they test are written by the model and run without asking; use a throwaway checkout or container.");
 const rl = createInterface({ input: process.stdin, output: process.stdout });

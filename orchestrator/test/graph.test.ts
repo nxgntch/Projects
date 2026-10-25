@@ -8,7 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
-import { allChecks, buildGraph, slug, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
+import { allChecks, buildGraph, slug, today, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, hooksFolder, initObservations, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
@@ -578,6 +578,22 @@ const designed = (design: string | null): Partial<Deps> => ({
   brainstorm: async () => ({ question: null, topic: "Ops Console", spec: "spec", notes: null, design }),
 });
 const specText = (root: string) => readFileSync(join(root, paths.specs, readdirSync(join(root, paths.specs))[0]), "utf8");
+
+test("a spec path a repo turned into a symlink is never written through", async () => {
+  const { deps, step } = setup(designed(null));
+  const victim = join(mkdtempSync(join(tmpdir(), "victim-")), "victim");
+  writeFileSync(victim, "keep");
+  mkdirSync(join(deps.root, paths.specs), { recursive: true });
+  symlinkSync(victim, join(deps.root, paths.specs, `${today()}-ops-console-design.md`));
+  await expect(step({ request: "ops console" })).rejects.toThrow(/outside the workspace/);
+  expect(readFileSync(victim, "utf8")).toBe("keep");
+});
+
+test("inside refuses .git reached through an NTFS stream name or a zero-width character", () => {
+  const root = mkdtempSync(join(tmpdir(), "inside-"));
+  expect(() => inside(root, ".git::$INDEX_ALLOCATION/hooks/x")).toThrow(/inside \.git/);
+  expect(() => inside(root, ".g\u200bit/hooks/x")).toThrow(/inside \.git/);
+});
 
 test("a spec that changes no UI runs no design-system search", async () => {
   const { calls, step } = setup(designed(null));
