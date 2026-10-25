@@ -9,7 +9,7 @@ import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, today, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
-import { changes, hooksFolder, initObservations, inside, observationFile, shell, writeObservation } from "../src/tools.ts";
+import { changes, hooksFolder, initObservations, inside, observationFile, plain, shell, shown, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
@@ -543,6 +543,27 @@ test("observationFile quotes prose values, and a skill entry holding a colon", (
   const text = observationFile(observation('Debug: retried "same" fix', ["ponytail", "projects:ponytail"]), 7, "2026-10-15", "orchestrator run: add dark mode");
   expect(text).toContain('id: 7\ntitle: "Debug: retried \\"same\\" fix"\nstatus: open\ntype: internal\nskill: [ponytail, "projects:ponytail"]\nproposes_skill: []\n');
   expect(text).toContain('date: 2026-10-15\nsession_context: "orchestrator run: add dark mode"\nparked_until:\nresolved:\nresolution:\nreference:\ncommands_verified: none\n---\n\n**Issue:** ');
+});
+
+test("observationFile quotes a skill entry that could close the frontmatter early", () => {
+  const text = observationFile(observation("t", ["a]\n---\nx"]), 1, "2026-10-15", "c");
+  expect(text.split(/^---$/m)[1]).toContain("siblings_checked:");
+});
+
+test("commands the orchestrator runs get no secret-looking variable, but keep PATH", async () => {
+  process.env.FOO_API_KEY = "s3cret-value";
+  try {
+    const root = mkdtempSync(join(tmpdir(), "env-"));
+    expect((await shell(root, "printenv FOO_API_KEY")).output).not.toContain("s3cret-value");
+    expect((await shell(root, "printenv PATH")).output.trim()).not.toBe("");
+  } finally {
+    delete process.env.FOO_API_KEY;
+  }
+});
+
+test("shown makes invisible and bidi characters visible; plain drops terminal control codes", () => {
+  expect(shown("a\u202eb")).toContain("\\u202e");
+  expect(plain("\u001b]52;c;x\u0007hi")).toBe("]52;c;xhi");
 });
 
 test("observationFile writes the frontmatter keys and body headings of the file-format template, in its order", () => {

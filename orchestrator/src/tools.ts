@@ -48,10 +48,19 @@ export function bound(child: ChildProcess, seconds: number): { timedOut: () => b
   return { timedOut: () => fired };
 }
 
+/** `s` as a JSON string with invisible and bidi characters written as \\uXXXX, so a command cannot look like another. */
+export const shown = (s: string): string =>
+  JSON.stringify(s).replace(/[\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+
+/** `s` without terminal control codes (newline and tab kept), so model text cannot redraw the screen or set the clipboard. */
+export const plain = (s: string): string => s.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "");
+
 /** Runs a command in `root`, keeping the last `chars` (default settings.outputChars) of its output. */
 export function shell(root: string, command: string, seconds = settings.commandTimeoutSeconds, chars = settings.outputChars): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {
-    const child = spawn(command, { cwd: root, shell: true, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const secret = new RegExp(settings.secretEnv, "i");
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !secret.test(k)));
+    const child = spawn(command, { cwd: root, env, shell: true, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     const limit = bound(child, seconds);
     // Bytes, decoded once at close: a character split across two chunks stays whole. Older bytes beyond 4 per kept character are dropped.
     let chunks: Buffer[] = [];
@@ -91,7 +100,7 @@ export const changes = (root: string, base: string) =>
 /** A task-observer observation file: the frontmatter and body of task-observer's references/file-format.md. A JSON string is a valid YAML double-quoted scalar. */
 export function observationFile(o: Observation, id: number, date: string, context: string): string {
   const q = JSON.stringify;
-  const skill = o.skill.map((s) => (s.includes(":") ? q(s) : s)).join(", ");
+  const skill = o.skill.map((s) => (/^[\w.-]+$/.test(s) ? s : q(s))).join(", ");
   return `---
 id: ${id}
 title: ${q(o.title)}

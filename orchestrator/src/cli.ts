@@ -12,7 +12,7 @@ import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { paths, settings } from "./config.ts";
 import { buildGraph } from "./graph.ts";
-import { inside } from "./tools.ts";
+import { inside, plain, shown } from "./tools.ts";
 import { modelDeps } from "./workers.ts";
 
 const { values: opts, positionals } = parseArgs({
@@ -43,7 +43,7 @@ const rl = createInterface({ input: process.stdin, output: process.stdout });
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));
 const approve = async (command: string) =>
   // JSON.stringify shows control characters, so a command cannot redraw the prompt.
-  opts.auto ? (console.log(`Declined ${JSON.stringify(command)} (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run ${JSON.stringify(command)}? [y/N] `)).trim());
+  opts.auto ? (console.log(`Declined ${shown(command)} (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run ${shown(command)}? [y/N] `)).trim());
 const saver = SqliteSaver.fromConnString(db);
 const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), saver);
 
@@ -66,10 +66,10 @@ const reply = async (p: Pending): Promise<string | boolean> => {
     // One auto answer settles the design; a model that still asks would loop to the step cap.
     if (p.kind === "question" && autoAnswered) throw new Error(`The model asked again in --auto after: ${settings.autoAnswer}`);
     autoAnswered ||= p.kind === "question";
-    console.log(p.kind === "question" ? `\n${p.text}\n> ${settings.autoAnswer}` : `Approved ${p.file} (--auto)`);
+    console.log(p.kind === "question" ? `\n${plain(p.text)}\n> ${settings.autoAnswer}` : `Approved ${p.file} (--auto)`);
     return p.kind === "question" ? settings.autoAnswer : true;
   }
-  if (p.kind === "question") return rl.question(`\n${p.text}\n> `);
+  if (p.kind === "question") return rl.question(`\n${plain(p.text)}\n> `);
   const a = (await rl.question(`\nReview ${p.file}. Type y to approve, or what to change: `)).trim();
   return /^y(es)?$/i.test(a) || a || reply(p);
 };
@@ -99,8 +99,8 @@ rl.close();
 
 const { values: end } = await graph.getState(config);
 process.exitCode = end.outcome === "done" ? 0 : 1;
-console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${end.failure ?? "see the last step"}`);
-if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${m}`).join("\n")}`);
-if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${end.observations.join("\n")}`);
+console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${plain(end.failure ?? "see the last step")}`);
+if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${plain(m)}`).join("\n")}`);
+if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${plain(end.observations.join("\n"))}`);
 // A run that reached an outcome has nothing to resume, so its checkpoints go; a thrown error keeps them for --thread.
 await saver.deleteThread(thread);
