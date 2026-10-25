@@ -327,6 +327,8 @@ while IFS= read -r hit; do
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) printf '%s\n' "${hit/"$a"/}" | grep -qE '\b(curl|wget|npx|uvx|urlopen|git (clone|fetch|pull))\b|https?:' || ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+# The hooks run the tests, so no test installs packages: without orchestrator/node_modules, test-orchestrator.sh stops and says why.
+( copy_repo; exits 1 bash tests/test-orchestrator.sh; has "$out" "run npm ci in orchestrator/" )
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
 while IFS= read -r a; do
   [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac

@@ -275,7 +275,7 @@ Needs Node 22.18+. Models:
 Run it from the project you want to change, or point at it with `--root <dir>`:
 
 ```bash
-npm ci --prefix Projects/orchestrator                         # once per clone
+npm ci --prefix Projects/orchestrator   # once per clone and after package-lock.json changes; downloads better-sqlite3's prebuilt binary (no lockfile hash covers it)
 node Projects/orchestrator/src/cli.ts "add a dark mode toggle"
 node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>]   # resume a run that stopped on an error
 ```
