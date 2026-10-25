@@ -28,6 +28,10 @@ git rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&
 dir=$("${BASH:-bash}" "$sdd/sdd-workspace" "$plan")
 log="$dir/task-${n}-tests.log"
 ledger="$dir/progress.md"
+# A repo can commit the workspace with a symlink here, to aim the write elsewhere: never write through one.
+for f in "$log" "$ledger"; do
+  [ ! -L "$f" ] || { echo "task-done: $f is a symlink; refusing to write through it" >&2; exit 1; }
+done
 
 # Refuse a task the plan lacks (task-brief's exit 3), uncommitted tracked
 # changes, and an empty BASE..HEAD unless the ledger holds a ruling for it.

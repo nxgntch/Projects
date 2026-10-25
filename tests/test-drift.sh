@@ -310,9 +310,9 @@ done
 # No upstream reach unless the owner authorizes it: shipped files may not run another install's copy,
 # point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
 # exact text of the line to checks.authorizedUpstream in config/config.json.
-NET='\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|push|submodule|ls-remote)|npx|pip[0-9.]* install|npm (ci|install|i)|uv tool install|uvx|urllib|urlopen|http\.client|httpx|aiohttp|socket\.(socket|create_connection)|requests\.(get|post)|Invoke-(WebRequest|RestMethod)|nc|ncat|scp|sftp|rsync|telnet)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:'
+NET='\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|push|submodule|ls-remote)|npx|pip[0-9.]* install|npm (ci|install|i)|uv tool install|uvx|urllib|urlopen|http\.client|httpx|aiohttp|socket\.(socket|create_connection)|requests\.(get|post)|Invoke-(WebRequest|RestMethod)|nc|ncat|scp|sftp|rsync|telnet)\b|(^|[[:space:];|&(])(ssh|gh) [a-z]|/dev/(tcp|udp)/|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:'
 # The pattern itself: each way to reach the network below must match it, and a plain git command must not.
-for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.client' 'nc host 443' 'scp f h:' 'Invoke-RestMethod https://x'; do
+for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.client' 'nc host 443' 'scp f h:' 'Invoke-RestMethod https://x' 'exec 3<>/dev/tcp/h/443' 'ssh host ls' 'gh repo clone o/r'; do
   printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern misses: $x"
 done
 ! printf 'git status\n' | grep -qE "$NET" || fail "the network pattern matches a plain git status"

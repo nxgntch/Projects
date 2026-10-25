@@ -38,6 +38,12 @@ refuses bash "$EP/task-done" docs/a/plan.md 1 "$base" -- false
 git commit -q --allow-empty -m work1
 bash "$EP/task-done" docs/a/plan.md 1 "$base" -- true >/dev/null
 grep -q 'Task 1: complete' "$wa/progress.md" || fail "task-done did not record a passing run"
+# A test log or ledger a repo replaced with a symlink is never written through.
+echo keep > "$TMP/v1"; echo keep > "$TMP/v2"; ln -s "$TMP/v1" "$wa/task-2-tests.log"
+refuses bash "$EP/task-done" docs/a/plan.md 2 "$base" -- echo hi; [ "$(cat "$TMP/v1")" = keep ] || fail "task-done wrote through a symlinked test log"
+mv "$wa/progress.md" "$TMP/ledger.bak"; ln -s "$TMP/v2" "$wa/progress.md"
+refuses bash "$EP/task-done" docs/a/plan.md 3 "$base" -- true; [ "$(cat "$TMP/v2")" = keep ] || fail "task-done appended through a symlinked ledger"
+unlink "$wa/progress.md"; unlink "$wa/task-2-tests.log"; mv "$TMP/ledger.bak" "$wa/progress.md"
 
 # task-done refuses an empty range (unless the ledger rules on it), a dirty tracked tree, and a task the plan lacks.
 head=$(git rev-parse HEAD); before=$(cat "$wa/progress.md")
