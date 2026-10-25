@@ -36,10 +36,11 @@ git fsck --no-dangling 2>&1 | grep -q . && fail "the hook's tests wrote into the
 # run_tests keeps its own variables: the caller's t survives.
 t=keep; . "$ROOT/.githooks/run-tests.sh"; run_tests x y tests/test-always.sh; [ "$t" = keep ] || fail "run_tests overwrote the caller's t"
 # run_tests removes its temp folder when it is stopped, not only when it finishes.
-d=$(mktemp -d "$TMP/XXXXXX"); printf 'sleep 5\n' > "$TMP/slow.sh"
+d=$(mktemp -d "$TMP/XXXXXX"); printf 'echo $$ > "$TMP/slow.pid"; sleep 5\n' > "$TMP/slow.sh"
 ( export TMPDIR="$d"; . "$ROOT/.githooks/run-tests.sh"; run_tests x y "$TMP/slow.sh" ) & p=$!
 sleep 1; kill -TERM "$p"; wait "$p" 2>/dev/null || true
 [ -z "$(ls -A "$d")" ] || fail "run_tests left its temp folder after being stopped"
+! kill -0 "$(cat "$TMP/slow.pid")" 2>/dev/null || fail "run_tests left its tests running after being stopped"
 # The session hook sets the repo's hooks path once and leaves another one alone.
 repo; bash -c "$hook"; [ "$(git config core.hooksPath)" = .githooks ] || fail "the session hook did not turn the hooks on"
 repo; git config core.hooksPath .husky; bash -c "$hook"; [ "$(git config core.hooksPath)" = .husky ] || fail "the session hook replaced a hooks path"

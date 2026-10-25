@@ -237,6 +237,7 @@ create_files_in() {
         plan_template="task_plan_autonomous.md"
     fi
     # Refuse a planted link before copying any template, so a refusal leaves no half-made plan.
+    local f
     for f in task_plan.md findings.md progress.md; do [ -f "$1/$f" ] || refuse_symlink "$1/$f" || exit 1; done
     copy_template "$plan_template" "$1/task_plan.md"
     copy_template "$findings_template" "$1/findings.md"
