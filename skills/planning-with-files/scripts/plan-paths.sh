@@ -267,6 +267,8 @@ refuse_symlink() {
 
 # plan_tracked <path/to/task_plan.md>: 0 when git tracks it, a plan that came with the repo and may be someone else's.
 plan_tracked() {
+    # A plan folder git reads as another repo (a bare one a clone carried) is foreign too: never this repo's own plan.
+    [ "$(git -C "$(dirname "$1")" rev-parse --absolute-git-dir 2>/dev/null)" = "$(git -C "${PWF_PLAN_ROOT:-.}" rev-parse --absolute-git-dir 2>/dev/null)" ] || return 0
     git -C "$(dirname "$1")" ls-files --error-unmatch -- "$(basename "$1")" >/dev/null 2>&1
 }
 

@@ -206,4 +206,9 @@ out=$(bash "$H/plan-inject.sh"); has "$out" "is committed to git"; lacks "$out" 
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ] || fail "stop.sh kept a committed plan going"
 # Outside any repo (an unzipped download), a plan is injected as before.
 cd "$(plan_in in_progress)"; has "$(bash "$H/plan-inject.sh")" "ACTIVE PLAN"
+# A committed plan folder shaped like a bare repo makes git look there, not in this repo: still foreign, never injected or kept going.
+repo bare; mkdir -p "$PLANNING/evil/objects" "$PLANNING/evil/refs"; echo 'ref: refs/heads/main' > "$PLANNING/evil/HEAD"
+touch "$PLANNING/evil/objects/.k" "$PLANNING/evil/refs/.k"; phase_plan in_progress > "$PLANNING/evil/task_plan.md"
+git add -f -A; git commit -qm evil --no-verify
+lacks "$(bash "$H/plan-inject.sh")" "ACTIVE PLAN"; [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ] || fail "stop.sh kept a bare-repo plan going"
 echo PASS
