@@ -246,10 +246,10 @@
     "semantic_hash": "8d1b12b0a955b51d8ea8498cb523e2c8"
   },
   "skills/planning-with-files/scripts/init-session.sh": {
-    "mtime": 1792947147.5686,
-    "seen": 1792947250.8278897,
-    "ast_hash": "04acba30c36bb42b72d98579fe41d0e6",
-    "semantic_hash": "04acba30c36bb42b72d98579fe41d0e6"
+    "mtime": 1792947516.592729,
+    "seen": 1792947559.633184,
+    "ast_hash": "23d79f6ccdc2ba5b15e447c7355997e5",
+    "semantic_hash": "23d79f6ccdc2ba5b15e447c7355997e5"
   },
   "skills/planning-with-files/scripts/ledger-append.sh": {
     "mtime": 1792890804.2519338,
@@ -1452,16 +1452,16 @@
     "semantic_hash": "8a7a582a5193df1347477a783e1e5ccb"
   },
   ".githooks/run-tests.sh": {
-    "mtime": 1792947147.5648549,
-    "seen": 1792947250.8277445,
-    "ast_hash": "a9e51cf857217f57749f1fcfe50a3db7",
-    "semantic_hash": "a9e51cf857217f57749f1fcfe50a3db7"
+    "mtime": 1792947516.592084,
+    "seen": 1792947559.633047,
+    "ast_hash": "4b953bb7de63c03245eb414fe55ef518",
+    "semantic_hash": "4b953bb7de63c03245eb414fe55ef518"
   },
   "tests/test-pre-commit.sh": {
-    "mtime": 1792947129.3143425,
-    "seen": 1792947250.8279674,
-    "ast_hash": "4159fee53a95a6c2f9e9c0b57b1b8bd8",
-    "semantic_hash": "4159fee53a95a6c2f9e9c0b57b1b8bd8"
+    "mtime": 1792947509.7298028,
+    "seen": 1792947559.6332703,
+    "ast_hash": "6bab60b5750e84958f363ed27fe5be90",
+    "semantic_hash": "6bab60b5750e84958f363ed27fe5be90"
   },
   "docs/specs/2026-10-24-security-remediation-design.md": {
     "mtime": 1792862799.2000687,
