@@ -12,6 +12,8 @@ PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 
 # Each reminder costs the model a turn: none for edits to the plan files
 # themselves, or while progress.md changed in the last PWF_REMIND_MINUTES.
+# A plan committed to git may be someone else's: it gets no reminders either.
+if [ -f "$PLAN_FILE" ] && plan_tracked "$PLAN_FILE"; then echo '{}'; exit 0; fi
 if [ -f "$PLAN_FILE" ]; then
     # Match the edited file's name; without a file_path, the whole input.
     FILE=''; [[ ${INPUT:-} =~ \"file_path\"\ *:\ *\"([^\"]*)\" ]] && FILE="${BASH_REMATCH[1]}"
