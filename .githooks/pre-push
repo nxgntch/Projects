@@ -9,7 +9,7 @@ cd "$(git rev-parse --show-toplevel)"
   [ "${rsha:-0}" = 0000000000000000000000000000000000000000 ] || ! git merge-base --is-ancestor "${rsha:-0}" HEAD 2>/dev/null || PUSHED=$rsha
   case "$(git rev-parse -q --verify "$sha^{commit}" 2>/dev/null || echo "$sha")" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
 done
-# The tests write only to their own temp dirs (and npm ci to the git-ignored orchestrator/node_modules), so they run side by side.
+# The tests write only to their own temp dirs, so they run side by side; none installs packages (run npm ci in orchestrator/ yourself).
 . "$(dirname "$prompt")/run-tests.sh"
 run_tests pre-push push tests/*.sh || exit 1
 echo "pre-push: all checks passed."

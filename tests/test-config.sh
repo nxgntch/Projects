@@ -77,11 +77,14 @@ copy_repo
 sed -i.bak 's/graphifyy==[0-9.]*/graphifyy==0.0.1/' README.md && rm README.md.bak
 out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "a hand-edited pin was not caught"
 has "$out" 'stale: README.md'
-sed -i.bak 's/"graphifyy": "[^"]*"/"graphifyy": "9.9.9"/' config/config.json && rm config/config.json.bak
+sed -i.bak 's/\("versions": {"graphifyy": \)"[^"]*"/\1"9.9.9"/' config/config.json && rm config/config.json.bak
 spec=$(git ls-files docs/specs | head -1); echo 'graphifyy==0.0.2' >> "$spec"
 python3 -I scripts/sync-config.py >/dev/null
 grep -qF 'graphifyy==9.9.9' .claude/settings.json && grep -qF 'graphifyy==9.9.9' README.md || fail "versions.graphifyy not rendered"
 grep -qF 'graphifyy==0.9.93' config/config.json || fail "sync rewrote an owner authorization"
+sed -i.bak 's/"excludeNewer": {"graphifyy": "[^"]*"}/"excludeNewer": {"graphifyy": "2030-01-01"}/' config/config.json && rm config/config.json.bak
+python3 -I scripts/sync-config.py >/dev/null
+grep -qF 'graphifyy==9.9.9 --exclude-newer 2030-01-01' .claude/settings.json && grep -qF 'graphifyy==9.9.9 --exclude-newer 2030-01-01' README.md || fail "excludeNewer.graphifyy not rendered"
 grep -qF 'graphifyy==0.0.2' "$spec" || fail "sync rewrote a dated spec"
 # A version ends on its last word character: a full stop after it is prose.
 printf 'pip install graphifyy==0.0.3.\n' >> README.md

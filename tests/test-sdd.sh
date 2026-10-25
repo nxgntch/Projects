@@ -19,6 +19,10 @@ printf '### Task 1: a\none\n### Task 10: b\nten\n' > docs/a/ten.md
 bash "$SDD/task-brief" docs/a/ten.md 1 "$TMP/b1.md" >/dev/null; ! grep -q ten "$TMP/b1.md" || fail "task 1's brief took in task 10"
 exits 3 bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/x.md"
 
+# A dangling .gitignore link in the workspace folder counts as existing: nothing is created through it.
+( cd "$(mktemp -d "$TMP/XXXXXX")" && git init -q && mkdir -p .superpowers/sdd && ln -s "$TMP/made" .superpowers/sdd/.gitignore && mkdir -p docs/p && touch docs/p/plan.md && bash "$SDD/sdd-workspace" docs/p/plan.md >/dev/null )
+[ ! -e "$TMP/made" ] || fail "sdd-workspace created .gitignore through a dangling link"
+
 # Two plans with one file name get two workspaces; one plan always gets the same one.
 wa=$(bash "$SDD/sdd-workspace" docs/a/plan.md); wb=$(bash "$SDD/sdd-workspace" docs/b/plan.md)
 [ "$wa" != "$wb" ] || fail "docs/a/plan.md and docs/b/plan.md share workspace $wa"
@@ -34,6 +38,12 @@ refuses bash "$EP/task-done" docs/a/plan.md 1 "$base" -- false
 git commit -q --allow-empty -m work1
 bash "$EP/task-done" docs/a/plan.md 1 "$base" -- true >/dev/null
 grep -q 'Task 1: complete' "$wa/progress.md" || fail "task-done did not record a passing run"
+# A test log or ledger a repo replaced with a symlink is never written through.
+echo keep > "$TMP/v1"; echo keep > "$TMP/v2"; ln -s "$TMP/v1" "$wa/task-2-tests.log"
+refuses bash "$EP/task-done" docs/a/plan.md 2 "$base" -- echo hi; [ "$(cat "$TMP/v1")" = keep ] || fail "task-done wrote through a symlinked test log"
+mv "$wa/progress.md" "$TMP/ledger.bak"; ln -s "$TMP/v2" "$wa/progress.md"
+refuses bash "$EP/task-done" docs/a/plan.md 3 "$base" -- true; [ "$(cat "$TMP/v2")" = keep ] || fail "task-done appended through a symlinked ledger"
+unlink "$wa/progress.md"; unlink "$wa/task-2-tests.log"; mv "$TMP/ledger.bak" "$wa/progress.md"
 
 # task-done refuses an empty range (unless the ledger rules on it), a dirty tracked tree, and a task the plan lacks.
 head=$(git rev-parse HEAD); before=$(cat "$wa/progress.md")

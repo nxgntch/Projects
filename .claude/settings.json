@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ \"$CLAUDE_CODE_REMOTE\" = true ] && ! command -v graphify >/dev/null 2>&1 && command -v uv >/dev/null 2>&1 && uv tool install -q graphifyy==0.9.93 >/dev/null 2>&1; exit 0",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" = true ] && ! command -v graphify >/dev/null 2>&1 && command -v uv >/dev/null 2>&1 && uv tool install -q graphifyy==0.9.93 --exclude-newer 2026-10-21 >/dev/null 2>&1; exit 0",
             "timeout": 180
           },
           {

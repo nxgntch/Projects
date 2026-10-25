@@ -310,9 +310,15 @@ done
 # No upstream reach unless the owner authorizes it: shipped files may not run another install's copy,
 # point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
 # exact text of the line to checks.authorizedUpstream in config/config.json.
+NET='\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|push|submodule|ls-remote)|npx|pip[0-9.]* install|npm (ci|install|i)|uv tool install|uvx|urllib|urlopen|http\.client|httpx|aiohttp|socket\.(socket|create_connection)|requests\.(get|post)|Invoke-(WebRequest|RestMethod)|nc|ncat|scp|sftp|rsync|telnet)\b|(^|[[:space:];|&(])(ssh|gh) [a-z]|/dev/(tcp|udp)/|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:'
+# The pattern itself: each way to reach the network below must match it, and a plain git command must not.
+for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.client' 'nc host 443' 'scp f h:' 'Invoke-RestMethod https://x' 'exec 3<>/dev/tcp/h/443' 'ssh host ls' 'gh repo clone o/r'; do
+  printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern misses: $x"
+done
+! printf 'git status\n' | grep -qE "$NET" || fail "the network pattern matches a plain git status"
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
-          git grep -nIE '\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|submodule|ls-remote)|npx|pip install|npm install|uv tool install|uvx|urllib|urlopen|requests\.(get|post)|Invoke-WebRequest)\b|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:' \
+          git grep -nIE "$NET" \
             -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
@@ -321,6 +327,8 @@ while IFS= read -r hit; do
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) printf '%s\n' "${hit/"$a"/}" | grep -qE '\b(curl|wget|npx|uvx|urlopen|git (clone|fetch|pull))\b|https?:' || ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+# The hooks run the tests, so no test installs packages: without orchestrator/node_modules, test-orchestrator.sh stops and says why.
+( copy_repo; exits 1 bash tests/test-orchestrator.sh; has "$out" "run npm ci in orchestrator/" )
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
 while IFS= read -r a; do
   [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac

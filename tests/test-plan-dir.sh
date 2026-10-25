@@ -183,4 +183,12 @@ for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit
 has "$(edit s1)" "planning-with-files"
 [ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
 [ "$(edit s2)" = "{}" ] || fail "another session shared the count"
+# A repo can plant symlinks where the planning scripts write; none is written through, and the gate lets the session stop.
+repo sym; echo keep > "$TMP/victim"; printf 'autonomous gate\n' > .mode; ln -s "$TMP/victim" .stop_blocks
+exits 1 bash "$PWF/init-session.sh"; has "$out" "refusing to write through it"; [ "$(cat "$TMP/victim")" = keep ] || fail "init-session wrote through .stop_blocks"
+repo gate; init_plan --gated "Gate"; G=$(ls -d "$PLANNING"/*/); rm -f "$G.stop_blocks"; ln -s "$TMP/victim" "$G.stop_blocks"
+has "$(bash "$PWF/check-complete.sh" --gate "${G}task_plan.md")" "Gate off"; [ "$(cat "$TMP/victim")" = keep ] || fail "the gate wrote through .stop_blocks"
+repo tpl; ln -s "$TMP/made" findings.md; exits 1 bash "$PWF/init-session.sh"; [ ! -e "$TMP/made" ] || fail "init-session wrote through a dangling findings.md"
+repo tpl2; ln -s "$TMP/victim" findings.md; has "$(bash "$PWF/init-session.sh" 2>&1)" "findings.md already exists"
+repo gi; mkdir "$PLANNING"; ln -s "$TMP/made2" "$PLANNING/.gitignore"; init_plan "Named"; [ ! -e "$TMP/made2" ] || fail "init-session created .gitignore through a dangling link"
 echo PASS

@@ -154,6 +154,7 @@ apply_v3_mode() {
 
     # (a) reset the gate block counter and drop any stale gate ledger so a prior
     #     run's high block count cannot let the next run stop instantly.
+    refuse_symlink "${_mode_dir}/.stop_blocks" && refuse_symlink "${_mode_dir}/.mode" || exit 1
     printf '0\n' > "${_mode_dir}/.stop_blocks"
     rm -f "${_mode_dir}/.gate_last_ledger" 2>/dev/null || true
 
@@ -218,6 +219,8 @@ print_v3_mode_status() {
 copy_template() {
     if [ -f "$2" ]; then
         echo "$2 already exists, skipping"
+    elif ! refuse_symlink "$2"; then
+        exit 1
     else
         cp "$TEMPLATE_DIR/$1" "$2"
         echo "Created $2"
@@ -259,7 +262,7 @@ if [ "$SLUG_MODE" -eq 1 ]; then
         exit 1
     fi
     # Plans are working notes; keep them out of git unless the owner opts in.
-    [ -e "${PLAN_ROOT}/.gitignore" ] || printf '*\n' > "${PLAN_ROOT}/.gitignore"
+    [ -e "${PLAN_ROOT}/.gitignore" ] || [ -L "${PLAN_ROOT}/.gitignore" ] || printf '*\n' > "${PLAN_ROOT}/.gitignore"
     counter=2
     # mkdir claims the id atomically, so two sessions starting the same task get different plans.
     until mkdir "${PLAN_ROOT}/${PLAN_ID}" 2>/dev/null; do
