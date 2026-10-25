@@ -95,6 +95,7 @@
     "preCommit": {"always": ["tests/test-config.sh", "tests/test-drift.sh"], "never": ["tests/test-refresh-graph.sh"], "runAllFor": ["tests/lib.bash", "config/config.json", ".githooks/"], "byPrefix": {"orchestrator/": ["tests/test-orchestrator.sh"]}},
     "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],
     "authorizedUpstream": [
+      "git -C \"$root\" push -q -u origin \"HEAD:$b\" >/dev/null 2>&1",
       "claude -p --tools Read,Grep,Glob",
       "branch() { b=$(git -C \"$clone\" ls-remote --symref origin HEAD 2>/dev/null | awk '$1 == \"ref:\" && $3 == \"HEAD\" { sub(\"refs/heads/\", \"\", $2); print $2 }'); echo \"${b:-$(git -C \"$clone\" branch --show-current)}\"; }",
       "err=$(git -C \"$clone\" pull -q --rebase --autostash origin \"$(branch)\" 2>&1) || { git -C \"$clone\" rebase --abort >/dev/null 2>&1; cp -R \"$keep/.\" \"$id_dir\" 2>/dev/null; rm -rf \"$keep\"; warn \"could not pull $remote ($(echo \"$err\" | tail -1)); working from the local copy\"; }",
