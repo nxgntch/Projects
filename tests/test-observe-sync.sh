@@ -51,6 +51,13 @@ echo "old key AKIA$(printf 'B%.0s' $(seq 1 16))" > "$TMP/one/skill-observations/
 git -C "$TMP/one" add -A && git -C "$TMP/one" commit -qm old --no-verify && git -C "$TMP/one" push -q origin HEAD 2>/dev/null
 rm "$TMP/one/skill-observations/observation-log/0008-old.md"; out=$(PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1)
 lacks "$out" "looks like it holds a secret"
+# A key already in an unpushed commit (made by hand, past the staging check) is never pushed either.
+n=$(git -C "$TMP/remote.git" rev-list --count HEAD)
+echo "note ghp_$(printf 'c%.0s' $(seq 1 36))" > "$TMP/one/skill-observations/observation-log/0009-hand.md"
+git -C "$TMP/one" add -A && git -C "$TMP/one" commit -qm hand --no-verify
+out=$(PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1); has "$out" "an unpushed commit holds"
+[ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed a commit holding a key"
+git -C "$TMP/one" reset -q --hard HEAD~1   # drop it, as the warning says
 
 # Two clones each create an entry with new-observation.sh (both issue the same id): both entries reach the remote, the
 # per-clone id counter is never committed, and the second stop leaves no rebase behind.

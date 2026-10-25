@@ -17,6 +17,8 @@ const Settings = z.strictObject({
   claudeCodeTools: z.strictObject({ read: z.array(z.string()).min(1), edit: z.array(z.string()) }),
   /** Variable names (a case-insensitive regex) left out of every command the orchestrator runs: the model writes the code those commands run. */
   secretEnv: z.string(),
+  /** Values (a regex) left out too, whatever the name: a URL that carries a password. */
+  secretValue: z.string(),
   /** Environment variables set on every claude-code step, on top of the parent's. */
   claudeCodeEnv: z.record(z.string(), z.string()),
   /** Checkpoint file name inside paths.planning. */
