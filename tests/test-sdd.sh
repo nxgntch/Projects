@@ -19,6 +19,10 @@ printf '### Task 1: a\none\n### Task 10: b\nten\n' > docs/a/ten.md
 bash "$SDD/task-brief" docs/a/ten.md 1 "$TMP/b1.md" >/dev/null; ! grep -q ten "$TMP/b1.md" || fail "task 1's brief took in task 10"
 exits 3 bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/x.md"
 
+# A dangling .gitignore link in the workspace folder counts as existing: nothing is created through it.
+( cd "$(mktemp -d "$TMP/XXXXXX")" && git init -q && mkdir -p .superpowers/sdd && ln -s "$TMP/made" .superpowers/sdd/.gitignore && mkdir -p docs/p && touch docs/p/plan.md && bash "$SDD/sdd-workspace" docs/p/plan.md >/dev/null )
+[ ! -e "$TMP/made" ] || fail "sdd-workspace created .gitignore through a dangling link"
+
 # Two plans with one file name get two workspaces; one plan always gets the same one.
 wa=$(bash "$SDD/sdd-workspace" docs/a/plan.md); wb=$(bash "$SDD/sdd-workspace" docs/b/plan.md)
 [ "$wa" != "$wb" ] || fail "docs/a/plan.md and docs/b/plan.md share workspace $wa"

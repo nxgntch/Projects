@@ -258,6 +258,13 @@ phase_counts() {
     ' "$@"
 }
 
+# refuse_symlink <path>: 0 unless <path> is a symlink; a repo can plant one where a script writes, to aim the write elsewhere.
+refuse_symlink() {
+    [ ! -L "$1" ] && return 0
+    echo "planning-with-files: $1 is a symlink; refusing to write through it" >&2
+    return 1
+}
+
 # plan_tracked <path/to/task_plan.md>: 0 when git tracks it, a plan that came with the repo and may be someone else's.
 plan_tracked() {
     git -C "$(dirname "$1")" ls-files --error-unmatch -- "$(basename "$1")" >/dev/null 2>&1

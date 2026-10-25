@@ -57,4 +57,7 @@ init_plan "Done Task"
 finish_plan "$PLANNING"/*/task_plan.md
 refuses env -u PLAN_ID sh "$L" progress "late"
 [ ! -e ledger-main.jsonl ] || fail "ledger-append wrote ledger-main.jsonl into the project root"
+# A symlinked ledger is never appended through.
+cd "$TMP"; echo keep > "$TMP/victim"; ln -sf "$TMP/victim" "$PLANNING/$PLAN_ID/ledger-main.jsonl"
+exits 1 env PLAN_ID="$PLAN_ID" sh "$L" progress x; [ "$(cat "$TMP/victim")" = keep ] || fail "ledger-append wrote through a symlinked ledger"
 echo PASS

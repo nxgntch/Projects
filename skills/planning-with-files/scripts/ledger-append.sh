@@ -202,6 +202,7 @@ if [ -n "${FILES_CSV}" ]; then
     FILES_JSON="${FILES_JSON}]"
 fi
 
+refuse_symlink "${LEDGER_FILE}" || exit 1
 # No lock: a line within 1 KB is one write to an O_APPEND file, so agents
 # sharing a ledger never split each other's lines (tests/test-ledger.sh).
 printf '{"ts":"%s","agent":"%s","phase":"%s","event":"%s","summary":"%s","files":%s}\n' \

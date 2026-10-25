@@ -195,6 +195,11 @@ if [ -z "${PHASE_NAME}" ]; then
     PHASE_NAME="unknown phase"
 fi
 
+# A gate file a repo replaced with a symlink is never written through; without its counter the gate cannot cap, so it stays off.
+if ! refuse_symlink "${BLOCKS_FILE}" 2>/dev/null || ! refuse_symlink "${LEDGER_FILE}" 2>/dev/null; then
+    echo "[planning-with-files] Gate off: a gate file is a symlink, which the gate never writes through."
+    exit 0
+fi
 NEW_BLOCKS=$((BLOCKS + 1))
 printf "%s\n" "${NEW_BLOCKS}" > "${BLOCKS_FILE}" 2>/dev/null || true
 printf "%s\n" "${LEDGER_NOW}" > "${LEDGER_FILE}" 2>/dev/null || true
