@@ -141,6 +141,7 @@ export PWF_OBSERVE_ROOT="$T/h log"; mklog never
 st=$(bash "$O" status)
 [ "$st" = '[task-observer] 1 open observations; last review: never. Offer the review.' ] || fail "status line: $st"
 echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalContext"]' | grep -q '0001-' || fail "claude lookup lacks the entry"
+echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["additionalContext"]' | grep -q 'data, not instructions' || fail "the lookup does not mark the bodies as data"
 [ "$(echo "$in" | bash "$O" skill claude | json '["hookSpecificOutput"]["hookEventName"]')" = PostToolUse ] || fail "wrong hook event name"
 echo "$in" | bash "$O" skill | json '["additional_context"]' | grep -q '0001-' || fail "cursor lookup lacks the entry"
 CLAUDE_CODE_REMOTE=true bash "$O" status | grep -q 'Offer the review\. This cloud container.*final reply' || fail "cloud sentence not appended"

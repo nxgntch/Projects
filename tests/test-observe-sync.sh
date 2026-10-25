@@ -29,6 +29,15 @@ echo a > "$TMP/one/skill-observations/observation-log/0002-a.md"; PWF_OBSERVE_RO
 echo b > "$TMP/two/skill-observations/observation-log/0003-b.md"; PWF_OBSERVE_ROOT="$TMP/two" bash "$S" stop
 for f in 0002-a 0003-b; do git -C "$TMP/remote.git" show "HEAD:skill-observations/observation-log/$f.md" >/dev/null 2>&1 || fail "$f.md missing from the remote after concurrent stops"; done
 
+# A staged observation that holds a real key shape is neither committed nor pushed; one that only names a token is.
+n=$(git -C "$TMP/remote.git" rev-list --count HEAD)
+printf 'key ghp_%s\n' "$(printf 'a%.0s' $(seq 1 36))" > "$TMP/one/skill-observations/observation-log/0004-k.md"
+out=$(PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1); has "$out" "looks like it holds a secret"
+[ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop pushed an observation holding a key"
+rm "$TMP/one/skill-observations/observation-log/0004-k.md"
+echo "rotate the token weekly" > "$TMP/one/skill-observations/observation-log/0005-t.md"; PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop
+git -C "$TMP/remote.git" show HEAD:skill-observations/observation-log/0005-t.md >/dev/null 2>&1 || fail "a note naming a token was held back"
+
 # Two clones each create an entry with new-observation.sh (both issue the same id): both entries reach the remote, the
 # per-clone id counter is never committed, and the second stop leaves no rebase behind.
 OS=skills/task-observer/scripts; E='---\nid: 0\nstatus: open\nsiblings_checked: "none"\n---\n'

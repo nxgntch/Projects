@@ -4,6 +4,7 @@
 # observe_root_or_exit  the same, but prints the refusal to stderr and exits 2
 # STATUS_AWK            awk source defining fm_status(line): a `status:` line's value, without the key,
 #                       surrounding quotes, a trailing CR or a # comment
+# SECRET_RE             ERE matching a real credential shape (cloud, GitHub, OpenAI/Anthropic, Slack, Google keys, PEM private keys)
 # in_clone <clone> <dir>  0 when <clone>/.git exists and both paths are in one git work tree
 observe_root() {
   root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
@@ -15,6 +16,7 @@ observe_root() {
 observe_root_or_exit() {
   observe_root || { echo "PWF_OBSERVE_ROOT must be an ABSOLUTE path, never relative to the cwd: got '$root'" >&2; exit 2; }
 }
+SECRET_RE='(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-(ant-)?[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{35})'
 STATUS_AWK='function fm_status(l) {
   sub(/^status:[ \t]*/, "", l); sub(/\r$/, "", l); sub(/[ \t]+#.*$/, "", l); sub(/[ \t]+$/, "", l)
   sub(/^["\047]/, "", l); sub(/["\047]$/, "", l); return l
