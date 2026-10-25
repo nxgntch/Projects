@@ -195,14 +195,14 @@ if [ -z "${PHASE_NAME}" ]; then
     PHASE_NAME="unknown phase"
 fi
 
-# A gate file a repo replaced with a symlink is never written through; without its counter the gate cannot cap, so it stays off.
-if ! refuse_symlink "${BLOCKS_FILE}" 2>/dev/null || ! refuse_symlink "${LEDGER_FILE}" 2>/dev/null; then
-    echo "[planning-with-files] Gate off: a gate file is a symlink, which the gate never writes through."
-    exit 0
-fi
+# A gate file a repo replaced with a symlink is never written through, and one it made a folder cannot count;
+# without its counter the gate cannot cap, so it stays off.
+gate_off() { echo "[planning-with-files] Gate off: a gate file is a symlink or not a file, so the gate cannot count its blocks."; exit 0; }
+for f in "${BLOCKS_FILE}" "${LEDGER_FILE}"; do
+    refuse_symlink "$f" 2>/dev/null && { [ ! -e "$f" ] || [ -f "$f" ]; } || gate_off
+done
 NEW_BLOCKS=$((BLOCKS + 1))
-printf "%s\n" "${NEW_BLOCKS}" > "${BLOCKS_FILE}" 2>/dev/null || true
-printf "%s\n" "${LEDGER_NOW}" > "${LEDGER_FILE}" 2>/dev/null || true
+{ printf "%s\n" "${NEW_BLOCKS}" > "${BLOCKS_FILE}" && printf "%s\n" "${LEDGER_NOW}" > "${LEDGER_FILE}"; } 2>/dev/null || gate_off
 
 printf "[planning-with-files] Gated plan incomplete: phase '%s' is in_progress (%s/%s complete, gate block %s/%s). Finish or update the plan, then stop.\n" \
     "${PHASE_NAME}" "${COMPLETE}" "${TOTAL}" "${NEW_BLOCKS}" "${CAP}"

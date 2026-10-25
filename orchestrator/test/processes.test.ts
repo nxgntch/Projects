@@ -2,7 +2,7 @@
 // The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -35,6 +35,16 @@ test.concurrent("the cli creates the planning folder's .gitignore and keeps an e
   const fresh = mkdtempSync(join(tmpdir(), "cli-"));
   expect((await cli(["--root", fresh, "--auto", "x"])).status).toBe(1);
   expect(readFileSync(join(fresh, paths.planning, ".gitignore"), "utf8")).toBe("*\n");
+});
+
+test.concurrent("a .planning folder that leads outside the root is refused", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  const outside = mkdtempSync(join(tmpdir(), "outside-"));
+  symlinkSync(outside, join(root, paths.planning));
+  const r = await cli(["--root", root, "--auto", "x"]);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain(`Refusing: ${paths.planning} leads outside`);
+  expect(readdirSync(outside)).toEqual([]);
 });
 
 test.concurrent("--auto warns that the plan's model-written checks run without asking", async () => {

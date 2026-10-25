@@ -52,6 +52,15 @@ refuses grep -q 'observe-sync.sh.* start' "$HOME/.cursor/hooks.json"; grep -q 'o
 mkdir "$TMP/empty"; out=$(cd "$TMP/empty" && bash "$ROOT/scripts/install-cursor.sh" --project --uninstall 2>&1)
 has "$out" "nothing to remove"
 [ ! -e "$TMP/empty/.cursor" ] || fail "--uninstall created .cursor in an empty folder"
+# A clone path holding quotes or $(...) stays one word in every hook command, and uninstall still finds our entries.
+W="$TMP/a\"\$(touch $TMP/pwned)\"b"; mkdir -p "$W" "$TMP/h2"
+tar -C "$ROOT" --exclude=node_modules --exclude=.git -cf - . | tar -xf - -C "$W"
+HOME="$TMP/h2" bash "$W/scripts/install-cursor.sh" >/dev/null
+while IFS= read -r cmd; do (cd "$TMP" && sh -c "$cmd" </dev/null >/dev/null 2>&1) || true; done < <(python3 -I -c 'import json,sys; [print(e["command"]) for v in json.load(open(sys.argv[1]))["hooks"].values() for e in v]' "$TMP/h2/.cursor/hooks.json")
+[ ! -e "$TMP/pwned" ] || fail "the Cursor hook command ran code from the clone path"
+HOME="$TMP/h2" bash "$W/scripts/install-cursor.sh" --uninstall >/dev/null
+python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1])).get("hooks",{}); sys.exit(any("/hooks/" in e["command"] for v in h.values() for e in v))' "$TMP/h2/.cursor/hooks.json" || fail "uninstall left a quoted-path entry"
+
 # The script runs python3, so the README's Cursor steps say so.
 grep -A12 '^\*\*Cursor\*\*' README.md | grep -q python3 || fail "README's Cursor steps do not mention python3"
 echo PASS

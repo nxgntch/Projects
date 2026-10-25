@@ -68,6 +68,12 @@ case "$1" in
     [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$PWF_PLANS_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] && spec+=("$PWF_PLANS_ROOT")
     # Unpushed commits count too, so a failed push is retried; a checkpoint line alone is not worth a push.
     [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}" ':!skill-observations/checkpoints.log')$(git -C "$root" log --branches --not --remotes --oneline)" ] || exit 0
+    # Nothing that looks like a real key leaves the machine: hold the whole change back and say so.
+    if [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] && git -C "$root" add -A -- "${spec[@]}" &&
+       git -C "$root" diff --cached -U0 -- "${spec[@]}" | grep -E '^\+[^+]' | grep -qE "$SECRET_RE"; then   # added lines: removing an old key never blocks
+      git -C "$root" reset -q -- "${spec[@]}"; [ -z "$keep" ] || { cp -R "$keep/." "$id_dir"; rm -rf "$keep"; }
+      warn "a staged observation or plan looks like it holds a secret; nothing committed or pushed: remove it, and the next stop pushes"
+    fi
     [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
       || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; r=$?; [ -z "$keep" ] || { cp -R "$keep/." "$id_dir"; rm -rf "$keep"; }; [ "$r" = 0 ]; } || warn "could not commit in $root"
     b=$(branch)

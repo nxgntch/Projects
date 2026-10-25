@@ -15,6 +15,8 @@ const Settings = z.strictObject({
   python: z.string(),
   /** Tools a claude-code step gets: `read` always, plus `edit` when the step changes files. */
   claudeCodeTools: z.strictObject({ read: z.array(z.string()).min(1), edit: z.array(z.string()) }),
+  /** Variable names (a case-insensitive regex) left out of every command the orchestrator runs: the model writes the code those commands run. */
+  secretEnv: z.string(),
   /** Environment variables set on every claude-code step, on top of the parent's. */
   claudeCodeEnv: z.record(z.string(), z.string()),
   /** Checkpoint file name inside paths.planning. */

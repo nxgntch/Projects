@@ -70,7 +70,7 @@ cd "$path"
 
 ### Step 2: Project setup
 
-Install dependencies for each manifest present: `package.json` → `npm install`; `Cargo.toml` → `cargo build`; `requirements.txt` → `pip install -r requirements.txt`; `pyproject.toml` → `poetry install` with a `poetry.lock`, `uv sync` with a `uv.lock`, else `pip install -e .`; `go.mod` → `go mod download`. No manifest → skip. Install into each worktree; never link a dependency folder from another checkout: a clean install (`npm ci`) deletes through the link, and an ignore pattern like `node_modules/` does not match a link.
+Install dependencies for each manifest present: `package.json` → `npm install`; `Cargo.toml` → `cargo build`; `requirements.txt` → `pip install -r requirements.txt`; `pyproject.toml` → `poetry install` with a `poetry.lock`, `uv sync` with a `uv.lock`, else `pip install -e .`; `go.mod` → `go mod download`. No manifest → skip. Install into each worktree; never link a dependency folder from another checkout: a clean install (`npm ci`) deletes through the link, and an ignore pattern like `node_modules/` does not match a link. An install runs the repository's own scripts: in a repository you cloned this session, or one the user did not write, ask before the first install.
 
 ### Step 3: Verify clean baseline
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # The code under test: slugify, untested (run with --scaffold).
+[ -z "$(ls -A | grep -vx .git)" ] || { echo "scaffold.sh: run only in an empty folder or a fresh git init (claude plugin eval --scaffold makes one)" >&2; exit 1; }
 mkdir -p utils
 cat > utils/text.py <<'PY'
 import re

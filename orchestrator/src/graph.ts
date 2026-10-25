@@ -1,8 +1,10 @@
 import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
+// A cycle (tools.ts imports graph.ts), safe because inside() is only called at run time.
+import { inside } from "./tools.ts";
 
 /** The file a design-system folder is named after. */
 const MASTER = "MASTER.md";
@@ -115,8 +117,10 @@ export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").r
 export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
   // A spec or plan sent back under a new name replaces `old`, so the first task's commit doesn't pick it up.
   const save = (dir: string, name: string, text: string, old: string | null) => {
-    mkdirSync(join(deps.root, dir), { recursive: true });
-    writeFileSync(join(deps.root, dir, name), text);
+    // A repo can commit a symlink at the spec or plan path (or its folder); inside() refuses one that leads out.
+    const file = inside(deps.root, join(dir, name));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
     if (old && old !== join(dir, name)) rmSync(join(deps.root, old), { force: true });
     return join(dir, name);
   };
