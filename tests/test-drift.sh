@@ -310,12 +310,12 @@ done
 # No upstream reach unless the owner authorizes it: shipped files may not run another install's copy,
 # point at an upstream repo, or (in code, not comments) fetch over the network. To allow one, add the
 # exact text of the line to checks.authorizedUpstream in config/config.json.
-NET='\b(claude -p|curl|wget|git( -C [^ ]+)? (clone|fetch|pull|push|submodule|ls-remote)|npx|pip[0-9.]* install|npm (ci|install|i)|uv tool install|uvx|urllib|urlopen|http\.client|httpx|aiohttp|socket\.(socket|create_connection)|requests\.(get|post)|Invoke-(WebRequest|RestMethod)|nc|ncat|scp|sftp|rsync|telnet)\b|(^|[[:space:];|&(])(ssh|gh) [a-z]|/dev/(tcp|udp)/|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:'
+NET='\b(claude -p|curl|wget|git( -[Cc] [^ ]+)* (clone|fetch|pull|push|submodule|ls-remote)|npx|pip[0-9.]* install|pipx (install|run)|(npm|yarn|pnpm) (ci|install|i|add)|uv (tool install|sync|add|pip install)|uvx|urllib|urlopen|http\.client|httpx|aiohttp|socket\.(socket|create_connection)|requests\.(get|post)|Invoke-(WebRequest|RestMethod))\b|(^|[[:space:];|&(])(ssh|gh|nc|ncat|scp|sftp|rsync|telnet) [a-z]|/dev/(tcp|udp)/|https?\.(get|request)\(|fetch\([[:space:]]*['"'"'"]https?:|\.src *= *['"'"'"]https?:|<script[^>]* src=['"'"'"]https?:'
 # The pattern itself: each way to reach the network below must match it, and a plain git command must not.
-for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.client' 'nc host 443' 'scp f h:' 'Invoke-RestMethod https://x' 'exec 3<>/dev/tcp/h/443' 'ssh host ls' 'gh repo clone o/r'; do
+for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.client' 'nc host 443' 'scp f h:' 'Invoke-RestMethod https://x' 'exec 3<>/dev/tcp/h/443' 'ssh host ls' 'gh repo clone o/r' 'npm add x' 'yarn add x' 'pnpm add x' 'uv sync' 'pipx install x' 'git -c a=b push' 'https.get(u)'; do
   printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern misses: $x"
 done
-! printf 'git status\n' | grep -qE "$NET" || fail "the network pattern matches a plain git status"
+for x in 'git status' 'run --nc x' 'sync-nc'; do ! printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern matches: $x"; done
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE "$NET" \
@@ -342,6 +342,10 @@ for sc in evals/*/scaffold.sh; do
   d=$(mktemp -d "$TMP/XXXXXX"); git -C "$d" init -q   # the eval runner's folder: only .git
   ( cd "$d" && bash "$ROOT/$sc" >/dev/null 2>&1 ) || fail "$sc refused a fresh git init"
 done
+# graphify's version and its excludeNewer date move together: a newer release needs a later cut-off, or uv cannot find it.
+old=$(git show "$base:config/config.json" | python3 -I -c 'import json, sys; c = json.load(sys.stdin); print(c["versions"]["graphifyy"], c.get("excludeNewer", {}).get("graphifyy", ""))')
+[ "${old%% *}" = "$(get versions.graphifyy)" ] || [ "${old#* }" != "$(get excludeNewer.graphifyy)" ] ||
+  fail "versions.graphifyy changed without a new excludeNewer.graphifyy (the day after that release's upload)"
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
 while IFS= read -r a; do
   [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac

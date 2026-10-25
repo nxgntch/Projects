@@ -3,9 +3,10 @@
 run_tests() {
   local hook=$1 action=$2 out i t failed=0 pids=(); shift 2
   out=$(mktemp -d)
+  trap 'rm -rf "$out"; exit 130' INT TERM   # stopped mid-run: still clean up
   for t in "$@"; do bash "$t" >"$out/${t##*/}" 2>&1 & pids+=($!); done
   for i in "${!pids[@]}"; do
     wait "${pids[i]}" || { t=("$@"); cat "$out/${t[i]##*/}"; echo "$hook: ${t[i]} failed; $action stopped."; failed=1; }
   done
-  rm -rf "$out"; return "$failed"
+  trap - INT TERM; rm -rf "$out"; return "$failed"
 }

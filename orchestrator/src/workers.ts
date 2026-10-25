@@ -48,11 +48,17 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
 
 const tools = (edits: boolean) => [...settings.claudeCodeTools.read, ...(edits ? settings.claudeCodeTools.edit : [])];
 
+/** An absolute path as a permission rule writes it after its leading //: forward slashes, a Windows drive as /c/. */
+function rulePath(p: string): string {
+  if (/[()]/.test(p)) throw new Error(`the hooks folder ${p} cannot be written as a permission rule; rename it or unset core.hooksPath`);
+  return p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, d: string) => d.toLowerCase()).replace(/^\/+/, "");
+}
+
 /** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. `hooks` is the repo's hooks folder (hooksFolder). */
 export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema?: z.ZodType, hooks?: string | null): string[] {
   // No hooks: plugins' session-start text (workflow rules, the observer's report-back line) is for a person's session, and got steps refused.
   // Claude Code already protects .git and .husky; a custom hooks folder is denied here (Edit covers Write; // is an absolute path).
-  const deny = edits && hooks ? { permissions: { deny: [`Edit(//${hooks.replace(/\\/g, "/").replace(/^\/+/, "")}/**)`] } } : {};
+  const deny = edits && hooks ? { permissions: { deny: [`Edit(//${rulePath(hooks)}/**)`] } } : {};
   const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true, ...deny }), "--model", model];
   args.push("--append-system-prompt", system(step), "--tools", tools(edits).join(","));
   if (edits) args.push("--permission-mode", "acceptEdits");

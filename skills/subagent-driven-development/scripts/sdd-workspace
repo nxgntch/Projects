@@ -63,6 +63,7 @@ esac
 # marker must name this plan; a missing marker means a new workspace or a
 # pre-marker legacy one, and either way the plan claims it by writing one.
 owns() {
+  [ ! -L "$1" ] || return 1   # a workspace a repo planted as a symlink is never this plan's
   if [ -e "$1/plan-path" ]; then
     [ "$(cat "$1/plan-path")" = "$plan_id" ]
   else
@@ -72,6 +73,10 @@ owns() {
   fi
 }
 
+# A .superpowers or sdd folder a repo planted as a symlink would aim every workspace write elsewhere.
+for p in "$root/.superpowers" "$base"; do
+  [ ! -L "$p" ] || { echo "sdd-workspace: $p is a symlink; refusing to write through it" >&2; exit 1; }
+done
 dir="$base/$slug"
 if ! owns "$dir"; then
   parent=$(basename "$plan_dir")

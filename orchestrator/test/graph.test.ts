@@ -347,6 +347,12 @@ test("claude-code edit steps may not write the repo's hooks folder", () => {
   expect(settingsOf(claudeCodeArgs("sonnet", "review", false, undefined, "/r/.githooks"))).toEqual({ disableAllHooks: true });
 });
 
+test("the hooks-folder rule names a Windows path the way Claude Code reads it, and refuses one it cannot hold", () => {
+  const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]);
+  expect(settingsOf(claudeCodeArgs("sonnet", "implement", true, undefined, "C:\\r\\.githooks")).permissions.deny).toEqual(["Edit(//c/r/.githooks/**)"]);
+  expect(() => claudeCodeArgs("sonnet", "implement", true, undefined, "/r/a)b")).toThrow(/permission rule/);
+});
+
 test("hooksFolder is the real path of core.hooksPath, or null when unset", () => {
   const root = mkdtempSync(join(tmpdir(), "hooks-"));
   execSync("git init -q", { cwd: root });

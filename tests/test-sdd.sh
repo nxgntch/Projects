@@ -23,6 +23,13 @@ exits 3 bash "$SDD/task-brief" docs/a/ten.md 7 "$TMP/x.md"
 ( cd "$(mktemp -d "$TMP/XXXXXX")" && git init -q && mkdir -p .superpowers/sdd && ln -s "$TMP/made" .superpowers/sdd/.gitignore && mkdir -p docs/p && touch docs/p/plan.md && bash "$SDD/sdd-workspace" docs/p/plan.md >/dev/null )
 [ ! -e "$TMP/made" ] || fail "sdd-workspace created .gitignore through a dangling link"
 
+# A workspace folder a repo planted as a symlink is never used; a symlinked .superpowers is refused.
+( cd "$(mktemp -d "$TMP/XXXXXX")" && git init -q && mkdir -p docs/p .superpowers/sdd "$TMP/out2" && touch docs/p/plan.md && ln -s "$TMP/out2" .superpowers/sdd/plan &&
+  w=$(bash "$SDD/sdd-workspace" docs/p/plan.md) && [ ! -L "$w" ] ) || fail "sdd-workspace used a planted workspace symlink"
+[ -z "$(ls -A "$TMP/out2")" ] || fail "sdd-workspace wrote through a planted workspace symlink"
+( cd "$(mktemp -d "$TMP/XXXXXX")" && git init -q && mkdir -p docs/p "$TMP/out3" && touch docs/p/plan.md && ln -s "$TMP/out3" .superpowers &&
+  ! bash "$SDD/sdd-workspace" docs/p/plan.md >/dev/null 2>&1 ) || fail "sdd-workspace accepted a symlinked .superpowers"
+
 # Two plans with one file name get two workspaces; one plan always gets the same one.
 wa=$(bash "$SDD/sdd-workspace" docs/a/plan.md); wb=$(bash "$SDD/sdd-workspace" docs/b/plan.md)
 [ "$wa" != "$wb" ] || fail "docs/a/plan.md and docs/b/plan.md share workspace $wa"

@@ -204,6 +204,7 @@ has "$(bash "$PWF/list-plans.sh")" "- beta - 0/0"
 repo committed; init_plan "Shipped"; git add -f "$PLANNING"/*/task_plan.md; git commit -qm plan --no-verify
 out=$(bash "$H/plan-inject.sh"); has "$out" "is committed to git"; lacks "$out" "ACTIVE PLAN"
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ] || fail "stop.sh kept a committed plan going"
+[ "$(PWF_REMIND_MINUTES=0 bash "$H/post-tool-use.sh" claude </dev/null)" = "{}" ] || fail "post-tool-use reminded about a committed plan"
 # Outside any repo (an unzipped download), a plan is injected as before.
 cd "$(plan_in in_progress)"; has "$(bash "$H/plan-inject.sh")" "ACTIVE PLAN"
 # A committed plan folder shaped like a bare repo makes git look there, not in this repo: still foreign, never injected or kept going.

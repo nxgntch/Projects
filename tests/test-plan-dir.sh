@@ -189,6 +189,7 @@ exits 1 bash "$PWF/init-session.sh"; has "$out" "refusing to write through it"; 
 repo gate; init_plan --gated "Gate"; G=$(ls -d "$PLANNING"/*/); rm -f "$G.stop_blocks"; ln -s "$TMP/victim" "$G.stop_blocks"
 has "$(bash "$PWF/check-complete.sh" --gate "${G}task_plan.md")" "Gate off"; [ "$(cat "$TMP/victim")" = keep ] || fail "the gate wrote through .stop_blocks"
 repo tpl; ln -s "$TMP/made" findings.md; exits 1 bash "$PWF/init-session.sh"; [ ! -e "$TMP/made" ] || fail "init-session wrote through a dangling findings.md"
+[ ! -e task_plan.md ] || fail "a refused findings.md left task_plan.md half made"
 repo tpl2; ln -s "$TMP/victim" findings.md; has "$(bash "$PWF/init-session.sh" 2>&1)" "findings.md already exists"
 repo gi; mkdir "$PLANNING"; ln -s "$TMP/made2" "$PLANNING/.gitignore"; init_plan "Named"; [ ! -e "$TMP/made2" ] || fail "init-session created .gitignore through a dangling link"
 # A gate counter a repo made a folder cannot count, so the gate turns off instead of blocking every turn.
