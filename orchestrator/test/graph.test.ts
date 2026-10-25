@@ -561,6 +561,19 @@ test("commands the orchestrator runs get no secret-looking variable, but keep PA
   }
 });
 
+test("commands the orchestrator runs also lose passwords, secret and private keys, and URLs holding a password", async () => {
+  const set = { PGPASSWORD: "pw-1", DJANGO_SECRET_KEY: "dj-2", DATABASE_URL: "postgres://u:pw-3@h/db", CACHE_URL: "redis://h:6379/0" };
+  Object.assign(process.env, set);
+  try {
+    const out = (await shell(mkdtempSync(join(tmpdir(), "env-")), "printenv PGPASSWORD DJANGO_SECRET_KEY DATABASE_URL CACHE_URL HOME")).output;
+    for (const v of ["pw-1", "dj-2", "pw-3"]) expect(out).not.toContain(v);
+    expect(out).toContain("redis://h:6379/0");
+    expect(out).toContain(process.env.HOME!);
+  } finally {
+    for (const k of Object.keys(set)) delete process.env[k];
+  }
+});
+
 test("shown makes invisible and bidi characters visible; plain drops terminal control codes", () => {
   expect(shown("a\u202eb")).toContain("\\u202e");
   expect(plain("\u001b]52;c;x\u0007hi")).toBe("]52;c;xhi");

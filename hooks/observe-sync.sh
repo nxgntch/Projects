@@ -76,6 +76,9 @@ case "$1" in
     fi
     [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
       || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; r=$?; [ -z "$keep" ] || { cp -R "$keep/." "$id_dir"; rm -rf "$keep"; }; [ "$r" = 0 ]; } || warn "could not commit in $root"
+    # Commits already made (by hand, past the staging check) are scanned too before anything leaves.
+    ! git -C "$root" log -p --format= --branches --not --remotes -- "${spec[@]}" | grep -E '^\+[^+]' | grep -qE "$SECRET_RE" ||
+      warn "an unpushed commit holds what looks like a secret; nothing pushed: drop or rewrite that commit in $root"
     b=$(branch)
     git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 && exit 0
     { git -C "$root" pull -q --rebase --autostash origin "$b" >/dev/null 2>&1 || { git -C "$root" rebase --abort >/dev/null 2>&1; false; }; } \
