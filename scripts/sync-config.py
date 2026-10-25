@@ -79,11 +79,14 @@ def readme(p):
     return head + INSTALL_START + steps + INSTALL_END + tail
 
 
-def pin(text, versions):
-    """text with every pinned tool version (name==x or name@x) set to its config/config.json value."""
+def pin(text, versions, exclude_newer):
+    """text with every pinned tool version (name==x or name@x) set to its config/config.json value, and a
+    name==x --exclude-newer date (uv resolves only releases uploaded before it) set to its excludeNewer date."""
     for name, version in versions.items():
         text = re.sub(r"(?<![\w-])%s(==|@)v?[0-9](?:[\w.]*\w)?" % re.escape(name),
                       lambda m: name + m.group(1) + version, text)
+    for name, date in exclude_newer.items():
+        text = re.sub(r"(?<![\w-])(%s==\S+ --exclude-newer )\d{4}-\d{2}-\d{2}" % re.escape(name), lambda m: m.group(1) + date, text)
     return text
 
 
@@ -99,7 +102,7 @@ def pinned_files(cfg, files):
             text = files[path] if path in files else (ROOT / path).read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             continue
-        new = pin(text, cfg["versions"])
+        new = pin(text, cfg["versions"], cfg["excludeNewer"])
         if new != text:
             out[path] = new
     return out

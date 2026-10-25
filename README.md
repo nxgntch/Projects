@@ -140,7 +140,7 @@ With the orchestrator:
 graphify (Graphify-Labs/graphify) is a separate tool; this plugin doesn't
 install or run it. This repo commits its own graph (`graphify-out/`).
 
-- **Install:** `uv tool install graphifyy==0.9.93`
+- **Install:** `uv tool install graphifyy==0.9.93 --exclude-newer 2026-10-21`
 - **Skill (optional):** `graphify install --platform claude` adds graphify's
   skill to Claude Code; `scripts/refresh-graph.py` reads the installed package,
   not the skill.
