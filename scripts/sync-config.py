@@ -9,6 +9,7 @@
 """
 import fnmatch
 import json
+import os
 import re
 import subprocess
 import sys
@@ -222,13 +223,17 @@ def bump(cfg):
         return 0
     # The orchestrator is not shipped, so its config section alone needs no raise (as in test-drift.sh).
     plugin_part = lambda text: {k: v for k, v in json.loads(text).items() if k != "orchestrator"}
-    staged = [p for p in git("diff", "--cached", "--name-only", "-z").stdout.split("\0") if p]
+    staged = [p for p in git("diff", "--cached", "--name-only", "-z", "--no-renames").stdout.split("\0") if p]
     shipped = any(p != "config/config.json" and any(p == s or p.startswith(s + "/") for s in cfg["checks"]["shipped"])
                   for p in staged)
     config = "config/config.json" in staged and plugin_part(git("show", base + ":config/config.json").stdout) != plugin_part(
         (ROOT / "config/config.json").read_text(encoding="utf-8"))
     if not (shipped or config):
         return 0
+    # A partial commit (git commit <paths>) hands the hook a temporary index: staging there leaves the real one behind.
+    if os.path.basename(os.environ.get("GIT_INDEX_FILE", "")).startswith("next-index"):
+        print("sync-config --bump: a partial commit (git commit <paths>); raise plugin.version above %s by hand" % old)
+        return 1
     written = ["config/config.json"] + sorted(render(cfg))
     dirty = [p for p in git("diff", "--name-only", "-z", "--", *written).stdout.split("\0") if p]
     if dirty:

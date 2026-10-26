@@ -125,6 +125,7 @@ Before marking work complete:
 - [ ] Every new behavior has a test that failed first (trivial getters and forwarding are covered through their first consumer-visible result, per writing-good-tests.md)
 - [ ] Watched each test fail before implementing
 - [ ] Each test failed for expected reason (feature missing, not typo)
+- [ ] Each test pinning code that already worked failed under its own break
 - [ ] Wrote minimal code to pass each test
 - [ ] All tests pass
 - [ ] Output pristine (no errors, warnings)

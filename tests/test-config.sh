@@ -102,15 +102,29 @@ grep -qF 'graphifyy==0.0.4' skills/ui-ux-pro-max/data/charts.csv || fail "sync r
 copy_repo; git config core.hooksPath /dev/null
 old=$(git show "$(git merge-base HEAD "origin/$(get plugin.branch)"):.claude-plugin/plugin.json" | json '["version"]')
 want="${old%.*}.$(( ${old##*.} + 1 ))"
-sed -i -E "0,/\"version\": \"[^\"]*\"/s//\"version\": \"$old\"/" config/config.json; python3 -I scripts/sync-config.py >/dev/null
-git add -A; git commit -qm "at origin's version"
+# Back to origin's version (plugin.version is config.json's only "version" key), committed: the state before a raise.
+at_origin() { sed -i.bak -E "s/\"version\": \"[^\"]*\"/\"version\": \"$old\"/" config/config.json && rm config/config.json.bak
+  python3 -I scripts/sync-config.py >/dev/null; git add -A; git commit -qm "at origin's version"; }
+at_origin
 echo '# x' >> docs/README.md; git add docs/README.md; out=$(python3 -I scripts/sync-config.py --bump)
 [ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$old" ] || fail "--bump raised the version for an unshipped change: $out"
 echo '# x' >> hooks/json.sh; echo '# x' >> README.md; git add hooks/json.sh
 exits 1 python3 -I scripts/sync-config.py --bump; has "$out" README.md
 [ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$old" ] || fail "--bump wrote over a file with unstaged edits"
-git checkout -q README.md; out=$(python3 -I scripts/sync-config.py --bump); has "$out" "raised plugin.version to $want"
+git checkout -q README.md
+# A partial commit (git commit <paths>) hands the hook a temporary index; staging there would leave the real index behind.
+cp .git/index .git/next-index-1.lock; GIT_INDEX_FILE="$PWD/.git/next-index-1.lock" exits 1 python3 -I scripts/sync-config.py --bump
+has "$out" "by hand"; rm .git/next-index-1.lock
+[ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$old" ] || fail "--bump raised the version during a partial commit"
+out=$(python3 -I scripts/sync-config.py --bump); has "$out" "raised plugin.version to $want"
 [ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$want" ] || fail "--bump did not sync the raised version"
 git diff --cached --name-only | grep -qx .claude-plugin/plugin.json || fail "--bump did not stage what it rewrote"
 out=$(python3 -I scripts/sync-config.py --bump); lacks "$out" raised
+# From origin's own config, a change to its orchestrator section alone raises nothing; a shipped file moved out of a
+# shipped folder does.
+git commit -qm raised; git show "$(git merge-base HEAD "origin/$(get plugin.branch)"):config/config.json" > config/config.json; at_origin
+sed -i.bak 's/"maxAttempts": \([0-9]*\)/"maxAttempts": 1\1/' config/config.json && rm config/config.json.bak; git add config/config.json
+git diff --cached --quiet && fail "the orchestrator edit changed nothing"
+out=$(python3 -I scripts/sync-config.py --bump); lacks "$out" raised; git commit -qm "orchestrator only"
+git mv hooks/json.sh docs/json.sh; out=$(python3 -I scripts/sync-config.py --bump); has "$out" "raised plugin.version to $want"
 echo PASS
