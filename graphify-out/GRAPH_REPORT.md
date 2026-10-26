@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6d03b644`
+- Built from commit: `b97d6894`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -491,7 +491,7 @@ Nodes (3): observe_root(), observe_root_or_exit(), observe-env.sh script
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Standalone orchestrator (LangGraph.js)` connect `Standalone orchestrator (LangGraph.js)` to `writing-plans skill`, `systematic-debugging skill`, `UI/UX search data (CSV)`, `sync-config.py`, `config.json`, `refresh-graph.py (merge and status)`, `test-drift.sh`, `ponytail-audit skill`, `planning-with-files skill`, `lib.bash`, `repo-map.py`, `AGENTS.md (root)`, `Orchestrator (cli.ts)`, `orchestrator/package.json`, `Orchestrator graph tests`, `settings.json`, `test-driven-development skill (writing-good-tests.md)`, `README.md`, `Graders skill-fired and behaviour`, `test-observer.sh`, `subagent-driven-development skill (SKILL.md)`, `Layout table`, `using-git-worktrees skill`, `ui-ux-pro-max skill (reasoning_contract.py)`, `shortcut: comment convention`, `dispatching-parallel-agents skill`, `superpowers-harness-tools eval`, `executing-plans skill`, `task-observer skill (SKILL.md)`, `review.md`, `test-plan-dir.sh`, `README.md (root)`, `Upstream sources table`, `.gitignore`, `Requesting Code Review Skill`, `claude-mem skills turned off (make-plan, do, handoff, design-is, learn-codebase)`, `finishing-a-development-branch skill`, `receiving-code-review skill`, `AGENTS.md`, `terse skill`, `test-observe-sync.sh`, `test-ui-ux.sh (tests)`, `observer-logs-correction eval`, `observe-sync.sh`, `sdd-dispatch-per-task eval`, `observe.sh`, `Code Reviewer Prompt Template`?**
-  _High betweenness centrality (0.465) - this node is a cross-community bridge._
+  _High betweenness centrality (0.469) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `Standalone orchestrator (LangGraph.js)` (e.g. with `orchestrator config section` and `Runtime requirements (bash, git, Python 3.8+, Node 22.18+)`) actually correct?**
   _`Standalone orchestrator (LangGraph.js)` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `MSYS`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_NAME` to the rest of the system?**
@@ -499,7 +499,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `writing-plans skill` be split into smaller, more focused modules?**
   _Cohesion score 0.05639097744360902 - nodes in this community are weakly interconnected._
 - **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill`, `test-ui-ux.sh (tests)`, `ui-ux-pro-max skill (reasoning_contract.py)`, `Standalone orchestrator (LangGraph.js)`, `config.json`, `test-ui-ux.sh`, `Upstream sources table`, `Graders skill-fired and behaviour`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **Are the 22 inferred relationships involving `Graders skill-fired and behaviour` (e.g. with `Skill evals (evals/, claude plugin eval)` and `dispatch-isolated-env behaviour grader (llm)`) actually correct?**
   _`Graders skill-fired and behaviour` has 22 INFERRED edges - model-reasoned connections that need verification._
 
