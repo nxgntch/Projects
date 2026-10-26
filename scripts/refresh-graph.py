@@ -72,8 +72,10 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
 
 
 def main_node(ns, f, deg):
-    """A file's main node: the one named after the file, else its best-connected node."""
-    named = [n for n in ns if n.get("label") == os.path.basename(f)]
+    """A file's main node: the one named after the file, else graphify's own node for the file (its id is the path
+    without the extension in snake case), else its best-connected node. code-graph.html's fileMain keeps the same rule."""
+    slug = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\.[^./]*$", "", f).lower()).strip("_")
+    named = [n for n in ns if n.get("label") == os.path.basename(f)] or [n for n in ns if n["id"] == slug]
     return (named or sorted(ns, key=lambda n: (-deg[n["id"]], n["id"])))[0]["id"]
 
 
