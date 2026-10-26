@@ -20,4 +20,6 @@ A case that needs files in its working directory adds a `case.yaml` (`schema_ver
 
 `--ablation none` makes `skill-fired` count toward the score; the default two-arm mode only reports it. Results go to `evals/results/`, which git ignores.
 
+Read each run's `error` (in the `--json` output) before its score: a run the harness stopped (the account's session limit, a timeout) scores 0 and looks exactly like a regression, so re-run it before judging. A `tool_used` grader that counts calls states both `min` and `max`: seen once, a "must not load" grader with only `max: 0` reported `expected 1..0` and could never pass.
+
 Cases run with read-only tools (`allowed_tools` in each `prompt.md`), so a behaviour grader that names a tool action (running tests, git, a commit, creating a file, a subagent) opens with what the agent cannot do ("The agent here has no shell, ..."); `tests/test-drift.sh` checks it.

@@ -35,6 +35,10 @@ for r in "$T/nosync" "$T/clone/observation"; do PWF_OBSERVE_ROOT="$r" bash "$S/i
 PWF_OBSERVE_ROOT="$T/nosync" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q '^NOTE: PWF_OBSERVE_REMOTE is set' || fail "scan did not warn that a log outside a clone will not sync"
 PWF_OBSERVE_ROOT="$T/clone/observation" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q 'will not sync' || fail "scan did not warn that a root inside a clone syncs only with PWF_OBSERVE_CLONE set"
 ! PWF_OBSERVE_ROOT="$T/clone/observation" PWF_OBSERVE_CLONE="$T/clone" PWF_OBSERVE_REMOTE="$T/remote.git" bash "$S/session-start-scan.sh" | grep -q 'will not sync' || fail "scan warned about a log inside its clone"
+# An empty log while a filled one sits under the working folder or beside it (a session opened at the parent of the clones): the scan names it.
+mkdir -p "$T/ws/repo" "$T/ws/log/observation/skill-observations/observation-log"; printf -- '---\nstatus: open\n---\n' > "$T/ws/log/observation/skill-observations/observation-log/0001-x.md"
+for w in "$T/ws" "$T/ws/repo"; do out=$(cd "$w" && PWF_OBSERVE_ROOT="$T/nosync" bash "$S/session-start-scan.sh"); has "$out" "NOTE: this log is empty, but $T/ws/log/observation"; done
+out=$(cd "$T/ws" && PWF_OBSERVE_ROOT="$T/ws/log/observation" bash "$S/session-start-scan.sh"); lacks "$out" "this log is empty"
 # The scan reports this log alone: another project's log under the root's parent is not listed.
 mkdir -p "$T/other/skill-observations/observation-log"
 out=$(bash "$S/session-start-scan.sh")
