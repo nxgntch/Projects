@@ -16,6 +16,20 @@ node -e "$shq; process.exit(shq(\"a'b \$(x)\") === \"'a'\\\\''b \$(x)'\" ? 0 : 1
 grep -qF "$(get integrity.mermaid)" "$site/index.html" || fail "the map's mermaid script has no integrity hash"
 grep -qF "$(get integrity.vis-network)" "$site/code-graph.html" || fail "the code graph's vis-network script has no integrity hash"
 ! grep -qF "{{INTEGRITY:" "$site/index.html" "$site/code-graph.html" || fail "an integrity placeholder was left unfilled"
+# Every map section folds; the orchestrator diagram names each step in words and sits in a section open on load,
+# since the artifact viewer draws diagrams on load and cannot measure one inside a closed section.
+python3 -I - "$site/index.html" <<'PY'
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+sections = re.findall(r"<section\b.*?</section>", page, re.S)
+drawn = [s for s in sections if 'class="mermaid"' in s]
+fails = ["a map section does not fold"] if not sections or not all("<details" in s for s in sections) else []
+if len(drawn) != 1 or "<details open>" not in drawn[0]:
+    fails.append("the orchestrator diagram is not in a section open on load, so the viewer cannot measure it")
+fails += ["the orchestrator diagram lacks %s" % w for w in ("stateDiagram-v2", 'state "write plan" as writePlan', "[*] --&gt; start", "observe --&gt; [*]")
+          if not drawn or w not in drawn[0]]
+sys.exit("\n".join("FAIL: " + f for f in fails) or None)
+PY
 python3 -I - "$site/graph.json" <<'PY' || fail "the site's graph.json is not the trimmed graph"
 import json, os, sys
 site, full = json.load(open(sys.argv[1], encoding="utf-8")), json.load(open("graphify-out/graph.json", encoding="utf-8"))
@@ -41,6 +55,13 @@ grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not l
 grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
 grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
 grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
+# The code graph hands its colour tokens to vis-network, which parses only hex and comma-separated rgb() and rgba().
+python3 -I - "$site/code-graph.html" <<'PY' || fail "a code graph colour token is in a form vis-network cannot parse"
+import re, sys
+css = open(sys.argv[1], encoding="utf-8").read().split("</style>", 1)[0]
+vals = [v.strip() for v in re.findall(r"--[\w-]+:\s*((?:#|rgba?\()[^;]*);", css)]
+sys.exit(not vals or not all(re.fullmatch(r"#[0-9a-fA-F]{6}|rgba?\(\d+, \d+, \d+(, [\d.]+)?\)", v) for v in vals))
+PY
 grep -qF 'id="areas"' "$site/code-graph.html" || fail "the code graph has no area legend"
 grep -qF 'drawThreshold: depth ? 1 : 9' "$site/code-graph.html" || fail "focused views hide labels"
 grep -qF "'code-graph-layout:'" "$site/code-graph.html" || fail "the code graph lays out from scratch on every visit"
