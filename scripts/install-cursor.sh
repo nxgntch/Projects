@@ -30,7 +30,7 @@ hooks = data.setdefault("hooks", {})
 # Drop the command shape we write when it points into this clone, or into a moved clone whose
 # script is gone; another plugin's same-named hooks stay. retiredHookScripts keeps cleaning up
 # hooks the config no longer lists.
-names = [r["cursorRun"].split()[0] for r in cfg["hooks"]] + cfg["retiredHookScripts"]
+names = [r["cursorRun"].split()[0] for r in cfg["hooks"] if "cursorRun" in r] + cfg["retiredHookScripts"]
 # The path is shell-quoted (shlex: bare when safe, else in single quotes); older installs wrote it in double quotes.
 shape = re.compile(r'^bash ("(.*/hooks/(?:%s)\.sh)"|(\S*/hooks/(?:%s)\.sh)|(\'.*/hooks/(?:%s)\.sh\'))( .*)?$' % ((
     "|".join(re.escape(re.sub(r"\.sh$", "", n)) for n in names),) * 3))
@@ -44,6 +44,8 @@ for event in list(hooks):
     hooks[event] = [e for e in hooks[event] if not ours(e.get("command", ""))]
 if mode == "install":
     for row in cfg["hooks"]:
+        if "cursorRun" not in row:
+            continue  # a Claude Code/Codex-only hook
         script, _, args = row["cursorRun"].partition(" ")
         entry = {"command": "bash " + shlex.quote(f"{root}/hooks/{script}") + (" " + args if args else "")}
         if "matcher" in row:

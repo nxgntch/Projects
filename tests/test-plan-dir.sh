@@ -183,6 +183,16 @@ for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit
 has "$(edit s1)" "planning-with-files"
 [ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
 [ "$(edit s2)" = "{}" ] || fail "another session shared the count"
+# Still no plan at a stop after 5 or more edits: the stop blocks once in that session; stop_hook_active and a session
+# with fewer edits pass.
+sstop() { echo "{\"session_id\":\"$1\"$2}" | bash "$ROOT/hooks/stop.sh" claude; }
+[ -z "$(sstop s1 ',"stop_hook_active":true')" ] || fail "a no-plan stop ignored stop_hook_active"
+out=$(sstop s1); has "$out" '"decision":"block"'; has "$out" "planning-with-files"
+[ -z "$(sstop s1)" ] || fail "a no-plan stop blocked twice in one session"
+[ -z "$(sstop s2)" ] || fail "a session with fewer than 5 edits was blocked"
+# Cursor: conversation_id keys the count, and the one ask is a followup_message.
+for i in 1 2 3 4 5; do echo '{"conversation_id":"c1","tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" >/dev/null; done
+has "$(echo '{"conversation_id":"c1"}' | bash "$ROOT/hooks/stop.sh")" followup_message
 # A repo can plant symlinks where the planning scripts write; none is written through, and the gate lets the session stop.
 repo sym; echo keep > "$TMP/victim"; printf 'autonomous gate\n' > .mode; ln -s "$TMP/victim" .stop_blocks
 exits 1 bash "$PWF/init-session.sh"; has "$out" "refusing to write through it"; [ "$(cat "$TMP/victim")" = keep ] || fail "init-session wrote through .stop_blocks"

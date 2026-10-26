@@ -1,6 +1,6 @@
 ---
 name: requesting-code-review
-description: "Use before merging your own finished work or a major feature: a fresh reviewer checks it meets requirements"
+description: "You MUST use this before merging your own finished work or a major feature, even when asked to merge with tests passing: a fresh reviewer checks it meets requirements"
 ---
 
 # Requesting Code Review

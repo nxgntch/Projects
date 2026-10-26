@@ -62,7 +62,7 @@ Confirm:
 
 **Test passes?** You're testing existing behavior. Fix test.
 
-**Testing behavior that already works, on purpose** (closing a coverage gap, pinning code before a refactor)? RED is a mutation: break that behavior in the code under test (one line), run the test, see it fail for that reason, then restore the code. A test you never saw fail may be unable to fail. Cannot run tests here? Name the line you would break for each test, and never call the code covered until that run.
+**Testing behavior that already works, on purpose** (closing a coverage gap, pinning code before a refactor)? RED is a mutation: break that behavior in the code under test (one line), run the test, see it fail for that reason, then restore the code. A test you never saw fail may be unable to fail. Several tests need a break each: one break proves only the tests it trips. Cannot run tests here? Name the line you would break for each test, and never call the code covered until that run.
 
 **Test errors?** Fix error, re-run until it fails correctly.
 
@@ -125,6 +125,7 @@ Before marking work complete:
 - [ ] Every new behavior has a test that failed first (trivial getters and forwarding are covered through their first consumer-visible result, per writing-good-tests.md)
 - [ ] Watched each test fail before implementing
 - [ ] Each test failed for expected reason (feature missing, not typo)
+- [ ] Each test pinning code that already worked failed under its own break
 - [ ] Wrote minimal code to pass each test
 - [ ] All tests pass
 - [ ] Output pristine (no errors, warnings)

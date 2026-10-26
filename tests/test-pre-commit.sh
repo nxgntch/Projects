@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .githooks/pre-commit runs, side by side, checks.preCommit's always tests plus each test naming a staged file or listed
 # for its byPrefix folder (a runAllFor path selects every test; never tests never run), stops the commit on a failure and
-# notes a working tree that differs from the index. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
+# notes a working tree that differs from the index; it runs scripts/sync-config.py --bump first and commits what that stages. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
 . "$(dirname "$0")/lib.bash"
 hook=$(python3 -I -c 'import json; print(next(h["command"] for e in json.load(open(".claude/settings.json"))["hooks"]["SessionStart"] for h in e["hooks"] if "core.hooksPath" in h["command"]))')
 mkdir -p "$TMP/repo/tests" "$TMP/repo/config" "$TMP/repo/src"; cd "$TMP/repo"; git init -q
@@ -33,6 +33,11 @@ printf 'cd "$(mktemp -d)" && git init -q && git commit -q --allow-empty -m inner
 git add -A; git commit -qm inner --no-verify; git config core.hooksPath "$ROOT/.githooks"
 echo "# 2" >> tests/test-inner.sh; out=$(git commit -qam outer 2>&1) || fail "commit -a failed through the hook: $out"
 git fsck --no-dangling 2>&1 | grep -q . && fail "the hook's tests wrote into the repo's index"; git config --unset core.hooksPath
+# A commit runs scripts/sync-config.py --bump first, so the version it raises and the files it stages go in with it.
+mkdir -p scripts; printf 'import subprocess, sys\nassert sys.argv[1:] == ["--bump"]\nopen("bumped", "w").write("1")\nsubprocess.run(["git", "add", "bumped"])\n' > scripts/sync-config.py
+echo 2 > src/b.sh; git add -A; run
+git diff --cached --name-only | grep -qx bumped || fail "pre-commit did not run sync-config.py --bump or dropped what it staged: $out"
+git commit -qm bump --no-verify
 # run_tests keeps its own variables: the caller's t survives.
 t=keep; . "$ROOT/.githooks/run-tests.sh"; run_tests x y tests/test-always.sh; [ "$t" = keep ] || fail "run_tests overwrote the caller's t"
 # run_tests removes its temp folder when it is stopped, not only when it finishes.
