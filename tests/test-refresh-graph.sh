@@ -199,7 +199,7 @@ if command -v graphify >/dev/null; then
   "$GPY" -I -c 'import sys; from pathlib import Path; from graphify.detect import detect; r = detect(Path(".")); sys.exit(any(f.endswith(".html") for fl in r["files"].values() for f in fl))' || fail "graphify still reads a page template as a document, so each edit costs a model re-read"
   O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
   copy_repo; T=$PWD
-  git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty
+  git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty --no-verify
   if (cd "$T" && python3 scripts/refresh-graph.py prepare 2>&1) | grep -q 'need a model re-read'; then
     echo "refresh-graph: the committed graph has docs to re-read; end-to-end check skipped until the next refresh"
   else

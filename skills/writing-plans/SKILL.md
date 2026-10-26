@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: "Use when asked for an implementation plan or to 'plan how to' make a change, or when you have a spec or requirements for a multi-step task, before touching code"
+description: "You MUST use this when asked for an implementation plan or to 'plan how to' make a change, or when you have a spec or requirements for a multi-step task, before touching code"
 ---
 
 # Writing Plans

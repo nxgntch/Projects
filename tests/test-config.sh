@@ -97,4 +97,20 @@ python3 -I scripts/sync-config.py >/dev/null
 grep -qF 'graphifyy==0.0.4' graphify-out/GRAPH_REPORT.md || fail "sync rewrote a pin under graphify-out/"
 grep -qF 'graphifyy==0.0.4' skills/ui-ux-pro-max/data/charts.csv || fail "sync rewrote a pin under skills/*/data/"
 ! grep -qF 'graphifyy==0.0.4' docs/README.md || fail "sync left a stale pin in docs/"
+# --bump (the pre-commit hook's): a staged shipped file with plugin.version not above origin's raises its last number
+# once and stages what that rewrites; an unshipped change, a raised version or a written file with unstaged edits stops it.
+copy_repo; git config core.hooksPath /dev/null
+old=$(git show "$(git merge-base HEAD "origin/$(get plugin.branch)"):.claude-plugin/plugin.json" | json '["version"]')
+want="${old%.*}.$(( ${old##*.} + 1 ))"
+sed -i -E "0,/\"version\": \"[^\"]*\"/s//\"version\": \"$old\"/" config/config.json; python3 -I scripts/sync-config.py >/dev/null
+git add -A; git commit -qm "at origin's version"
+echo '# x' >> docs/README.md; git add docs/README.md; out=$(python3 -I scripts/sync-config.py --bump)
+[ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$old" ] || fail "--bump raised the version for an unshipped change: $out"
+echo '# x' >> hooks/json.sh; echo '# x' >> README.md; git add hooks/json.sh
+exits 1 python3 -I scripts/sync-config.py --bump; has "$out" README.md
+[ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$old" ] || fail "--bump wrote over a file with unstaged edits"
+git checkout -q README.md; out=$(python3 -I scripts/sync-config.py --bump); has "$out" "raised plugin.version to $want"
+[ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$want" ] || fail "--bump did not sync the raised version"
+git diff --cached --name-only | grep -qx .claude-plugin/plugin.json || fail "--bump did not stage what it rewrote"
+out=$(python3 -I scripts/sync-config.py --bump); lacks "$out" raised
 echo PASS

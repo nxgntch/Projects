@@ -1,6 +1,6 @@
 ---
 name: planning-with-files
-description: "Use for multi-step work (5+ tool calls or research) or when the user asks to plan or organize, not in a subagent, not for simple questions, single-file edits or quick lookups: keeps task_plan.md, findings.md and progress.md on disk across sessions."
+description: "You MUST use this for multi-step work (5+ tool calls or research), including work already under way, or when the user asks to plan or organize, not in a subagent, not for simple questions, single-file edits or quick lookups: keeps task_plan.md, findings.md and progress.md on disk across sessions."
 user-invocable: true
 allowed-tools: "Read Write Edit Bash Glob Grep"
 ---

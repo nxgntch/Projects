@@ -10,14 +10,14 @@ After its tests pass, the pre-push hook asks your local Claude Code to review th
 
 On Windows (Git Bash), test-cursor-hooks.sh, test-install-cursor.sh, test-ledger.sh, test-plan-dir.sh, test-plan-select.sh and test-sdd.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
 
-To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. The whole suite runs on Linux in under 2 minutes. On Windows, starting processes is slow (the whole suite takes several minutes), so run the tests for what you changed while you work; the hook runs them all before the push.
+To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. The whole suite runs on Linux in under 2 minutes, and on Windows, where starting processes is slow, in several. While you work, run the tests for what you changed (the pre-commit hook picks them for each commit); the pre-push hook runs every test, so its output is the full-suite run before a push: don't run the whole suite by hand just before pushing.
 
 ## When you change X, also update Y
 
 | You change | Also update | Checked by |
 | --- | --- | --- |
 | Plugin name, version, descriptions, category, hooks, settings, paths, check lists | Only `config/config.json`, then run `python3 scripts/sync-config.py`; never hand-edit the files it writes (manifests, marketplaces, `hooks/hooks.json`, `docs/settings.md`, the README install steps) | `test-config.sh` |
-| Anything in `skills/`, `hooks/` or `scripts/` | `plugin.version` in `config/config.json`, then sync; Claude Code only delivers updates when it changes | `test-drift.sh` |
+| Anything in `skills/`, `hooks/` or `scripts/` | `plugin.version` in `config/config.json`, then sync; Claude Code only delivers updates when it changes. The pre-commit hook does both when you have not (`sync-config.py --bump`) | `test-drift.sh` |
 | A hook script's name or path | Its `config/config.json` hooks row; add a removed or renamed script to `retiredHookScripts` so the Cursor installer still cleans it up | `test-drift.sh`, `test-install-cursor.sh` |
 | Anything that runs another install's copy, links an upstream repo (shipped files, README, AGENTS.md), or fetches over the network | Don't, unless the owner explicitly authorizes it; then add the line's exact text to `checks.authorizedUpstream` in `config/config.json` (upstream owners are listed in `checks.upstreamOwners`) | `test-drift.sh` |
 | An environment setting a script reads | `config/config.json` settings, then sync; name new settings `PWF_…` so the check sees them; a default its description states must be the script's `${NAME:-default}` | `test-drift.sh` |

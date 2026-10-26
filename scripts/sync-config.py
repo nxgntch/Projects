@@ -4,6 +4,8 @@
   python3 scripts/sync-config.py          write the generated files
   python3 scripts/sync-config.py --check  exit 1 if any generated file differs
   python3 scripts/sync-config.py --dump   print path<TAB>line for every config path (tests/lib.bash reads it)
+  python3 scripts/sync-config.py --bump   the pre-commit hook's: with a shipped file staged and plugin.version not
+                                          above origin/<plugin.branch>'s, raise its last number, sync and stage
 """
 import fnmatch
 import json
@@ -206,6 +208,41 @@ def lines(value):
             yield line
 
 
+def bump(cfg):
+    """--bump: the check tests/test-drift.sh makes, applied instead of reported. Exits 1 when a file it would write has
+    unstaged edits, since staging it would commit them too."""
+    git = lambda *a: subprocess.run(("git",) + a, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    universal_newlines=True)
+    base = git("merge-base", "HEAD", "origin/" + cfg["plugin"]["branch"]).stdout.strip()
+    old = base and git("show", base + ":.claude-plugin/plugin.json").stdout
+    if not old:
+        return 0  # nothing to compare against: test-drift.sh says so
+    old = json.loads(old)["version"]
+    if [int(x) for x in cfg["plugin"]["version"].split(".")] > [int(x) for x in old.split(".")]:
+        return 0
+    # The orchestrator is not shipped, so its config section alone needs no raise (as in test-drift.sh).
+    plugin_part = lambda text: {k: v for k, v in json.loads(text).items() if k != "orchestrator"}
+    staged = [p for p in git("diff", "--cached", "--name-only", "-z").stdout.split("\0") if p]
+    shipped = any(p != "config/config.json" and any(p == s or p.startswith(s + "/") for s in cfg["checks"]["shipped"])
+                  for p in staged)
+    config = "config/config.json" in staged and plugin_part(git("show", base + ":config/config.json").stdout) != plugin_part(
+        (ROOT / "config/config.json").read_text(encoding="utf-8"))
+    if not (shipped or config):
+        return 0
+    written = ["config/config.json"] + sorted(render(cfg))
+    dirty = [p for p in git("diff", "--name-only", "-z", "--", *written).stdout.split("\0") if p]
+    if dirty:
+        print("sync-config --bump: %s has unstaged edits; raise plugin.version above %s by hand" % (", ".join(dirty), old))
+        return 1
+    new = "%s.%d" % (old.rsplit(".", 1)[0], int(old.rsplit(".", 1)[1]) + 1)
+    path = ROOT / "config/config.json"
+    path.write_text(re.sub(r'("version":\s*")[^"]*"', r'\g<1>%s"' % new, path.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+    main([])
+    git("add", "--", *written)
+    print("raised plugin.version to %s" % new)
+    return 0
+
+
 def main(argv):
     cfg = load()
     if argv == ["--dump"]:
@@ -213,6 +250,8 @@ def main(argv):
             for line in lines(get(cfg, path)):
                 print(path + "\t" + line)
         return 0
+    if argv == ["--bump"]:
+        return bump(cfg)
     files = render(cfg)
     if argv == ["--check"]:
         stale = [path for path, text in files.items()

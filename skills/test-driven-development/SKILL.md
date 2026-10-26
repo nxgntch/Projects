@@ -62,7 +62,7 @@ Confirm:
 
 **Test passes?** You're testing existing behavior. Fix test.
 
-**Testing behavior that already works, on purpose** (closing a coverage gap, pinning code before a refactor)? RED is a mutation: break that behavior in the code under test (one line), run the test, see it fail for that reason, then restore the code. A test you never saw fail may be unable to fail. Cannot run tests here? Name the line you would break for each test, and never call the code covered until that run.
+**Testing behavior that already works, on purpose** (closing a coverage gap, pinning code before a refactor)? RED is a mutation: break that behavior in the code under test (one line), run the test, see it fail for that reason, then restore the code. A test you never saw fail may be unable to fail. Several tests need a break each: one break proves only the tests it trips. Cannot run tests here? Name the line you would break for each test, and never call the code covered until that run.
 
 **Test errors?** Fix error, re-run until it fails correctly.
 
