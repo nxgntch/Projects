@@ -53,7 +53,7 @@ Checks can't tell whether a skill's commands work or its claims are true. When y
 
 Every `skills/*/SKILL.md` has one shape, so an agent finds a skill's rules, method and check in the same place every time.
 
-**Header (YAML front matter):** `name` (the folder name) and `description` are required. Other keys only from `checks.skillFrontmatter` in `config/config.json`. `description` is one line saying when to use the skill, optionally ending with what it produces; a value YAML would read differently (one containing `: ` or ` #`, or starting with a symbol) is wrapped in double quotes.
+**Header (YAML front matter):** `name` (the folder name) and `description` are required. Other keys only from `checks.skillFrontmatter` in `config/config.json`. `description` is one line saying when to use the skill, optionally ending with what it produces; a value YAML would read differently (one containing `: ` or ` #`, or starting with a symbol) is wrapped in double quotes. A skill that must load opens its description with "You MUST use this", not "Use when": in this repo's evals that got `terse`, `requesting-code-review` and `writing-plans` loading where the "Use" wording had not, and changed nothing for `verification-before-completion` or `planning-with-files`. So measure each rewording with the skill's eval cases, 5 runs before and after, and keep it only if the score rises.
 
 **Body, in this order, and no other `##` headings:**
 
