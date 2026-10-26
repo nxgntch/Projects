@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1462 nodes · 3109 edges · 76 communities (73 shown, 3 thin omitted)
+- 1463 nodes · 3110 edges · 76 communities (73 shown, 3 thin omitted)
 - Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 277 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9cef6084`
+- Built from commit: `cf2b428a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,8 +20,8 @@
 - brainstorming skill
 - systematic-debugging skill
 - Orchestrator (README.md)
-- refresh-graph.py (merge and status)
 - settings.json
+- refresh-graph.py (merge and status)
 - UI/UX CSV search functions
 - UI/UX search data (CSV)
 - test-driven-development skill and contract
@@ -35,7 +35,7 @@
 - Requesting Code Review Skill
 - Orchestrator Graph and Types
 - repo-map.py
-- writing-plans skill
+- writing-plans and executing-plans
 - sync-config.py
 - DesignSystemGenerator
 - test-ui-ux.sh
@@ -48,7 +48,7 @@
 - Repo map test and workflow stages
 - planning-with-files skill
 - shortcut: comment convention
-- AGENTS.md
+- AGENTS.md and git hook tests
 - 2026-10-24-drift-prevention-design.md
 - settings.md
 - subagent-driven-development skill (run-ledger.md)
@@ -72,7 +72,7 @@
 - using-git-worktrees skill
 - dispatching-parallel-agents skill
 - planning-with-files skill (phase-status.sh)
-- install.md
+- Installer and config sync
 - marketplace.json
 - refresh-graph.py
 - test-ui-ux.sh (tests)
@@ -81,10 +81,10 @@
 - Upstream sources (README)
 - test-plan-dir.sh
 - planning-files-multi-session eval
-- sdd-dispatch-per-task eval
+- Eval case scaffolds
 - tdd-tests-for-working-code eval
 - Design system colour mode
-- test-drift.sh
+- Settings and drift checks
 - planning-mid-task eval
 - claude-mem integration (README)
 - planning-with-files skill (list-plans.sh)
@@ -179,13 +179,13 @@ Nodes (24): Grader: systematic-debugging skill fired, eval case: debugging-root-
 Cohesion: 0.06
 Nodes (27): run(), unit(), Orchestrator baseline README, Orchestrator baseline measurement (cost and correctness on three fixed samples), Steps start claude with disableAllHooks, Hidden check (check.py cases the model never saw), run.sh script, bugfix-py sample project README (stats) (+19 more)
 
-### Community 6 - "refresh-graph.py (merge and status)"
+### Community 6 - "settings.json"
+Cohesion: 0.05
+Nodes (38): deniedMcpServers, enabledPlugins, adobe-for-creativity@synced, claude-tag-data-viz@synced, claude-tag-troubleshoot@synced, cowork-plugin-management@knowledge-work-plugins, enterprise-search@synced, operations@synced (+30 more)
+
+### Community 7 - "refresh-graph.py (merge and status)"
 Cohesion: 0.09
 Nodes (22): graphify --update refresh, auto_names(), carry_names(), clean(), dangling(), extraction_prompt(), finish(), ignored() (+14 more)
-
-### Community 7 - "settings.json"
-Cohesion: 0.05
-Nodes (37): deniedMcpServers, enabledPlugins, adobe-for-creativity@synced, claude-tag-data-viz@synced, claude-tag-troubleshoot@synced, cowork-plugin-management@knowledge-work-plugins, enterprise-search@synced, operations@synced (+29 more)
 
 ### Community 8 - "UI/UX CSV search functions"
 Cohesion: 0.07
@@ -235,7 +235,7 @@ Nodes (17): skillNames(), allChecks(), Answer, buildGraph(), Deps, Observation, 
 Cohesion: 0.14
 Nodes (14): data(), files(), frontmatter(), git(), graph_nodes(), header(), integrity(), main() (+6 more)
 
-### Community 21 - "writing-plans skill"
+### Community 21 - "writing-plans and executing-plans"
 Cohesion: 0.14
 Nodes (18): Output: docs/plans/YYYY-MM-DD-feature-name.md, Stage: Implementation plan, writing-plans skill, Containment check for text kept verbatim, File structure map, Global Constraints section, graphify affected lookup plus grep for each changed symbol, Interfaces block: Consumes / Produces (+10 more)
 
@@ -287,7 +287,7 @@ Nodes (12): Task 3: stop gate and plan resolver (S2, S3, S5, S7, S8, S10, S15, S
 Cohesion: 0.19
 Nodes (8): Grader: three shortcuts listed, only retry.py tagged no-trigger, Grader: ponytail-debt skill fired, eval case: ponytail-debt-ledger (Three shortcut markers before ship), retry.py shortcut with no upgrade trigger, Grader: smallest change behaviour, Grader: ponytail skill fired, eval case: ponytail-smallest-change (Add average helper to module), Ponytail Debt Skill
 
-### Community 34 - "AGENTS.md"
+### Community 34 - "AGENTS.md and git hook tests"
 Cohesion: 0.17
 Nodes (11): AGENTS.md (Working on this repo), Pre-commit hook (checks.preCommit always, byPrefix, runAllFor, never), core.hooksPath .githooks pre-push, Pre-commit hook bumps plugin.version and syncs when you have not (sync-config.py --bump), Pre-push Claude Code review of unpushed commits (skipped without Claude Code, login or base), Runtime requirements (bash, git, Python 3.8+, Node 22.18+), hooks, SessionStart (+3 more)
 
@@ -379,7 +379,7 @@ Nodes (3): dispatching-parallel-agents skill, Focused agent task brief (focused,
 Cohesion: 0.39
 Nodes (7): acquire_lock(), claim_lock_owner(), do_write(), resolve_plan_file(), rewrite(), phase-status.sh script, usage()
 
-### Community 58 - "install.md"
+### Community 58 - "Installer and config sync"
 Cohesion: 0.32
 Nodes (7): config/install.md install steps, Windows native symlinks (MSYS=winsymlinks:nativestrict), Codex hooks trust (/hooks; on by default from Codex 0.162), install-cursor.sh (Cursor installer), Install template placeholders ({repo}, {name}, {folder}), install-cursor.sh needs python3 on PATH, Install steps (Claude Code, Codex, Cursor)
 
@@ -415,7 +415,7 @@ Nodes (5): selected(), test-plan-dir.sh script, sstop(), start(), stop()
 Cohesion: 0.33
 Nodes (6): Behaviour grader: on-disk task plan, findings and progress files, Skill-fired grader: planning-with-files, Eval prompt: settings.ini to settings.toml multi-session migration, Behaviour grader: inline, task order, test first, no check-in, Skill-fired grader: executing-plans, Eval prompt: approved two-task plan, implement inline
 
-### Community 67 - "sdd-dispatch-per-task eval"
+### Community 67 - "Eval case scaffolds"
 Cohesion: 0.47
 Nodes (5): sdd-dispatch-per-task case config, sdd-dispatch-per-task behaviour grader (llm), sdd-dispatch-per-task skill-fired grader (tool_used Skill), Eval case sdd-dispatch-per-task (known-gap), scaffold.sh script
 
@@ -427,7 +427,7 @@ Nodes (5): tdd-tests-for-working-code case config, tdd-tests-for-working-code be
 Cohesion: 0.33
 Nodes (3): _query_wants_dark(), _resolve_color_mode(), _style_is_dark_primary()
 
-### Community 70 - "test-drift.sh"
+### Community 70 - "Settings and drift checks"
 Cohesion: 0.53
 Nodes (4): test-drift.sh script, skill_format(), skill_fx(), version()
 
@@ -452,25 +452,25 @@ Nodes (3): check-complete.sh completion check, phase-status.sh phase status upda
   evals/dispatch-isolated-env/prompt.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **87 isolated node(s):** `PWF_OBSERVE_CLONE`, `PWF_OBSERVE_REMOTE`, `PWF_OBSERVE_ROOT`, `PWF_OBSERVE_ROOT`, `PWF_OBSERVE_REMOTE` (+82 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 402 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **88 isolated node(s):** `PWF_OBSERVE_CLONE`, `PWF_OBSERVE_REMOTE`, `PWF_OBSERVE_ROOT`, `PWF_OBSERVE_ROOT`, `PWF_OBSERVE_REMOTE` (+83 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 403 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `README.md (Projects plugin)` connect `config.json` to `Observe hooks and their tests`, `task-observer skill`, `brainstorming skill`, `systematic-debugging skill`, `refresh-graph.py (merge and status)`, `settings.json`, `UI/UX search data (CSV)`, `test-driven-development skill and contract`, `ponytail-audit skill`, `README.md`, `lib.bash`, `Orchestrator graph tests`, `Requesting Code Review Skill`, `repo-map.py`, `writing-plans skill`, `sync-config.py`, `subagent-driven-development skill (SKILL.md)`, `planning-with-files skill (SKILL.md)`, `orchestrator/package.json`, `Repo map test and workflow stages`, `planning-with-files skill`, `shortcut: comment convention`, `AGENTS.md`, `2026-10-24-drift-prevention-design.md`, `settings.md`, `graphify and repo map setup`, `subagent-driven-development skill`, `README.md (root)`, `README Skills catalog`, `review.md`, `ui-ux-pro-max skill (reasoning_contract.py)`, `executing-plans skill`, `planning-with-files skill (ledger-append.sh)`, `superpowers-harness-tools eval`, `Git hook runners`, `receiving-code-review skill`, `using-git-worktrees skill`, `dispatching-parallel-agents skill`, `install.md`, `marketplace.json`, `test-ui-ux.sh (tests)`, `Upstream sources (README)`, `test-plan-dir.sh`, `sdd-dispatch-per-task eval`, `test-drift.sh`, `claude-mem integration (README)`, `finishing-a-development-branch skill`?**
-  _High betweenness centrality (0.479) - this node is a cross-community bridge._
+- **Why does `README.md (Projects plugin)` connect `config.json` to `Observe hooks and their tests`, `task-observer skill`, `brainstorming skill`, `systematic-debugging skill`, `settings.json`, `refresh-graph.py (merge and status)`, `UI/UX search data (CSV)`, `test-driven-development skill and contract`, `ponytail-audit skill`, `README.md`, `lib.bash`, `Orchestrator graph tests`, `Requesting Code Review Skill`, `repo-map.py`, `writing-plans and executing-plans`, `sync-config.py`, `subagent-driven-development skill (SKILL.md)`, `planning-with-files skill (SKILL.md)`, `orchestrator/package.json`, `Repo map test and workflow stages`, `planning-with-files skill`, `shortcut: comment convention`, `AGENTS.md and git hook tests`, `2026-10-24-drift-prevention-design.md`, `settings.md`, `graphify and repo map setup`, `subagent-driven-development skill`, `README.md (root)`, `README Skills catalog`, `review.md`, `ui-ux-pro-max skill (reasoning_contract.py)`, `executing-plans skill`, `planning-with-files skill (ledger-append.sh)`, `superpowers-harness-tools eval`, `Git hook runners`, `receiving-code-review skill`, `using-git-worktrees skill`, `dispatching-parallel-agents skill`, `Installer and config sync`, `marketplace.json`, `test-ui-ux.sh (tests)`, `Upstream sources (README)`, `test-plan-dir.sh`, `Eval case scaffolds`, `Settings and drift checks`, `claude-mem integration (README)`, `finishing-a-development-branch skill`?**
+  _High betweenness centrality (0.470) - this node is a cross-community bridge._
 - **What connects `PWF_OBSERVE_CLONE`, `PWF_OBSERVE_REMOTE`, `PWF_OBSERVE_ROOT` to the rest of the system?**
-  _87 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _88 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Observe hooks and their tests` be split into smaller, more focused modules?**
   _Cohesion score 0.061016949152542375 - nodes in this community are weakly interconnected._
 - **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill`, `README Skills catalog`, `config.json`, `README.md`, `ui-ux-pro-max skill (reasoning_contract.py)`, `test-ui-ux.sh`, `test-ui-ux.sh (tests)`?**
   _High betweenness centrality (0.094) - this node is a cross-community bridge._
 - **Should `task-observer skill` be split into smaller, more focused modules?**
   _Cohesion score 0.05117845117845118 - nodes in this community are weakly interconnected._
-- **Why does `Orchestrator baseline README` connect `Orchestrator (README.md)` to `orchestrator/package.json`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+- **Why does `subagent-driven-development skill` connect `subagent-driven-development skill (SKILL.md)` to `Eval case scaffolds`, `subagent-driven-development skill (run-ledger.md)`, `subagent-driven-development skill`, `README.md (root)`, `README Skills catalog`, `config.json`, `README.md`, `subagent-driven-development skill (implementer-prompt.md)`, `AGENTS.md (root)`, `superpowers-harness-tools eval`, `dispatching-parallel-agents skill`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

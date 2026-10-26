@@ -1092,16 +1092,16 @@
     "semantic_hash": "36a782f465facd1b7671530b3a4cdd8f"
   },
   "scripts/refresh-graph.py": {
-    "mtime": 1793049862.1096635,
-    "seen": 1793049886.93924,
+    "mtime": 1793050964.833438,
+    "seen": 1793050993.1873617,
     "ast_hash": "7c3637265bb3be41c76a53bf9120317f",
     "semantic_hash": "7c3637265bb3be41c76a53bf9120317f"
   },
   "tests/test-refresh-graph.sh": {
-    "mtime": 1793049849.8335705,
-    "seen": 1793049886.9393203,
-    "ast_hash": "b26d2375e4ee5dd49f09d10ef4529a0e",
-    "semantic_hash": "b26d2375e4ee5dd49f09d10ef4529a0e"
+    "mtime": 1793050950.422267,
+    "seen": 1793050993.1874287,
+    "ast_hash": "cc32abd9d9c77c6600d9213713b8e390",
+    "semantic_hash": "cc32abd9d9c77c6600d9213713b8e390"
   },
   "tests/test-sdd.sh": {
     "mtime": 1792996237.8889637,
@@ -1446,10 +1446,10 @@
     "semantic_hash": "7ae08870e4e973589ddc727d335532cf"
   },
   ".githooks/pre-commit": {
-    "mtime": 1793050094.838903,
-    "seen": 1793050284.7117355,
-    "ast_hash": "5d683fac084160d76c207a17590a431a",
-    "semantic_hash": "5d683fac084160d76c207a17590a431a"
+    "mtime": 1793050976.4347394,
+    "seen": 1793050993.1872823,
+    "ast_hash": "a9fa20cbdc1a577cd5a2b403ad231a34",
+    "semantic_hash": "a9fa20cbdc1a577cd5a2b403ad231a34"
   },
   ".githooks/run-tests.sh": {
     "mtime": 1792996237.8529637,
@@ -1458,10 +1458,10 @@
     "semantic_hash": "cb19bd3dba524b65bc629670f7069484"
   },
   "tests/test-pre-commit.sh": {
-    "mtime": 1793050094.8393548,
-    "seen": 1793050284.7118711,
-    "ast_hash": "063ea78bc70de88f06fe5f37ad8f5c69",
-    "semantic_hash": "063ea78bc70de88f06fe5f37ad8f5c69"
+    "mtime": 1793050935.1225657,
+    "seen": 1793050993.1874256,
+    "ast_hash": "ce3ceb3d6b18c8f7f828fd32f2d8b377",
+    "semantic_hash": "ce3ceb3d6b18c8f7f828fd32f2d8b377"
   },
   "docs/specs/2026-10-24-security-remediation-design.md": {
     "mtime": 1792862799.2000687,

@@ -41,12 +41,17 @@ git commit -qm bump --no-verify
 # A raise rewrites graphed config files: a graph current before it is refreshed (no model step) and staged with it; a
 # graph already stale stays for the push check.
 printf 'print("raised plugin.version to 1.0.1")\n' > scripts/sync-config.py
-printf 'import os, sys\nif sys.argv[1] == "status": sys.exit(int(os.environ.get("STALE", "0")))\nos.makedirs("graphify-out", exist_ok=True)\nopen("graphify-out/graph.json", "a").write("refreshed\\n")\n' > scripts/refresh-graph.py
+printf 'import os, sys\nif sys.argv[1] == "status": sys.exit(int(os.environ.get("STALE", "0")) or os.path.exists(".stops"))\nos.makedirs("graphify-out", exist_ok=True)\nopen("graphify-out/graph.json", "a").write("refreshed\\n")\nif os.environ.get("STOPS"): open(".stops", "w")\n' > scripts/refresh-graph.py
 echo 3 > src/b.sh; git add -A; run
 git diff --cached --name-only | grep -qx graphify-out/graph.json || fail "pre-commit did not refresh and stage the graph a version raise made stale: $out"
 git commit -qm graph --no-verify; echo 4 > src/b.sh; git add -A; export STALE=1; run; unset STALE
 ! git diff --cached --name-only | grep -qx graphify-out/graph.json || fail "pre-commit refreshed a graph that was stale before the raise"
-git commit -qm stale --no-verify; rm scripts/refresh-graph.py
+git commit -qm stale --no-verify
+# A refresh that stops for a model step (prepare exits 0, the graph is still stale) is not staged, and the hook says so.
+echo 5 > src/b.sh; git add -A; export STOPS=1; run; unset STOPS; rm -f .stops
+! git diff --cached --name-only | grep -qx graphify-out/graph.json || fail "pre-commit staged a graph its refresh left stale"
+has "$out" "refresh the code graph by hand"
+git commit -qm stops --no-verify; rm scripts/refresh-graph.py
 # run_tests keeps its own variables: the caller's t survives.
 t=keep; . "$ROOT/.githooks/run-tests.sh"; run_tests x y tests/test-always.sh; [ "$t" = keep ] || fail "run_tests overwrote the caller's t"
 # run_tests removes its temp folder when it is stopped, not only when it finishes.

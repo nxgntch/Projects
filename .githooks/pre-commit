@@ -5,13 +5,15 @@ here=$(cd "$(dirname "$0")" && pwd); . "$here/run-tests.sh"
 cd "$(git rev-parse --show-toplevel)"
 # Shipped files staged and plugin.version not raised yet: raise it and stage what that rewrites, before the checks pick tests.
 if [ -f scripts/sync-config.py ]; then
-  fresh=; [ -f scripts/refresh-graph.py ] && python3 scripts/refresh-graph.py status >/dev/null 2>&1 && fresh=1
+  fresh=; [ -f scripts/refresh-graph.py ] && python3 -I scripts/refresh-graph.py status >/dev/null 2>&1 && fresh=1
   st=0; bumped=$(python3 -I scripts/sync-config.py --bump) || st=$?
   [ -z "$bumped" ] || printf '%s\n' "$bumped"
   [ "$st" = 0 ] || echo "pre-commit: raise plugin.version by hand (see above)."
-  # The raise rewrites graphed config files: a graph that was current is refreshed (code only, no model step) and staged.
+  # The raise rewrites graphed config files: a graph that was current is refreshed (code only, no model step) and staged,
+  # once status says it is current again (prepare also exits 0 when it stops for a model step).
   case $bumped in *"raised plugin.version"*)
-    [ -z "$fresh" ] || { python3 scripts/refresh-graph.py prepare >/dev/null && git add graphify-out; } ||
+    [ -z "$fresh" ] || { python3 -I scripts/refresh-graph.py prepare && python3 -I scripts/refresh-graph.py status >/dev/null &&
+      git add graphify-out; } ||
       echo "pre-commit: refresh the code graph by hand (python3 scripts/refresh-graph.py prepare)." ;;
   esac
 fi

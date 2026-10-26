@@ -112,11 +112,11 @@ got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(island,
 check(got == {("w1", "sk", "part_of")}, "nodes linked only to each other inside a file were not joined to the file once: %r" % sorted(got))
 mnodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("sk", "s skill", "skills/s/SKILL.md"), ("sk_tool", "tool.md", "skills/s/SKILL.md"), ("sk_readme", "README.md", "skills/s/SKILL.md"),
-    ("tool", "Tool notes", "skills/s/tool.md")]]
+    ("tool", "Tool notes", "skills/s/tool.md"), ("tool_self", "tool.md", "skills/s/tool.md")]]
 _, mlinks = rg.path_links(mnodes, [], {}, ["skills/s/SKILL.md", "skills/s/tool.md", "README.md", "docs/README.md"])
 got = {(l["source"], l["target"], l["relation"]) for l in mlinks}
-check(got == {("sk_tool", "tool", "references")},
-      "a node graphify named after a file only one tracked file has was not linked to that file, or a shared name was: %r" % sorted(got))
+check(got == {("sk_tool", "tool_self", "references")}, "a node graphify named after a file only one tracked file has was not "
+      "linked to that file's main node, or a shared name or the file's own node was: %r" % sorted(got))
 notes = [{"id": "sk", "label": "SKILL.md", "source_file": "skills/s/SKILL.md"}, {"id": "r", "label": "why", "source_file": "skills/s/SKILL.md", "file_type": "rationale"},
          {"id": "c", "label": "a concept", "source_file": "skills/s/SKILL.md", "file_type": "concept"}]
 got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(notes, [{"source": "r", "target": "sk"}, {"source": "r", "target": "c"}], {})}
