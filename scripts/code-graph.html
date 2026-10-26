@@ -199,10 +199,11 @@ function visEdge(l, i) {
 const fileMain = f => {
   G.mains = G.mains || new Map();
   if (!G.mains.has(f)) {
-    // main_node's rule in scripts/refresh-graph.py: named after the file, else graphify's file node, else best-connected.
+    // main_node's rule in scripts/refresh-graph.py: named after the file, else graphify's file node, else best-connected,
+    // a visible node over a note.
     const ns = G.data.nodes.filter(n => n.source_file === f), base = f.split('/').pop();
     const slug = f.replace(/\.[^./]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    G.mains.set(f, (ns.find(n => n.label === base) || ns.find(n => n.id === slug) || ns.sort((a, b) => G.adj.get(b.id).length - G.adj.get(a.id).length || (a.id < b.id ? -1 : 1))[0]).id);
+    G.mains.set(f, (ns.find(n => n.label === base) || ns.find(n => n.id === slug) || ns.sort((a, b) => (a.file_type === 'rationale') - (b.file_type === 'rationale') || G.adj.get(b.id).length - G.adj.get(a.id).length || (a.id < b.id ? -1 : 1))[0]).id);
   }
   return G.mains.get(f);
 };

@@ -73,16 +73,18 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
 
 def main_node(ns, f, deg):
     """A file's main node: the one named after the file, else graphify's own node for the file (its id is the path
-    without the extension in snake case), else its best-connected node. code-graph.html's fileMain keeps the same rule."""
+    without the extension in snake case), else its best-connected node, a visible one over a note (the code graph hides
+    notes). code-graph.html's fileMain keeps the same rule."""
     slug = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\.[^./]*$", "", f).lower()).strip("_")
     named = [n for n in ns if n.get("label") == os.path.basename(f)] or [n for n in ns if n["id"] == slug]
-    return (named or sorted(ns, key=lambda n: (-deg[n["id"]], n["id"])))[0]["id"]
+    return (named or sorted(ns, key=lambda n: (n.get("file_type") == "rationale", -deg[n["id"]], n["id"])))[0]["id"]
 
 
 def path_links(nodes, edges, texts, tracked):
     """Links from each file in texts to every tracked file it names: by path, by a path relative to its own folder, or
     by a basename only one tracked file has; graphify links no paths in shell scripts or config. Markdown is prose: only its @import lines count. A file
-    with no node gets one. Returns (new file nodes, new links); a pair already linked gets none."""
+    with no node gets one, and a node named after a file only one tracked file has links to it. Returns (new file nodes,
+    new links); a pair already linked gets none."""
     by_file, made = {}, []
     for n in nodes:
         by_file.setdefault(n.get("source_file"), []).append(n)
@@ -122,12 +124,19 @@ def path_links(nodes, edges, texts, tracked):
             linked.add(pair)
             links.append({"source": anchor(f), "target": anchor(t), "relation": "references", "confidence": "EXTRACTED",
                           "confidence_score": 1.0, "source_file": f, "weight": 1.0, "_origin": "path"})
+    # A node graphify named after another file (a SKILL.md's entry for a reference it names) stands for that file.
+    for n in nodes:
+        t = next((t for t in tracked if os.path.basename(t) == n.get("label")), None) if names[n.get("label")] == 1 else None
+        if t and t != n.get("source_file") and frozenset((n["id"], anchor(t))) not in linked:
+            linked.add(frozenset((n["id"], anchor(t))))
+            links.append({"source": n["id"], "target": anchor(t), "relation": "references", "confidence": "EXTRACTED",
+                          "confidence_score": 1.0, "source_file": n.get("source_file"), "weight": 1.0, "_origin": "path"})
     return made, links
 
 
 def spine_links(nodes, edges, texts):
     """part_of links that join every node to the project: each group of a file's nodes with no link inside the file to
-    its main node (from the group's own main_node), and each file to the nearest INDEX file above it (in its own
+    its main node (from the group's own main_node; grouped again without notes, which the page hides), and each file to the nearest INDEX file above it (in its own
     folder, only one listed before its own name), the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
     pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
@@ -153,20 +162,24 @@ def spine_links(nodes, edges, texts):
 
     for f in sorted(by_file):
         own = {n["id"]: n for n in by_file[f]}
-        seen = set()
-        for n in by_file[f]:
-            if n["id"] in seen:
-                continue
-            group, todo = [], [n["id"]]
-            seen.add(n["id"])
-            while todo:
-                x = todo.pop()
-                group.append(own[x])
-                for y in (near.get(x, set()) & own.keys()) - seen:
-                    seen.add(y)
-                    todo.append(y)
-            if all(g["id"] != main[f] for g in group):
-                link(main_node(group, f, deg), main[f], "part_of", f)
+        shown = {i for i in own if own[i].get("file_type") != "rationale"}
+        # The code graph page hides notes (rationale) by default, so its nodes are grouped again without them: a node joined
+        # to the main node only through a note would look unlinked there.
+        for ids in (set(own), shown if main[f] in shown else set()):
+            seen = set()
+            for n in by_file[f]:
+                if n["id"] in seen or n["id"] not in ids:
+                    continue
+                group, todo = [], [n["id"]]
+                seen.add(n["id"])
+                while todo:
+                    x = todo.pop()
+                    group.append(own[x])
+                    for y in (near.get(x, set()) & ids) - seen:
+                        seen.add(y)
+                        todo.append(y)
+                if all(g["id"] != main[f] for g in group):
+                    link(main_node(group, f, deg), main[f], "part_of", f)
         d, b = os.path.dirname(f), os.path.basename(f)
         names = INDEX[:INDEX.index(b)] if b in INDEX else INDEX
         while True:
