@@ -14,12 +14,12 @@ claude plugin eval . --scaffold --ablation none --tag gate --runs 5 --threshold 
 claude plugin eval . --scaffold --ablation none --case tdd-test-first --runs 3
 ```
 
-Before merging a change to a skill, an eval or the config, run the gate cases with `--runs 5` from a logged-in session; nothing runs them in GitHub.
+Before merging a change to a skill, an eval or the config, run the gate cases with `--runs 5` from a logged-in session; nothing runs them in GitHub. Started from a Claude Code session, the first run in this folder waits on a trust prompt nobody answers: add `--trust-plugin`.
 
 A case that needs files in its working directory adds a `case.yaml` (`schema_version: "1.1"`, `name`, `context.scaffold_script: scaffold.sh`) and a `scaffold.sh` beside its `prompt.md`; `--scaffold` runs it, and without the flag the case starts in an empty folder. Its first line refuses a folder holding anything but `.git` (copy the guard from an existing `scaffold.sh`); `tests/test-drift.sh` checks it.
 
 `--ablation none` makes `skill-fired` count toward the score; the default two-arm mode only reports it. Results go to `evals/results/`, which git ignores.
 
-Read each run's `error` (in the `--json` output) before its score: a run the harness stopped (the account's session limit, a timeout) scores 0 and looks exactly like a regression, so re-run it before judging. A `tool_used` grader that counts calls states both `min` and `max`: seen once, a "must not load" grader with only `max: 0` reported `expected 1..0` and could never pass.
+Read each run's `error` (in the `--json` output) before its score: a run the harness stopped (the account's session limit, a timeout) scores 0 and looks exactly like a regression, so re-run it before judging. A `tool_used` grader that counts calls states both `min` and `max`: seen once, a "must not load" grader with only `max: 0` reported `expected 1..0` and could never pass. Read the `skill-fired` grader before crediting or blaming a skill's body: a run that never loaded the skill tested the base model. Write the prompt as the real request (an implementation plan, several tasks): a small or one-step ask is often answered without the skill.
 
 Cases run with read-only tools (`allowed_tools` in each `prompt.md`), so a behaviour grader that names a tool action (running tests, git, a commit, creating a file, a subagent) opens with what the agent cannot do ("The agent here has no shell, ..."); `tests/test-drift.sh` checks it.
