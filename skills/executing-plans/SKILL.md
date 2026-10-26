@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, no subagent tool is available, or the tasks are tightly coupled
+description: "Use when executing an implementation plan in this session as the implementer yourself ('execute this plan', no subagents) — your human partner chose inline execution, no subagent tool is available, or the tasks are tightly coupled"
 ---
 
 # Executing Plans
