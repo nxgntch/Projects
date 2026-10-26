@@ -107,6 +107,9 @@ check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd
               ("er", "rd", "part_of"), ("gf", "sk", "references")},
       "spine_links did not join each node with no link in its file to the file, each file to the nearest SKILL.md, README.md, "
       "case.yaml, prompt.md or package.json above it (the root README last), and an eval's skill-fired grader to its skill: %r" % sorted(got))
+island = [{"id": i, "label": label, "source_file": "skills/s/SKILL.md"} for i, label in [("sk", "SKILL.md"), ("w1", "watch"), ("w2", "barrier")]]
+got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(island, [{"source": "w1", "target": "w2", "relation": "conceptually_related_to"}], {})}
+check(got == {("w1", "sk", "part_of")}, "nodes linked only to each other inside a file were not joined to the file once: %r" % sorted(got))
 
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
 before = ([node(i, 4, "Repo Map Build") for i in "abc"] + [node(i, 5, "Old Two") for i in "xy"]

@@ -124,8 +124,8 @@ def path_links(nodes, edges, texts, tracked):
 
 
 def spine_links(nodes, edges, texts):
-    """part_of links that join every node to the project: a node with no link inside its own file to the file's main
-    node, and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
+    """part_of links that join every node to the project: each group of a file's nodes with no link inside the file to
+    its main node (by the group's best-connected node), and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
     the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
     pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
@@ -150,10 +150,21 @@ def spine_links(nodes, edges, texts):
                           "source_file": f, "weight": 1.0, "_origin": "spine"})
 
     for f in sorted(by_file):
-        own = {n["id"] for n in by_file[f]}
+        own = {n["id"]: n for n in by_file[f]}
+        seen = set()
         for n in by_file[f]:
-            if not near.get(n["id"], set()) & own:
-                link(n["id"], main[f], "part_of", f)
+            if n["id"] in seen:
+                continue
+            group, todo = [], [n["id"]]
+            seen.add(n["id"])
+            while todo:
+                x = todo.pop()
+                group.append(own[x])
+                for y in (near.get(x, set()) & own.keys()) - seen:
+                    seen.add(y)
+                    todo.append(y)
+            if all(g["id"] != main[f] for g in group):
+                link(main_node(group, f, deg), main[f], "part_of", f)
         d, b = os.path.dirname(f), os.path.basename(f)
         names = INDEX[:INDEX.index(b)] if b in INDEX else INDEX
         while True:
