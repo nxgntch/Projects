@@ -230,6 +230,8 @@ The script needs `python3` on your PATH. Hooks and skills point into the clone, 
   [Install](#install).
 - **Cursor hooks or skills broke after moving the clone:** re-run
   `install-cursor.sh` from the new place.
+- **The observation log looks empty:** the session-start scan names any filled
+  log under or beside the working folder; set `PWF_OBSERVE_ROOT` to that folder.
 - **Planning hooks are in the way for one session:** set `PLANNING_DISABLED=1`
   ([settings](docs/settings.md)).
 
@@ -300,7 +302,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | Path | What it is |
 | --- | --- |
 | `skills/` | Every skill, one copy |
-| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop, holding back a change or unpushed commit that looks like it holds a secret), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `hooks/` | Hook scripts (plan inject, contract inject, which also names a clone of this repo one folder down whose git hooks are off, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop, holding back a change or unpushed commit that looks like it holds a secret), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
@@ -314,6 +316,6 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
-together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves).
+together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves; one opened in the parent folder says when they're off).
 
 Settings (environment variables): see [`docs/settings.md`](docs/settings.md).
