@@ -110,6 +110,19 @@ check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd
 island = [{"id": i, "label": label, "source_file": "skills/s/SKILL.md"} for i, label in [("sk", "SKILL.md"), ("w1", "watch"), ("w2", "barrier")]]
 got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(island, [{"source": "w1", "target": "w2", "relation": "conceptually_related_to"}], {})}
 check(got == {("w1", "sk", "part_of")}, "nodes linked only to each other inside a file were not joined to the file once: %r" % sorted(got))
+mnodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
+    ("sk", "s skill", "skills/s/SKILL.md"), ("sk_tool", "tool.md", "skills/s/SKILL.md"), ("sk_readme", "README.md", "skills/s/SKILL.md"),
+    ("tool", "Tool notes", "skills/s/tool.md")]]
+_, mlinks = rg.path_links(mnodes, [], {}, ["skills/s/SKILL.md", "skills/s/tool.md", "README.md", "docs/README.md"])
+got = {(l["source"], l["target"], l["relation"]) for l in mlinks}
+check(got == {("sk_tool", "tool", "references")},
+      "a node graphify named after a file only one tracked file has was not linked to that file, or a shared name was: %r" % sorted(got))
+notes = [{"id": "sk", "label": "SKILL.md", "source_file": "skills/s/SKILL.md"}, {"id": "r", "label": "why", "source_file": "skills/s/SKILL.md", "file_type": "rationale"},
+         {"id": "c", "label": "a concept", "source_file": "skills/s/SKILL.md", "file_type": "concept"}]
+got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(notes, [{"source": "r", "target": "sk"}, {"source": "r", "target": "c"}], {})}
+check(got == {("c", "sk", "part_of")}, "a node joined to its file only through a note, which the page hides, was not joined to the file: %r" % sorted(got))
+check(rg.main_node([{"id": "r", "label": "why", "file_type": "rationale"}, {"id": "c", "label": "a concept", "file_type": "concept"}],
+                   "skills/s/ref.md", {"r": 5, "c": 1}) == "c", "a file was anchored on a note, which the code graph hides, over a visible node")
 check(rg.main_node([{"id": "sec", "label": "A section"}, {"id": "skills_s_skill", "label": "s SKILL"}], "skills/s/SKILL.md", {"sec": 5, "skills_s_skill": 1})
       == "skills_s_skill", "a file was anchored on its best-connected section instead of graphify's own node for the file")
 
