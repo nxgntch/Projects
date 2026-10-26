@@ -18,6 +18,7 @@ lacks "$c" "## Code graph"; has "$c" "## Implementation (ponytail)"; lacks "$c" 
 # A session opened at the parent of this repo's clone skips the clone's own SessionStart setup: a clone with its git hooks off is named.
 W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/p"; mkdir "$W/p/.githooks" "$W/p/hooks"; touch "$W/p/.githooks/pre-push" "$W/p/hooks/contract.md"
 has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "./p: git hooks are off"
+has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "README section \"Using it with graphify\""
 git -C "$W/p" config core.hooksPath .githooks
 lacks "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "git hooks are off"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
