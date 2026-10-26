@@ -372,10 +372,10 @@
     "semantic_hash": "919af683b8917f20a14b2e7232c282bb"
   },
   "tests/test-config.sh": {
-    "mtime": 1793047664.4712284,
-    "seen": 1793047989.5346339,
-    "ast_hash": "f29b659569d5eb2e235524445d08093f",
-    "semantic_hash": "f29b659569d5eb2e235524445d08093f"
+    "mtime": 1793049044.345232,
+    "seen": 1793049058.6694322,
+    "ast_hash": "a5973fb35b1dcc8a2b86cf291bf6f8b5",
+    "semantic_hash": "a5973fb35b1dcc8a2b86cf291bf6f8b5"
   },
   "tests/test-cursor-hooks.sh": {
     "mtime": 1792835052.5451431,
