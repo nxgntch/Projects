@@ -372,10 +372,10 @@
     "semantic_hash": "919af683b8917f20a14b2e7232c282bb"
   },
   "tests/test-config.sh": {
-    "mtime": 1793047664.4712284,
-    "seen": 1793047989.5346339,
-    "ast_hash": "f29b659569d5eb2e235524445d08093f",
-    "semantic_hash": "f29b659569d5eb2e235524445d08093f"
+    "mtime": 1793049044.345232,
+    "seen": 1793049058.6694322,
+    "ast_hash": "a5973fb35b1dcc8a2b86cf291bf6f8b5",
+    "semantic_hash": "a5973fb35b1dcc8a2b86cf291bf6f8b5"
   },
   "tests/test-cursor-hooks.sh": {
     "mtime": 1792835052.5451431,
@@ -456,10 +456,10 @@
     "semantic_hash": "07d479811b423195c2f621559eda26b9"
   },
   "AGENTS.md": {
-    "mtime": 1793043612.8522618,
-    "seen": 1793046857.9336135,
-    "ast_hash": "84264df34253b9a108735f47941681c2",
-    "semantic_hash": "84264df34253b9a108735f47941681c2"
+    "mtime": 1793048628.5588105,
+    "seen": 1793048966.5588713,
+    "ast_hash": "10c5848f405c564f0b74907f82d9bda4",
+    "semantic_hash": "10c5848f405c564f0b74907f82d9bda4"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
@@ -528,10 +528,10 @@
     "semantic_hash": "de3857b895caa1e39275492e8d32a93b"
   },
   "evals/README.md": {
-    "mtime": 1792994087.5643828,
-    "seen": 1792994136.340507,
-    "ast_hash": "6dbd6742b9221a07b1f68c4026bd5b2c",
-    "semantic_hash": "6dbd6742b9221a07b1f68c4026bd5b2c"
+    "mtime": 1793048628.5594459,
+    "seen": 1793048966.558874,
+    "ast_hash": "8eeb73216ae2bc7e7be41db85873e2de",
+    "semantic_hash": "8eeb73216ae2bc7e7be41db85873e2de"
   },
   "evals/brainstorming-before-building/graders/behaviour.md": {
     "mtime": 1792386165.892853,

@@ -104,7 +104,7 @@ old=$(git show "$(git merge-base HEAD "origin/$(get plugin.branch)"):.claude-plu
 want="${old%.*}.$(( ${old##*.} + 1 ))"
 # Back to origin's version (plugin.version is config.json's only "version" key), committed: the state before a raise.
 at_origin() { sed -i.bak -E "s/\"version\": \"[^\"]*\"/\"version\": \"$old\"/" config/config.json && rm config/config.json.bak
-  python3 -I scripts/sync-config.py >/dev/null; git add -A; git commit -qm "at origin's version"; }
+  python3 -I scripts/sync-config.py >/dev/null; git add -A; git commit -qm "at origin's version" --allow-empty; }  # already there on main
 at_origin
 echo '# x' >> docs/README.md; git add docs/README.md; out=$(python3 -I scripts/sync-config.py --bump)
 [ "$(json '["version"]' < .claude-plugin/plugin.json)" = "$old" ] || fail "--bump raised the version for an unshipped change: $out"
