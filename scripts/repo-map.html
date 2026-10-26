@@ -1,237 +1,249 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
-/* Layout: a transit map of the repo in the Projects Code Graph page's colours (sage ground, teal accent, its line colours); each section folds from its heading; the sticky route nav is the line, each section a station in its line colour. */
+/* Layout: a Swiss documentation grid. A sticky index column (filter + sections with live entry counts) beside one reading column; hairline rules, no shadows, mono for every name a person would type.
+   Style, palette and type from the adobe plugin's ui-ux-pro-max design system for developer docs: Minimalism & Swiss Style, JetBrains Mono / IBM Plex Sans, slate with an endpoint green. */
 :root {
-  --bg: rgb(238 242 240); --surface: rgb(251 252 251); --ink: rgb(20 32 28); --muted: rgb(86 101 95); --rule: rgb(211 220 216); --accent: rgb(10 107 98);
-  --c1: rgb(31 138 125); --c2: rgb(194 98 47); --c3: rgb(74 111 194); --c4: rgb(168 67 127); --c5: rgb(111 143 34); --c6: rgb(180 138 18);
-  --f-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --f-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --bg: rgb(248 250 252); --surface: rgb(255 255 255); --ink: rgb(15 23 42); --muted: rgb(71 85 105); --rule: rgb(226 232 240); --rule-strong: rgb(203 213 225);
+  --accent: rgb(21 128 61); --accent-soft: rgb(220 252 231); --code: rgb(241 245 249);
+  --f-head: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: rgb(15 21 19); --surface: rgb(22 30 27); --ink: rgb(226 235 231); --muted: rgb(146 163 157); --rule: rgb(42 54 50); --accent: rgb(94 199 183);
-  --c1: rgb(63 179 163); --c2: rgb(224 129 78); --c3: rgb(122 154 230); --c4: rgb(208 106 166); --c5: rgb(148 184 74); --c6: rgb(216 173 60); color-scheme: dark } }
+  --bg: rgb(2 6 23); --surface: rgb(11 17 32); --ink: rgb(248 250 252); --muted: rgb(148 163 184); --rule: rgb(30 41 59); --rule-strong: rgb(51 65 85);
+  --accent: rgb(34 197 94); --accent-soft: rgb(5 46 22); --code: rgb(17 24 39); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: rgb(15 21 19); --surface: rgb(22 30 27); --ink: rgb(226 235 231); --muted: rgb(146 163 157); --rule: rgb(42 54 50); --accent: rgb(94 199 183);
-  --c1: rgb(63 179 163); --c2: rgb(224 129 78); --c3: rgb(122 154 230); --c4: rgb(208 106 166); --c5: rgb(148 184 74); --c6: rgb(216 173 60); color-scheme: dark }
+  --bg: rgb(2 6 23); --surface: rgb(11 17 32); --ink: rgb(248 250 252); --muted: rgb(148 163 184); --rule: rgb(30 41 59); --rule-strong: rgb(51 65 85);
+  --accent: rgb(34 197 94); --accent-soft: rgb(5 46 22); --code: rgb(17 24 39); color-scheme: dark }
 
-body { background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 48px; }
-.wrap > * { min-width: 0; }
-main { display: grid; gap: 56px; }
-h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
-h1 { font-size: clamp(32px, 5.5vw, 52px); font-weight: 800; letter-spacing: -0.02em; }
-h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
-h3 { font-size: 16px; font-weight: 600; }
+h1, h2, h3 { font-family: var(--f-head); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(34px, 6vw, 60px); font-weight: 700; letter-spacing: -0.04em; }
+h1 span { color: var(--muted); font-weight: 400; }
+h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+h3 { font-size: 14px; font-weight: 700; }
 p { margin: 0; max-width: 68ch; }
-code { font-family: var(--f-mono); font-size: 0.86em; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-a:focus-visible, summary:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+code { font-family: var(--f-head); font-size: 0.85em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.label { font: 500 11.5px/1.3 var(--f-head); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .lead { color: var(--muted); }
-/* A station: the ring every section and nav stop carries in its line colour. */
-.stop { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--surface); border: 3px solid var(--line, var(--accent)); box-sizing: border-box; }
+.n { font: 400 12px var(--f-head); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-header { display: grid; gap: 14px; }
-.stats { font: 400 14px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.stats b { color: var(--ink); font-weight: 600; }
+.shell { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 64px; }
+aside { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; max-height: 100vh; overflow-y: auto; padding-block: 40px; display: grid; gap: 20px; z-index: 5; background: var(--bg); }
+aside > *, section > *, .body > * { min-width: 0; }
+.search { position: relative; }
+#q { width: 100%; box-sizing: border-box; font: 14px var(--f-body); padding: 9px 36px 9px 12px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--surface); color: var(--ink); }
+#q:focus-visible { outline-offset: 0; border-color: var(--accent); }
+.search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 500 11px var(--f-head); color: var(--muted); border: 1px solid var(--rule-strong); border-radius: 4px; padding: 1px 6px; pointer-events: none; }
+nav ol { list-style: none; margin: 0; padding: 0; display: grid; border-left: 1px solid var(--rule); }
+nav a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0 6px 14px; margin-left: -1px; border-left: 2px solid transparent; text-decoration: none; color: var(--muted); font-size: 14px; }
+nav a:hover { color: var(--ink); }
+nav a.on { color: var(--ink); border-left-color: var(--accent); font-weight: 500; }
+nav a.off { opacity: 0.35; }
 
-nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--rule);
-  padding-block: 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-.route { flex: 1 1 520px; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
-.route a { position: relative; display: grid; justify-items: center; gap: 6px; padding: 0 10px; text-decoration: none; white-space: nowrap;
-  font: 600 12px var(--f-mono); color: var(--muted); }
-.route a::before { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 3px; background: var(--rule); }
-.route a:first-child::before { left: 50%; }
-.route a:last-child::before { right: 50%; }
-.route a .stop { position: relative; }
-.route a:hover, .route a:focus-visible { color: var(--ink); }
-.route a.off { opacity: 0.35; }
-.route .c { font-weight: 400; font-variant-numeric: tabular-nums; }
-#all { font: 600 13px var(--f-body); padding: 7px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
-#all:hover { border-color: var(--muted); }
-#q { font: 14px var(--f-body); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); flex: 1 1 200px; max-width: 280px; }
+main { padding-block: 40px; display: grid; gap: 40px; min-width: 0; }
+.hero { display: grid; gap: 18px; padding-bottom: 8px; }
+.hero .lead { font-size: 17px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); margin: 8px 0 0; }
+.stats div { padding: 12px 16px 0 0; display: grid; gap: 2px; }
+.stats dt { order: 2; font-size: 13px; color: var(--muted); }
+.stats dd { margin: 0; font: 700 clamp(20px, 5vw, 28px)/1.1 var(--f-head); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.go { justify-self: start; font: 500 14px var(--f-head); text-decoration: none; padding: 9px 14px; border: 1px solid var(--accent); border-radius: 6px; }
+.go:hover { background: var(--accent-soft); }
 
-section { min-width: 0; scroll-margin-top: 130px; }
-section > details > summary { list-style: none; cursor: pointer; display: grid; gap: 8px; }
-section > details > summary::-webkit-details-marker { display: none; }
-section > details > summary h2::after { content: ""; display: inline-block; vertical-align: middle; margin-left: 12px; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-3px) rotate(45deg); }
-section > details:not([open]) > summary h2::after { transform: rotate(-45deg); }
-section > details > summary:hover h2::after { border-color: var(--ink); }
-.body { display: grid; gap: 16px; margin-top: 16px; min-width: 0; }
+section { min-width: 0; scroll-margin-top: 24px; }
+.sh { display: grid; gap: 6px; padding: 0 32px 12px 0; border-bottom: 1px solid var(--rule); position: relative; list-style: none; cursor: pointer; }
+.sh::-webkit-details-marker { display: none; }
+.sh::after { content: ""; position: absolute; right: 6px; bottom: 20px; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+details:not([open]) > .sh::after { transform: rotate(-45deg); }
+.sh:hover h2 { color: var(--accent); }
+.body { display: grid; gap: 20px; margin-top: 20px; }
+#none { padding: 24px 0; }
 
-.strip { display: flex; height: 10px; border-radius: 5px; overflow: hidden; }
-.strip div { min-width: 3px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-.grid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-/* Each cell's outline draws the 1px divider, so a short last row leaves plain surface, not a filled gap. */
-.cell { background: var(--surface); outline: 1px solid var(--rule); padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
-.cell .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.cell .name { font: 600 14px var(--f-mono); overflow-wrap: anywhere; display: flex; align-items: baseline; gap: 8px; }
-.n { font: 400 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cell p, .cell .out { font-size: 14px; color: var(--muted); }
-.sw { flex: none; width: 10px; height: 10px; border-radius: 2px; }
-.cell details { font-size: 13px; }
-.cell summary { cursor: pointer; color: var(--accent); }
-.cell details p { font-size: 13px; margin-top: 6px; }
-.cell ul { margin: 6px 0 0; padding-left: 16px; font: 12px/1.6 var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
+.bars { display: grid; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.bar .name { font: 500 13.5px var(--f-head); overflow-wrap: anywhere; }
+.bar p { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
 
-.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-tbody tr:last-child td { border-bottom: 0; }
-th { font: 600 12px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-td.key { white-space: nowrap; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.cards.wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; transition: border-color 0.2s; }
+.card:hover { border-color: var(--rule-strong); }
+.card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .name { font: 700 14px var(--f-head); overflow-wrap: anywhere; }
+.card .name a { color: var(--ink); text-decoration-color: var(--rule-strong); }
+.card .name a:hover { color: var(--accent); }
+.card p, .card .out { font-size: 14px; color: var(--muted); }
+.step { font: 700 12px var(--f-head); color: var(--accent); }
+.more { font-size: 13px; }
+.card .more { border-top: 1px solid var(--rule); padding-top: 8px; }
+.bar .more { grid-column: 1 / -1; }
+.more summary { cursor: pointer; color: var(--muted); font-family: var(--f-head); font-size: 12px; }
+.more summary:hover { color: var(--ink); }
+.more p { font-size: 13px; margin-top: 6px; color: var(--muted); }
+.card ul { margin: 6px 0 0; padding-left: 16px; font: 12px/1.6 var(--f-head); color: var(--muted); overflow-wrap: anywhere; }
 
-.events { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
-.event { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.event h3 { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-.hook { display: grid; gap: 3px; min-width: 0; }
-.hook span { font-size: 13px; color: var(--muted); }
+.lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 32px; }
+.lane { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.lane h3 { padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.hook { display: grid; gap: 4px; min-width: 0; }
+.hook span { font-size: 13.5px; color: var(--muted); }
+.hook .on { font: 500 12px var(--f-head); color: var(--accent); }
 
-.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); gap: 14px; align-items: center; }
-.box { background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; padding: 12px 14px; display: grid; gap: 6px; }
-.arrow { font: 600 13px var(--f-mono); color: var(--muted); display: grid; gap: 4px; justify-items: center; }
-.arrow svg { width: 60px; height: 14px; }
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr); gap: 16px; align-items: center; }
+.box { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; justify-items: start; }
+.arrow { display: grid; gap: 4px; justify-items: center; color: var(--muted); }
+.arrow svg { width: 64px; height: 14px; }
 .outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
-.outs code { border: 1px dashed var(--rule); border-radius: 4px; padding: 6px 8px; font-size: 12.5px; }
-@media (max-width: 720px) { .flow { grid-template-columns: 1fr; } .arrow svg { transform: rotate(90deg); } }
+.outs code { background: none; border: 1px dashed var(--rule-strong); padding: 6px 8px; font-size: 12.5px; }
+@media (max-width: 720px) { .flow { grid-template-columns: minmax(0, 1fr); } .arrow svg { transform: rotate(90deg); } }
 
-.mermaid-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; }
 pre.mermaid { margin: 0; min-width: 640px; }
+.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--bg); }
+th { font: 500 11.5px var(--f-head); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+td.key { white-space: nowrap; }
 footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } section > details > summary h2::after { transition: transform 0.2s; } }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  aside { max-height: none; overflow: visible; padding-block: 10px; gap: 8px; border-bottom: 1px solid var(--rule); }
+  aside .label, .search kbd { display: none; }
+  nav ol { display: flex; overflow-x: auto; border-left: 0; gap: 4px; scrollbar-width: thin; }
+  nav a { white-space: nowrap; padding: 6px 10px; margin: 0; border-left: 0; border-bottom: 2px solid transparent; gap: 6px; }
+  nav a.on { border-bottom-color: var(--accent); }
+  main { padding-block: 24px; gap: 32px; }
+  section { scroll-margin-top: 110px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } .sh::after { transition: transform 0.2s; } }
 </style>
 </head><body>
 
-<div class="wrap">
-<header>
-  <span class="eyebrow" id="eyebrow"></span>
-  <h1 id="title">{{TITLE}}</h1>
-  <p class="lead" id="lead"></p>
-  <p class="stats" id="stats"></p>
-  <p><a href="code-graph.html">Code graph</a></p>
-</header>
-
-<nav aria-label="Sections">
-  <div class="route">
-    <a href="#folders" style="--line:var(--c1)"><i class="stop"></i>Folders <span class="c"></span></a>
-    <a href="#workflow" style="--line:var(--c2)"><i class="stop"></i>Workflow <span class="c"></span></a>
-    <a href="#skills" style="--line:var(--c3)"><i class="stop"></i>Skills <span class="c"></span></a>
-    <a href="#hooks" style="--line:var(--c4)"><i class="stop"></i>Hooks <span class="c"></span></a>
-    <a href="#config" style="--line:var(--c5)"><i class="stop"></i>Config <span class="c"></span></a>
-    <a href="#orchestrator" style="--line:var(--c6)"><i class="stop"></i>Orchestrator <span class="c"></span></a>
-    <a href="#tests" style="--line:var(--c1)"><i class="stop"></i>Tests <span class="c"></span></a>
-    <a href="#rules" style="--line:var(--c2)"><i class="stop"></i>Change rules <span class="c"></span></a>
-    <a href="#settings" style="--line:var(--c3)"><i class="stop"></i>Settings <span class="c"></span></a>
-  </div>
-  <input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings">
-  <button id="all" type="button">Expand all</button>
-</nav>
+<div class="shell">
+<aside>
+  <span class="label">Repo map</span>
+  <div class="search"><input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings"><kbd>/</kbd></div>
+  <nav aria-label="Sections"><ol>
+    <li><a href="#folders">Folders <span class="n"></span></a></li>
+    <li><a href="#workflow">Workflow <span class="n"></span></a></li>
+    <li><a href="#skills">Skills <span class="n"></span></a></li>
+    <li><a href="#hooks">Hooks <span class="n"></span></a></li>
+    <li><a href="#config">Config <span class="n"></span></a></li>
+    <li><a href="#orchestrator">Orchestrator <span class="n"></span></a></li>
+    <li><a href="#tests">Tests <span class="n"></span></a></li>
+    <li><a href="#rules">Change rules <span class="n"></span></a></li>
+    <li><a href="#settings">Settings <span class="n"></span></a></li>
+  </ol></nav>
+</aside>
 
 <main>
+<header class="hero">
+  <span class="label" id="eyebrow"></span>
+  <h1 id="title"></h1>
+  <p class="lead" id="lead"></p>
+  <dl class="stats" id="stats"></dl>
+  <a class="go" href="code-graph.html">Open the code graph &rarr;</a>
+</header>
+
 <p class="lead" id="none" hidden>Nothing on the map matches that filter.</p>
 
-<section id="folders" style="--line:var(--c1)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Territory</span>
-  <h2>Top-level folders</h2></summary>
+<section id="folders"><details>
+  <summary class="sh"><span class="label">README.md &rsaquo; Layout</span><h2>Top-level folders</h2></summary>
   <div class="body">
-  <p class="lead">From the Layout table in <code>README.md</code>. Bar width is each folder's share of the tracked files.</p>
-  <div class="strip" id="strip" role="img" aria-label="Share of tracked files by folder"></div>
-  <div class="grid" id="folderList"></div>
+  <p class="lead">Each folder's tracked files and its share of the repo.</p>
+  <div class="bars" id="folderList"></div>
   </div>
 </details></section>
 
-<section id="workflow" style="--line:var(--c2)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Main line</span>
-  <h2>The workflow a session follows</h2></summary>
+<!-- Open on load: the viewer draws this diagram on load and cannot measure it inside a closed section. -->
+<section id="workflow"><details open>
+  <summary class="sh"><span class="label">orchestrator/src/graph.ts &middot; hooks/contract.md</span><h2>The workflow a session follows</h2></summary>
   <div class="body">
-  <p class="lead">From the Default workflow table in <code>hooks/contract.md</code>, which is injected at every session start.</p>
-  <div class="grid" id="workflowList"></div>
+  <p class="lead">Each step and where it can go next, from the standalone orchestrator, which runs this same workflow as code. The loops are where work goes back: a question for you, a spec or plan you send back, a failed check, the next task, review findings.</p>
+  <div class="diagram">
+<pre class="mermaid">
+{{MERMAID}}
+</pre>
+  </div>
+  <h3>The stages, the skill each loads and what it leaves behind</h3>
+  <div class="cards" id="workflowList"></div>
   </div>
 </details></section>
 
-<section id="skills" style="--line:var(--c3)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Stations</span>
-  <h2>Skills</h2></summary>
+<section id="skills"><details>
+  <summary class="sh"><span class="label">README.md &rsaquo; Skills &middot; each SKILL.md</span><h2>Skills</h2></summary>
   <div class="body">
-  <p class="lead">One line each from the README's Skills table; open an entry for its <code>SKILL.md</code> description and supporting files.</p>
-  <div class="grid wide" id="skillList"></div>
+  <p class="lead">Open an entry for its <code>SKILL.md</code> description and supporting files; a name opens it in the code graph.</p>
+  <div class="cards wide" id="skillList"></div>
   </div>
 </details></section>
 
-<section id="hooks" style="--line:var(--c4)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Signals</span>
-  <h2>Hooks: what runs when</h2></summary>
+<section id="hooks"><details>
+  <summary class="sh"><span class="label">config/config.json &rsaquo; hooks</span><h2>Hooks: what runs when</h2></summary>
   <div class="body">
-  <p class="lead">From the hooks rows in <code>config/config.json</code>, with each script's header comment.</p>
-  <div class="events" id="hookList"></div>
+  <p class="lead">Grouped by the event that fires them, with each script's header comment.</p>
+  <div class="lanes" id="hookList"></div>
   </div>
 </details></section>
 
-<section id="config" style="--line:var(--c5)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Source of truth</span>
-  <h2>One config folder writes the rest</h2></summary>
+<section id="config"><details>
+  <summary class="sh"><span class="label">scripts/sync-config.py</span><h2>One config folder writes the rest</h2></summary>
   <div class="body">
-  <p class="lead">Edit only the files on the left, then run <code>python3 scripts/sync-config.py</code>; the list on the right is what that script writes.</p>
+  <p class="lead">Edit only the files on the left, then run <code>python3 scripts/sync-config.py</code>; the list on the right is what it writes.</p>
   <div class="flow">
-    <div class="box" id="sources"><span class="eyebrow">Edit these</span></div>
-    <div class="arrow"><code>sync-config.py</code><svg viewBox="0 0 60 14" aria-hidden="true"><path d="M0 7h52" stroke="currentColor" stroke-width="2" fill="none"/><path d="M50 2l8 5-8 5z" fill="currentColor"/></svg></div>
+    <div class="box" id="sources"><span class="label">Edit these</span></div>
+    <div class="arrow"><code>sync-config.py</code><svg viewBox="0 0 64 14" aria-hidden="true"><path d="M0 7h56" stroke="currentColor" stroke-width="2" fill="none"/><path d="M54 2l8 5-8 5z" fill="currentColor"/></svg></div>
     <div class="outs" id="outputs"></div>
   </div>
   </div>
 </details></section>
 
-<section id="orchestrator" style="--line:var(--c6)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Branch line</span>
-  <h2>Standalone orchestrator</h2></summary>
+<section id="orchestrator"><details>
+  <summary class="sh"><span class="label">config/config.json &rsaquo; orchestrator</span><h2>Standalone orchestrator</h2></summary>
   <div class="body">
-  <p class="lead">Steps and links read from <code>orchestrator/src/graph.ts</code>; each step's prompt files from the orchestrator settings in <code>config/config.json</code>.</p>
-  <div class="mermaid-wrap">
-<pre class="mermaid">
-{{MERMAID}}
-</pre>
-  </div>
+  <p class="lead">Runs the workflow without a coding tool; its steps are the <a href="#workflow">workflow graph</a>. Each step's prompt files come from the orchestrator settings in <code>config/config.json</code>.</p>
   <div class="tbl"><table><thead><tr><th>Step</th><th>Prompt files</th></tr></thead><tbody id="promptRows"></tbody></table></div>
   </div>
 </details></section>
 
-<section id="tests" style="--line:var(--c1)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Inspection</span>
-  <h2>Tests and what they guard</h2></summary>
+<section id="tests"><details>
+  <summary class="sh"><span class="label">tests/*.sh &rsaquo; header comments</span><h2>Tests and what they guard</h2></summary>
   <div class="body">
-  <p class="lead">Each test's header comment. The pre-push hook runs every one.</p>
+  <p class="lead">The pre-push hook runs every one.</p>
   <div class="tbl"><table><thead><tr><th>Test</th><th>Checks that</th></tr></thead><tbody id="testRows"></tbody></table></div>
   </div>
 </details></section>
 
-<section id="rules" style="--line:var(--c2)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Change rules</span>
-  <h2>When you change X, also update Y</h2></summary>
+<section id="rules"><details>
+  <summary class="sh"><span class="label">AGENTS.md &rsaquo; When you change X</span><h2>When you change X, also update Y</h2></summary>
   <div class="body">
-  <p class="lead">The table in <code>AGENTS.md</code>.</p>
   <div class="tbl"><table><thead><tr><th>You change</th><th>Also update</th><th>Checked by</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
   </div>
 </details></section>
 
-<section id="settings" style="--line:var(--c3)"><details>
-  <summary><span class="eyebrow"><i class="stop"></i>Knobs</span>
-  <h2>Settings</h2></summary>
+<section id="settings"><details>
+  <summary class="sh"><span class="label">config/config.json &rsaquo; settings</span><h2>Settings</h2></summary>
   <div class="body">
-  <p class="lead">Environment variables, from the settings section of <code>config/config.json</code>.</p>
+  <p class="lead">Environment variables the hooks and scripts read.</p>
   <div class="tbl"><table><thead><tr><th>Variable</th><th>What it does</th></tr></thead><tbody id="settingRows"></tbody></table></div>
   </div>
 </details></section>
-</main>
 
 <footer id="footer"></footer>
+</main>
 </div>
 
 <script id="repo-map-data" type="application/json">{{DATA}}</script>
@@ -243,30 +255,30 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&
 const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 // An entry with a node in the code graph opens it there; one the graph has not seen yet stays plain text.
 const nodeLink = (id, label) => id ? `<a href="code-graph.html#${encodeURIComponent(id)}">${label}</a>` : label;
-const colour = (i) => `var(--c${(i % 6) + 1})`;
 const p = D.plugin;
 
-$("eyebrow").textContent = `${p.repo} · v${p.version}`;
+$("eyebrow").textContent = `${p.repo} · v${p.version} · ${D.built.commit}`;
+$("title").innerHTML = `${esc(p.displayName)} <span>repo map</span>`;
 $("lead").textContent = p.description;
 $("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
-  .map(([n, label]) => `<b>${esc(n)}</b> ${label}`).join(" · ");
+  .map(([n, label]) => `<div><dt>${label}</dt><dd>${esc(n)}</dd></div>`).join("");
 
 // Every element with class "f" is one filterable entry; the filter matches its whole text, collapsed details included.
-$("strip").innerHTML = D.folders.map((f, i) => `<div title="${esc(f.paths.join(", "))}: ${f.files}" style="flex:${f.files};background:${colour(i)}"></div>`).join("");
-$("folderList").innerHTML = D.folders.map((f, i) => `<div class="cell f"><div class="top"><span class="name"><span class="sw" style="background:${colour(i)}"></span>${f.paths.map(esc).join(", ")}</span><span class="n">${f.files} · ${Math.round(f.files / D.counts.files * 100)}%</span></div><p>${md(f.what)}</p></div>`).join("");
+$("folderList").innerHTML = D.folders.map((f) => `<div class="bar f"><span class="name">${f.paths.map(esc).join(", ")}</span><span class="n">${f.files} files · ${Math.round(f.files / D.counts.files * 100)}%</span>
+  <details class="more"><summary>What it holds</summary><p>${md(f.what)}</p></details></div>`).join("");
 
-$("workflowList").innerHTML = D.workflow.map((w) => `<div class="cell f"><h3>${md(w.stage)}</h3><span class="name">${md(w.skill)}</span><span class="out">${md(w.output)}</span></div>`).join("");
+$("workflowList").innerHTML = D.workflow.map((w, i) => `<div class="card f"><span class="step">${String(i + 1).padStart(2, "0")}</span><h3>${md(w.stage)}</h3><span>${md(w.skill)}</span><details class="more"><summary>What it leaves behind</summary><p>${md(w.output)}</p></details></div>`).join("");
 
-$("skillList").innerHTML = D.skills.map((s) => `<article class="cell f">
+$("skillList").innerHTML = D.skills.map((s) => `<article class="card f">
   <div class="top"><span class="name">${nodeLink(s.node, esc(s.name))}</span><span class="n">${s.lines} lines</span></div>
   <p>${md(s.use || s.description)}</p>
-  <details><summary>${s.files.length ? `Description and ${s.files.length} supporting ${s.files.length === 1 ? "file" : "files"}` : "Description"}</summary>
+  <details class="more"><summary>${s.files.length ? `Description · ${s.files.length} ${s.files.length === 1 ? "file" : "files"}` : "Description"}</summary>
     <p>${md(s.description)}</p>${s.files.length ? `<ul>${s.files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}</details>
 </article>`).join("");
 
 const events = [...new Set(D.hooks.map((h) => h.event))];
-$("hookList").innerHTML = events.map((e, i) => `<div class="event"><h3><i class="stop" style="--line:${colour(i)}"></i>${esc(e)}</h3>${D.hooks.filter((h) => h.event === e).map((h) => `
-  <div class="hook f"><code>${nodeLink(h.node, esc(h.run))}</code>${h.matcher ? `<span>On ${esc(h.matcher)}</span>` : ""}<span>${md(h.about)}</span></div>`).join("")}</div>`).join("");
+$("hookList").innerHTML = events.map((e) => `<div class="lane"><h3>${esc(e)}</h3>${D.hooks.filter((h) => h.event === e).map((h) => `
+  <div class="hook f"><code>${nodeLink(h.node, esc(h.run))}</code>${h.matcher ? `<span class="on">on ${esc(h.matcher)}</span>` : ""}<details class="more"><summary>What it does</summary><p>${md(h.about)}</p></details></div>`).join("")}</div>`).join("");
 
 $("sources").innerHTML += D.generated.sources.map((s) => `<code class="f">${esc(s)}</code>`).join("");
 $("outputs").innerHTML = D.generated.outputs.map((o) => `<code class="f">${esc(o)}</code>`).join("");
@@ -275,14 +287,16 @@ $("promptRows").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, f
 $("testRows").innerHTML = D.tests.map((t) => `<tr class="f"><td class="key"><code>${nodeLink(t.node, esc(t.name))}</code></td><td>${md(t.about)}</td></tr>`).join("");
 $("ruleRows").innerHTML = D.rules.map((r) => `<tr class="f"><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
 $("settingRows").innerHTML = D.settings.map((s) => `<tr class="f"><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
-$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} on ${esc(D.built.branch)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; rebuild it with that script to bring it up to date.`;
+$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; rebuild it to bring it up to date.`;
 
-// Filter every section at once: hide entries that miss, hide sections left empty, and show the hit count on each nav stop.
+// Filter every section at once: hide entries that miss, hide sections left empty, and show the hit count beside each section.
+const sections = [...document.querySelectorAll("main section")];
+const links = new Map(sections.map((s) => [s.id, document.querySelector(`nav a[href="#${s.id}"]`)]));
 function filter() {
   const q = $("q").value.trim().toLowerCase();
   try { localStorage.setItem("repo-map-q", q); } catch (e) {}
   let total = 0;
-  for (const s of document.querySelectorAll("main section")) {
+  for (const s of sections) {
     let n = 0;
     for (const el of s.querySelectorAll(".f")) {
       el.hidden = !!q && !el.textContent.toLowerCase().includes(q);
@@ -290,32 +304,24 @@ function filter() {
     }
     s.hidden = !!q && n === 0;
     if (q && n) s.querySelector("details").open = true;
-    const stop = document.querySelector(`.route a[href="#${s.id}"]`);
-    stop.classList.toggle("off", s.hidden);
-    stop.querySelector(".c").textContent = q ? n : "";
+    links.get(s.id).classList.toggle("off", s.hidden);
+    links.get(s.id).querySelector(".n").textContent = n;
     total += n;
   }
   $("none").hidden = !q || total > 0;
 }
-// Every section starts folded; the page remembers which ones this viewer left open.
-const sections = [...document.querySelectorAll("main section")];
-const folds = sections.map((s) => s.querySelector("details"));
-let saved = [];
-try { saved = JSON.parse(localStorage.getItem("repo-map-open") || "[]"); } catch (e) {}
-sections.forEach((s, i) => { folds[i].open = saved.includes(s.id); });
-function syncFolds() {
-  $("all").textContent = folds.some((d) => !d.open) ? "Expand all" : "Collapse all";
-  if ($("q").value.trim()) return;  // the filter opens sections for its matches; don't remember those
-  try { localStorage.setItem("repo-map-open", JSON.stringify(sections.filter((s, i) => folds[i].open).map((s) => s.id))); } catch (e) {}
-}
-for (const d of folds) d.addEventListener("toggle", syncFolds);
-$("all").addEventListener("click", () => { const open = folds.some((d) => !d.open); for (const d of folds) d.open = open; });
 try { $("q").value = localStorage.getItem("repo-map-q") || ""; } catch (e) {}
 $("q").addEventListener("input", filter);
-// A nav stop opens its section if it was folded.
-for (const a of document.querySelectorAll(".route a")) a.addEventListener("click", () => { document.querySelector(a.getAttribute("href") + " > details").open = true; });
+addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); } });
 filter();
-syncFolds();
+// A section's link in the index opens it if it was folded.
+for (const [id, a] of links) a.addEventListener("click", () => { $(id).querySelector("details").open = true; });
+
+// Mark the section being read in the index.
+const seen = new IntersectionObserver((entries) => {
+  for (const en of entries) if (en.isIntersecting) for (const [id, a] of links) a.classList.toggle("on", id === en.target.id);
+}, { rootMargin: "-15% 0px -75% 0px" });
+sections.forEach((s) => seen.observe(s));
 
 // The artifact viewer renders mermaid itself; anywhere else (a local file) the page loads it.
 // It draws on first open, since mermaid cannot measure text inside a folded section.
@@ -327,7 +333,7 @@ addEventListener("load", () => {
   s.onload = () => {
     const t = document.documentElement.dataset.theme;
     mermaid.initialize({ startOnLoad: false, theme: t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "neutral" });
-    const fold = $("orchestrator").querySelector("details");
+    const fold = $("workflow").querySelector("details");
     const draw = () => mermaid.run({ nodes: [fold.querySelector("pre.mermaid")] });
     if (fold.open) draw(); else fold.addEventListener("toggle", draw, { once: true });
   };

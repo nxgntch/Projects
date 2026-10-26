@@ -133,8 +133,12 @@ def orchestrator(cfg):
 
 
 def mermaid(graph):
-    shape = {"START": 'START(("start"))', "END": 'END(("end"))'}
-    return "\n".join(["flowchart LR"] + ["  %s --> %s" % (shape.get(a, a), shape.get(b, b)) for a, b in graph["edges"]])
+    """The orchestrator as a state diagram, each step named in words (writePlan: "write plan")."""
+    words = lambda n: re.sub(r"([A-Z])", r" \1", n).lower()
+    end = lambda n: "[*]" if n in ("START", "END") else n
+    return "\n".join(["stateDiagram-v2", "  direction LR"]
+                     + ['  state "%s" as %s' % (words(n), n) for n in graph["nodes"] if words(n) != n]
+                     + ["  %s --> %s" % (end(a), end(b)) for a, b in graph["edges"]])
 
 
 def files():

@@ -2,34 +2,35 @@
 <title>{{TITLE}}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js" integrity="{{INTEGRITY:vis-network}}" crossorigin="anonymous"></script>
 <style>
 /* Copied by scripts/repo-map.py beside the repo map; draws every node and link of graph.json published beside it and
    answers graphify's explain, affected and path lookups for any node. */
-/* Layout: a sidebar (search, where-it-sits trail, node sheet, communities) beside the canvas; on phones the canvas comes first. */
+/* Layout: a sidebar (search, where-it-sits trail, node sheet, communities) beside the canvas; on phones the canvas comes first.
+   Palette and type match the repo map (scripts/repo-map.html): slate with an endpoint green, JetBrains Mono / IBM Plex Sans. */
 :root {
-  --paper: #eef2f0; --panel: #fbfcfb; --ink: #14201c; --muted: #56655f; --rule: #d3dcd8;
-  --accent: #0a6b62; --accent-soft: #d6ece8; --edge: rgba(86, 101, 95, .35); --spine: rgba(86, 101, 95, .16);
-  --c0: #1f8a7d; --c1: #c2622f; --c2: #4a6fc2; --c3: #a8437f; --c4: #6f8f22;
-  --c5: #b48a12; --c6: #6a55bd; --c7: #2f8db8; --c8: #be4b4b; --c9: #7d6a4c; --c-other: #9aa8a3;
+  --paper: rgb(248, 250, 252); --panel: rgb(255, 255, 255); --ink: rgb(15, 23, 42); --muted: rgb(71, 85, 105); --rule: rgb(226, 232, 240);
+  --accent: rgb(21, 128, 61); --accent-soft: rgb(220, 252, 231); --edge: rgba(71, 85, 105, .35); --spine: rgba(71, 85, 105, .16);
+  --c0: rgb(31, 138, 125); --c1: rgb(194, 98, 47); --c2: rgb(74, 111, 194); --c3: rgb(168, 67, 127); --c4: rgb(111, 143, 34);
+  --c5: rgb(180, 138, 18); --c6: rgb(106, 85, 189); --c7: rgb(47, 141, 184); --c8: rgb(190, 75, 75); --c9: rgb(125, 106, 76); --c-other: rgb(154, 168, 163);
   /* Nodes are coloured by the part of the repo they live in; these follow the palette in both themes. */
   --a-skills: var(--c0); --a-evals: var(--c1); --a-orchestrator: var(--c2); --a-tests: var(--c3); --a-hooks: var(--c4);
   --a-scripts: var(--c5); --a-docs: var(--c6); --a-other: var(--c-other);
-  --display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --display: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --paper: #0f1513; --panel: #161e1b; --ink: #e2ebe7; --muted: #92a39d; --rule: #2a3632;
-  --accent: #5ec7b7; --accent-soft: #163a35; --edge: rgba(146, 163, 157, .3); --spine: rgba(146, 163, 157, .13);
-  --c0: #3fb3a3; --c1: #e0814e; --c2: #7a9ae6; --c3: #d06aa6; --c4: #94b84a;
-  --c5: #d8ad3c; --c6: #9585e0; --c7: #57b2dc; --c8: #e07373; --c9: #ad9878; --c-other: #5d6b66; color-scheme: dark } }
+  --paper: rgb(2, 6, 23); --panel: rgb(11, 17, 32); --ink: rgb(248, 250, 252); --muted: rgb(148, 163, 184); --rule: rgb(30, 41, 59);
+  --accent: rgb(34, 197, 94); --accent-soft: rgb(5, 46, 22); --edge: rgba(148, 163, 184, .3); --spine: rgba(148, 163, 184, .13);
+  --c0: rgb(63, 179, 163); --c1: rgb(224, 129, 78); --c2: rgb(122, 154, 230); --c3: rgb(208, 106, 166); --c4: rgb(148, 184, 74);
+  --c5: rgb(216, 173, 60); --c6: rgb(149, 133, 224); --c7: rgb(87, 178, 220); --c8: rgb(224, 115, 115); --c9: rgb(173, 152, 120); --c-other: rgb(93, 107, 102); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --paper: #0f1513; --panel: #161e1b; --ink: #e2ebe7; --muted: #92a39d; --rule: #2a3632;
-  --accent: #5ec7b7; --accent-soft: #163a35; --edge: rgba(146, 163, 157, .3); --spine: rgba(146, 163, 157, .13);
-  --c0: #3fb3a3; --c1: #e0814e; --c2: #7a9ae6; --c3: #d06aa6; --c4: #94b84a;
-  --c5: #d8ad3c; --c6: #9585e0; --c7: #57b2dc; --c8: #e07373; --c9: #ad9878; --c-other: #5d6b66; color-scheme: dark }
+  --paper: rgb(2, 6, 23); --panel: rgb(11, 17, 32); --ink: rgb(248, 250, 252); --muted: rgb(148, 163, 184); --rule: rgb(30, 41, 59);
+  --accent: rgb(34, 197, 94); --accent-soft: rgb(5, 46, 22); --edge: rgba(148, 163, 184, .3); --spine: rgba(148, 163, 184, .13);
+  --c0: rgb(63, 179, 163); --c1: rgb(224, 129, 78); --c2: rgb(122, 154, 230); --c3: rgb(208, 106, 166); --c4: rgb(148, 184, 74);
+  --c5: rgb(216, 173, 60); --c6: rgb(149, 133, 224); --c7: rgb(87, 178, 220); --c8: rgb(224, 115, 115); --c9: rgb(173, 152, 120); --c-other: rgb(93, 107, 102); color-scheme: dark }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -40,10 +41,12 @@ button, input { font: inherit; color: inherit; }
 a { color: var(--accent); }
 
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--rule); }
-h1 { font: 700 1.35rem/1.1 var(--display); margin: 0; letter-spacing: -.01em; }
+h1 { font: 700 1.35rem/1.1 var(--display); margin: 0; letter-spacing: -.03em; }
 .stats { margin: 0; font: 400 .8rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .stats b { color: var(--ink); font-weight: 500; }
-header nav { margin-left: auto; display: flex; gap: 14px; font-size: .92rem; }
+header nav { margin-left: auto; display: flex; gap: 14px; }
+header nav a { font: 500 .85rem var(--mono); text-decoration: none; padding: 6px 12px; border: 1px solid var(--accent); border-radius: 6px; }
+header nav a:hover { background: var(--accent-soft); }
 
 .app { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
 aside > * { min-width: 0; }
@@ -74,7 +77,7 @@ input[type="search"]:focus { border-color: var(--accent); }
 .trail button { border: 0; background: none; padding: 3px 0; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
 .trail button:hover { color: var(--accent); text-decoration: underline; }
 
-.sheet h2 { font: 700 1.25rem/1.15 var(--display); margin: 0 0 6px; overflow-wrap: anywhere; text-wrap: balance; }
+.sheet h2 { font: 700 1.2rem/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 6px; overflow-wrap: anywhere; text-wrap: balance; }
 .facts { margin: 0 0 10px; display: grid; gap: 3px; font-size: .9rem; }
 .facts div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; }
 .facts dt { color: var(--muted); }
@@ -182,7 +185,7 @@ function visNode(n) {
   const c = colorOf(n);
   return { id: n.id, label: n.label, value: G.adj.get(n.id).length, title: `${n.label}\n${n.source_file || ''}`,
     color: { background: c, border: c, highlight: { background: css('--panel'), border: c }, hover: { background: c, border: css('--ink') } },
-    font: { color: css('--ink'), face: 'Source Sans 3' } };
+    font: { color: css('--ink'), face: css('--body') } };
 }
 function visEdge(l, i) {
   const spine = l.relation === 'part_of';
