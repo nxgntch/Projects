@@ -46,7 +46,7 @@ observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|com
 for g in "${CURSOR_PROJECT_DIR:-.}"/*/.githooks/pre-push; do
   r=${g%/.githooks/pre-push}
   [ -f "$r/hooks/contract.md" ] && ! git -C "$r" config core.hooksPath >/dev/null 2>&1 &&
-    contract_content="${contract_content}"$'\n'"[setup] $r: git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks; graphify: its README"
+    contract_content="${contract_content}"$'\n'"[setup] $r: git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks; install graphify per its README section \"Using it with graphify\""
 done
 
 . "$SCRIPT_DIR/json.sh"
