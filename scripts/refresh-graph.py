@@ -72,8 +72,10 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
 
 
 def main_node(ns, f, deg):
-    """A file's main node: the one named after the file, else its best-connected node."""
-    named = [n for n in ns if n.get("label") == os.path.basename(f)]
+    """A file's main node: the one named after the file, else graphify's own node for the file (its id is the path
+    without the extension in snake case), else its best-connected node. code-graph.html's fileMain keeps the same rule."""
+    slug = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\.[^./]*$", "", f).lower()).strip("_")
+    named = [n for n in ns if n.get("label") == os.path.basename(f)] or [n for n in ns if n["id"] == slug]
     return (named or sorted(ns, key=lambda n: (-deg[n["id"]], n["id"])))[0]["id"]
 
 
@@ -125,8 +127,8 @@ def path_links(nodes, edges, texts, tracked):
 
 def spine_links(nodes, edges, texts):
     """part_of links that join every node to the project: each group of a file's nodes with no link inside the file to
-    its main node (by the group's best-connected node), and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
-    the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
+    its main node (from the group's own main_node), and each file to the nearest INDEX file above it (in its own
+    folder, only one listed before its own name), the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
     pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
     for n in nodes:

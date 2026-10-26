@@ -55,6 +55,25 @@ grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not l
 grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
 grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
 grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
+# The trail anchors a file on the node named after it, else graphify's own node for the file (main_node's rule), and
+# Path follows real links before the part_of spine, which says only where a node sits.
+node - "$site/code-graph.html" <<'JS' || fail "the code graph anchors a file on a section, or routes Path through the part_of spine past real links"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+const G = { data: { nodes: [] }, adj: new Map() };
+const add = (s, t, relation) => {
+  for (const x of [s, t]) if (!G.adj.has(x)) G.adj.set(x, []);
+  const l = { source: s, target: t, relation };
+  G.adj.get(s).push([l, t, 'out']); G.adj.get(t).push([l, s, 'in']);
+};
+eval(page.match(/const fileMain = [\s\S]*?\n};\n/)[0] + page.match(/function shortestPath[\s\S]*?\n}\n/)[0]
+  + "globalThis.fileMain = fileMain; globalThis.shortestPath = shortestPath;");
+G.data.nodes = [{ id: 'sec', label: 'A section', source_file: 'skills/s/SKILL.md' }, { id: 'skills_s_skill', label: 's SKILL', source_file: 'skills/s/SKILL.md' }];
+add('sec', 'x1', 'references'); add('sec', 'x2', 'references'); add('skills_s_skill', 'x3', 'references');
+const anchor = fileMain('skills/s/SKILL.md');
+add('a', 'x', 'part_of'); add('x', 'b', 'part_of'); add('a', 'c', 'calls'); add('c', 'd', 'calls'); add('d', 'b', 'references'); add('e', 'x', 'part_of');
+const real = shortestPath('a', 'b', false), spine = shortestPath('e', 'b', false);
+process.exit(anchor === 'skills_s_skill' && real.join() === 'a,c,d,b' && spine.join() === 'e,x,b' ? 0 : 1);
+JS
 # The code graph hands its colour tokens to vis-network, which parses only hex and comma-separated rgb() and rgba().
 python3 -I - "$site/code-graph.html" <<'PY' || fail "a code graph colour token is in a form vis-network cannot parse"
 import re, sys

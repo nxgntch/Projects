@@ -199,8 +199,10 @@ function visEdge(l, i) {
 const fileMain = f => {
   G.mains = G.mains || new Map();
   if (!G.mains.has(f)) {
+    // main_node's rule in scripts/refresh-graph.py: named after the file, else graphify's file node, else best-connected.
     const ns = G.data.nodes.filter(n => n.source_file === f), base = f.split('/').pop();
-    G.mains.set(f, (ns.find(n => n.label === base) || ns.sort((a, b) => G.adj.get(b.id).length - G.adj.get(a.id).length || (a.id < b.id ? -1 : 1))[0]).id);
+    const slug = f.replace(/\.[^./]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    G.mains.set(f, (ns.find(n => n.label === base) || ns.find(n => n.id === slug) || ns.sort((a, b) => G.adj.get(b.id).length - G.adj.get(a.id).length || (a.id < b.id ? -1 : 1))[0]).id);
   }
   return G.mains.get(f);
 };
@@ -270,18 +272,19 @@ function affected(id, maxDepth) {
   return levels;
 }
 
-function shortestPath(a, b, both) {
+// Real links (calls, imports, references) first; the part_of spine, which says only where a node sits, when they do not connect.
+function shortestPath(a, b, both, spine) {
   if (a === b) return [a];
   const prev = new Map([[a, null]]), queue = [a];
   for (let i = 0; i < queue.length; i++) {
     for (const [l, o, dir] of G.adj.get(queue[i])) {
-      if ((dir === 'in' && !both) || prev.has(o)) continue;
+      if ((dir === 'in' && !both) || prev.has(o) || (!spine && l.relation === 'part_of')) continue;
       prev.set(o, [queue[i], l, dir]);
       if (o === b) { const chain = [b]; for (let x = b; prev.get(x); x = prev.get(x)[0]) chain.unshift(prev.get(x)[0]); return chain; }
       queue.push(o);
     }
   }
-  return null;
+  return spine ? null : shortestPath(a, b, both, true);
 }
 
 function explainHTML(n) {
@@ -313,6 +316,7 @@ function pathHTML(n) {
   const chain = shortestPath(n.id, t.id, undirected);
   if (chain) net.selectNodes(chain);
   return pick + cliLine(`graphify path ${shq(ref(n))} ${shq(ref(t))}${undirected ? ' --undirected' : ''}`)
+    + `<p class="note">Follows calls, imports and references first, and part_of links only when nothing else connects; the command can take a shorter route through part_of.</p>`
     + (chain ? `<p class="rel">${chain.length - 1} hop${chain.length === 2 ? '' : 's'}</p>${linkList(chain)}` : `<p class="empty">No ${undirected ? '' : 'directed '}path. ${undirected ? '' : 'Try ignoring link direction.'}</p>`);
 }
 

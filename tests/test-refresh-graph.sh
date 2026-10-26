@@ -110,6 +110,8 @@ check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd
 island = [{"id": i, "label": label, "source_file": "skills/s/SKILL.md"} for i, label in [("sk", "SKILL.md"), ("w1", "watch"), ("w2", "barrier")]]
 got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(island, [{"source": "w1", "target": "w2", "relation": "conceptually_related_to"}], {})}
 check(got == {("w1", "sk", "part_of")}, "nodes linked only to each other inside a file were not joined to the file once: %r" % sorted(got))
+check(rg.main_node([{"id": "sec", "label": "A section"}, {"id": "skills_s_skill", "label": "s SKILL"}], "skills/s/SKILL.md", {"sec": 5, "skills_s_skill": 1})
+      == "skills_s_skill", "a file was anchored on its best-connected section instead of graphify's own node for the file")
 
 node = lambda i, c, name: {"id": i, "label": i, "community": c, "community_name": name}
 before = ([node(i, 4, "Repo Map Build") for i in "abc"] + [node(i, 5, "Old Two") for i in "xy"]
