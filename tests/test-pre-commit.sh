@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .githooks/pre-commit runs, side by side, checks.preCommit's always tests plus each test naming a staged file or listed
 # for its byPrefix folder (a runAllFor path selects every test; never tests never run), stops the commit on a failure and
-# notes a working tree that differs from the index; it runs scripts/sync-config.py --bump first and commits what that stages. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
+# notes a working tree that differs from the index; it runs scripts/sync-config.py --bump first and commits what that stages, with a refresh of a code graph that was current. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
 . "$(dirname "$0")/lib.bash"
 hook=$(python3 -I -c 'import json; print(next(h["command"] for e in json.load(open(".claude/settings.json"))["hooks"]["SessionStart"] for h in e["hooks"] if "core.hooksPath" in h["command"]))')
 mkdir -p "$TMP/repo/tests" "$TMP/repo/config" "$TMP/repo/src"; cd "$TMP/repo"; git init -q
@@ -38,6 +38,15 @@ mkdir -p scripts; printf 'import subprocess, sys\nassert sys.argv[1:] == ["--bum
 echo 2 > src/b.sh; git add -A; run
 git diff --cached --name-only | grep -qx bumped || fail "pre-commit did not run sync-config.py --bump or dropped what it staged: $out"
 git commit -qm bump --no-verify
+# A raise rewrites graphed config files: a graph current before it is refreshed (no model step) and staged with it; a
+# graph already stale stays for the push check.
+printf 'print("raised plugin.version to 1.0.1")\n' > scripts/sync-config.py
+printf 'import os, sys\nif sys.argv[1] == "status": sys.exit(int(os.environ.get("STALE", "0")))\nos.makedirs("graphify-out", exist_ok=True)\nopen("graphify-out/graph.json", "a").write("refreshed\\n")\n' > scripts/refresh-graph.py
+echo 3 > src/b.sh; git add -A; run
+git diff --cached --name-only | grep -qx graphify-out/graph.json || fail "pre-commit did not refresh and stage the graph a version raise made stale: $out"
+git commit -qm graph --no-verify; echo 4 > src/b.sh; git add -A; export STALE=1; run; unset STALE
+! git diff --cached --name-only | grep -qx graphify-out/graph.json || fail "pre-commit refreshed a graph that was stale before the raise"
+git commit -qm stale --no-verify; rm scripts/refresh-graph.py
 # run_tests keeps its own variables: the caller's t survives.
 t=keep; . "$ROOT/.githooks/run-tests.sh"; run_tests x y tests/test-always.sh; [ "$t" = keep ] || fail "run_tests overwrote the caller's t"
 # run_tests removes its temp folder when it is stopped, not only when it finishes.

@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Before a commit, raise plugin.version when shipped files are staged (sync-config.py --bump), then run the tests that
-# name a staged file plus checks.preCommit's always tests; pre-push runs them all.
+# Before a commit, raise plugin.version when shipped files are staged (sync-config.py --bump) and refresh a code graph
+# that was current, then run the tests that name a staged file plus checks.preCommit's always tests; pre-push runs them all.
 here=$(cd "$(dirname "$0")" && pwd); . "$here/run-tests.sh"
 cd "$(git rev-parse --show-toplevel)"
 # Shipped files staged and plugin.version not raised yet: raise it and stage what that rewrites, before the checks pick tests.
-[ ! -f scripts/sync-config.py ] || python3 -I scripts/sync-config.py --bump || echo "pre-commit: raise plugin.version by hand (see above)."
+if [ -f scripts/sync-config.py ]; then
+  fresh=; [ -f scripts/refresh-graph.py ] && python3 scripts/refresh-graph.py status >/dev/null 2>&1 && fresh=1
+  st=0; bumped=$(python3 -I scripts/sync-config.py --bump) || st=$?
+  [ -z "$bumped" ] || printf '%s\n' "$bumped"
+  [ "$st" = 0 ] || echo "pre-commit: raise plugin.version by hand (see above)."
+  # The raise rewrites graphed config files: a graph that was current is refreshed (code only, no model step) and staged.
+  case $bumped in *"raised plugin.version"*)
+    [ -z "$fresh" ] || { python3 scripts/refresh-graph.py prepare >/dev/null && git add graphify-out; } ||
+      echo "pre-commit: refresh the code graph by hand (python3 scripts/refresh-graph.py prepare)." ;;
+  esac
+fi
 # A runAllFor path (a trailing / is a folder) selects every test, a byPrefix folder its listed tests (code no test names by path); never tests stay for pre-push (the graph refresh needs a model).
 sel=$(mktemp); trap 'rm -f "$sel"' EXIT
 git diff --cached --name-only -z --no-renames --diff-filter=ACMD | python3 -I -c '
