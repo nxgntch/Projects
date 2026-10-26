@@ -1092,10 +1092,10 @@
     "semantic_hash": "36a782f465facd1b7671530b3a4cdd8f"
   },
   "scripts/refresh-graph.py": {
-    "mtime": 1793042309.7470324,
-    "seen": 1793042341.1659234,
-    "ast_hash": "315c8311bf7aed89ec1f4778a178fcaa",
-    "semantic_hash": "315c8311bf7aed89ec1f4778a178fcaa"
+    "mtime": 1793042560.1910472,
+    "seen": 1793042566.2655969,
+    "ast_hash": "29c6e772498bf2bd86d086d74d36b93f",
+    "semantic_hash": "29c6e772498bf2bd86d086d74d36b93f"
   },
   "tests/test-refresh-graph.sh": {
     "mtime": 1793042289.9310312,

@@ -127,8 +127,8 @@ def path_links(nodes, edges, texts, tracked):
 
 def spine_links(nodes, edges, texts):
     """part_of links that join every node to the project: each group of a file's nodes with no link inside the file to
-    its main node (by the group's best-connected node), and each file to the nearest INDEX file above it (in its own folder, only one listed before its own name),
-    the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
+    its main node (from the group's own main_node), and each file to the nearest INDEX file above it (in its own
+    folder, only one listed before its own name), the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
     pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
     for n in nodes:
