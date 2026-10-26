@@ -43,7 +43,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
    Return: Summary of what you found and what you fixed.
    ```
 
-3. **Dispatch in parallel.** Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md`. Issue each wave's dispatches (Rule 6) in the same response; multiple calls in one response run in parallel, one per response runs sequentially.
+3. **Dispatch in parallel.** Before the first dispatch, read `../using-superpowers/references/<harness>-tools.md` (Cursor has none). Issue each wave's dispatches (Rule 6) in the same response; multiple calls in one response run in parallel, one per response runs sequentially.
 
    ```text
    Subagent (general-purpose): "Fix agent-tool-abort.test.ts failures"

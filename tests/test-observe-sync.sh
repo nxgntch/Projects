@@ -202,6 +202,8 @@ has "$out" "must be an absolute path"; [ ! -e "$TMP/rel/projects_log" ] || fail 
 git init -q --bare "$TMP/new.git"; git clone -q "$TMP/remote.git" "$TMP/orig" 2>/dev/null
 out=$(PWF_OBSERVE_REMOTE="$TMP/new.git" PWF_OBSERVE_ROOT="$TMP/orig" bash "$S" start); has "$out" "syncs with another origin"
 out=$(PWF_OBSERVE_ROOT="$TMP/orig" bash "$S" start); lacks "$out" "another origin"
+# The same remote spelled without .git, or with a trailing slash, is the same origin.
+for r in "$TMP/remote" "$TMP/remote.git/"; do out=$(PWF_OBSERVE_REMOTE="$r" PWF_OBSERVE_ROOT="$TMP/orig" bash "$S" start); lacks "$out" "another origin"; done
 # Stop does not commit or push in a clone whose origin is not PWF_OBSERVE_REMOTE.
 mkdir -p "$TMP/orig/skill-observations/observation-log"; echo o > "$TMP/orig/skill-observations/observation-log/0011-o.md"
 n=$(git -C "$TMP/remote.git" rev-list --count HEAD); c=$(git -C "$TMP/orig" rev-list --count HEAD)

@@ -167,8 +167,9 @@ ponytail-audit read `GRAPH_REPORT.md`. Without a graph, nothing changes.
 `terse` is adapted from Caveman's reply voice (not the official Caveman).
 
 - **Always on:** add `Use projects:terse for every reply.` to the project's
-  `CLAUDE.md` or `AGENTS.md` (Cursor: a rule). Orchestrator steps read that
-  file too but can't load skills, so there it is at most a hint to be brief.
+  `CLAUDE.md` or `AGENTS.md` (Cursor: a rule). `claude-code:` orchestrator
+  steps read `CLAUDE.md` too but can't load skills, so there it is at most a
+  hint to be brief; other models' steps don't read it.
 - **Saved files stay plain:** specs, plans, commits and other saved files keep
   normal prose; only chat replies get shorter.
 - **Want compress, stats, cavecrew or the Engine?** Those stay in the Caveman
@@ -254,7 +255,10 @@ when the check fails), and finish with a review.
   same `--root` (and the same `--model`, if you gave one): another root has another
   checkpoint file.
 - **Commands:** every command the model wants to run asks you first. The check
-  commands run without asking because you approved them in the plan.
+  commands run without asking because you approved them in the plan. Every
+  command runs without your secret environment variables (names matching
+  `orchestrator.secretEnv`, values matching `orchestrator.secretValue`), so a
+  check can't use an API key or token.
 - **Commits:** start from a clean git tree. Each task becomes a commit once its
   check passes, so you can review or undo it on its own.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
@@ -296,14 +300,14 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | Path | What it is |
 | --- | --- |
 | `skills/` | Every skill, one copy |
-| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop), `contract.md`, `hooks.json` for Claude Code + Codex |
+| `hooks/` | Hook scripts (plan inject, contract inject, progress reminder, stop gate, task-observer's `observe.sh`: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written; `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the task-observer log at session start and pushes new observations at stop, holding back a change or unpushed commit that looks like it holds a secret), `contract.md`, `hooks.json` for Claude Code + Codex |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
 | `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` (every node and link, with explain, affected and path lookups) with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
-| `.githooks/` | `pre-commit` runs the tests that name a staged file plus `checks.preCommit`'s always tests; `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) of the change and of the docs that name its files, which stops it on blocking findings |
+| `.githooks/` | `pre-commit` runs the tests that name a staged file plus `checks.preCommit`'s `always` tests and its `byPrefix` tests for a staged folder (a `runAllFor` path runs them all; `never` tests wait for the push); `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) of the change and of the docs that name its files, which stops it on blocking findings |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; denies reading `.env` files, `~/.ssh` and `~/.aws`; its `env` sets `PWF_OBSERVE_REMOTE`, the repo `hooks/observe-sync.sh` syncs the task-observer log with; a SessionStart hook installs graphify (pinned in `versions`) in a cloud session that lacks it |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |

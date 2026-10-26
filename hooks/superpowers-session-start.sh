@@ -42,6 +42,13 @@ input=; IFS= read -r -t 1 -d '' input || true
 observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
+# A session opened at the parent of this plugin's repo skips the repo's own SessionStart setup, so its tests would never run.
+for g in "${CURSOR_PROJECT_DIR:-.}"/*/.githooks/pre-push; do
+  r=${g%/.githooks/pre-push}
+  [ -f "$r/hooks/contract.md" ] && ! git -C "$r" config core.hooksPath >/dev/null 2>&1 &&
+    contract_content="${contract_content}"$'\n'"[setup] $r: git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks; graphify: its README"
+done
+
 . "$SCRIPT_DIR/json.sh"
 
 contract_escaped=$(escape_for_json "$contract_content")

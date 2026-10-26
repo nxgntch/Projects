@@ -7,7 +7,7 @@ Environment variables, set before you start your coding tool.
 | Variable | What it does |
 | --- | --- |
 | `PLANNING_DISABLED` | Set to 1 to silence the planning hooks for a session. |
-| `PLAN_ID` | Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan; the only way to select a finished plan. |
+| `PLAN_ID` | Use the named plan in .planning/<PLAN_ID>/ instead of the one open plan; the only way to select a finished plan. A plan committed to git is only named: never injected, continued or reminded. |
 | `PWF_PLAN_ROOT` | Absolute path of the project whose plan to use when the session starts in a parent folder. A relative path, or one that isn't a folder, injects nothing. |
 | `PWF_TRUSTED_PYTHON` | Absolute path of a Python the planning scripts may run to resolve a path when realpath and readlink -f both fail; a relative path is ignored. Unset, they run no Python. |
 | `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, phase count, the in-progress phase in full, next step, last 3 decisions) by default; full injects the first 50 lines. |

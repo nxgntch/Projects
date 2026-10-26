@@ -131,6 +131,13 @@ clone="${PWF_OBSERVE_CLONE:-$root}"
 if [ -n "${PWF_OBSERVE_REMOTE:-}" ] && ! in_clone "$clone" "$root"; then
   echo "NOTE: PWF_OBSERVE_REMOTE is set but $root is not inside the clone at $clone (PWF_OBSERVE_CLONE), so this log will not sync: point PWF_OBSERVE_CLONE at the clone that holds it, or push the observations by hand"
 fi
+# A session opened at the parent of the clones gets an empty default log while the real one sits under or beside the working folder.
+if [ "$n" -eq 0 ]; then
+  for f in "$PWD"/*/observation/skill-observations/observation-log/[0-9]*.md "$PWD"/../*/observation/skill-observations/observation-log/[0-9]*.md \
+           "$PWD"/*/skill-observations/observation-log/[0-9]*.md "$PWD"/../*/skill-observations/observation-log/[0-9]*.md; do
+    [ -s "$f" ] && echo "NOTE: this log is empty, but $(cd "${f%/skill-observations/*}" && pwd) holds one: set PWF_OBSERVE_ROOT to that folder" && break
+  done
+fi
 if [ "$n" -gt 0 ] && [ "$parsed" -eq 0 ]; then echo "SCAN COMMAND BROKEN — $n files present, 0 headers parsed"; exit 1; fi
 
 # --- findings ----------------------------------------------------------------

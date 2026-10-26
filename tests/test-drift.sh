@@ -199,6 +199,9 @@ PY
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
 done
+# Git Bash copies a symlink's target unless real symlinks are on, so every test that makes one is on AGENTS.md's Windows list.
+win=$(grep -F 'need real symlinks' AGENTS.md)
+for t in $(grep -lE '\bln -s' tests/*.sh); do has "$win" "${t#tests/}"; done
 
 # Specs and plans go where the skills say; the contract, docs/README.md and .gitignore agree.
 for pair in brainstorming:$SPECS writing-plans:$PLANS; do

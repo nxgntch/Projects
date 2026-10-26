@@ -114,7 +114,8 @@ in this session — not inferred from the diff looking right:
   the output.
 - The final test run for the task passed — `task-done` is that run, and
   it writes the command and result into the ledger line.
-- Every `Expected:` line in the brief was compared against real output.
+- Every `Expected:` line was compared against real output; every step
+  without one left the output it names, and you read it.
 - Every deviation from the brief has a `Ruling:` line in the ledger.
 
 **REQUIRED SUB-SKILL:** projects:verification-before-completion governs
