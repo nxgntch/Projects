@@ -245,8 +245,8 @@ when the check fails), and finish with a review.
 - **Prompts:** each step's prompt is the matching skill from `skills/`
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
-  when a limit in `config/config.json` stops it. Either way it names the run's
-  branch.
+  when a limit in `config/config.json` stops it. Once the run has its branch, it
+  names it.
 - **Finish:** an approved run shows the finishing-a-development-branch menu:
   1 fast-forwards the branch you started on and deletes the run's branch, 2
   prints the push command (the orchestrator makes no network call), 3 keeps the

@@ -65,8 +65,7 @@ export interface Deps {
   implement(input: { plan: Plan; task: Task; notes?: string | null; fix?: boolean }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[]; constraints: string; notes: string | null }): Promise<string>;
-  /** `base` is the commit the run started from; the review sees every change since. */
-  /** `reply` is what the last fix round said about the findings, including any it declined. */
+  /** `base` is the commit the run started from; the review sees every change since. `reply` is what the last fix round said about the findings, including any it declined. */
   review(input: { plan: Plan; base: string; reply?: string | null }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
   shell(command: string, seconds?: number): Promise<{ ok: boolean; output: string }>;
