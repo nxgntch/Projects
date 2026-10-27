@@ -116,7 +116,8 @@ def graph_nodes():
 
 
 def orchestrator(cfg):
-    """Steps and links of the LangGraph graph, read from graph.ts; each step's prompt files from the config."""
+    """Steps and links of the LangGraph graph, read from graph.ts, with what takes each arrow from its "// map: a>b=label"
+    comment ({setting} filled from the orchestrator config); each step's prompt files from the config."""
     src = text("orchestrator/src/graph.ts")
     nodes = re.findall(r'\.addNode\("(\w+)"', src)
     edges = [[a.strip('"'), b.strip('"')] for a, b in re.findall(r'\.addEdge\((\w+|"\w+"), (\w+|"\w+")\)', src)]
@@ -129,7 +130,12 @@ def orchestrator(cfg):
     for e in edges:
         if e not in unique:
             unique.append(e)
-    return {"nodes": nodes, "edges": unique, "prompts": cfg["orchestrator"]["prompts"]}
+    labels = {}
+    for line in re.findall(r"^\s*// map: (.*)$", src, re.M):
+        for pair in line.split("; "):
+            key, label = pair.split("=", 1)
+            labels[key.strip()] = re.sub(r"\{(\w+)\}", lambda m: str(cfg["orchestrator"].get(m.group(1), m.group(0))), label.strip())
+    return {"nodes": nodes, "edges": unique, "labels": labels, "prompts": cfg["orchestrator"]["prompts"]}
 
 
 def mermaid(graph):
@@ -138,7 +144,8 @@ def mermaid(graph):
     end = lambda n: "[*]" if n in ("START", "END") else n
     return "\n".join(["stateDiagram-v2", "  direction LR"]
                      + ['  state "%s" as %s' % (words(n), n) for n in graph["nodes"] if words(n) != n]
-                     + ["  %s --> %s" % (end(a), end(b)) for a, b in graph["edges"]])
+                     + ["  %s --> %s" % (end(a), end(b)) + (" : " + graph["labels"]["%s>%s" % (a, b)] if "%s>%s" % (a, b) in graph["labels"] else "")
+                        for a, b in graph["edges"]])
 
 
 def files():

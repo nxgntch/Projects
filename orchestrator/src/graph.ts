@@ -192,6 +192,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const answer = String(interrupt({ kind: "question", text: s.question }));
       return { answers: [...s.answers, { question: need(s.question, "a question"), answer }], question: null };
     })
+    // map: approveSpec>writePlan=approved; approveSpec>brainstorm=sent back
     .addNode("approveSpec", (s) => approval(s.friction, s.specFile, "writePlan", "brainstorm", "brainstorm", "spec"), { ends: ["writePlan", "brainstorm"] })
     .addNode("writePlan", async (s) => {
       const spec = need(s.spec, "a spec");
@@ -204,6 +205,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const planFile = save(paths.plans, `${today()}-${slug(plan.title) || "plan"}.md`, text, s.planFile);
       return { plan, planFile, feedback: null, taskIndex: 0, attempts: 0 };
     })
+    // map: approvePlan>implement=approved; approvePlan>writePlan=sent back
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
     // What implement reports is the first attempt a failing check's debug call hears about.
     .addNode("implement", async (s) => {
@@ -313,18 +315,25 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       }
     })
     .addEdge(START, "start")
+    // The "// map:" lines name what takes each arrow in the repo map's diagram (scripts/repo-map.py).
+    // map: start>brainstorm=on its branch; start>stop=cannot start
     .addConditionalEdges("start", (s) => (s.failure ? "stop" : "brainstorm"))
+    // map: brainstorm>ask=has a question; brainstorm>approveSpec=spec ready; ask>brainstorm=your answer
     .addConditionalEdges("brainstorm", (s) => (s.question ? "ask" : "approveSpec"))
     .addEdge("ask", "brainstorm")
     .addEdge("writePlan", "approvePlan")
     .addEdge("implement", "verify")
+    // map: verify>implement=next task; verify>checkAll=last task passed; verify>debug=check failed; verify>stop={maxAttempts} attempts used
     .addConditionalEdges("verify", (s) =>
       s.failure === null
         ? s.taskIndex < planOf(s).tasks.length ? "implement" : "checkAll"
         : s.attempts >= settings.maxAttempts ? "stop" : "debug",
     )
+    // map: debug>verify=retry
     .addEdge("debug", "verify")
+    // map: checkAll>implement=repair task; checkAll>review=all checks pass
     .addConditionalEdges("checkAll", (s) => (s.taskIndex < planOf(s).tasks.length ? "implement" : "review"))
+    // map: review>implement=fix task; review>finish=approved; review>observe={maxReviewRounds} rounds used
     .addConditionalEdges("review", (s) => (s.outcome === "done" ? "finish" : s.outcome ? "observe" : "implement"))
     .addEdge("finish", "observe")
     .addEdge("stop", "observe")
