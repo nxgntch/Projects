@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6d991340`
+- Built from commit: `04ab1b2f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -538,7 +538,7 @@ Nodes (3): Pre-flight scan of shared interfaces between tasks, Interfaces block:
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `README.md (Projects plugin)` connect `Git hooks, gates and project settings` to `ponytail-audit skill`, `systematic-debugging skill`, `sync-config.py`, `lib.bash`, `UI/UX search data (CSV)`, `planning-with-files skill (init-session.sh)`, `refresh-graph.py (merge and status)`, `brainstorming skill`, `Planning hooks (plan inject, post-edit, session start)`, `repo-map.py`, `task-observer skill`, `Orchestrator graph tests`, `terse skill`, `orchestrator/package.json`, `README.md`, `test-driven-development skill and contract`, `task-observer skill (test-observer.sh)`, `Session-start hook and drift checks`, `subagent-driven-development skill (SKILL.md)`, `writing-plans and executing-plans`, `graphify and repo map setup`, `Requesting Code Review Skill`, `subagent-driven-development skill`, `Repo map test and workflow stages`, `Eval case scaffolds`, `using-git-worktrees skill`, `ui-ux-pro-max skill (reasoning_contract.py)`, `Docs index and early design specs`, `README.md (root)`, `executing-plans skill`, `test-ui-ux.sh (tests)`, `superpowers-harness-tools eval`, `AGENTS.md and git hook tests`, `receiving-code-review skill`, `claude-mem integration (README)`, `review.md`, `dispatching-parallel-agents skill`, `Upstream sources (README)`, `test-observe-sync.sh`, `README settings and troubleshooting`, `observe-sync.sh`, `observe.sh`?**
-  _High betweenness centrality (0.467) - this node is a cross-community bridge._
+  _High betweenness centrality (0.468) - this node is a cross-community bridge._
 - **What connects `MSYS`, `STALE`, `STOPS` to the rest of the system?**
   _88 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Git hooks, gates and project settings` be split into smaller, more focused modules?**
