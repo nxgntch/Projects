@@ -264,9 +264,22 @@ def auto_names(nodes, communities, taken):
     return names
 
 
-def name_lines(nodes, carried, unnamed, labels, changed):
+def moved_names(old_nodes, new_nodes, carried):
+    """Carried names whose community shares under two thirds of its old and new members together: a split or merge,
+    so the name may now describe the half that went elsewhere."""
+    old, new = {}, {}
+    for n in old_nodes:
+        old.setdefault(n.get("community_name"), set()).add(n["id"])
+    for n in new_nodes:
+        new.setdefault(str(n["community"]), set()).add(n["id"])
+    return {c for c, name in carried.items()
+            if 3 * len(new.get(c, set()) & old.get(name, set())) < 2 * len(new.get(c, set()) | old.get(name, set()))}
+
+
+def name_lines(nodes, carried, unnamed, labels, changed, moved=()):
     """What finish asks of the agent: each unnamed community with graphify's placeholder, then each carried name whose
-    files changed this run, since a name kept by membership can still describe text that is gone."""
+    files changed this run or whose members moved (moved_names), since a name kept by membership can still describe
+    text that is gone, then each name two communities share, placeholders included."""
     groups = {}
     for n in nodes:
         groups.setdefault(n["community"], []).append(n.get("source_file"))
@@ -277,6 +290,13 @@ def name_lines(nodes, carried, unnamed, labels, changed):
         hit = sorted(set(groups.get(c, [])) & set(changed))
         if hit:
             lines.append('check the name still fits: community %d "%s" (changed: %s)' % (c, carried[str(c)], ", ".join(hit)))
+        elif str(c) in moved:
+            lines.append('check the name still fits: community %d "%s" (its members moved: a split or merge)' % (c, carried[str(c)]))
+    by_name = {}
+    for c, name in labels.items():
+        by_name.setdefault(name, []).append(int(c))
+    lines += ['name used twice: "%s" on communities %s' % (name, ", ".join(str(c) for c in sorted(cs)))
+              for name, cs in sorted(by_name.items()) if len(cs) > 1]
     return lines
 
 
@@ -540,7 +560,8 @@ def finish(tokens, dropped=()):
     # name_communities' cluster-only run has written graphify's hub name for each community without one.
     placeholders = json.loads((OUT / ".graphify_labels.json").read_text(encoding="utf-8"))
     changed = reread_docs | rel(inc.get("new_files", {}).get("code", []))
-    asks = name_lines(load("graph.json")["nodes"], carried, unnamed, placeholders, changed)
+    new_nodes = load("graph.json")["nodes"]
+    asks = name_lines(new_nodes, carried, unnamed, placeholders, changed, moved_names(old["nodes"], new_nodes, carried))
     for line in asks:
         print(line)
     clean()
