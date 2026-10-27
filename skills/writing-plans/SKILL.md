@@ -145,7 +145,10 @@ from it: unambiguous, not complete. Each kind carries only that:
   file, and the values the spec pins. A body appears only for an algorithm
   the signature and tests do not determine (say which library call or data
   structure in one line if that is the only choice), or exact copy the spec fixes.
-- **A verification step:** the command and the output that means it passed. When a task
+- **A verification step:** the command and the output that means it passed. The
+  command is the test command the project documents (README, package.json
+  scripts, a Makefile) or the runner its test files already use, never a runner
+  the project does not declare. When a task
   moves or removes text a rule keeps verbatim, it is a containment check:
   `git diff -U0 BASE HEAD -- old.md | sed -n 's/^-//p' | grep -v '^--' | grep -vxF -f new.md`
   prints nothing.
