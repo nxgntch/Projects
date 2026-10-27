@@ -58,9 +58,6 @@
       }
     ]
   },
-  "env": {
-    "PWF_OBSERVE_REMOTE": "https://github.com/nxgntch/projects_log.git"
-  },
   "deniedMcpServers": [
     {
       "serverUrl": "https://mcp.slack.com/*"
