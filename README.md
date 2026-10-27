@@ -277,7 +277,10 @@ when the check fails), and finish with a review.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
   runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
   approval, writing `design-system/<project>/MASTER.md` into the project (or
-  reusing an existing one), which is committed with the first task.
+  reusing an existing one), which is committed with the first task. A plan with
+  a design system is reviewed against ui-ux-pro-max's delivery checks too.
+- **One review, at the end:** as in the inline (executing-plans) path; a review
+  per task would add a model call per task with no measured gain.
 - **Observations:** when a run had friction (a spec or plan sent back, a failing
   check, review findings), it ends with an observe step that logs task-observer
   observations to the same log your coding tool uses (`PWF_OBSERVE_ROOT`).

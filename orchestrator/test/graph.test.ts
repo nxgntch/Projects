@@ -202,13 +202,14 @@ function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const ok = { is_error: false, stop_reason: "end_turn", result: "", structured_output: answer, usage: {}, total_cost_usd: 0 };
   writeFileSync(
     join(bin, "claude"),
-    `#!/bin/sh\ncat > "$0.prompt"\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
+    `#!/bin/sh\ncat > "$0.prompt"\nprintf '%s\\n' "$@" > "$0.args"\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
     { mode: 0o755 },
   );
   vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
   const calls = () => readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
   const prompt = () => readFileSync(join(bin, "claude.prompt"), "utf8");
-  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt };
+  const args = () => readFileSync(join(bin, "claude.args"), "utf8");
+  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt, args };
 }
 
 test("a fix step's system prompt carries receiving-code-review", async () => {
@@ -217,6 +218,18 @@ test("a fix step's system prompt carries receiving-code-review", async () => {
     const { deps, prompt } = fakeClaude(0, undefined);
     await deps.implement({ plan: validPlan, task: validPlan.tasks[0], fix: true });
     expect(prompt()).toContain("check each finding against the code");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("a plan with a design system is reviewed against the UI delivery checks", async () => {
+  try {
+    const { deps, args } = fakeClaude(0, { findings: [] });
+    await deps.review({ plan: { ...validPlan, constraints: "Design system: design-system/x/MASTER.md" }, base: "HEAD" });
+    expect(args()).toContain("Before Delivering App UI");
+    await deps.review({ plan: { ...validPlan, constraints: "" }, base: "HEAD" });
+    expect(args()).not.toContain("Before Delivering App UI");
   } finally {
     vi.unstubAllEnvs();
   }

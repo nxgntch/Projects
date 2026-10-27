@@ -155,7 +155,8 @@ ${plan.markdown}
 
 Changes (the diff, then a per-file summary; if the diff is cut, read the files the summary lists):
 ${diff.output}` + (reply ? `\n\nThe implementer's reply to your last findings:\n${reply}` : "");
-      return ask("review", false, prompt, Review);
+      // A UI plan carries its design system in the constraints; its review adds ui-ux-pro-max's delivery checks.
+      return ask(/^Design system: /m.test(plan.constraints) ? "uiReview" : "review", false, prompt, Review);
     },
     observe: async ({ request, friction }) => {
       const { observations } = await ask(
