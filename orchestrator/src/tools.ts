@@ -103,7 +103,7 @@ export function observationFile(o: Observation, id: number, date: string, contex
   const q = JSON.stringify;
   const skill = o.skill.map((s) => (/^[\w.-]+$/.test(s) ? s : q(s))).join(", ");
   return `---
-id: ${id}
+id: ${String(id).padStart(4, "0")}
 title: ${q(o.title)}
 status: open
 type: internal

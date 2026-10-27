@@ -40,6 +40,11 @@ done
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
   [ -f "hooks/$s" ] || fail "hooks/$s is wired as a hook but missing"
 done
+# ...and README's Layout hooks/ row names it: no doc names a new script, so the pre-push review has none to check.
+HOOKS_ROW=$(grep -E '^\| `hooks/` \|' README.md)
+for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
+  case $HOOKS_ROW in *"\`$s\`"*) ;; *) fail "hooks/$s is wired as a hook but README's Layout hooks/ row does not name it" ;; esac
+done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
          $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$SPECS" ":!$PLANS" | sed "s/^$NAME://"); do
