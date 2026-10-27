@@ -60,7 +60,7 @@ export interface Deps {
     design: string | null;
   }>;
   /** `last` is the plan `feedback` is about; `notes` are brainstorm's project facts, so the step doesn't re-read them. */
-  plan(input: { spec: string; feedback: string | null; notes?: string | null; last?: string }): Promise<Plan>;
+  plan(input: { spec: string; feedback: string | null; notes?: string | null; last?: string | undefined }): Promise<Plan>;
   /** `fix` marks a review-findings task: it runs on the fix prompt set and may decline a finding with reasons. */
   implement(input: { plan: Plan; task: Task; notes?: string | null; fix?: boolean }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
@@ -149,7 +149,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       : new Command({ goto: back, update: { feedback: String(reply), friction: [...friction, tag(step, `The user sent the ${what} back: ${reply}`)] } });
   };
   const planOf = (s: { plan: Plan | null }) => need(s.plan, "a plan");
-  const current = (s: { plan: Plan | null; taskIndex: number }) => planOf(s).tasks[s.taskIndex];
+  const current = (s: { plan: Plan | null; taskIndex: number }) => need(planOf(s).tasks[s.taskIndex] ?? null, "a task");
 
   return new StateGraph(State)
     // Each passing task becomes a commit, so the run needs a clean tree to start from.

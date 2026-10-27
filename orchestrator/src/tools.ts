@@ -18,12 +18,12 @@ function real(p: string): string {
 /** The absolute path of `path`, refusing anything outside `root`, also through a symlink. */
 export function inside(root: string, path: string): string {
   const full = resolve(root, path);
-  for (const [r, f] of [[root, full], [real(root), real(full)]]) {
+  for (const [r, f] of [[root, full], [real(root), real(full)]] as const) {
     const rel = relative(r, f);
     if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`${path} is outside the workspace`);
     // A hook written there runs on the next commit, approved or not. Windows also reaches it as GIT~1 or ".git.".
     // NTFS also reads ".git::$INDEX_ALLOCATION" as .git, and old HFS+ ignored zero-width characters.
-    const first = rel.split(sep)[0].toLowerCase().replace(/[\u200b-\u200d\u2060\ufeff]/g, "").replace(/:.*$/, "").replace(/[. ]+$/, "");
+    const first = rel.split(sep)[0]!.toLowerCase().replace(/[\u200b-\u200d\u2060\ufeff]/g, "").replace(/:.*$/, "").replace(/[. ]+$/, "");
     if (first === ".git" || /^git~\d+$/.test(first)) throw new Error(`${path} is inside .git`);
   }
   return full;
@@ -70,7 +70,7 @@ export function shell(root: string, command: string, seconds = settings.commandT
     const keep = (d: Buffer) => {
       chunks.push(d);
       size += d.length;
-      while (chunks.length > 1 && size - chunks[0].length >= chars * 4) (cut = true), (size -= chunks.shift()!.length);
+      while (chunks.length > 1 && size - chunks[0]!.length >= chars * 4) (cut = true), (size -= chunks.shift()!.length);
     };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
