@@ -124,7 +124,9 @@ def orchestrator(cfg):
     for m in re.finditer(r'\.addNode\("(\w+)".*\{ ends: \[([^\]]*)\] \}\)', src):
         edges += [[m.group(1), t] for t in re.findall(r'"(\w+)"', m.group(2))]
     for chunk in src.split(".addConditionalEdges(")[1:]:
-        names = re.findall(r'"(\w+)"', chunk.split("\n    .add", 1)[0])
+        # Comment lines ("// map:" labels) are text, so a quoted step name in one is no arrow.
+        code = "\n".join(l for l in chunk.split("\n    .add", 1)[0].split("\n") if not l.lstrip().startswith("//"))
+        names = re.findall(r'"(\w+)"', code)
         edges += [[names[0], t] for t in names[1:] if t in nodes]
     unique = []
     for e in edges:
