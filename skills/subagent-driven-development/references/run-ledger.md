@@ -39,7 +39,9 @@ Five things stop you, and only these — for those, stop and ask:
 Ensure the work happens in an isolated workspace: use
 projects:using-git-worktrees to create one or verify the existing one.
 Never start implementation on a main/master branch without your human
-partner's explicit consent.
+partner's explicit consent. A branch that already has a pull request: check
+before Task 1 that it is still open; a merged one is finished history, so the
+work starts from the default branch and goes to a new pull request.
 
 Conversation memory does not survive compaction, and redoing completed
 tasks is the most expensive failure observed. Track progress in a ledger

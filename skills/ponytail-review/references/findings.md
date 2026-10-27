@@ -53,6 +53,8 @@ Before you report:
   wrong result". No case, no finding.
 - Before calling code unused or untested, grep the whole tree, including every
   test file, fixtures, config, and string or dynamic references.
+- A speed or cost claim ("this is slow", "this change makes it faster") needs a
+  measurement, before and after for a fix; without one, label it unmeasured.
 - Every `file:line` you cite exists; findings from subagents included.
 - A `shortcut:` (or older `ponytail:`) comment that names its limit is a
   decision, not a finding, unless the expected load already crosses it.

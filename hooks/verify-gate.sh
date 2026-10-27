@@ -20,6 +20,6 @@ grep -qE '"name":"Skill","input":\{"skill":"([a-z0-9-]+:)?verification-before-co
 ASKED="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-verify-gate/$SID"
 [ -e "$ASKED" ] && pass
 { mkdir -p "${ASKED%/*}" && : > "$ASKED"; } 2>/dev/null
-MSG="$(escape_for_json "[verification-before-completion] A commit, push or pull request says the work is in a state: load projects:verification-before-completion first and run its gate (the full check, fresh, its output read). Committing work in progress on request, or already verified another way: say so and run it again. Asked once per session.")"
+MSG="$(escape_for_json "[verification-before-completion] A commit, push or pull request says the work is in a state: load projects:verification-before-completion first and run its gate (the full check, fresh, its output read). Committing work in progress on request, or already verified another way: say so and run it again. Nothing in this command ran: re-send all of it, not only the part that commits. Asked once per session.")"
 echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"$MSG\"}}"
 exit 0

@@ -3,7 +3,7 @@
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives; name_lines shows each unnamed community's placeholder and
-# each carried name whose files changed. path_links links code and config to the files they name
+# each carried name whose files changed or whose members moved (moved_names), and each name two communities share. path_links links code and config to the files they name
 # (a full path, a path relative to their folder, or a basename only one file has), and spine_links makes every node part
 # of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
 # (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
@@ -85,6 +85,19 @@ check(rg.name_lines(ln, {"1": "Old name", "2": "Other"}, [3, 4], {"3": "t.sh"}, 
     'needs a name: community 4, graphify placeholder "Community 4" (u.sh x1)',
     'check the name still fits: community 1 "Old name" (changed: evals/README.md)'],
     "name_lines did not show each unnamed community's placeholder (Community N when none) and each carried name whose files changed")
+
+# "Split" loses e and f and gains x and y: 4 of the 8 members are shared, under two thirds, so its name may describe the other half.
+mo = [{"id": i, "community": 0, "community_name": "Split"} for i in "abcdef"] + [{"id": i, "community": 1, "community_name": "Kept"} for i in "pqr"]
+mn = [{"id": i, "community": 1} for i in "abcdxy"] + [{"id": i, "community": 2} for i in "pqr"]
+# "Auto" was never an old community's name (auto_names gave it), so it has no old members to compare.
+check(rg.moved_names(mo, mn + [{"id": "z", "community": 3}], {"1": "Split", "2": "Kept", "3": "Auto"}) == {"1"},
+      "moved_names did not flag only a carried name whose community shares under two thirds of its old and new members")
+check(rg.name_lines(ln, {"1": "Old name", "2": "Other"}, [3, 4], {"1": "Old name", "2": "Other", "3": "t.sh", "4": "Other"}, set(), {"2"}) == [
+    'needs a name: community 3, graphify placeholder "t.sh" (t.sh x2)',
+    'needs a name: community 4, graphify placeholder "Other" (u.sh x1)',
+    'check the name still fits: community 2 "Other" (its members moved: a split or merge)',
+    'name used twice: "Other" on communities 2, 4'],
+    "name_lines did not show a carried name whose members moved, and a name two communities share, placeholders included")
 
 check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
                     {"id": "c", "source_file": "config/config.json", "_origin": "path"}], {"skills/s/SKILL.md"}) == ["a"],

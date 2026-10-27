@@ -11,7 +11,7 @@ cp "$T/plain.jsonl" "$T/slash.jsonl"; printf '%s\n' '{"type":"user","message":{"
 gate() { bash "$ROOT/hooks/verify-gate.sh" claude; }
 run() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"x"}}' "$1" "$T/$2.jsonl" "$3" | gate; }
 deny='"permissionDecision":"deny"'
-out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion
+out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this command ran"
 [ "$(run s1 plain 'git push -u origin b')" = "{}" ] || fail "the gate denied twice in one session"
 [ "$(run s2 plain 'ls -la')" = "{}" ] || fail "the gate denied a command that is no commit, push or pull request"
 [ "$(printf '{"session_id":"s2","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"ls","description":"git push"}}' "$T/plain.jsonl" | gate)" = "{}" ] || fail "the gate read the description, not the command"
