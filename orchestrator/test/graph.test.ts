@@ -547,7 +547,7 @@ test("the review severity text leaves critical and important to the reviewer, no
 
 test("observationFile quotes prose values, and a skill entry holding a colon", () => {
   const text = observationFile(observation('Debug: retried "same" fix', ["ponytail", "projects:ponytail"]), 7, "2026-10-15", "orchestrator run: add dark mode");
-  expect(text).toContain('id: 7\ntitle: "Debug: retried \\"same\\" fix"\nstatus: open\ntype: internal\nskill: [ponytail, "projects:ponytail"]\nproposes_skill: []\n');
+  expect(text).toContain('id: 0007\ntitle: "Debug: retried \\"same\\" fix"\nstatus: open\ntype: internal\nskill: [ponytail, "projects:ponytail"]\nproposes_skill: []\n');
   expect(text).toContain('date: 2026-10-15\nsession_context: "orchestrator run: add dark mode"\nparked_until:\nresolved:\nresolution:\nreference:\ncommands_verified: none\n---\n\n**Issue:** ');
 });
 
