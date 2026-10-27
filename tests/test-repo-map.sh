@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The repo map site is built from the repo's own sources: every skill, hook script, test, top-level folder,
-# workflow stage and orchestrator step is in the map's data, no placeholder is left unfilled, and repo-map.py <dir>
+# workflow stage and orchestrator step is in the map's data, each arrow out of a step with several exits carries its
+# graph.ts "// map:" label (a real arrow, settings filled in), no placeholder is left unfilled, and repo-map.py <dir>
 # writes the map, the code graph (one canvas page with Explain, Affected and Path) and its graph.json as standards-mode
 # pages that link each other by relative paths.
 # The site is published as a Claude artifact, so no built copy is committed and no Stop hook asks for a republish.
@@ -26,7 +27,8 @@ drawn = [s for s in sections if 'class="mermaid"' in s]
 fails = ["a map section does not fold"] if not sections or not all("<details" in s for s in sections) else []
 if len(drawn) != 1 or "<details open>" not in drawn[0]:
     fails.append("the orchestrator diagram is not in a section open on load, so the viewer cannot measure it")
-fails += ["the orchestrator diagram lacks %s" % w for w in ("stateDiagram-v2", 'state "write plan" as writePlan', "[*] --&gt; start", "observe --&gt; [*]")
+fails += ["the orchestrator diagram lacks %s" % w for w in ("stateDiagram-v2", 'state "write plan" as writePlan', "[*] --&gt; start", "observe --&gt; [*]",
+                                                            "verify --&gt; debug : check failed")
           if not drawn or w not in drawn[0]]
 sys.exit("\n".join("FAIL: " + f for f in fails) or None)
 PY
@@ -118,6 +120,11 @@ if any("node" not in e for e in d["skills"] + d["hooks"] + d["tests"]) or next(s
 graph = open("orchestrator/src/graph.ts", encoding="utf-8").read()
 same("orchestrator steps", d["orchestrator"]["nodes"], re.findall(r'\.addNode\("(\w+)"', graph))
 fails += ["orchestrator step %s has no edge leaving it: graph.ts links the map did not read" % n for n in d["orchestrator"]["nodes"] if n not in {a for a, b in d["orchestrator"]["edges"]}]
+# Each arrow out of a step with several exits says what takes it (a "// map:" comment in graph.ts); a label names a real arrow.
+edges, labels = d["orchestrator"]["edges"], d["orchestrator"]["labels"]
+fails += ["the map label %s names no arrow in graph.ts" % k for k in labels if k.split(">") not in [list(e) for e in edges]]
+fails += ["the arrow %s>%s has no // map: label in graph.ts" % (a, b) for a, b in edges if sum(1 for e in edges if e[0] == a) > 1 and "%s>%s" % (a, b) not in labels]
+fails += ["the map label %s left a {setting} unfilled" % k for k, v in labels.items() if "{" in v]
 contract = open("hooks/contract.md", encoding="utf-8").read().split("## Default workflow", 1)[1].split("\n## ", 1)[0]
 same("workflow stages", [w["stage"] for w in d["workflow"]], [r.split("|")[1].strip() for r in contract.splitlines() if r.startswith("| ")][1:])
 tracked = [f for f in subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout.split("\0") if f]
