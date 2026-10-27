@@ -101,6 +101,19 @@ test("turns review findings into a fix task checked by every planned task's comm
   expect(calls.slice(-3)).toEqual([`shell ${J}`, "implement Address review findings", `shell ${J}`]);
 });
 
+test("a fix round runs on the fix prompt set and its reply reaches the next review", async () => {
+  const implemented: Parameters<Deps["implement"]>[0][] = [];
+  const reviewed: Parameters<Deps["review"]>[0][] = [];
+  const { toApprovedPlan } = setup({
+    implement: async (input) => (implemented.push(input), input.fix ? "declined: x is used by y" : "ok"),
+    review: async (input) => (reviewed.push(input), reviewed.length > 1 ? { findings: [] } : { findings: [{ severity: "important", issue: "remove x" }] }),
+  });
+  await toApprovedPlan();
+  expect(implemented.find((i) => i.task.title === "Address review findings")?.fix).toBe(true);
+  expect(implemented.filter((i) => i.fix)).toHaveLength(1);
+  expect(reviewed[1].reply).toBe("declined: x is used by y");
+});
+
 test("stops when review keeps finding problems", async () => {
   const { calls, toApprovedPlan, outcome } = setup({ review: async () => ({ findings: [{ severity: "important", issue: "still wrong" }] }) });
   await toApprovedPlan();
@@ -197,6 +210,17 @@ function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const prompt = () => readFileSync(join(bin, "claude.prompt"), "utf8");
   return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt };
 }
+
+test("a fix step's system prompt carries receiving-code-review", async () => {
+  expect(claudeCodeArgs("m", "fix", true).join("\n")).toContain("Verify before implementing");
+  try {
+    const { deps, prompt } = fakeClaude(0, undefined);
+    await deps.implement({ plan: validPlan, task: validPlan.tasks[0], fix: true });
+    expect(prompt()).toContain("check each finding against the code");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 test("a claude-code step the model refuses is tried once more", async () => {
   try {

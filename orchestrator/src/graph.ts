@@ -61,11 +61,13 @@ export interface Deps {
   }>;
   /** `last` is the plan `feedback` is about; `notes` are brainstorm's project facts, so the step doesn't re-read them. */
   plan(input: { spec: string; feedback: string | null; notes?: string | null; last?: string }): Promise<Plan>;
-  implement(input: { plan: Plan; task: Task; notes?: string | null }): Promise<string>;
+  /** `fix` marks a review-findings task: it runs on the fix prompt set and may decline a finding with reasons. */
+  implement(input: { plan: Plan; task: Task; notes?: string | null; fix?: boolean }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[]; constraints: string; notes: string | null }): Promise<string>;
   /** `base` is the commit the run started from; the review sees every change since. */
-  review(input: { plan: Plan; base: string }): Promise<Review>;
+  /** `reply` is what the last fix round said about the findings, including any it declined. */
+  review(input: { plan: Plan; base: string; reply?: string | null }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
   shell(command: string, seconds?: number): Promise<{ ok: boolean; output: string }>;
   /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
@@ -91,6 +93,7 @@ const State = new StateSchema({
   tried: z.array(z.string()).default([]),
   failure: z.string().nullable().default(null),
   reviewRounds: z.number().default(0),
+  reply: z.string().nullable().default(null),
   minor: z.array(z.string()).default([]),
   outcome: z.enum(["done", "stopped"]).nullable().default(null),
   /** What the finishing menu's answer did. */
@@ -192,7 +195,11 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
     // What implement reports is the first attempt a failing check's debug call hears about.
-    .addNode("implement", async (s) => ({ tried: [await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes })] }))
+    .addNode("implement", async (s) => {
+      const fix = current(s).title === FIX;
+      const summary = await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes, fix });
+      return fix ? { tried: [summary], reply: summary } : { tried: [summary] };
+    })
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const task = current(s);
@@ -246,7 +253,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
     })
     .addNode("review", async (s) => {
-      const review = await deps.review({ plan: s.plan!, base: s.base });
+      const review = await deps.review({ plan: s.plan!, base: s.base, reply: s.reply });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
       const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
       const findings = review.findings.filter((f) => f.severity !== "minor").map((f) => f.issue).join("\n");

@@ -254,6 +254,8 @@ when the check fails), and finish with a review.
 - **Review:** only critical or important findings (by effect, as the reviewer
   text says) start another round; minor ones (style, extras the plan doesn't
   ask for) are listed at the end. The reviewer doesn't see the saved spec and plan files.
+  A fix round runs on receiving-code-review: it checks each finding against the
+  code first and may decline one with reasons, which the next review reads.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
   (`orchestrator.checkpointFile`, kept out of git). A run that stops on an error
   (e.g. a step the model refuses twice) keeps its checkpoints and prints the
