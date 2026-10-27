@@ -22,7 +22,7 @@ function documentedName(folder: "specs" | "plans") {
   const format = row![1].replace(/[.]/g, "\\.").replace("YYYY-MM-DD", "\\d{4}-\\d\\d-\\d\\d").replace(/<[^>]+>/g, "[a-z0-9-]+");
   return new RegExp(`^${format}$`);
 }
-const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : c === "git symbolic-ref --quiet --short HEAD" ? "main\n" : "" });
+const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : c === "git symbolic-ref --quiet --short HEAD" ? "main\n" : c === "git branch --show-current" ? "orchestrator/add-dark-mode-base-sh\n" : "" });
 
 // Git commands go to `git` (logged in `gits`) so `calls` shows only the workflow's own steps and checks.
 function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
@@ -472,13 +472,14 @@ test("3 keeps the branch", async () => {
 });
 
 test("a failed merge keeps the branch and says so", async () => {
-  const { step, toApprovedPlan, outcome } = setup({}, async (c) => (c.includes("git merge") ? { ok: false, output: "Not possible to fast-forward" } : cleanRepo(c)));
+  const { gits, step, toApprovedPlan, outcome } = setup({}, async (c) => (c.includes("git merge") ? { ok: false, output: "Not possible to fast-forward" } : cleanRepo(c)));
   await toApprovedPlan();
   await step(new Command({ resume: "1" }));
   expect(await outcome()).toMatchObject({
-    finished: "Could not merge orchestrator/add-dark-mode-base-sh into main: Not possible to fast-forward. The work stays on orchestrator/add-dark-mode-base-sh.",
+    finished: "Could not merge orchestrator/add-dark-mode-base-sh into main: Not possible to fast-forward. The work stays on orchestrator/add-dark-mode-base-sh, checked out again.",
     outcome: "done",
   });
+  expect(gits.at(-1)).toBe("git switch -q 'orchestrator/add-dark-mode-base-sh'");
 });
 
 test("a run started on a detached HEAD offers no merge", async () => {
@@ -493,6 +494,43 @@ test("a stopped run shows no menu", async () => {
   const { toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
   expect(await toApprovedPlan()).toBeUndefined();
   expect((await outcome()).outcome).toBe("stopped");
+});
+
+test("a finish whose branch is already gone says so instead of a failed merge", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git rev-parse -q --verify") ? { ok: false, output: "" } : cleanRepo(c)));
+  await toApprovedPlan();
+  await step(new Command({ resume: "1" }));
+  expect(gits.filter((c) => c.includes("git merge"))).toEqual([]);
+  expect((await outcome()).finished).toBe("No branch orchestrator/add-dark-mode-base-sh is left to merge: an earlier finish merged it into main, or it was deleted.");
+});
+
+test("a resumed start already on its branch does not create it again", async () => {
+  const { gits, step, outcome } = setup({}, async (c) => (c === "git symbolic-ref --quiet --short HEAD" ? { ok: true, output: "orchestrator/add-dark-mode-base-sh\n" } : cleanRepo(c)));
+  await step({ request: "add dark mode" });
+  expect(gits.filter((c) => c.startsWith("git switch"))).toEqual([]);
+  expect(await outcome()).toMatchObject({ branch: "orchestrator/add-dark-mode-base-sh", baseBranch: "" });
+});
+
+test("a resume after switching away from the run's branch stops before committing", async () => {
+  const { gits, toApprovedPlan } = setup({}, async (c) => (c === "git branch --show-current" ? { ok: true, output: "main\n" } : cleanRepo(c)));
+  await expect(toApprovedPlan()).rejects.toThrow("You are on main, not orchestrator/add-dark-mode-base-sh: run git switch orchestrator/add-dark-mode-base-sh, then resume");
+  expect(gits.filter((c) => c.startsWith("git add"))).toEqual([]);
+});
+
+test("a failing fix round is tagged with the fix step, and its debug summary reaches the next review", async () => {
+  let fixing = false;
+  const reviewed: Parameters<Deps["review"]>[0][] = [];
+  const { step, observed, toApprovedPlan } = setup({
+    implement: async ({ fix }) => ((fixing = !!fix), "declined: x is used by y"),
+    shell: async (c) => (c === J && fixing ? ((fixing = false), { ok: false, output: "check-2 failed" }) : { ok: true, output: "" }),
+    debug: async () => "restored check-2",
+    review: async (input) => (reviewed.push(input), reviewed.length > 1 ? { findings: [] } : { findings: [{ severity: "important", issue: "remove x" }] }),
+  });
+  await toApprovedPlan();
+  await step(new Command({ resume: "3" }));
+  expect(observed[0].friction.find((f) => f.includes("check-2 failed"))).toMatch(new RegExp(`^\\[fix: `));
+  expect(reviewed[1].reply).toContain("declined: x is used by y");
+  expect(reviewed[1].reply).toContain("restored check-2");
 });
 
 test("refuses to start on a tree with uncommitted changes", async () => {

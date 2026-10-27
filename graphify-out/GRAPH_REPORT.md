@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7aa9c2f6`
+- Built from commit: `5dd13caf`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -487,7 +487,7 @@ Nodes (3): Caveman integration design spec, Orchestrator terse cost experiment, 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `README.md (Projects plugin)` connect `Git hooks (pre-commit, pre-push, run-tests.sh)` to `writing-plans skill`, `systematic-debugging skill`, `refresh-graph.py (merge and status)`, `planning-with-files skill (init-session.sh)`, `lib.bash`, `sync-config.py`, `UI/UX search data (CSV)`, `test-driven-development skill`, `README.md`, `Planning hooks and plan tests (plan-inject, check-complete)`, `README.md (root)`, `brainstorming skill`, `ponytail-audit skill`, `settings.md`, `repo-map.py`, `Repo map test and workflow stages`, `task-observer skill`, `orchestrator/package.json`, `README Layout: git hooks and graphify rows`, `Requesting Code Review Skill`, `AGENTS.md (root)`, `Observation log hooks (observe, observe-sync, session start)`, `Drift test and plugin design specs`, `using-git-worktrees skill`, `Orchestrator config and graph tests`, `review.md`, `Observation log sync and session start`, `subagent-driven-development skill (sdd-workspace)`, `terse skill`, `Ponytail shortcut comments and debt`, `Project settings and git hook tests`, `dispatching-parallel-agents skill`, `receiving-code-review skill`, `test-observer.sh`, `Skill evals and terse (from Caveman)`, `planning-with-files skill`, `subagent-driven-development skill (SKILL.md)`, `using-superpowers skill`, `Orchestrator (test_textutil.py)`, `test-ui-ux.sh (tests)`, `sdd-dispatch-per-task eval`?**
-  _High betweenness centrality (0.480) - this node is a cross-community bridge._
+  _High betweenness centrality (0.479) - this node is a cross-community bridge._
 - **Are the 24 inferred relationships involving `Graders skill-fired and behaviour` (e.g. with `dispatch-isolated-env behaviour grader (llm)` and `dispatch-isolated-env skill-fired grader (tool_used Skill)`) actually correct?**
   _`Graders skill-fired and behaviour` has 24 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `FAKE_REVIEW`, `PATH`, `@langchain/core` to the rest of the system?**
