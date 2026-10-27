@@ -6,7 +6,7 @@ import * as z from "zod";
 export const repo = fileURLToPath(new URL("../../", import.meta.url));
 const cfg = JSON.parse(readFileSync(`${repo}config/config.json`, "utf8"));
 
-const steps = ["brainstorm", "plan", "implement", "debug", "review", "observe"] as const;
+const steps = ["brainstorm", "plan", "implement", "fix", "debug", "review", "uiReview", "observe"] as const;
 export type Step = (typeof steps)[number];
 
 /** config/config.json's orchestrator section; strict, so a missing, misspelled or unused key fails at load. */

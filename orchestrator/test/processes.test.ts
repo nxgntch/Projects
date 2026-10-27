@@ -1,5 +1,6 @@
 // Tests that wait on real processes and time limits; a file of their own so vitest runs them beside graph.test.ts.
 // The ones that only wait run side by side (test.concurrent); the one that changes PATH and settings runs alone.
+import { Command, MemorySaver } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
@@ -7,13 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { paths, settings } from "../src/config.ts";
+import { buildGraph, type Deps } from "../src/graph.ts";
 import { changes, makeTools, shell } from "../src/tools.ts";
 import { modelDeps } from "../src/workers.ts";
 
 // Each test starts node processes; beside the other test files in pre-push, 5 s (vitest's default) ran out at ~5.1 s.
 vi.setConfig({ testTimeout: 30000 });
 
-const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
+const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 
 /** Runs the cli as spawnSync would, without blocking the event loop that the concurrent tests share. */
 const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number } = {}) =>
@@ -69,7 +71,7 @@ test("a claude-code edit step is denied the repo's hooks folder", async () => {
   vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
   try {
     const deps = modelDeps({ root, model: "claude-code:any", approve: async () => false });
-    await deps.implement({ plan: { title: "p", markdown: "", constraints: "", tasks: [] }, task: { title: "t", brief: "b", verify: "true" } });
+    await deps.implement({ plan: { title: "p", markdown: "", constraints: "", tasks: [] }, task: { title: "t", brief: "b", verify: "true", red: false } });
     expect(readFileSync(join(bin, "claude.args"), "utf8")).toContain(`Edit(/${join(realpathSync(root), ".githooks")}/**)`);
   } finally {
     vi.unstubAllEnvs();
@@ -144,6 +146,8 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
   const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
   expect(r.status, String(r.stderr)).toBe(0);
   expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
+  expect(String(r.stdout)).toContain("Kept orchestrator/");
+  expect(execSync("git branch --show-current", { cwd: root, encoding: "utf8" })).toMatch(/^orchestrator\//);
 }, 40000);
 
 test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
@@ -257,3 +261,59 @@ test("SIGHUP to the orchestrator leaves no command running", async () => {
   for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL"); // so a failure leaves nothing behind
   expect(left).toBe("");
 }, 20000);
+
+/** One task through the real graph, with real git and a real check; `write` is the implementer. */
+async function testFirstRun(red: boolean, write: (root: string) => void) {
+  const root = mkdtempSync(join(tmpdir(), "red-"));
+  writeFileSync(join(root, "src.txt"), "old\n");
+  execSync("git init -q && git config user.email t@t && git config user.name t && git add -A && git commit -q -m init", { cwd: root });
+  const calls: string[] = [];
+  const deps: Deps = {
+    root,
+    brainstorm: async () => ({ question: null, topic: "T", spec: "spec", notes: null, design: null }),
+    plan: async () => ({ title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "sh tests/check.sh", red }] }),
+    implement: async () => (write(root), "ok"),
+    debug: async () => (calls.push("debug"), "tried"),
+    review: async () => ({ findings: [] }),
+    shell: (c, seconds) => (calls.push(c), shell(root, c, seconds)),
+    observe: async () => [],
+  };
+  const graph = buildGraph(deps, new MemorySaver());
+  const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
+  for (const input of [{ request: "x" }, new Command({ resume: true }), new Command({ resume: true }), new Command({ resume: "3" })]) await graph.invoke(input as never, config);
+  const git = (c: string) => execSync(`git ${c}`, { cwd: root, encoding: "utf8" });
+  return { calls, git, values: (await graph.getState(config)).values };
+}
+const changeSrc = (root: string, check: string) => {
+  writeFileSync(join(root, "src.txt"), "new\n");
+  mkdirSync(join(root, "tests"), { recursive: true });
+  writeFileSync(join(root, "tests", "check.sh"), check);
+};
+
+test.concurrent("a red task whose check fails without its code change commits test and code", async () => {
+  const { calls, git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, 'grep -q new src.txt && test -f "lib/new file.txt"\n');
+    mkdirSync(join(root, "lib"));
+    writeFileSync(join(root, "lib", "new file.txt"), "");
+  });
+  expect(values.outcome).toBe("done");
+  expect(calls).not.toContain("debug");
+  expect(git("show --name-only --format= HEAD")).toEqual(expect.stringContaining("lib/new file.txt"));
+  expect(git("show --name-only --format= HEAD")).toEqual(expect.stringContaining("src.txt"));
+  expect(git("show --name-only --format= HEAD")).toEqual(expect.stringContaining("tests/check.sh"));
+  expect(git("status --porcelain")).toBe("");
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a red task whose check passes without its code change goes to debug", async () => {
+  const { calls, values } = await testFirstRun(true, (root) => changeSrc(root, "true\n"));
+  expect(calls).toContain("debug");
+  expect(values.friction.join("\n")).toContain("passes without the change to src.txt: it does not test that change");
+});
+
+test.concurrent("a red: false task skips the test-first check", async () => {
+  const { calls, values } = await testFirstRun(false, (root) => changeSrc(root, "true\n"));
+  expect(calls).not.toContain("debug");
+  expect(values.outcome).toBe("done");
+  expect(calls.filter((c) => c.includes("git stash"))).toEqual([]);
+});

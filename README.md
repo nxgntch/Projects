@@ -245,14 +245,21 @@ when the check fails), and finish with a review.
 - **Prompts:** each step's prompt is the matching skill from `skills/`
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
-  when a limit in `config/config.json` stops it.
+  when a limit in `config/config.json` stops it. Once the run has its branch, it
+  names it.
+- **Finish:** an approved run shows the finishing-a-development-branch menu:
+  1 fast-forwards the branch you started on and deletes the run's branch, 2
+  prints the push command (the orchestrator makes no network call), 3 keeps the
+  branch. A run started on a detached HEAD has no option 1; `--auto` keeps.
 - **Review:** only critical or important findings (by effect, as the reviewer
   text says) start another round; minor ones (style, extras the plan doesn't
   ask for) are listed at the end. The reviewer doesn't see the saved spec and plan files.
+  A fix round runs on receiving-code-review: it checks each finding against the
+  code first and may decline one with reasons, which the next review reads.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
   (`orchestrator.checkpointFile`, kept out of git). A run that stops on an error
   (e.g. a step the model refuses twice) keeps its checkpoints and prints the
-  command that resumes it; a run that reaches an outcome (done, or stopped by a
+  command that resumes it (the work so far is on the run's branch); a run that reaches an outcome (done, or stopped by a
   limit or a failing check) deletes them and cannot be resumed. Resume with the
   same `--root` (and the same `--model`, if you gave one): another root has another
   checkpoint file.
@@ -261,12 +268,19 @@ when the check fails), and finish with a review.
   command runs without your secret environment variables (names matching
   `orchestrator.secretEnv`, values matching `orchestrator.secretValue`), so a
   check can't use an API key or token.
-- **Commits:** start from a clean git tree. Each task becomes a commit once its
-  check passes, so you can review or undo it on its own.
+- **Commits:** start from a clean git tree. Each run switches to its own branch,
+  `orchestrator/<request>-<start commit>`, and each task becomes a commit there
+  once its check passes, so you can review or undo it on its own.
+- **Test-first check:** a task the plan marks `red` (new behaviour or a bug
+  fix) must also fail its check with its non-test changes stashed; a check that
+  passes without them doesn't test the change, and goes to debug.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
   runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
   approval, writing `design-system/<project>/MASTER.md` into the project (or
-  reusing an existing one), which is committed with the first task.
+  reusing an existing one), which is committed with the first task. A plan with
+  a design system is reviewed against ui-ux-pro-max's delivery checks too.
+- **One review, at the end:** as in the inline (executing-plans) path; a review
+  per task would add a model call per task with no measured gain.
 - **Observations:** when a run had friction (a spec or plan sent back, a failing
   check, review findings), it ends with an observe step that logs task-observer
   observations to the same log your coding tool uses (`PWF_OBSERVE_ROOT`).

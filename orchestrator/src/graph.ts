@@ -13,6 +13,7 @@ export const Task = z.object({
   title: z.string(),
   brief: z.string().describe("What to change and why, naming the files and the exact values to use; its implementer sees only this task"),
   verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file"),
+  red: z.boolean().describe("true when the task adds behaviour or fixes a bug, so its check must fail without the task's code change; false for a refactor, docs or config, or tests for code that already works"),
 });
 export const Plan = z.object({
   title: z.string(),
@@ -60,11 +61,12 @@ export interface Deps {
   }>;
   /** `last` is the plan `feedback` is about; `notes` are brainstorm's project facts, so the step doesn't re-read them. */
   plan(input: { spec: string; feedback: string | null; notes?: string | null; last?: string }): Promise<Plan>;
-  implement(input: { plan: Plan; task: Task; notes?: string | null }): Promise<string>;
+  /** `fix` marks a review-findings task: it runs on the fix prompt set and may decline a finding with reasons. */
+  implement(input: { plan: Plan; task: Task; notes?: string | null; fix?: boolean }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[]; constraints: string; notes: string | null }): Promise<string>;
-  /** `base` is the commit the run started from; the review sees every change since. */
-  review(input: { plan: Plan; base: string }): Promise<Review>;
+  /** `base` is the commit the run started from; the review sees every change since. `reply` is what the last fix round said about the findings, including any it declined. */
+  review(input: { plan: Plan; base: string; reply?: string | null }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
   shell(command: string, seconds?: number): Promise<{ ok: boolean; output: string }>;
   /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
@@ -74,6 +76,9 @@ export interface Deps {
 const State = new StateSchema({
   request: z.string(),
   base: z.string().default(""),
+  branch: z.string().default(""),
+  /** The branch the run started on; "" on a detached HEAD. */
+  baseBranch: z.string().default(""),
   answers: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
   question: z.string().nullable().default(null),
   feedback: z.string().nullable().default(null),
@@ -87,8 +92,11 @@ const State = new StateSchema({
   tried: z.array(z.string()).default([]),
   failure: z.string().nullable().default(null),
   reviewRounds: z.number().default(0),
+  reply: z.string().nullable().default(null),
   minor: z.array(z.string()).default([]),
   outcome: z.enum(["done", "stopped"]).nullable().default(null),
+  /** What the finishing menu's answer did. */
+  finished: z.string().nullable().default(null),
   friction: z.array(z.string()).default([]),
   observations: z.array(z.string()).default([]),
 });
@@ -105,6 +113,10 @@ export const today = () => new Date().toISOString().slice(0, 10);
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
+/** A test file by its folder or name, so the test-first check stashes everything else. */
+const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$/;
+/** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
+const STASH = "orchestrator test-first";
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
@@ -135,11 +147,18 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
 
   return new StateGraph(State)
     // Each passing task becomes a commit, so the run needs a clean tree to start from.
-    .addNode("start", async () => {
+    .addNode("start", async (s) => {
       const status = await deps.shell("git status --porcelain");
       if (!status.ok || status.output.trim()) return { failure: `Start from a clean git tree; commit or stash first.\n${status.output}` };
       const head = await deps.shell("git rev-parse HEAD");
-      return head.ok ? { base: head.output.trim() } : { failure: `The project needs at least one commit.\n${head.output}` };
+      if (!head.ok) return { failure: `The project needs at least one commit.\n${head.output}` };
+      const base = head.output.trim();
+      // using-git-worktrees as a branch: the risk is commits on main, and a branch removes it without moving --root.
+      const on = await deps.shell("git symbolic-ref --quiet --short HEAD");
+      const branch = `orchestrator/${slug(s.request) || "run"}-${base.slice(0, 7)}`;
+      const sw = await deps.shell(`git switch -q -c ${quote(branch)}`);
+      if (!sw.ok) return { failure: `Could not create branch ${branch}: ${sw.output}` };
+      return { base, branch, baseBranch: on.ok ? on.output.trim() : "" };
     })
     .addNode("brainstorm", async (s) => {
       const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes, last: s.spec });
@@ -177,21 +196,52 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("approvePlan", (s) => approval(s.friction, s.planFile, "implement", "writePlan", "plan", "plan"), { ends: ["implement", "writePlan"] })
     // What implement reports is the first attempt a failing check's debug call hears about.
-    .addNode("implement", async (s) => ({ tried: [await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes })] }))
+    .addNode("implement", async (s) => {
+      const fix = current(s).title === FIX;
+      const summary = await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes, fix });
+      return fix ? { tried: [summary], reply: summary } : { tried: [summary] };
+    })
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
-      const r = await deps.shell(current(s).verify, seconds(s.plan!, current(s).verify));
-      // No debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
-      const missing = r.output.includes("\n[exit 127]") && r.output.match(/^\S+: (?:line )?(?:\d+: )?([^\s/:]+): (?:command )?not found$/m)?.[1];
-      if (missing) throw new Error(`\`${missing}\` is not installed here: install it and resume, or start a new run whose checks use an installed program`);
+      const task = current(s);
+      const failed = (output: string) => ({
+        attempts: s.attempts + 1,
+        failure: output,
+        friction: [...s.friction, tag(s.attempts ? "debug" : "implement", `"${task.title}" failed \`${task.verify}\`: ${tail(output)}`)],
+      });
+      const restore = async () => {
+        const pop = await deps.shell("git stash pop -q");
+        if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`git stash pop\`, and resume: ${pop.output}`);
+      };
+      // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
+      if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(STASH)) await restore();
+      const r = await deps.shell(task.verify, seconds(s.plan!, task.verify));
       if (!r.ok) {
-        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${tail(r.output)}`);
-        return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
+        // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
+        const missing = r.output.includes("\n[exit 127]") && [...r.output.matchAll(/^\S+: (?:line )?(?:\d+: )?([^\s/:]+): (?:command )?not found$/gm)].at(-1)?.[1];
+        if (missing) throw new Error(`\`${missing}\` is not installed here: install it and resume, or start a new run whose checks use an installed program`);
+        return failed(r.output);
       }
-      const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
+      const friction = [...s.friction];
+      if (task.red) {
+        // test-driven-development as code: with the task's non-test changes stashed, its check must fail. The run's own spec, plan and design files are not the task's code.
+        const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
+        if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
+        const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
+        const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !own.some((d) => f.startsWith(d)));
+        if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
+        else {
+          const stash = await deps.shell(`git stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
+          if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
+          const without = await deps.shell(task.verify, seconds(s.plan!, task.verify));
+          await restore();
+          if (without.ok) return failed(`\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change. Make it fail without the change, then pass with it.`);
+        }
+      }
+      const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(task.title)}`);
       // Thrown, not a failed attempt: nothing is wrong with the task, so a resume re-runs the check and the commit.
       if (!commit.ok) throw new Error(`Could not commit: ${commit.output}`);
-      return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null };
+      return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null, friction };
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried, constraints: s.plan!.constraints, notes: s.notes });
@@ -205,11 +255,11 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       if (last.verify === verify || allChecks({ ...s.plan!, tasks: [last] }) === verify) return {};
       const r = await deps.shell(verify, seconds(s.plan!, verify));
       if (r.ok) return {};
-      const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
+      const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify, red: false };
       return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
     })
     .addNode("review", async (s) => {
-      const review = await deps.review({ plan: s.plan!, base: s.base });
+      const review = await deps.review({ plan: s.plan!, base: s.base, reply: s.reply });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
       const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
       const findings = review.findings.filter((f) => f.severity !== "minor").map((f) => f.issue).join("\n");
@@ -217,8 +267,16 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
       if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction, minor };
       // Findings become one more task, checked by every planned task's command.
-      const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!) };
+      const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!), red: false };
       return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction, minor };
+    })
+    // finishing-a-development-branch's menu, in its own node so a resume re-runs no model call. The orchestrator makes no network call, so 2 prints the push.
+    .addNode("finish", async (s) => {
+      const answer = String(interrupt({ kind: "finish", branch: s.branch, base: s.baseBranch })).trim();
+      if (answer === "2") return { finished: `Push with: git push -u origin ${s.branch}, then open a pull request against ${s.baseBranch || "your base branch"}.` };
+      if (answer !== "1" || !s.baseBranch) return { finished: `Kept ${s.branch}.` };
+      const r = await deps.shell(`git switch -q ${quote(s.baseBranch)} && git merge -q --ff-only ${quote(s.branch)} && git branch -q -d ${quote(s.branch)}`);
+      return { finished: r.ok ? `Merged ${s.branch} into ${s.baseBranch}.` : `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}.` };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
@@ -244,7 +302,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     )
     .addEdge("debug", "verify")
     .addConditionalEdges("checkAll", (s) => (s.taskIndex < s.plan!.tasks.length ? "implement" : "review"))
-    .addConditionalEdges("review", (s) => (s.outcome ? "observe" : "implement"))
+    .addConditionalEdges("review", (s) => (s.outcome === "done" ? "finish" : s.outcome ? "observe" : "implement"))
+    .addEdge("finish", "observe")
     .addEdge("stop", "observe")
     .addEdge("observe", END)
     .compile({ checkpointer });

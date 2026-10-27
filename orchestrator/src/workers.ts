@@ -132,8 +132,14 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       ),
     plan: ({ spec, feedback, notes, last }) =>
       ask("plan", false, `Spec:\n${spec}` + (last ? `\n\nYour last plan:\n${last}` : "") + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : "") + facts(notes), Plan),
-    implement: ({ plan, task, notes }) =>
-      ask("implement", true, `Plan: ${plan.title}\n\nGlobal Constraints:\n${plan.constraints}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}` + facts(notes)),
+    implement: ({ plan, task, notes, fix }) =>
+      ask(
+        fix ? "fix" : "implement",
+        true,
+        `Plan: ${plan.title}\n\nGlobal Constraints:\n${plan.constraints}\n\nDo only this task: ${task.title}\n${task.brief}\n\nIt is done when this passes: ${task.verify}` +
+          (fix ? "\n\nThese are review findings: check each finding against the code before changing anything; fix the ones that hold, and for any you decline say which and why." : "") +
+          facts(notes),
+      ),
     debug: ({ task, failure, tried, constraints, notes }) =>
       ask(
         "debug",
@@ -142,14 +148,15 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
           (tried.length ? `\n\nEarlier attempts that did not fix it:\n${tried.map((t, i) => `${i + 1}. ${t}`).join("\n")}` : "") +
           facts(notes),
       ),
-    review: async ({ plan, base }) => {
+    review: async ({ plan, base, reply }) => {
       const diff = await changes(root, base);
       const prompt = `Plan:
 ${plan.markdown}
 
 Changes (the diff, then a per-file summary; if the diff is cut, read the files the summary lists):
-${diff.output}`;
-      return ask("review", false, prompt, Review);
+${diff.output}` + (reply ? `\n\nThe implementer's reply to your last findings:\n${reply}` : "");
+      // A UI plan carries its design system in the constraints; its review adds ui-ux-pro-max's delivery checks.
+      return ask(/^Design system: /m.test(plan.constraints) ? "uiReview" : "review", false, prompt, Review);
     },
     observe: async ({ request, friction }) => {
       const { observations } = await ask(

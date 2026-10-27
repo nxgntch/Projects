@@ -22,7 +22,7 @@ function documentedName(folder: "specs" | "plans") {
   const format = row![1].replace(/[.]/g, "\\.").replace("YYYY-MM-DD", "\\d{4}-\\d\\d-\\d\\d").replace(/<[^>]+>/g, "[a-z0-9-]+");
   return new RegExp(`^${format}$`);
 }
-const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : "" });
+const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : c === "git symbolic-ref --quiet --short HEAD" ? "main\n" : "" });
 
 // Git commands go to `git` (logged in `gits`) so `calls` shows only the workflow's own steps and checks.
 function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
@@ -39,7 +39,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     },
     plan: async () => {
       calls.push("plan");
-      return { title: "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }, { title: "t2", brief: "b2", verify: "check-2" }] };
+      return { title: "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }, { title: "t2", brief: "b2", verify: "check-2", red: false }] };
     },
     implement: async ({ task }) => (calls.push(`implement ${task.title}`), "ok"),
     debug: async () => (calls.push("debug"), "fixed"),
@@ -72,7 +72,8 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
   expect(await step(new Command({ resume: "all" }))).toMatchObject({ kind: "approve" });
   expect(await step(new Command({ resume: "cover settings too" }))).toMatchObject({ kind: "approve" });
   expect(await step(new Command({ resume: true }))).toMatchObject({ kind: "approve", file: expect.stringContaining(paths.plans) });
-  expect(await step(new Command({ resume: true }))).toBeUndefined();
+  expect(await step(new Command({ resume: true }))).toMatchObject({ kind: "finish" });
+  expect(await step(new Command({ resume: "3" }))).toBeUndefined();
 
   expect((await outcome()).outcome).toBe("done");
   expect((await outcome()).spec).toBe("spec cover settings too");
@@ -98,6 +99,19 @@ test("turns review findings into a fix task checked by every planned task's comm
   expect((await outcome()).outcome).toBe("done");
   // Every check before the first review, the fix task, then its check: the same command, so it runs once.
   expect(calls.slice(-3)).toEqual([`shell ${J}`, "implement Address review findings", `shell ${J}`]);
+});
+
+test("a fix round runs on the fix prompt set and its reply reaches the next review", async () => {
+  const implemented: Parameters<Deps["implement"]>[0][] = [];
+  const reviewed: Parameters<Deps["review"]>[0][] = [];
+  const { toApprovedPlan } = setup({
+    implement: async (input) => (implemented.push(input), input.fix ? "declined: x is used by y" : "ok"),
+    review: async (input) => (reviewed.push(input), reviewed.length > 1 ? { findings: [] } : { findings: [{ severity: "important", issue: "remove x" }] }),
+  });
+  await toApprovedPlan();
+  expect(implemented.find((i) => i.task.title === "Address review findings")?.fix).toBe(true);
+  expect(implemented.filter((i) => i.fix)).toHaveLength(1);
+  expect(reviewed[1].reply).toBe("declined: x is used by y");
 });
 
 test("stops when review keeps finding problems", async () => {
@@ -144,7 +158,7 @@ test("a request with no Latin letters still saves a spec and a plan under docume
       answers.length
         ? { question: null, topic: "ダークモード", spec: "spec", notes: null, design: null }
         : { question: "どのページ?", topic: null, spec: null, notes: null, design: null },
-    plan: async () => ({ title: "ダークモード", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+    plan: async () => ({ title: "ダークモード", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }] }),
   });
   await toApprovedPlan();
   expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(documentedName("specs"))]);
@@ -180,7 +194,7 @@ test("file tools refuse a path that a symlink inside the workspace points outsid
   expect(() => inside(root, "docs/escaped.txt")).toThrow(/outside the workspace/);
 });
 
-const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
+const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 /** A fake `claude` on PATH: refuses the first `refusals` calls the way the safety filter does, then answers `answer`; `prompt` is the last one it got. */
 function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
@@ -188,14 +202,38 @@ function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const ok = { is_error: false, stop_reason: "end_turn", result: "", structured_output: answer, usage: {}, total_cost_usd: 0 };
   writeFileSync(
     join(bin, "claude"),
-    `#!/bin/sh\ncat > "$0.prompt"\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
+    `#!/bin/sh\ncat > "$0.prompt"\nprintf '%s\\n' "$@" > "$0.args"\necho call >> "$0.calls"\nif [ "$(wc -l < "$0.calls")" -le ${refusals} ]; then echo '${JSON.stringify(refused)}'; exit 1; fi\necho '${JSON.stringify(ok)}'\n`,
     { mode: 0o755 },
   );
   vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
   const calls = () => readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
   const prompt = () => readFileSync(join(bin, "claude.prompt"), "utf8");
-  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt };
+  const args = () => readFileSync(join(bin, "claude.args"), "utf8");
+  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt, args };
 }
+
+test("a fix step's system prompt carries receiving-code-review", async () => {
+  expect(claudeCodeArgs("m", "fix", true).join("\n")).toContain("Verify before implementing");
+  try {
+    const { deps, prompt } = fakeClaude(0, undefined);
+    await deps.implement({ plan: validPlan, task: validPlan.tasks[0], fix: true });
+    expect(prompt()).toContain("check each finding against the code");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("a plan with a design system is reviewed against the UI delivery checks", async () => {
+  try {
+    const { deps, args } = fakeClaude(0, { findings: [] });
+    await deps.review({ plan: { ...validPlan, constraints: "Design system: design-system/x/MASTER.md" }, base: "HEAD" });
+    expect(args()).toContain("Before Delivering App UI");
+    await deps.review({ plan: { ...validPlan, constraints: "" }, base: "HEAD" });
+    expect(args()).not.toContain("Before Delivering App UI");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 test("a claude-code step the model refuses is tried once more", async () => {
   try {
@@ -302,11 +340,12 @@ test("friction keeps only the tail of a failed check; debug still gets all of it
   const long = "y".repeat(settings.frictionChars * 3);
   const failures: string[] = [];
   let n = 0;
-  const { observed, toApprovedPlan } = setup({
+  const { observed, step, toApprovedPlan } = setup({
     shell: async () => ({ ok: n++ > 0, output: long }),
     debug: async ({ failure }) => (failures.push(failure), "fixed"),
   });
   await toApprovedPlan();
+  await step(new Command({ resume: "3" }));
   const entry = observed[0].friction.find((f) => f.startsWith(tagOf("implement")))!;
   expect(entry.length).toBeLessThan(settings.frictionChars + 300);
   expect(failures[0].length).toBe(settings.frictionChars * 3);
@@ -385,6 +424,77 @@ test("commits each task once its check passes, and reviews everything since the 
   ]);
 });
 
+test("each run commits on its own branch, named after the request and its start commit", async () => {
+  const { gits, toApprovedPlan, outcome } = setup();
+  await toApprovedPlan();
+  const sw = gits.indexOf("git switch -q -c 'orchestrator/add-dark-mode-base-sh'");
+  expect(gits.indexOf("git symbolic-ref --quiet --short HEAD")).toBeGreaterThanOrEqual(0);
+  expect(sw).toBeGreaterThanOrEqual(0);
+  expect(sw).toBeLessThan(gits.findIndex((c) => c.startsWith("git add")));
+  expect(await outcome()).toMatchObject({ branch: "orchestrator/add-dark-mode-base-sh", baseBranch: "main" });
+});
+
+test("a request with no Latin letters gets a run branch", async () => {
+  const { gits, step } = setup();
+  await step({ request: "Ελληνικά" });
+  expect(gits).toContain("git switch -q -c 'orchestrator/run-base-sh'");
+});
+
+test("a run stops when its branch cannot be created", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git switch") ? { ok: false, output: "already exists" } : cleanRepo(c)));
+  await toApprovedPlan();
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: expect.stringContaining("Could not create branch orchestrator/add-dark-mode-base-sh: already exists") });
+  expect(calls.filter((c) => c.startsWith("implement"))).toEqual([]);
+});
+
+test("an approved run offers the finishing menu, and 1 fast-forwards the start branch", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup();
+  expect(await toApprovedPlan()).toEqual({ kind: "finish", branch: "orchestrator/add-dark-mode-base-sh", base: "main" });
+  expect(await step(new Command({ resume: "1" }))).toBeUndefined();
+  expect(gits.at(-1)).toBe("git switch -q 'main' && git merge -q --ff-only 'orchestrator/add-dark-mode-base-sh' && git branch -q -d 'orchestrator/add-dark-mode-base-sh'");
+  expect(await outcome()).toMatchObject({ finished: "Merged orchestrator/add-dark-mode-base-sh into main.", outcome: "done" });
+});
+
+test("2 prints the push command and runs no git", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup();
+  await toApprovedPlan();
+  const before = gits.length;
+  await step(new Command({ resume: "2" }));
+  expect(gits).toHaveLength(before);
+  expect((await outcome()).finished).toBe("Push with: git push -u origin orchestrator/add-dark-mode-base-sh, then open a pull request against main.");
+});
+
+test("3 keeps the branch", async () => {
+  const { step, toApprovedPlan, outcome } = setup();
+  await toApprovedPlan();
+  await step(new Command({ resume: "3" }));
+  expect((await outcome()).finished).toBe("Kept orchestrator/add-dark-mode-base-sh.");
+});
+
+test("a failed merge keeps the branch and says so", async () => {
+  const { step, toApprovedPlan, outcome } = setup({}, async (c) => (c.includes("git merge") ? { ok: false, output: "Not possible to fast-forward" } : cleanRepo(c)));
+  await toApprovedPlan();
+  await step(new Command({ resume: "1" }));
+  expect(await outcome()).toMatchObject({
+    finished: "Could not merge orchestrator/add-dark-mode-base-sh into main: Not possible to fast-forward. The work stays on orchestrator/add-dark-mode-base-sh.",
+    outcome: "done",
+  });
+});
+
+test("a run started on a detached HEAD offers no merge", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git symbolic-ref") ? { ok: false, output: "" } : cleanRepo(c)));
+  expect(await toApprovedPlan()).toMatchObject({ kind: "finish", base: "" });
+  await step(new Command({ resume: "1" }));
+  expect(gits.filter((c) => c.includes("git merge"))).toEqual([]);
+  expect((await outcome()).finished).toBe("Kept orchestrator/add-dark-mode-base-sh.");
+});
+
+test("a stopped run shows no menu", async () => {
+  const { toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
+  expect(await toApprovedPlan()).toBeUndefined();
+  expect((await outcome()).outcome).toBe("stopped");
+});
+
 test("refuses to start on a tree with uncommitted changes", async () => {
   const { calls, step, outcome } = setup({}, async () => ({ ok: true, output: " M src/a.ts\n" }));
   expect(await step({ request: "add dark mode" })).toBeUndefined();
@@ -422,7 +532,7 @@ test("plan and implement get brainstorm's notes", async () => {
       answers.length
         ? { question: null, topic: "Dark mode", spec: "spec", notes: "uses vitest", design: null }
         : { question: "Which pages?", topic: null, spec: null, notes: "uses vitest", design: null },
-    plan: async ({ notes }) => (got.push(notes), { title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "c" }] }),
+    plan: async ({ notes }) => (got.push(notes), { title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "c", red: false }] }),
     implement: async ({ notes }) => (got.push(notes), "ok"),
   });
   await toApprovedPlan();
@@ -480,6 +590,7 @@ test("friction from feedback, failed checks and review findings reaches the obse
   await feedback.step(new Command({ resume: "cover settings too" }));
   await feedback.step(new Command({ resume: true }));
   await feedback.step(new Command({ resume: true }));
+  await feedback.step(new Command({ resume: "3" }));
   expect(feedback.observed[0].friction.find((f) => f.startsWith(tagOf("brainstorm")))).toContain("cover settings too");
 
   const failing = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
@@ -503,6 +614,7 @@ test("a plan sent back and a check a later task broke are friction too", async (
   await step(new Command({ resume: true }));
   await step(new Command({ resume: "split t2" }));
   await step(new Command({ resume: true }));
+  await step(new Command({ resume: "3" }));
   const friction = observed[0].friction;
   expect(friction.find((f) => f.startsWith(tagOf("plan")))).toContain("The user sent the plan back: split t2");
   expect(friction.find((f) => f.startsWith("[implement: "))).toContain(`A later task broke \`${J}\`: check-1 failed`);
@@ -683,7 +795,7 @@ test("a design-system line the plan already carries is not repeated", async () =
   const line = `Design system: ${paths.designSystem}/x/MASTER.md`;
   const { toApprovedPlan, outcome } = setup({
     brainstorm: async () => ({ question: null, topic: "T", spec: `spec\n\n${line}\n`, notes: null, design: null }),
-    plan: async () => ({ title: "P", markdown: "plan", constraints: `Be nice\n${line}`, tasks: [{ title: "t1", brief: "b", verify: "c" }] }),
+    plan: async () => ({ title: "P", markdown: "plan", constraints: `Be nice\n${line}`, tasks: [{ title: "t1", brief: "b", verify: "c", red: false }] }),
   });
   await toApprovedPlan();
   expect((await outcome()).plan.constraints).toBe(`Be nice\n${line}`);
@@ -700,7 +812,7 @@ test("joined checks keep each command's cd and comment to itself", async () => {
   const dir = mkdtempSync(join(tmpdir(), "checks-"));
   mkdirSync(join(dir, "sub"));
   writeFileSync(join(dir, "top.txt"), "");
-  const plan = (...v: string[]) => ({ title: "p", markdown: "", constraints: "", tasks: v.map((verify) => ({ title: verify, brief: "", verify })) });
+  const plan = (...v: string[]) => ({ title: "p", markdown: "", constraints: "", tasks: v.map((verify) => ({ title: verify, brief: "", verify, red: false })) });
   expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why", "false")))).ok).toBe(false);
   expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why")))).ok).toBe(true);
 });
@@ -728,6 +840,7 @@ test("a check whose program is not installed stops before any debug call, and a 
   await step(null);
   expect((await outcome()).outcome).toBe("done");
   expect(runs.filter((c) => c === "check-1")).toHaveLength(2);
+  expect(calls.filter((c) => c === "implement t1")).toHaveLength(1);
 });
 
 test("a program missing inside a script the check runs also stops before any debug call", async () => {
@@ -759,7 +872,7 @@ test("debug gets the plan's constraints and notes from the run", async () => {
   let first = true;
   const { toApprovedPlan } = setup({
     brainstorm: async () => ({ question: null, topic: "T", spec: "s", notes: "n1", design: null }),
-    plan: async () => ({ title: "T", markdown: "p", constraints: "C1", tasks: [{ title: "t1", brief: "b", verify: "check-1" }] }),
+    plan: async () => ({ title: "T", markdown: "p", constraints: "C1", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: false }] }),
     shell: async (c) => (c === "check-1" && first ? ((first = false), { ok: false, output: "bad" }) : { ok: true, output: "" }),
     debug: async (i) => (seen.push(i), "fixed"),
   });
@@ -813,6 +926,46 @@ test("two observation writes set the workspace up once", async () => {
   }
 });
 
+test("a failed restore after the test-first check stops the run and names git stash list", async () => {
+  const { toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) =>
+      c.startsWith("git ls-files") ? { ok: true, output: "src.txt\0tests/a.test.ts\0" }
+      : c === "git stash pop -q" ? { ok: false, output: "already exists, no checkout" }
+      : c.startsWith("git stash") ? { ok: true, output: "" }
+      : cleanRepo(c),
+  );
+  // The restore fails before the check's result without the change counts.
+  await expect(toApprovedPlan()).rejects.toThrow(
+    "Could not restore the task's changes after the test-first check; they are in `git stash list`. Remove the files the check wrote, run `git checkout -- .`, then `git stash pop`, and resume",
+  );
+});
+
+test("a stash left by a stopped test-first check is restored before the check runs again", async () => {
+  let left = "On orchestrator/x: orchestrator test-first\n";
+  const { gits, toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) => (c.startsWith("git stash list") ? { ok: true, output: ((o) => ((left = ""), o))(left) } : cleanRepo(c)),
+  );
+  await toApprovedPlan();
+  expect(gits.indexOf("git stash pop -q")).toBeGreaterThanOrEqual(0);
+  expect(gits.indexOf("git stash pop -q")).toBeLessThan(gits.findIndex((c) => c.startsWith("git add")));
+});
+
+test("the test-first stash carries the name a resume looks for", async () => {
+  const { gits, toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) => (c.startsWith("git ls-files") ? { ok: true, output: "src.txt\0" } : cleanRepo(c)),
+  );
+  await toApprovedPlan();
+  expect(gits.find((c) => c.includes("stash push"))).toContain("-m 'orchestrator test-first'");
+});
+
+test("a missing program is named from the last not-found line", async () => {
+  const { toApprovedPlan } = setup({ shell: async () => ({ ok: false, output: "run.sh: 1: helper: not found\n/bin/sh: 1: pytest: not found\n\n[exit 127]" }) });
+  await expect(toApprovedPlan()).rejects.toThrow("`pytest` is not installed here");
+});
+
 test("a step that throws resumes at that step", async () => {
   let thrown = false;
   const { calls, step, toApprovedPlan, outcome } = setup({
@@ -828,7 +981,7 @@ test("a step that throws resumes at that step", async () => {
 });
 
 test("a blank check fails plan validation", () => {
-  expect(Task.safeParse({ title: "t", brief: "b", verify: "  " }).success).toBe(false);
+  expect(Task.safeParse({ title: "t", brief: "b", verify: "  ", red: false }).success).toBe(false);
 });
 
 test("the saved plan lists every task's check command", async () => {
@@ -861,7 +1014,7 @@ test("a provider:name step may make more tool calls than LangGraph's default 25 
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     const deps = modelDeps({ root: tmpdir(), model: "ollama:fake", approve: async () => false });
-    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v" }, failure: "f", tried: [], constraints: "", notes: null })).resolves.toBe("done");
+    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v", red: false }, failure: "f", tried: [], constraints: "", notes: null })).resolves.toBe("done");
     expect(requests).toBe(16);
   } finally {
     error.mockRestore();
@@ -880,7 +1033,7 @@ test("an empty question with no spec asks the default question instead of asking
 
 test("a claude-code step's structured answer must pass the step's schema", async () => {
   try {
-    const { deps } = fakeClaude(0, { ...validPlan, tasks: [{ title: "t", brief: "b", verify: "  " }] });
+    const { deps } = fakeClaude(0, { ...validPlan, tasks: [{ title: "t", brief: "b", verify: "  ", red: false }] });
     const e = await deps.plan({ spec: "s", feedback: null }).then(() => null, (x: Error) => x);
     expect(e?.message, "a plan with a blank check was accepted").toMatch(/on plan/);
     expect(e?.message, "the schema's reason was hidden behind claude's raw JSON").not.toContain('"is_error"');
@@ -893,7 +1046,7 @@ test("a spec or plan sent back goes to its next round with the text it replaces"
   const last: Record<"brainstorm" | "plan", unknown[]> = { brainstorm: [], plan: [] };
   const { step } = setup({
     brainstorm: async (i) => (last.brainstorm.push(i.last), { question: null, topic: "Dark mode", spec: `spec ${i.feedback ?? 1}`, notes: null, design: null }),
-    plan: async (i) => (last.plan.push(i.last), { title: "Dark mode", markdown: `plan ${i.feedback ?? 1}`, constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+    plan: async (i) => (last.plan.push(i.last), { title: "Dark mode", markdown: `plan ${i.feedback ?? 1}`, constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }] }),
   });
   await step({ request: "add dark mode" });
   await step(new Command({ resume: "cover settings" }));
@@ -940,7 +1093,7 @@ test("every check run together gets each check's time limit", async () => {
     const { toApprovedPlan, outcome } = setup({
       root,
       // Each check takes 0.6s, under the 1s limit; the two together take 1.2s.
-      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}` })) }),
+      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}`, red: false })) }),
       shell: (c, seconds) => shell(root, c, seconds),
       // One finding, so the fix task runs every check together too.
       review: async () => (reviews++ ? { findings: [] } : { findings: [{ severity: "important", issue: "rename x" }] }),
@@ -956,7 +1109,7 @@ test("every check run together gets each check's time limit", async () => {
 test("a spec or plan sent back under a new name leaves only the new file", async () => {
   const { deps, step } = setup({
     brainstorm: async ({ feedback }) => ({ question: null, topic: feedback ? "Night mode" : "Dark mode", spec: "spec", notes: null, design: null }),
-    plan: async ({ feedback }) => ({ title: feedback ? "Night mode" : "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+    plan: async ({ feedback }) => ({ title: feedback ? "Night mode" : "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }] }),
   });
   await step({ request: "add dark mode" });
   await step(new Command({ resume: "call it night mode" }));
