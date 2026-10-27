@@ -74,6 +74,9 @@ export interface Deps {
 const State = new StateSchema({
   request: z.string(),
   base: z.string().default(""),
+  branch: z.string().default(""),
+  /** The branch the run started on; "" on a detached HEAD. */
+  baseBranch: z.string().default(""),
   answers: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
   question: z.string().nullable().default(null),
   feedback: z.string().nullable().default(null),
@@ -135,11 +138,18 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
 
   return new StateGraph(State)
     // Each passing task becomes a commit, so the run needs a clean tree to start from.
-    .addNode("start", async () => {
+    .addNode("start", async (s) => {
       const status = await deps.shell("git status --porcelain");
       if (!status.ok || status.output.trim()) return { failure: `Start from a clean git tree; commit or stash first.\n${status.output}` };
       const head = await deps.shell("git rev-parse HEAD");
-      return head.ok ? { base: head.output.trim() } : { failure: `The project needs at least one commit.\n${head.output}` };
+      if (!head.ok) return { failure: `The project needs at least one commit.\n${head.output}` };
+      const base = head.output.trim();
+      // using-git-worktrees as a branch: the risk is commits on main, and a branch removes it without moving --root.
+      const on = await deps.shell("git symbolic-ref --quiet --short HEAD");
+      const branch = `orchestrator/${slug(s.request) || "run"}-${base.slice(0, 7)}`;
+      const sw = await deps.shell(`git switch -q -c ${quote(branch)}`);
+      if (!sw.ok) return { failure: `Could not create branch ${branch}: ${sw.output}` };
+      return { base, branch, baseBranch: on.ok ? on.output.trim() : "" };
     })
     .addNode("brainstorm", async (s) => {
       const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes, last: s.spec });

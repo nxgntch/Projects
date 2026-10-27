@@ -22,7 +22,7 @@ function documentedName(folder: "specs" | "plans") {
   const format = row![1].replace(/[.]/g, "\\.").replace("YYYY-MM-DD", "\\d{4}-\\d\\d-\\d\\d").replace(/<[^>]+>/g, "[a-z0-9-]+");
   return new RegExp(`^${format}$`);
 }
-const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : "" });
+const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : c === "git symbolic-ref --quiet --short HEAD" ? "main\n" : "" });
 
 // Git commands go to `git` (logged in `gits`) so `calls` shows only the workflow's own steps and checks.
 function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
@@ -383,6 +383,29 @@ test("commits each task once its check passes, and reviews everything since the 
     "git add -A && git commit -q --allow-empty -m 't1'",
     "git add -A && git commit -q --allow-empty -m 't2'",
   ]);
+});
+
+test("each run commits on its own branch, named after the request and its start commit", async () => {
+  const { gits, toApprovedPlan, outcome } = setup();
+  await toApprovedPlan();
+  const sw = gits.indexOf("git switch -q -c 'orchestrator/add-dark-mode-base-sh'");
+  expect(gits.indexOf("git symbolic-ref --quiet --short HEAD")).toBeGreaterThanOrEqual(0);
+  expect(sw).toBeGreaterThanOrEqual(0);
+  expect(sw).toBeLessThan(gits.findIndex((c) => c.startsWith("git add")));
+  expect(await outcome()).toMatchObject({ branch: "orchestrator/add-dark-mode-base-sh", baseBranch: "main" });
+});
+
+test("a request with no Latin letters gets a run branch", async () => {
+  const { gits, step } = setup();
+  await step({ request: "Ελληνικά" });
+  expect(gits).toContain("git switch -q -c 'orchestrator/run-base-sh'");
+});
+
+test("a run stops when its branch cannot be created", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git switch") ? { ok: false, output: "already exists" } : cleanRepo(c)));
+  await toApprovedPlan();
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: expect.stringContaining("Could not create branch orchestrator/add-dark-mode-base-sh: already exists") });
+  expect(calls.filter((c) => c.startsWith("implement"))).toEqual([]);
 });
 
 test("refuses to start on a tree with uncommitted changes", async () => {
