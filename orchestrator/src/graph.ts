@@ -118,6 +118,11 @@ const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(t
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
+/** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
+const need = <T>(value: T | null, what: string): T => {
+  if (value === null) throw new Error(`This step needs ${what}, and this run has none: start a new run`);
+  return value;
+};
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
 /**
@@ -143,7 +148,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       ? new Command({ goto: next })
       : new Command({ goto: back, update: { feedback: String(reply), friction: [...friction, tag(step, `The user sent the ${what} back: ${reply}`)] } });
   };
-  const current = (s: { plan: Plan | null; taskIndex: number }) => s.plan!.tasks[s.taskIndex];
+  const planOf = (s: { plan: Plan | null }) => need(s.plan, "a plan");
+  const current = (s: { plan: Plan | null; taskIndex: number }) => planOf(s).tasks[s.taskIndex];
 
   return new StateGraph(State)
     // Each passing task becomes a commit, so the run needs a clean tree to start from.
@@ -184,13 +190,14 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     // Asking lives in its own node: a resumed node re-runs from its start, and this one has no model call to repeat.
     .addNode("ask", (s) => {
       const answer = String(interrupt({ kind: "question", text: s.question }));
-      return { answers: [...s.answers, { question: s.question!, answer }], question: null };
+      return { answers: [...s.answers, { question: need(s.question, "a question"), answer }], question: null };
     })
     .addNode("approveSpec", (s) => approval(s.friction, s.specFile, "writePlan", "brainstorm", "brainstorm", "spec"), { ends: ["writePlan", "brainstorm"] })
     .addNode("writePlan", async (s) => {
-      const plan = await deps.plan({ spec: s.spec!, feedback: s.feedback, notes: s.notes, last: s.plan?.markdown });
+      const spec = need(s.spec, "a spec");
+      const plan = await deps.plan({ spec, feedback: s.feedback, notes: s.notes, last: s.plan?.markdown });
       // The implementers see only the constraints, so the spec's design-system link must be in them.
-      const design = s.spec!.match(/^Design system: .+$/m)?.[0];
+      const design = spec.match(/^Design system: .+$/m)?.[0];
       if (design && !plan.constraints.split("\n").includes(design)) plan.constraints = [plan.constraints, design].filter(Boolean).join("\n");
       const checks = plan.tasks.map((t, i) => `${i + 1}. ${t.title}: \`${t.verify}\``).join("\n");
       const text = `${plan.markdown}\n\n## Checks this plan runs\n\nEach task is committed only when its command exits 0:\n\n${checks}\n`;
@@ -201,7 +208,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     // What implement reports is the first attempt a failing check's debug call hears about.
     .addNode("implement", async (s) => {
       const fix = current(s).title === FIX;
-      const summary = await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes, fix });
+      const summary = await deps.implement({ plan: planOf(s), task: current(s), notes: s.notes, fix });
       return fix ? { tried: [summary], reply: summary } : { tried: [summary] };
     })
     // verification-before-completion as code: the task's own command decides, not the model's claim.
@@ -218,7 +225,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       };
       // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
       if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(STASH)) await restore();
-      const r = await deps.shell(task.verify, seconds(s.plan!, task.verify));
+      const r = await deps.shell(task.verify, seconds(planOf(s), task.verify));
       if (!r.ok) {
         // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
         const missing = r.output.includes("\n[exit 127]") && [...r.output.matchAll(/^\S+: (?:line )?(?:\d+: )?([^\s/:]+): (?:command )?not found$/gm)].at(-1)?.[1];
@@ -236,7 +243,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         else {
           const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
           if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
-          const without = await deps.shell(task.verify, seconds(s.plan!, task.verify));
+          const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
           await restore();
           if (without.ok) {
             const why = `\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change.`;
@@ -253,22 +260,24 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null, friction };
     })
     .addNode("debug", async (s) => {
-      const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried, constraints: s.plan!.constraints, notes: s.notes });
+      const summary = await deps.debug({ task: current(s), failure: need(s.failure, "a failed check"), tried: s.tried, constraints: planOf(s).constraints, notes: s.notes });
       return current(s).title === FIX ? { tried: [...s.tried, summary], reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : { tried: [...s.tried, summary] };
     })
     // A later task can break an earlier one, so every check runs again before the review.
     .addNode("checkAll", async (s) => {
-      const verify = allChecks(s.plan!);
+      const plan = planOf(s);
+      const verify = allChecks(plan);
       // The task that just passed already ran exactly this command.
-      const last = s.plan!.tasks.at(-1)!;
-      if (last.verify === verify || allChecks({ ...s.plan!, tasks: [last] }) === verify) return {};
-      const r = await deps.shell(verify, seconds(s.plan!, verify));
+      const last = plan.tasks.at(-1)!;
+      if (last.verify === verify || allChecks({ ...plan, tasks: [last] }) === verify) return {};
+      const r = await deps.shell(verify, seconds(plan, verify));
       if (r.ok) return {};
       const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify, red: false };
-      return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
+      return { plan: { ...plan, tasks: [...plan.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
     })
     .addNode("review", async (s) => {
-      const review = await deps.review({ plan: s.plan!, base: s.base, reply: s.reply });
+      const plan = planOf(s);
+      const review = await deps.review({ plan, base: s.base, reply: s.reply });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
       const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
       const findings = review.findings.filter((f) => f.severity !== "minor").map((f) => f.issue).join("\n");
@@ -276,8 +285,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
       if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction, minor };
       // Findings become one more task, checked by every planned task's command.
-      const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!), red: false };
-      return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction, minor };
+      const fix = { title: FIX, brief: findings, verify: allChecks(plan), red: false };
+      return { reviewRounds: s.reviewRounds + 1, plan: { ...plan, tasks: [...plan.tasks, fix] }, friction, minor };
     })
     // finishing-a-development-branch's menu, in its own node so a resume re-runs no model call. The orchestrator makes no network call, so 2 prints the push.
     .addNode("finish", async (s) => {
@@ -311,11 +320,11 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addEdge("implement", "verify")
     .addConditionalEdges("verify", (s) =>
       s.failure === null
-        ? s.taskIndex < s.plan!.tasks.length ? "implement" : "checkAll"
+        ? s.taskIndex < planOf(s).tasks.length ? "implement" : "checkAll"
         : s.attempts >= settings.maxAttempts ? "stop" : "debug",
     )
     .addEdge("debug", "verify")
-    .addConditionalEdges("checkAll", (s) => (s.taskIndex < s.plan!.tasks.length ? "implement" : "review"))
+    .addConditionalEdges("checkAll", (s) => (s.taskIndex < planOf(s).tasks.length ? "implement" : "review"))
     .addConditionalEdges("review", (s) => (s.outcome === "done" ? "finish" : s.outcome ? "observe" : "implement"))
     .addEdge("finish", "observe")
     .addEdge("stop", "observe")
