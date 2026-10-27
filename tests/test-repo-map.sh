@@ -144,4 +144,11 @@ PY
 # Cloud sessions install graphify at session start, so they can query and refresh the graph.
 grep -q 'CLAUDE_CODE_REMOTE.*uv tool install' .claude/settings.json || fail "no SessionStart hook installs graphify so cloud sessions can query and refresh the graph"
 ! git grep -nF -e '.agents/skills/graphify' -e '.claude/skills/graphify' -- ':!graphify-out' ':!docs/specs' ':!tests/test-repo-map.sh' || fail "something still names the vendored graphify skill"
+# A quoted step name inside a "// map:" comment is label text, never an arrow.
+python3 -I - <<'PY' || fail "a // map: comment's quoted step name became an arrow"
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("repo_map", "scripts/repo-map.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m.text = lambda rel: '.addNode("a", x)\n    .addNode("b", x)\n    .addNode("c", x)\n    .addConditionalEdges("a", (s) => (s.x ? "b" : "c"))\n    // map: a>b=back to "a" later; a>c=done\n    .addEdge("b", "c")\n'
+sys.exit(0 if m.orchestrator({"orchestrator": {"prompts": {}}})["edges"] == [["b", "c"], ["a", "b"], ["a", "c"]] else 1)
+PY
 echo "repo map: the site builds from the sources"
