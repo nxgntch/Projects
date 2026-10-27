@@ -72,7 +72,8 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
   expect(await step(new Command({ resume: "all" }))).toMatchObject({ kind: "approve" });
   expect(await step(new Command({ resume: "cover settings too" }))).toMatchObject({ kind: "approve" });
   expect(await step(new Command({ resume: true }))).toMatchObject({ kind: "approve", file: expect.stringContaining(paths.plans) });
-  expect(await step(new Command({ resume: true }))).toBeUndefined();
+  expect(await step(new Command({ resume: true }))).toMatchObject({ kind: "finish" });
+  expect(await step(new Command({ resume: "3" }))).toBeUndefined();
 
   expect((await outcome()).outcome).toBe("done");
   expect((await outcome()).spec).toBe("spec cover settings too");
@@ -302,11 +303,12 @@ test("friction keeps only the tail of a failed check; debug still gets all of it
   const long = "y".repeat(settings.frictionChars * 3);
   const failures: string[] = [];
   let n = 0;
-  const { observed, toApprovedPlan } = setup({
+  const { observed, step, toApprovedPlan } = setup({
     shell: async () => ({ ok: n++ > 0, output: long }),
     debug: async ({ failure }) => (failures.push(failure), "fixed"),
   });
   await toApprovedPlan();
+  await step(new Command({ resume: "3" }));
   const entry = observed[0].friction.find((f) => f.startsWith(tagOf("implement")))!;
   expect(entry.length).toBeLessThan(settings.frictionChars + 300);
   expect(failures[0].length).toBe(settings.frictionChars * 3);
@@ -408,6 +410,54 @@ test("a run stops when its branch cannot be created", async () => {
   expect(calls.filter((c) => c.startsWith("implement"))).toEqual([]);
 });
 
+test("an approved run offers the finishing menu, and 1 fast-forwards the start branch", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup();
+  expect(await toApprovedPlan()).toEqual({ kind: "finish", branch: "orchestrator/add-dark-mode-base-sh", base: "main" });
+  expect(await step(new Command({ resume: "1" }))).toBeUndefined();
+  expect(gits.at(-1)).toBe("git switch -q 'main' && git merge -q --ff-only 'orchestrator/add-dark-mode-base-sh' && git branch -q -d 'orchestrator/add-dark-mode-base-sh'");
+  expect(await outcome()).toMatchObject({ finished: "Merged orchestrator/add-dark-mode-base-sh into main.", outcome: "done" });
+});
+
+test("2 prints the push command and runs no git", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup();
+  await toApprovedPlan();
+  const before = gits.length;
+  await step(new Command({ resume: "2" }));
+  expect(gits).toHaveLength(before);
+  expect((await outcome()).finished).toBe("Push with: git push -u origin orchestrator/add-dark-mode-base-sh, then open a pull request against main.");
+});
+
+test("3 keeps the branch", async () => {
+  const { step, toApprovedPlan, outcome } = setup();
+  await toApprovedPlan();
+  await step(new Command({ resume: "3" }));
+  expect((await outcome()).finished).toBe("Kept orchestrator/add-dark-mode-base-sh.");
+});
+
+test("a failed merge keeps the branch and says so", async () => {
+  const { step, toApprovedPlan, outcome } = setup({}, async (c) => (c.includes("git merge") ? { ok: false, output: "Not possible to fast-forward" } : cleanRepo(c)));
+  await toApprovedPlan();
+  await step(new Command({ resume: "1" }));
+  expect(await outcome()).toMatchObject({
+    finished: "Could not merge orchestrator/add-dark-mode-base-sh into main: Not possible to fast-forward. The work stays on orchestrator/add-dark-mode-base-sh.",
+    outcome: "done",
+  });
+});
+
+test("a run started on a detached HEAD offers no merge", async () => {
+  const { gits, step, toApprovedPlan, outcome } = setup({}, async (c) => (c.startsWith("git symbolic-ref") ? { ok: false, output: "" } : cleanRepo(c)));
+  expect(await toApprovedPlan()).toMatchObject({ kind: "finish", base: "" });
+  await step(new Command({ resume: "1" }));
+  expect(gits.filter((c) => c.includes("git merge"))).toEqual([]);
+  expect((await outcome()).finished).toBe("Kept orchestrator/add-dark-mode-base-sh.");
+});
+
+test("a stopped run shows no menu", async () => {
+  const { toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
+  expect(await toApprovedPlan()).toBeUndefined();
+  expect((await outcome()).outcome).toBe("stopped");
+});
+
 test("refuses to start on a tree with uncommitted changes", async () => {
   const { calls, step, outcome } = setup({}, async () => ({ ok: true, output: " M src/a.ts\n" }));
   expect(await step({ request: "add dark mode" })).toBeUndefined();
@@ -503,6 +553,7 @@ test("friction from feedback, failed checks and review findings reaches the obse
   await feedback.step(new Command({ resume: "cover settings too" }));
   await feedback.step(new Command({ resume: true }));
   await feedback.step(new Command({ resume: true }));
+  await feedback.step(new Command({ resume: "3" }));
   expect(feedback.observed[0].friction.find((f) => f.startsWith(tagOf("brainstorm")))).toContain("cover settings too");
 
   const failing = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
@@ -526,6 +577,7 @@ test("a plan sent back and a check a later task broke are friction too", async (
   await step(new Command({ resume: true }));
   await step(new Command({ resume: "split t2" }));
   await step(new Command({ resume: true }));
+  await step(new Command({ resume: "3" }));
   const friction = observed[0].friction;
   expect(friction.find((f) => f.startsWith(tagOf("plan")))).toContain("The user sent the plan back: split t2");
   expect(friction.find((f) => f.startsWith("[implement: "))).toContain(`A later task broke \`${J}\`: check-1 failed`);

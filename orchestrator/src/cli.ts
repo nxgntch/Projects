@@ -59,9 +59,15 @@ const resumeHint = (thread: string, root: string, model?: string) => `--thread $
 const hint = resumeHint(thread, root, opts.model);
 console.log(`Thread ${thread}; stop any time and resume with ${hint}`);
 
-type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string };
+type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string } | { kind: "finish"; branch: string; base: string };
 let autoAnswered = false;
 const reply = async (p: Pending): Promise<string | boolean> => {
+  // finishing-a-development-branch's Step 4 menu; a detached start has no branch to merge back to, so no option 1.
+  if (p.kind === "finish") {
+    if (opts.auto) return (console.log("Kept the branch (--auto)"), "3");
+    const merge = p.base ? `1. Merge back to ${p.base} locally\n` : "";
+    return (await rl.question(`\nImplementation complete. What would you like to do?\n\n${merge}2. Push and create a Pull Request\n3. Keep the branch as-is (I'll handle it later)\n\nWhich option? `)).trim();
+  }
   if (opts.auto) {
     // One auto answer settles the design; a model that still asks would loop to the step cap.
     if (p.kind === "question" && autoAnswered) throw new Error(`The model asked again in --auto after: ${settings.autoAnswer}`);
@@ -100,6 +106,8 @@ rl.close();
 const { values: end } = await graph.getState(config);
 process.exitCode = end.outcome === "done" ? 0 : 1;
 console.log(end.outcome === "done" ? "Done: every check passed and the review approved." : `Stopped: ${plain(end.failure ?? "see the last step")}`);
+if (end.finished) console.log(plain(end.finished));
+else if (end.branch) console.log(`The work so far is on branch ${plain(end.branch)}.`);
 if (end.minor.length) console.log(`Minor review findings, not fixed:\n${end.minor.map((m: string) => `- ${plain(m)}`).join("\n")}`);
 if (end.observations.length) console.log(`Logged ${end.observations.length} task-observer observation(s):\n${plain(end.observations.join("\n"))}`);
 // A run that reached an outcome has nothing to resume, so its checkpoints go; a thrown error keeps them for --thread.

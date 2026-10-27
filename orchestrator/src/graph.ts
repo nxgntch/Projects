@@ -92,6 +92,8 @@ const State = new StateSchema({
   reviewRounds: z.number().default(0),
   minor: z.array(z.string()).default([]),
   outcome: z.enum(["done", "stopped"]).nullable().default(null),
+  /** What the finishing menu's answer did. */
+  finished: z.string().nullable().default(null),
   friction: z.array(z.string()).default([]),
   observations: z.array(z.string()).default([]),
 });
@@ -230,6 +232,14 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!) };
       return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction, minor };
     })
+    // finishing-a-development-branch's menu, in its own node so a resume re-runs no model call. The orchestrator makes no network call, so 2 prints the push.
+    .addNode("finish", async (s) => {
+      const answer = String(interrupt({ kind: "finish", branch: s.branch, base: s.baseBranch })).trim();
+      if (answer === "2") return { finished: `Push with: git push -u origin ${s.branch}, then open a pull request against ${s.baseBranch || "your base branch"}.` };
+      if (answer !== "1" || !s.baseBranch) return { finished: `Kept ${s.branch}.` };
+      const r = await deps.shell(`git switch -q ${quote(s.baseBranch)} && git merge -q --ff-only ${quote(s.branch)} && git branch -q -d ${quote(s.branch)}`);
+      return { finished: r.ok ? `Merged ${s.branch} into ${s.baseBranch}.` : `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}.` };
+    })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
     .addNode("observe", async (s) => {
@@ -254,7 +264,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     )
     .addEdge("debug", "verify")
     .addConditionalEdges("checkAll", (s) => (s.taskIndex < s.plan!.tasks.length ? "implement" : "review"))
-    .addConditionalEdges("review", (s) => (s.outcome ? "observe" : "implement"))
+    .addConditionalEdges("review", (s) => (s.outcome === "done" ? "finish" : s.outcome ? "observe" : "implement"))
+    .addEdge("finish", "observe")
     .addEdge("stop", "observe")
     .addEdge("observe", END)
     .compile({ checkpointer });

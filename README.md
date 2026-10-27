@@ -245,14 +245,19 @@ when the check fails), and finish with a review.
 - **Prompts:** each step's prompt is the matching skill from `skills/`
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
-  when a limit in `config/config.json` stops it.
+  when a limit in `config/config.json` stops it. Either way it names the run's
+  branch.
+- **Finish:** an approved run shows the finishing-a-development-branch menu:
+  1 fast-forwards the branch you started on and deletes the run's branch, 2
+  prints the push command (the orchestrator makes no network call), 3 keeps the
+  branch. A run started on a detached HEAD has no option 1; `--auto` keeps.
 - **Review:** only critical or important findings (by effect, as the reviewer
   text says) start another round; minor ones (style, extras the plan doesn't
   ask for) are listed at the end. The reviewer doesn't see the saved spec and plan files.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
   (`orchestrator.checkpointFile`, kept out of git). A run that stops on an error
   (e.g. a step the model refuses twice) keeps its checkpoints and prints the
-  command that resumes it; a run that reaches an outcome (done, or stopped by a
+  command that resumes it (the work so far is on the run's branch); a run that reaches an outcome (done, or stopped by a
   limit or a failing check) deletes them and cannot be resumed. Resume with the
   same `--root` (and the same `--model`, if you gave one): another root has another
   checkpoint file.

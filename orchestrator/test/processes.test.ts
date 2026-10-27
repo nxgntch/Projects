@@ -144,6 +144,8 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
   const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
   expect(r.status, String(r.stderr)).toBe(0);
   expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
+  expect(String(r.stdout)).toContain("Kept orchestrator/");
+  expect(execSync("git branch --show-current", { cwd: root, encoding: "utf8" })).toMatch(/^orchestrator\//);
 }, 40000);
 
 test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
