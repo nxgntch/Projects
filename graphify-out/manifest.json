@@ -174,10 +174,10 @@
     "semantic_hash": "5967de4d624628f07f7341e9676e7041"
   },
   "orchestrator/src/graph.ts": {
-    "mtime": 1793081981.5054336,
-    "seen": 1793082029.813402,
-    "ast_hash": "d4dec06ba6a81934845b3b4aca3b0797",
-    "semantic_hash": "d4dec06ba6a81934845b3b4aca3b0797"
+    "mtime": 1793082279.6246073,
+    "seen": 1793082677.6078806,
+    "ast_hash": "5f55015d503a0e925582ff1d200b6164",
+    "semantic_hash": "5f55015d503a0e925582ff1d200b6164"
   },
   "orchestrator/src/tools.ts": {
     "mtime": 1793080839.1514032,
@@ -468,10 +468,10 @@
     "semantic_hash": "5c27369b226fcf2be8a6cfe52224e767"
   },
   "README.md": {
-    "mtime": 1793081577.4637232,
-    "seen": 1793081824.3649552,
-    "ast_hash": "7d33efbf608da9b389a4600482042e71",
-    "semantic_hash": "7d33efbf608da9b389a4600482042e71"
+    "mtime": 1793082279.6278436,
+    "seen": 1793082677.60801,
+    "ast_hash": "1428f7f460ed5cc0de74a0a2c9065905",
+    "semantic_hash": "1428f7f460ed5cc0de74a0a2c9065905"
   },
   "config/install.md": {
     "mtime": 1792822318.717348,
@@ -684,10 +684,10 @@
     "semantic_hash": "4f7519f29dcfdf43c9ef4162ee31af3b"
   },
   "orchestrator/baseline/README.md": {
-    "mtime": 1793077747.581463,
-    "seen": 1793078294.5953684,
-    "ast_hash": "4421460d9b93bd5d891768934423ad79",
-    "semantic_hash": "4421460d9b93bd5d891768934423ad79"
+    "mtime": 1793082454.7406034,
+    "seen": 1793082677.6080122,
+    "ast_hash": "01595d1ed010ed9fdacc60c908aed756",
+    "semantic_hash": "01595d1ed010ed9fdacc60c908aed756"
   },
   "orchestrator/baseline/samples/bugfix-py/project/README.md": {
     "mtime": 1792173790.0,
