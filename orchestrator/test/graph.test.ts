@@ -936,7 +936,29 @@ test("a failed restore after the test-first check stops the run and names git st
       : cleanRepo(c),
   );
   // The restore fails before the check's result without the change counts.
-  await expect(toApprovedPlan()).rejects.toThrow("Could not restore the task's changes after the test-first check; they are in `git stash list`");
+  await expect(toApprovedPlan()).rejects.toThrow(
+    "Could not restore the task's changes after the test-first check; they are in `git stash list`. Remove the files the check wrote, run `git checkout -- .`, then `git stash pop`, and resume",
+  );
+});
+
+test("a stash left by a stopped test-first check is restored before the check runs again", async () => {
+  let left = "On orchestrator/x: orchestrator test-first\n";
+  const { gits, toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) => (c.startsWith("git stash list") ? { ok: true, output: ((o) => ((left = ""), o))(left) } : cleanRepo(c)),
+  );
+  await toApprovedPlan();
+  expect(gits.indexOf("git stash pop -q")).toBeGreaterThanOrEqual(0);
+  expect(gits.indexOf("git stash pop -q")).toBeLessThan(gits.findIndex((c) => c.startsWith("git add")));
+});
+
+test("the test-first stash carries the name a resume looks for", async () => {
+  const { gits, toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) => (c.startsWith("git ls-files") ? { ok: true, output: "src.txt\0" } : cleanRepo(c)),
+  );
+  await toApprovedPlan();
+  expect(gits.find((c) => c.includes("stash push"))).toContain("-m 'orchestrator test-first'");
 });
 
 test("a missing program is named from the last not-found line", async () => {

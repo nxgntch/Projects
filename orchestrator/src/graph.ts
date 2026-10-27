@@ -116,6 +116,8 @@ const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", 
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
 /** A test file by its folder or name, so the test-first check stashes everything else. */
 const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$/;
+/** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
+const STASH = "orchestrator test-first";
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
@@ -208,6 +210,12 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         failure: output,
         friction: [...s.friction, tag(s.attempts ? "debug" : "implement", `"${task.title}" failed \`${task.verify}\`: ${tail(output)}`)],
       });
+      const restore = async () => {
+        const pop = await deps.shell("git stash pop -q");
+        if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`git stash pop\`, and resume: ${pop.output}`);
+      };
+      // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
+      if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(STASH)) await restore();
       const r = await deps.shell(task.verify, seconds(s.plan!, task.verify));
       if (!r.ok) {
         // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
@@ -224,11 +232,10 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !own.some((d) => f.startsWith(d)));
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
-          const stash = await deps.shell(`git stash push -q --include-untracked -- ${code.map(quote).join(" ")}`);
+          const stash = await deps.shell(`git stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
           if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
           const without = await deps.shell(task.verify, seconds(s.plan!, task.verify));
-          const pop = await deps.shell("git stash pop -q");
-          if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`: ${pop.output}`);
+          await restore();
           if (without.ok) return failed(`\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change. Make it fail without the change, then pass with it.`);
         }
       }
