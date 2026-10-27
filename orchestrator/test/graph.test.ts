@@ -39,7 +39,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     },
     plan: async () => {
       calls.push("plan");
-      return { title: "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }, { title: "t2", brief: "b2", verify: "check-2" }] };
+      return { title: "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }, { title: "t2", brief: "b2", verify: "check-2", red: false }] };
     },
     implement: async ({ task }) => (calls.push(`implement ${task.title}`), "ok"),
     debug: async () => (calls.push("debug"), "fixed"),
@@ -145,7 +145,7 @@ test("a request with no Latin letters still saves a spec and a plan under docume
       answers.length
         ? { question: null, topic: "ダークモード", spec: "spec", notes: null, design: null }
         : { question: "どのページ?", topic: null, spec: null, notes: null, design: null },
-    plan: async () => ({ title: "ダークモード", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+    plan: async () => ({ title: "ダークモード", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }] }),
   });
   await toApprovedPlan();
   expect(readdirSync(join(deps.root, paths.specs))).toEqual([expect.stringMatching(documentedName("specs"))]);
@@ -181,7 +181,7 @@ test("file tools refuse a path that a symlink inside the workspace points outsid
   expect(() => inside(root, "docs/escaped.txt")).toThrow(/outside the workspace/);
 });
 
-const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true" }] };
+const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 /** A fake `claude` on PATH: refuses the first `refusals` calls the way the safety filter does, then answers `answer`; `prompt` is the last one it got. */
 function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
@@ -495,7 +495,7 @@ test("plan and implement get brainstorm's notes", async () => {
       answers.length
         ? { question: null, topic: "Dark mode", spec: "spec", notes: "uses vitest", design: null }
         : { question: "Which pages?", topic: null, spec: null, notes: "uses vitest", design: null },
-    plan: async ({ notes }) => (got.push(notes), { title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "c" }] }),
+    plan: async ({ notes }) => (got.push(notes), { title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "c", red: false }] }),
     implement: async ({ notes }) => (got.push(notes), "ok"),
   });
   await toApprovedPlan();
@@ -758,7 +758,7 @@ test("a design-system line the plan already carries is not repeated", async () =
   const line = `Design system: ${paths.designSystem}/x/MASTER.md`;
   const { toApprovedPlan, outcome } = setup({
     brainstorm: async () => ({ question: null, topic: "T", spec: `spec\n\n${line}\n`, notes: null, design: null }),
-    plan: async () => ({ title: "P", markdown: "plan", constraints: `Be nice\n${line}`, tasks: [{ title: "t1", brief: "b", verify: "c" }] }),
+    plan: async () => ({ title: "P", markdown: "plan", constraints: `Be nice\n${line}`, tasks: [{ title: "t1", brief: "b", verify: "c", red: false }] }),
   });
   await toApprovedPlan();
   expect((await outcome()).plan.constraints).toBe(`Be nice\n${line}`);
@@ -775,7 +775,7 @@ test("joined checks keep each command's cd and comment to itself", async () => {
   const dir = mkdtempSync(join(tmpdir(), "checks-"));
   mkdirSync(join(dir, "sub"));
   writeFileSync(join(dir, "top.txt"), "");
-  const plan = (...v: string[]) => ({ title: "p", markdown: "", constraints: "", tasks: v.map((verify) => ({ title: verify, brief: "", verify })) });
+  const plan = (...v: string[]) => ({ title: "p", markdown: "", constraints: "", tasks: v.map((verify) => ({ title: verify, brief: "", verify, red: false })) });
   expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why", "false")))).ok).toBe(false);
   expect((await shell(dir, allChecks(plan("cd sub && true", "test -f top.txt # why")))).ok).toBe(true);
 });
@@ -803,6 +803,7 @@ test("a check whose program is not installed stops before any debug call, and a 
   await step(null);
   expect((await outcome()).outcome).toBe("done");
   expect(runs.filter((c) => c === "check-1")).toHaveLength(2);
+  expect(calls.filter((c) => c === "implement t1")).toHaveLength(1);
 });
 
 test("a program missing inside a script the check runs also stops before any debug call", async () => {
@@ -834,7 +835,7 @@ test("debug gets the plan's constraints and notes from the run", async () => {
   let first = true;
   const { toApprovedPlan } = setup({
     brainstorm: async () => ({ question: null, topic: "T", spec: "s", notes: "n1", design: null }),
-    plan: async () => ({ title: "T", markdown: "p", constraints: "C1", tasks: [{ title: "t1", brief: "b", verify: "check-1" }] }),
+    plan: async () => ({ title: "T", markdown: "p", constraints: "C1", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: false }] }),
     shell: async (c) => (c === "check-1" && first ? ((first = false), { ok: false, output: "bad" }) : { ok: true, output: "" }),
     debug: async (i) => (seen.push(i), "fixed"),
   });
@@ -888,6 +889,24 @@ test("two observation writes set the workspace up once", async () => {
   }
 });
 
+test("a failed restore after the test-first check stops the run and names git stash list", async () => {
+  const { toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) =>
+      c.startsWith("git ls-files") ? { ok: true, output: "src.txt\0tests/a.test.ts\0" }
+      : c === "git stash pop -q" ? { ok: false, output: "already exists, no checkout" }
+      : c.startsWith("git stash") ? { ok: true, output: "" }
+      : cleanRepo(c),
+  );
+  // The restore fails before the check's result without the change counts.
+  await expect(toApprovedPlan()).rejects.toThrow("Could not restore the task's changes after the test-first check; they are in `git stash list`");
+});
+
+test("a missing program is named from the last not-found line", async () => {
+  const { toApprovedPlan } = setup({ shell: async () => ({ ok: false, output: "run.sh: 1: helper: not found\n/bin/sh: 1: pytest: not found\n\n[exit 127]" }) });
+  await expect(toApprovedPlan()).rejects.toThrow("`pytest` is not installed here");
+});
+
 test("a step that throws resumes at that step", async () => {
   let thrown = false;
   const { calls, step, toApprovedPlan, outcome } = setup({
@@ -903,7 +922,7 @@ test("a step that throws resumes at that step", async () => {
 });
 
 test("a blank check fails plan validation", () => {
-  expect(Task.safeParse({ title: "t", brief: "b", verify: "  " }).success).toBe(false);
+  expect(Task.safeParse({ title: "t", brief: "b", verify: "  ", red: false }).success).toBe(false);
 });
 
 test("the saved plan lists every task's check command", async () => {
@@ -936,7 +955,7 @@ test("a provider:name step may make more tool calls than LangGraph's default 25 
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     const deps = modelDeps({ root: tmpdir(), model: "ollama:fake", approve: async () => false });
-    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v" }, failure: "f", tried: [], constraints: "", notes: null })).resolves.toBe("done");
+    await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v", red: false }, failure: "f", tried: [], constraints: "", notes: null })).resolves.toBe("done");
     expect(requests).toBe(16);
   } finally {
     error.mockRestore();
@@ -955,7 +974,7 @@ test("an empty question with no spec asks the default question instead of asking
 
 test("a claude-code step's structured answer must pass the step's schema", async () => {
   try {
-    const { deps } = fakeClaude(0, { ...validPlan, tasks: [{ title: "t", brief: "b", verify: "  " }] });
+    const { deps } = fakeClaude(0, { ...validPlan, tasks: [{ title: "t", brief: "b", verify: "  ", red: false }] });
     const e = await deps.plan({ spec: "s", feedback: null }).then(() => null, (x: Error) => x);
     expect(e?.message, "a plan with a blank check was accepted").toMatch(/on plan/);
     expect(e?.message, "the schema's reason was hidden behind claude's raw JSON").not.toContain('"is_error"');
@@ -968,7 +987,7 @@ test("a spec or plan sent back goes to its next round with the text it replaces"
   const last: Record<"brainstorm" | "plan", unknown[]> = { brainstorm: [], plan: [] };
   const { step } = setup({
     brainstorm: async (i) => (last.brainstorm.push(i.last), { question: null, topic: "Dark mode", spec: `spec ${i.feedback ?? 1}`, notes: null, design: null }),
-    plan: async (i) => (last.plan.push(i.last), { title: "Dark mode", markdown: `plan ${i.feedback ?? 1}`, constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+    plan: async (i) => (last.plan.push(i.last), { title: "Dark mode", markdown: `plan ${i.feedback ?? 1}`, constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }] }),
   });
   await step({ request: "add dark mode" });
   await step(new Command({ resume: "cover settings" }));
@@ -1015,7 +1034,7 @@ test("every check run together gets each check's time limit", async () => {
     const { toApprovedPlan, outcome } = setup({
       root,
       // Each check takes 0.6s, under the 1s limit; the two together take 1.2s.
-      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}` })) }),
+      plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: ["a", "b"].map((t) => ({ title: t, brief: t, verify: `sleep 0.6 # ${t}`, red: false })) }),
       shell: (c, seconds) => shell(root, c, seconds),
       // One finding, so the fix task runs every check together too.
       review: async () => (reviews++ ? { findings: [] } : { findings: [{ severity: "important", issue: "rename x" }] }),
@@ -1031,7 +1050,7 @@ test("every check run together gets each check's time limit", async () => {
 test("a spec or plan sent back under a new name leaves only the new file", async () => {
   const { deps, step } = setup({
     brainstorm: async ({ feedback }) => ({ question: null, topic: feedback ? "Night mode" : "Dark mode", spec: "spec", notes: null, design: null }),
-    plan: async ({ feedback }) => ({ title: feedback ? "Night mode" : "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1" }] }),
+    plan: async ({ feedback }) => ({ title: feedback ? "Night mode" : "Dark mode", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b1", verify: "check-1", red: false }] }),
   });
   await step({ request: "add dark mode" });
   await step(new Command({ resume: "call it night mode" }));

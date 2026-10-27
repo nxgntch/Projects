@@ -266,8 +266,12 @@ when the check fails), and finish with a review.
   command runs without your secret environment variables (names matching
   `orchestrator.secretEnv`, values matching `orchestrator.secretValue`), so a
   check can't use an API key or token.
-- **Commits:** start from a clean git tree. Each task becomes a commit once its
-  check passes, so you can review or undo it on its own.
+- **Commits:** start from a clean git tree. Each run switches to its own branch,
+  `orchestrator/<request>-<start commit>`, and each task becomes a commit there
+  once its check passes, so you can review or undo it on its own.
+- **Test-first check:** a task the plan marks `red` (new behaviour or a bug
+  fix) must also fail its check with its non-test changes stashed; a check that
+  passes without them doesn't test the change, and goes to debug.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
   runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
   approval, writing `design-system/<project>/MASTER.md` into the project (or

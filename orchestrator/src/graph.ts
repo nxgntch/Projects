@@ -13,6 +13,7 @@ export const Task = z.object({
   title: z.string(),
   brief: z.string().describe("What to change and why, naming the files and the exact values to use; its implementer sees only this task"),
   verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file"),
+  red: z.boolean().describe("true when the task adds behaviour or fixes a bug, so its check must fail without the task's code change; false for a refactor, docs or config, or tests for code that already works"),
 });
 export const Plan = z.object({
   title: z.string(),
@@ -110,6 +111,8 @@ export const today = () => new Date().toISOString().slice(0, 10);
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
+/** A test file by its folder or name, so the test-first check stashes everything else. */
+const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$/;
 const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
@@ -192,18 +195,40 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     .addNode("implement", async (s) => ({ tried: [await deps.implement({ plan: s.plan!, task: current(s), notes: s.notes })] }))
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
-      const r = await deps.shell(current(s).verify, seconds(s.plan!, current(s).verify));
-      // No debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
-      const missing = r.output.includes("\n[exit 127]") && r.output.match(/^\S+: (?:line )?(?:\d+: )?([^\s/:]+): (?:command )?not found$/m)?.[1];
-      if (missing) throw new Error(`\`${missing}\` is not installed here: install it and resume, or start a new run whose checks use an installed program`);
+      const task = current(s);
+      const failed = (output: string) => ({
+        attempts: s.attempts + 1,
+        failure: output,
+        friction: [...s.friction, tag(s.attempts ? "debug" : "implement", `"${task.title}" failed \`${task.verify}\`: ${tail(output)}`)],
+      });
+      const r = await deps.shell(task.verify, seconds(s.plan!, task.verify));
       if (!r.ok) {
-        const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${tail(r.output)}`);
-        return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
+        // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
+        const missing = r.output.includes("\n[exit 127]") && [...r.output.matchAll(/^\S+: (?:line )?(?:\d+: )?([^\s/:]+): (?:command )?not found$/gm)].at(-1)?.[1];
+        if (missing) throw new Error(`\`${missing}\` is not installed here: install it and resume, or start a new run whose checks use an installed program`);
+        return failed(r.output);
       }
-      const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(current(s).title)}`);
+      const friction = [...s.friction];
+      if (task.red) {
+        // test-driven-development as code: with the task's non-test changes stashed, its check must fail. The run's own spec, plan and design files are not the task's code.
+        const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
+        if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
+        const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
+        const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !own.some((d) => f.startsWith(d)));
+        if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
+        else {
+          const stash = await deps.shell(`git stash push -q --include-untracked -- ${code.map(quote).join(" ")}`);
+          if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
+          const without = await deps.shell(task.verify, seconds(s.plan!, task.verify));
+          const pop = await deps.shell("git stash pop -q");
+          if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`: ${pop.output}`);
+          if (without.ok) return failed(`\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change. Make it fail without the change, then pass with it.`);
+        }
+      }
+      const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(task.title)}`);
       // Thrown, not a failed attempt: nothing is wrong with the task, so a resume re-runs the check and the commit.
       if (!commit.ok) throw new Error(`Could not commit: ${commit.output}`);
-      return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null };
+      return { taskIndex: s.taskIndex + 1, attempts: 0, tried: [], failure: null, friction };
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried, constraints: s.plan!.constraints, notes: s.notes });
@@ -217,7 +242,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       if (last.verify === verify || allChecks({ ...s.plan!, tasks: [last] }) === verify) return {};
       const r = await deps.shell(verify, seconds(s.plan!, verify));
       if (r.ok) return {};
-      const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify };
+      const repair = { title: REPAIR, brief: `\`${verify}\` fails:\n${r.output}`, verify, red: false };
       return { plan: { ...s.plan!, tasks: [...s.plan!.tasks, repair] }, friction: [...s.friction, tag("implement", `A later task broke \`${verify}\`: ${tail(r.output)}`)] };
     })
     .addNode("review", async (s) => {
@@ -229,7 +254,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
       if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction, minor };
       // Findings become one more task, checked by every planned task's command.
-      const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!) };
+      const fix = { title: FIX, brief: findings, verify: allChecks(s.plan!), red: false };
       return { reviewRounds: s.reviewRounds + 1, plan: { ...s.plan!, tasks: [...s.plan!.tasks, fix] }, friction, minor };
     })
     // finishing-a-development-branch's menu, in its own node so a resume re-runs no model call. The orchestrator makes no network call, so 2 prints the push.
