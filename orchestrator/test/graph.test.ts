@@ -19,7 +19,7 @@ const J = "(check-1\n) && (check-2\n)";
 /** The file-name format docs/README.md gives a folder, e.g. `YYYY-MM-DD-<topic>-design.md`, as a regex. */
 function documentedName(folder: "specs" | "plans") {
   const row = readFileSync(new URL("../../docs/README.md", import.meta.url), "utf8").match(new RegExp(`^\\| \`${folder}/\`.*\\| \`([^\`]+)\``, "m"));
-  const format = row![1].replace(/[.]/g, "\\.").replace("YYYY-MM-DD", "\\d{4}-\\d\\d-\\d\\d").replace(/<[^>]+>/g, "[a-z0-9-]+");
+  const format = row![1]!.replace(/[.]/g, "\\.").replace("YYYY-MM-DD", "\\d{4}-\\d\\d-\\d\\d").replace(/<[^>]+>/g, "[a-z0-9-]+");
   return new RegExp(`^${format}$`);
 }
 const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : c === "git symbolic-ref --quiet --short HEAD" ? "main\n" : c === "git branch --show-current" ? "orchestrator/add-dark-mode-base-sh\n" : "" });
@@ -72,6 +72,13 @@ test("a step that needs the plan, reached without one, says so", async () => {
   await expect(graph.invoke(null, config)).rejects.toThrow("This step needs a plan, and this run has none");
 });
 
+test("a step reached past the plan's last task says so", async () => {
+  const { graph, config } = setup();
+  const plan = { title: "P", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
+  await graph.updateState(config, { request: "add dark mode", plan, taskIndex: 1 }, "debug");
+  await expect(graph.invoke(null, config)).rejects.toThrow("This step needs a task, and this run has none");
+});
+
 test("asks, waits for both approvals, runs and checks every task, and ends on an approved review", async () => {
   const { deps, calls, step, outcome } = setup();
   expect(await step({ request: "add dark mode" })).toEqual({ kind: "question", text: "Which pages?" });
@@ -117,7 +124,7 @@ test("a fix round runs on the fix prompt set and its reply reaches the next revi
   await toApprovedPlan();
   expect(implemented.find((i) => i.task.title === "Address review findings")?.fix).toBe(true);
   expect(implemented.filter((i) => i.fix)).toHaveLength(1);
-  expect(reviewed[1].reply).toBe("declined: x is used by y");
+  expect(reviewed[1]!.reply).toBe("declined: x is used by y");
 });
 
 test("stops when review keeps finding problems", async () => {
@@ -222,7 +229,7 @@ test("a fix step's system prompt carries receiving-code-review", async () => {
   expect(claudeCodeArgs("m", "fix", true).join("\n")).toContain("Verify before implementing");
   try {
     const { deps, prompt } = fakeClaude(0, undefined);
-    await deps.implement({ plan: validPlan, task: validPlan.tasks[0], fix: true });
+    await deps.implement({ plan: validPlan, task: validPlan.tasks[0]!, fix: true });
     expect(prompt()).toContain("check each finding against the code");
   } finally {
     vi.unstubAllEnvs();
@@ -352,9 +359,9 @@ test("friction keeps only the tail of a failed check; debug still gets all of it
   });
   await toApprovedPlan();
   await step(new Command({ resume: "3" }));
-  const entry = observed[0].friction.find((f) => f.startsWith(tagOf("implement")))!;
+  const entry = observed[0]!.friction.find((f) => f.startsWith(tagOf("implement")))!;
   expect(entry.length).toBeLessThan(settings.frictionChars + 300);
-  expect(failures[0].length).toBe(settings.frictionChars * 3);
+  expect(failures[0]!.length).toBe(settings.frictionChars * 3);
 });
 
 test("the summary names a long path in full, so the reviewer can open it", async () => {
@@ -383,17 +390,17 @@ test("claude-code steps get no shell, and edits only when the step changes files
 
 test("claude-code steps run with every hook off, so no plugin's session-start text reaches them", () => {
   const args = claudeCodeArgs("sonnet", "brainstorm", false);
-  expect(JSON.parse(args[args.indexOf("--settings") + 1])).toEqual({ disableAllHooks: true });
+  expect(JSON.parse(args[args.indexOf("--settings") + 1]!)).toEqual({ disableAllHooks: true });
 });
 
 test("claude-code edit steps may not write the repo's hooks folder", () => {
-  const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]);
+  const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]!);
   expect(settingsOf(claudeCodeArgs("sonnet", "implement", true, undefined, "/r/.githooks"))).toEqual({ disableAllHooks: true, permissions: { deny: ["Edit(//r/.githooks/**)"] } });
   expect(settingsOf(claudeCodeArgs("sonnet", "review", false, undefined, "/r/.githooks"))).toEqual({ disableAllHooks: true });
 });
 
 test("the hooks-folder rule names a Windows path the way Claude Code reads it, and refuses one it cannot hold", () => {
-  const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]);
+  const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]!);
   expect(settingsOf(claudeCodeArgs("sonnet", "implement", true, undefined, "C:\\r\\.githooks")).permissions.deny).toEqual(["Edit(//c/r/.githooks/**)"]);
   expect(() => claudeCodeArgs("sonnet", "implement", true, undefined, "/r/a)b")).toThrow(/permission rule/);
 });
@@ -534,9 +541,9 @@ test("a failing fix round is tagged with the fix step, and its debug summary rea
   });
   await toApprovedPlan();
   await step(new Command({ resume: "3" }));
-  expect(observed[0].friction.find((f) => f.includes("check-2 failed"))).toMatch(new RegExp(`^\\[fix: `));
-  expect(reviewed[1].reply).toContain("declined: x is used by y");
-  expect(reviewed[1].reply).toContain("restored check-2");
+  expect(observed[0]!.friction.find((f) => f.includes("check-2 failed"))).toMatch(new RegExp(`^\\[fix: `));
+  expect(reviewed[1]!.reply).toContain("declined: x is used by y");
+  expect(reviewed[1]!.reply).toContain("restored check-2");
 });
 
 test("refuses to start on a tree with uncommitted changes", async () => {
@@ -642,17 +649,17 @@ test("friction from feedback, failed checks and review findings reaches the obse
   await feedback.step(new Command({ resume: true }));
   await feedback.step(new Command({ resume: true }));
   await feedback.step(new Command({ resume: "3" }));
-  expect(feedback.observed[0].friction.find((f) => f.startsWith(tagOf("brainstorm")))).toContain("cover settings too");
+  expect(feedback.observed[0]!.friction.find((f) => f.startsWith(tagOf("brainstorm")))).toContain("cover settings too");
 
   const failing = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
   await failing.toApprovedPlan();
-  const friction = failing.observed[0].friction;
+  const friction = failing.observed[0]!.friction;
   expect(friction.find((f) => f.startsWith(tagOf("implement")))).toContain("1 failed");
   expect(friction.find((f) => f.startsWith(tagOf("debug")))).toContain("1 failed");
 
   const reviewed = setup({ review: async () => ({ findings: [{ severity: "important", issue: "still wrong" }] }) });
   await reviewed.toApprovedPlan();
-  expect(reviewed.observed[0].friction.find((f) => f.startsWith("[review: "))).toContain("still wrong");
+  expect(reviewed.observed[0]!.friction.find((f) => f.startsWith("[review: "))).toContain("still wrong");
 });
 
 test("a plan sent back and a check a later task broke are friction too", async () => {
@@ -666,7 +673,7 @@ test("a plan sent back and a check a later task broke are friction too", async (
   await step(new Command({ resume: "split t2" }));
   await step(new Command({ resume: true }));
   await step(new Command({ resume: "3" }));
-  const friction = observed[0].friction;
+  const friction = observed[0]!.friction;
   expect(friction.find((f) => f.startsWith(tagOf("plan")))).toContain("The user sent the plan back: split t2");
   expect(friction.find((f) => f.startsWith("[implement: "))).toContain(`A later task broke \`${J}\`: check-1 failed`);
 });
@@ -684,7 +691,7 @@ test("a failing observe step logs one line and still ends the run with its outco
     expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "1 failed", observations: [] });
     expect(await pending()).toEqual([]);
     expect(error).toHaveBeenCalledTimes(1);
-    expect(error.mock.calls[0][0]).toMatch(/^[^\n]*ABSOLUTE path$/);
+    expect(error.mock.calls[0]![0]).toMatch(/^[^\n]*ABSOLUTE path$/);
   } finally {
     error.mockRestore();
   }
@@ -750,12 +757,12 @@ test("shown makes invisible and bidi characters visible; plain drops terminal co
 
 test("observationFile writes the frontmatter keys and body headings of the file-format template, in its order", () => {
   const skill = readFileSync(new URL("../../skills/task-observer/references/file-format.md", import.meta.url), "utf8");
-  const template = skill.match(/```markdown\n---\n([\s\S]*?)\n---\n/)![1];
+  const template = skill.match(/```markdown\n---\n([\s\S]*?)\n---\n/)![1]!;
   const keys = (frontmatter: string) => frontmatter.split("\n").filter((l) => /^[a-z_]+:/.test(l)).map((l) => l.split(":")[0]);
-  const written = observationFile(observation("t", []), 1, "2026-10-15", "c").split("---\n")[1];
+  const written = observationFile(observation("t", []), 1, "2026-10-15", "c").split("---\n")[1]!;
   expect(keys(written)).toEqual(keys(template));
   const headings = (text: string) => text.match(/^\*\*[A-Za-z ]+:\*\*/gm);
-  expect(headings(observationFile(observation("t", []), 1, "2026-10-15", "c"))).toEqual(headings(skill.match(/```markdown\n([\s\S]*?)\n```/)![1]));
+  expect(headings(observationFile(observation("t", []), 1, "2026-10-15", "c"))).toEqual(headings(skill.match(/```markdown\n([\s\S]*?)\n```/)![1]!));
 });
 
 test("observation files the orchestrator writes pass the task-observer scan", async () => {
@@ -768,7 +775,7 @@ test("observation files the orchestrator writes pass the task-observer scan", as
     files.push(await writeObservation(observation("2026-10 plan", []), "orchestrator run: add dark mode"));
     files.push(await writeObservation(observation("!!!", []), "orchestrator run: add dark mode"));
     expect(files.map((f) => basename(f))).toEqual(["0001-debug-retried-same-fix.md", "0002-obs-2026-10-plan.md", "0003-observation.md"]);
-    expect(readFileSync(files[0], "utf8")).toContain('title: "Debug: retried \\"same\\" fix"');
+    expect(readFileSync(files[0]!, "utf8")).toContain('title: "Debug: retried \\"same\\" fix"');
     expect(execSync("bash skills/task-observer/scripts/session-start-scan.sh", { cwd: repo }).toString()).toContain("files: 3  parsed: 3  suspect (awk, a floor): 0");
   } finally {
     if (before === undefined) delete process.env.PWF_OBSERVE_ROOT;
@@ -780,7 +787,7 @@ test("observation files the orchestrator writes pass the task-observer scan", as
 const designed = (design: string | null): Partial<Deps> => ({
   brainstorm: async () => ({ question: null, topic: "Ops Console", spec: "spec", notes: null, design }),
 });
-const specText = (root: string) => readFileSync(join(root, paths.specs, readdirSync(join(root, paths.specs))[0]), "utf8");
+const specText = (root: string) => readFileSync(join(root, paths.specs, readdirSync(join(root, paths.specs))[0]!), "utf8");
 
 test("a spec path a repo turned into a symlink is never written through", async () => {
   const { deps, step } = setup(designed(null));
@@ -910,7 +917,7 @@ test("a check naming a missing project file still goes to debug", async () => {
 test("the debug prompt carries the plan's Global Constraints and brainstorm's notes", async () => {
   try {
     const { deps, prompt } = fakeClaude(0);
-    await deps.debug({ task: validPlan.tasks[0], failure: "boom", tried: [], constraints: "never hardcode", notes: "uses vitest" });
+    await deps.debug({ task: validPlan.tasks[0]!, failure: "boom", tried: [], constraints: "never hardcode", notes: "uses vitest" });
     expect(prompt()).toContain("Global Constraints:\nnever hardcode");
     expect(prompt()).toContain("uses vitest");
   } finally {
@@ -1039,7 +1046,7 @@ test("the saved plan lists every task's check command", async () => {
   const { deps, toApprovedPlan } = setup();
   await toApprovedPlan();
   const [file] = readdirSync(join(deps.root, paths.plans));
-  const text = readFileSync(join(deps.root, paths.plans, file), "utf8");
+  const text = readFileSync(join(deps.root, paths.plans, file!), "utf8");
   expect(text).toContain("1. t1: `check-1`");
   expect(text).toContain("2. t2: `check-2`");
 });
@@ -1153,7 +1160,7 @@ test("claude-code plan and implement prompts carry brainstorm's notes only when 
     expect(plan.prompt()).toContain("uses vitest");
     await plan.deps.plan({ spec: "s", feedback: null, notes: null });
     expect(plan.prompt()).not.toContain("Project facts");
-    await plan.deps.implement({ plan: validPlan, task: validPlan.tasks[0], notes: null });
+    await plan.deps.implement({ plan: validPlan, task: validPlan.tasks[0]!, notes: null });
     expect(plan.prompt()).not.toContain("Project facts");
   } finally {
     vi.unstubAllEnvs();

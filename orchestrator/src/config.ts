@@ -60,4 +60,4 @@ export function skillPrompt(step: Step): string {
 }
 
 /** The skills a step's prompt comes from: the first folder of each of its files. */
-export const skillNames = (step: Step): string[] => [...new Set(settings.prompts[step].map((f) => f.split("/")[0]))];
+export const skillNames = (step: Step): string[] => [...new Set(settings.prompts[step].map((f) => f.split("/")[0]!))];

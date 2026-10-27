@@ -88,7 +88,7 @@ try {
     let pending: Pending | undefined;
     for await (const chunk of await graph.stream(input, { ...config, streamMode: "updates" })) {
       for (const [node, update] of Object.entries(chunk)) {
-        if (node === "__interrupt__") pending = (update as { value: Pending }[])[0].value;
+        if (node === "__interrupt__") pending = (update as { value: Pending }[])[0]!.value;
         else console.log(`• ${node}`);
       }
     }
