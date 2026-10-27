@@ -80,14 +80,14 @@ const reply = async (p: Pending): Promise<string | boolean> => {
   return /^y(es)?$/i.test(a) || a || reply(p);
 };
 
-let input: unknown = opts.thread ? null : { request: positionals.join(" ") };
+let input: Parameters<typeof graph.stream>[0] = opts.thread ? null : { request: positionals.join(" ") };
 // LangGraph counts recursionLimit per stream, and every reply starts a new one; an unattended (--auto) run counts its steps across them.
 const first = (await graph.getState(config)).metadata?.step ?? -1;
 try {
   for (;;) {
     let pending: Pending | undefined;
-    for await (const chunk of await graph.stream(input as never, { ...config, streamMode: "updates" })) {
-      for (const [node, update] of Object.entries(chunk as Record<string, unknown>)) {
+    for await (const chunk of await graph.stream(input, { ...config, streamMode: "updates" })) {
+      for (const [node, update] of Object.entries(chunk)) {
         if (node === "__interrupt__") pending = (update as { value: Pending }[])[0].value;
         else console.log(`• ${node}`);
       }

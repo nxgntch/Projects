@@ -21,7 +21,12 @@ const system = (step: Step) =>
 const sum = (xs: (number | undefined)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
 
 /** Runs one step: `edits` allows file changes; with `schema` the answer is structured, else it is the final text. */
-type Ask = (step: Step, edits: boolean, prompt: string, schema?: z.ZodType) => Promise<any>;
+type Ask = {
+  <T>(step: Step, edits: boolean, prompt: string, schema: z.ZodType<T>): Promise<T>;
+  (step: Step, edits: boolean, prompt: string): Promise<string>;
+};
+/** One Ask call before the overloads: the answer is checked against `schema` when there is one. */
+type AskOnce = (step: Step, edits: boolean, prompt: string, schema?: z.ZodType) => Promise<unknown>;
 
 /** One line per model call on stderr, so a run shows what each step used. */
 export const usage = (step: Step, input: number, output: number, usd?: number, turns?: number) =>
@@ -35,15 +40,16 @@ type Run = { messages: { content: unknown; usage_metadata?: { input_tokens: numb
 /** A LangChain agent per step; run_command asks `approve` before every command. */
 function langchain(model: string, root: string, approve: (command: string) => Promise<boolean>): Ask {
   const { readOnly, all } = makeTools(root, approve);
-  return async (step, edits, prompt, schema) => {
+  const once: AskOnce = async (step, edits, prompt, schema) => {
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
     const agent = createAgent({ model, tools, systemPrompt: system(step), ...(schema && { responseFormat: schema }) });
     const r = (await agent.invoke({ messages }, { recursionLimit: settings.recursionLimit })) as unknown as Run;
     const used = r.messages.map((m) => m.usage_metadata);
     console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));
-    return schema ? r.structuredResponse : String(r.messages.at(-1)?.content ?? "");
+    return schema ? schema.parse(r.structuredResponse) : String(r.messages.at(-1)?.content ?? "");
   };
+  return once as Ask;
 }
 
 const tools = (edits: boolean) => [...settings.claudeCodeTools.read, ...(edits ? settings.claudeCodeTools.edit : [])];
@@ -74,7 +80,7 @@ class Refusal extends Error {}
 
 function claudeCode(model: string, root: string): Ask {
   const hooks = hooksFolder(root);
-  const once: Ask = (step, edits, prompt, schema) =>
+  const once: AskOnce = (step, edits, prompt, schema) =>
     new Promise((done, fail) => {
       const child = spawn("claude", claudeCodeArgs(model, step, edits, schema, hooks), { cwd: root, env: claudeCodeEnv(), detached: true });
       const limit = bound(child, settings.stepTimeoutSeconds);
@@ -100,12 +106,13 @@ function claudeCode(model: string, root: string): Ask {
       child.stdin.on("error", () => {}); // a claude that exits early (bad option) closes stdin: its own error is the one to report
       child.stdin.end(prompt);
     });
-  return (step, edits, prompt, schema) =>
+  const retried: AskOnce = (step, edits, prompt, schema) =>
     once(step, edits, prompt, schema).catch((e) => {
       if (!(e instanceof Refusal)) throw e;
       console.error(`  ${step}: refused; trying once more`);
       return once(step, edits, prompt, schema);
     });
+  return retried as Ask;
 }
 
 /** Brainstorm's project facts for a later step, so it doesn't re-read what they cover. */

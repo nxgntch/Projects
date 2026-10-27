@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
-import { parseSettings, parsePaths, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
+import { parseSettings, parsePaths, parsePlugin, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, today, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, hooksFolder, initObservations, inside, observationFile, plain, shell, shown, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
@@ -63,8 +63,14 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
   };
   const outcome = async () => (await graph.getState(config)).values;
   const pending = async () => (await graph.getState(config)).next;
-  return { deps, calls, gits, observed, step, toApprovedPlan, outcome, pending };
+  return { deps, calls, gits, observed, step, toApprovedPlan, outcome, pending, graph, config };
 }
+
+test("a step that needs the plan, reached without one, says so", async () => {
+  const { graph, config } = setup();
+  await graph.updateState(config, { request: "add dark mode" }, "debug");
+  await expect(graph.invoke(null, config)).rejects.toThrow("This step needs a plan, and this run has none");
+});
 
 test("asks, waits for both approvals, runs and checks every task, and ends on an approved review", async () => {
   const { deps, calls, step, outcome } = setup();
@@ -582,6 +588,13 @@ test("usage lines show tokens, and the API price when the model reports one", ()
   expect(usage("review", 10, 5, 0.034)).toBe("  review: 10 tokens in, 5 out, about $0.03 at API prices");
 });
 
+test("the config plugin section rejects a missing skillsDir", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../config/config.json", import.meta.url), "utf8")).plugin;
+  const { skillsDir: _, ...missing } = raw;
+  expect(() => parsePlugin(raw)).not.toThrow();
+  expect(() => parsePlugin(missing)).toThrow(/skillsDir/);
+});
+
 test("the config paths reject a missing designSystem", () => {
   const raw = JSON.parse(readFileSync(new URL("../../config/config.json", import.meta.url), "utf8")).paths;
   const { designSystem: _, ...missing } = raw;
@@ -1054,6 +1067,31 @@ test("a provider:name step may make more tool calls than LangGraph's default 25 
     const deps = modelDeps({ root: tmpdir(), model: "ollama:fake", approve: async () => false });
     await expect(deps.debug({ task: { title: "t", brief: "b", verify: "v", red: false }, failure: "f", tried: [], constraints: "", notes: null })).resolves.toBe("done");
     expect(requests).toBe(16);
+  } finally {
+    error.mockRestore();
+    vi.unstubAllEnvs();
+    server.close();
+  }
+}, 20000);
+
+test("a provider:name step's structured answer must pass the step's schema", async () => {
+  // A fake Ollama API: the answer tool called once with a severity the schema has no room for, then plain text.
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d)).on("end", () => {
+      const answer = JSON.parse(body).tools.find((t: { function: { name: string } }) => t.function.name.startsWith("extract"));
+      const first = answer.function.name === "extract-1";
+      const message = { role: "assistant", content: first ? "" : "done", ...(first && { tool_calls: [{ function: { name: answer.function.name, arguments: { findings: [{ severity: "bogus", issue: "x" }] } } }] }) };
+      res.setHeader("content-type", "application/x-ndjson");
+      res.end(JSON.stringify({ model: "fake", created_at: new Date().toISOString(), message, done: true, done_reason: "stop", prompt_eval_count: 1, eval_count: 1 }) + "\n");
+    });
+  });
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
+  vi.stubEnv("OLLAMA_BASE_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const deps = modelDeps({ root: tmpdir(), model: "ollama:fake", approve: async () => false });
+    await expect(deps.review({ plan: { title: "t", markdown: "m", constraints: "", tasks: [] }, base: "HEAD" })).rejects.toThrow(/Invalid input/);
   } finally {
     error.mockRestore();
     vi.unstubAllEnvs();
