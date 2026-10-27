@@ -715,6 +715,34 @@ test("a failed commit throws, and a resume after fixing it commits the task", as
   expect(gits.filter((c) => c.startsWith("git add") && c.includes("'t1'"))).toHaveLength(2);
 });
 
+test("a check whose program is not installed stops before any debug call, and a resume re-runs it", async () => {
+  let installed = false;
+  const runs: string[] = [];
+  const { calls, step, toApprovedPlan, outcome } = setup({
+    shell: async (c) => (runs.push(c), c === "check-1" && !installed ? { ok: false, output: "/bin/sh: 1: pytest: not found\n\n[exit 127]" } : { ok: true, output: "" }),
+  });
+  // A resume runs the checkpointed plan, so the only fixes it can pick up are an install or a new run.
+  await expect(toApprovedPlan()).rejects.toThrow("`pytest` is not installed here: install it and resume, or start a new run whose checks use an installed program");
+  expect(calls).not.toContain("debug");
+  installed = true;
+  await step(null);
+  expect((await outcome()).outcome).toBe("done");
+  expect(runs.filter((c) => c === "check-1")).toHaveLength(2);
+});
+
+test("a program missing inside a script the check runs also stops before any debug call", async () => {
+  const { calls, toApprovedPlan } = setup({ shell: async () => ({ ok: false, output: "test.sh: line 3: pytest: command not found\n\n[exit 127]" }) });
+  await expect(toApprovedPlan()).rejects.toThrow("`pytest` is not installed here");
+  expect(calls).not.toContain("debug");
+});
+
+test("a check naming a missing project file still goes to debug", async () => {
+  const { calls, toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "/bin/sh: 1: ./run-tests.sh: not found\n\n[exit 127]" }) });
+  await toApprovedPlan();
+  expect((await outcome()).outcome).toBe("stopped");
+  expect(calls).toContain("debug");
+});
+
 test("the debug prompt carries the plan's Global Constraints and brainstorm's notes", async () => {
   try {
     const { deps, prompt } = fakeClaude(0);

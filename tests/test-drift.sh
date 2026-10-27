@@ -216,6 +216,9 @@ for pair in brainstorming:$SPECS writing-plans:$PLANS; do
     fail "${pair%%:*} saves to ${p:-?} ($state); hooks/contract.md or docs/README.md disagrees"
 done
 
+# The orchestrator's plan step reads writing-plans whole, so its task template names no test runner: a plan takes the project's own.
+! grep -nE 'Run: `[^<]' skills/writing-plans/SKILL.md || fail "writing-plans' task template names a test runner; use a <placeholder>"
+
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
 done

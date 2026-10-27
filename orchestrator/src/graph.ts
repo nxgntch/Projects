@@ -181,6 +181,9 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const r = await deps.shell(current(s).verify, seconds(s.plan!, current(s).verify));
+      // No debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
+      const missing = r.output.includes("\n[exit 127]") && r.output.match(/^\S+: (?:line )?(?:\d+: )?([^\s/:]+): (?:command )?not found$/m)?.[1];
+      if (missing) throw new Error(`\`${missing}\` is not installed here: install it and resume, or start a new run whose checks use an installed program`);
       if (!r.ok) {
         const failed = tag(s.attempts ? "debug" : "implement", `"${current(s).title}" failed \`${current(s).verify}\`: ${tail(r.output)}`);
         return { attempts: s.attempts + 1, failure: r.output, friction: [...s.friction, failed] };
