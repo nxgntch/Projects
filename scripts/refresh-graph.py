@@ -266,14 +266,14 @@ def auto_names(nodes, communities, taken):
 
 def moved_names(old_nodes, new_nodes, carried):
     """Carried names whose community shares under two thirds of its old and new members together: a split or merge,
-    so the name may now describe the half that went elsewhere."""
+    so the name may now describe the half that went elsewhere. A name no old community had (auto_names) is skipped."""
     old, new = {}, {}
     for n in old_nodes:
         old.setdefault(n.get("community_name"), set()).add(n["id"])
     for n in new_nodes:
         new.setdefault(str(n["community"]), set()).add(n["id"])
     return {c for c, name in carried.items()
-            if 3 * len(new.get(c, set()) & old.get(name, set())) < 2 * len(new.get(c, set()) | old.get(name, set()))}
+            if name in old and 3 * len(new.get(c, set()) & old[name]) < 2 * len(new.get(c, set()) | old[name])}
 
 
 def name_lines(nodes, carried, unnamed, labels, changed, moved=()):

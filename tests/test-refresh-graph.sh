@@ -89,8 +89,9 @@ check(rg.name_lines(ln, {"1": "Old name", "2": "Other"}, [3, 4], {"3": "t.sh"}, 
 # "Split" loses e and f and gains x and y: 4 of the 8 members are shared, under two thirds, so its name may describe the other half.
 mo = [{"id": i, "community": 0, "community_name": "Split"} for i in "abcdef"] + [{"id": i, "community": 1, "community_name": "Kept"} for i in "pqr"]
 mn = [{"id": i, "community": 1} for i in "abcdxy"] + [{"id": i, "community": 2} for i in "pqr"]
-check(rg.moved_names(mo, mn, {"1": "Split", "2": "Kept"}) == {"1"},
-      "moved_names did not flag a carried name whose community shares under two thirds of its old and new members")
+# "Auto" was never an old community's name (auto_names gave it), so it has no old members to compare.
+check(rg.moved_names(mo, mn + [{"id": "z", "community": 3}], {"1": "Split", "2": "Kept", "3": "Auto"}) == {"1"},
+      "moved_names did not flag only a carried name whose community shares under two thirds of its old and new members")
 check(rg.name_lines(ln, {"1": "Old name", "2": "Other"}, [3, 4], {"1": "Old name", "2": "Other", "3": "t.sh", "4": "Other"}, set(), {"2"}) == [
     'needs a name: community 3, graphify placeholder "t.sh" (t.sh x2)',
     'needs a name: community 4, graphify placeholder "Other" (u.sh x1)',
