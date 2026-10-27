@@ -72,3 +72,15 @@ With terse:
 | 2 | pass, stopped (no pytest), 7 calls, $0.16 | pass, done, 5 calls, $0.14 | pass, done, 8 calls, $0.25 | $0.55 |
 
 Reverted: every hidden check passed, but the second pair cost more with terse ($0.55 against $0.43), so it fails the keep rule (each run with it cheaper than its control). Run-to-run noise ($0.43 to $0.87 for the same controls) is larger than any effect seen.
+
+## 2026-10-27, with the workflow-gap checks
+
+Each run on its own branch with the finishing menu (`--auto` keeps), the test-first check, fix rounds on receiving-code-review and the UI review set. Default model, three runs per sample; this environment had no pytest.
+
+| Sample | Hidden check | Done | Median cost (range) | Median calls |
+| --- | --- | --- | --- | --- |
+| bugfix-py | 3/3 | 2/3 (one stopped: no pytest) | $0.18 ($0.10-$0.18) | 5 |
+| feature-js | 3/3 | 3/3 | $0.11 ($0.10-$0.21) | 4 |
+| feature-py | 2/3 | 2/3 (one stopped: brainstorm asked a second question in `--auto`) | $0.14 ($0.04-$0.15) | 4 |
+
+Within the noise of the earlier runs (bugfix-py $0.11, feature-js $0.13, feature-py $0.19 with every hook off). Every run left its work on `orchestrator/<request>-<sha7>` with an empty stash list. No run reported a test-first failure, but the logs don't show which tasks the plan marked `red`, so this baseline doesn't measure the check's cost on its own.
