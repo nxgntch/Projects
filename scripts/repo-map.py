@@ -124,7 +124,9 @@ def orchestrator(cfg):
     for m in re.finditer(r'\.addNode\("(\w+)".*\{ ends: \[([^\]]*)\] \}\)', src):
         edges += [[m.group(1), t] for t in re.findall(r'"(\w+)"', m.group(2))]
     for chunk in src.split(".addConditionalEdges(")[1:]:
-        names = re.findall(r'"(\w+)"', chunk.split("\n    .add", 1)[0])
+        # Comment lines ("// map:" labels) are text, so a quoted step name in one is no arrow.
+        code = "\n".join(l for l in chunk.split("\n    .add", 1)[0].split("\n") if not l.lstrip().startswith("//"))
+        names = re.findall(r'"(\w+)"', code)
         edges += [[names[0], t] for t in names[1:] if t in nodes]
     unique = []
     for e in edges:
@@ -133,7 +135,9 @@ def orchestrator(cfg):
     labels = {}
     for line in re.findall(r"^\s*// map: (.*)$", src, re.M):
         for pair in line.split("; "):
-            key, label = pair.split("=", 1)
+            key, eq, label = pair.partition("=")
+            if not eq or key.strip() in labels:
+                sys.exit('graph.ts: the // map: pair "%s" needs the form a>b=label, once per arrow' % pair)
             labels[key.strip()] = re.sub(r"\{(\w+)\}", lambda m: str(cfg["orchestrator"].get(m.group(1), m.group(0))), label.strip())
     return {"nodes": nodes, "edges": unique, "labels": labels, "prompts": cfg["orchestrator"]["prompts"]}
 
