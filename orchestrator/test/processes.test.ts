@@ -308,7 +308,17 @@ test.concurrent("a red task whose check fails without its code change commits te
 test.concurrent("a red task whose check passes without its code change goes to debug", async () => {
   const { calls, values } = await testFirstRun(true, (root) => changeSrc(root, "true\n"));
   expect(calls).toContain("debug");
-  expect(values.friction.join("\n")).toContain("passes without the change to src.txt: it does not test that change");
+  expect(values.friction.join("\n")).toContain('"t": `sh tests/check.sh` passes without the change to src.txt: it does not test that change');
+});
+
+test.concurrent("a test-first stash takes a file name with glob characters literally", async () => {
+  const { calls } = await testFirstRun(true, (root) => {
+    changeSrc(root, "true\n");
+    mkdirSync(join(root, "test?"));
+    writeFileSync(join(root, "test?", "check.sh"), "");
+  });
+  // As a glob, 'test?/check.sh' would also stash tests/check.sh, and the check would fail without the change for the wrong reason.
+  expect(calls).toContain("debug");
 });
 
 test.concurrent("a red: false task skips the test-first check", async () => {

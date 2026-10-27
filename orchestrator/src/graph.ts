@@ -156,9 +156,12 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       // using-git-worktrees as a branch: the risk is commits on main, and a branch removes it without moving --root.
       const on = await deps.shell("git symbolic-ref --quiet --short HEAD");
       const branch = `orchestrator/${slug(s.request) || "run"}-${base.slice(0, 7)}`;
+      const from = on.ok ? on.output.trim() : "";
+      // Already on it: a run stopped after creating its branch and before saving that, so its base branch is unknown.
+      if (from === branch) return { base, branch, baseBranch: "" };
       const sw = await deps.shell(`git switch -q -c ${quote(branch)}`);
       if (!sw.ok) return { failure: `Could not create branch ${branch}: ${sw.output}` };
-      return { base, branch, baseBranch: on.ok ? on.output.trim() : "" };
+      return { base, branch, baseBranch: from };
     })
     .addNode("brainstorm", async (s) => {
       const r = await deps.brainstorm({ request: s.request, answers: s.answers, feedback: s.feedback, notes: s.notes, last: s.spec });
@@ -204,10 +207,10 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     // verification-before-completion as code: the task's own command decides, not the model's claim.
     .addNode("verify", async (s) => {
       const task = current(s);
-      const failed = (output: string) => ({
+      const failed = (output: string, line = `"${task.title}" failed \`${task.verify}\`: ${tail(output)}`) => ({
         attempts: s.attempts + 1,
         failure: output,
-        friction: [...s.friction, tag(s.attempts ? "debug" : "implement", `"${task.title}" failed \`${task.verify}\`: ${tail(output)}`)],
+        friction: [...s.friction, tag(s.attempts ? "debug" : task.title === FIX ? "fix" : "implement", line)],
       });
       const restore = async () => {
         const pop = await deps.shell("git stash pop -q");
@@ -231,13 +234,19 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !own.some((d) => f.startsWith(d)));
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
-          const stash = await deps.shell(`git stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
+          const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
           if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
           const without = await deps.shell(task.verify, seconds(s.plan!, task.verify));
           await restore();
-          if (without.ok) return failed(`\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change. Make it fail without the change, then pass with it.`);
+          if (without.ok) {
+            const why = `\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change.`;
+            return failed(`${why} Make it fail without the change, then pass with it.`, `"${task.title}": ${why}`);
+          }
         }
       }
+      // Thrown, so a resume after switching back commits here: a person who switched branches during a stop must not get the run's commits.
+      const on = (await deps.shell("git branch --show-current")).output.trim();
+      if (s.branch && on !== s.branch) throw new Error(`You are on ${on || "a detached HEAD"}, not ${s.branch}: run git switch ${s.branch}, then resume`);
       const commit = await deps.shell(`git add -A && git commit -q --allow-empty -m ${quote(task.title)}`);
       // Thrown, not a failed attempt: nothing is wrong with the task, so a resume re-runs the check and the commit.
       if (!commit.ok) throw new Error(`Could not commit: ${commit.output}`);
@@ -245,7 +254,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: s.failure!, tried: s.tried, constraints: s.plan!.constraints, notes: s.notes });
-      return { tried: [...s.tried, summary] };
+      return current(s).title === FIX ? { tried: [...s.tried, summary], reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : { tried: [...s.tried, summary] };
     })
     // A later task can break an earlier one, so every check runs again before the review.
     .addNode("checkAll", async (s) => {
@@ -275,8 +284,13 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const answer = String(interrupt({ kind: "finish", branch: s.branch, base: s.baseBranch })).trim();
       if (answer === "2") return { finished: `Push with: git push -u origin ${s.branch}, then open a pull request against ${s.baseBranch || "your base branch"}.` };
       if (answer !== "1" || !s.baseBranch) return { finished: `Kept ${s.branch}.` };
+      // Gone: a finish that merged and deleted it stopped before saving, or the person deleted it.
+      if (!(await deps.shell(`git rev-parse -q --verify ${quote(`refs/heads/${s.branch}`)}`)).ok)
+        return { finished: `No branch ${s.branch} is left to merge: an earlier finish merged it into ${s.baseBranch}, or it was deleted.` };
       const r = await deps.shell(`git switch -q ${quote(s.baseBranch)} && git merge -q --ff-only ${quote(s.branch)} && git branch -q -d ${quote(s.branch)}`);
-      return { finished: r.ok ? `Merged ${s.branch} into ${s.baseBranch}.` : `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}.` };
+      if (r.ok) return { finished: `Merged ${s.branch} into ${s.baseBranch}.` };
+      await deps.shell(`git switch -q ${quote(s.branch)}`);
+      return { finished: `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}, checked out again.` };
     })
     .addNode("stop", () => ({ outcome: "stopped" as const }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
