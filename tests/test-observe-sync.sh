@@ -234,6 +234,8 @@ export PWF_OBSERVE_REMOTE="$TMP/remote.git"
 get hooks.run | grep -qx "observe-sync.sh stop" || fail "the plugin's hooks do not run observe-sync.sh stop"
 ! get hooks.run | grep -qx "observe-sync.sh start" || fail "observe-sync.sh start still has its own hook: session start runs it before the status line"
 ! grep -q observe-sync .claude/settings.json || fail "the project settings still run observe-sync.sh, so a session in this repo syncs twice"
+# A remote without PWF_OBSERVE_ROOT and PWF_OBSERVE_CLONE, which differ per machine, syncs into the wrong folder: the environment sets all three.
+! grep -q PWF_OBSERVE_ .claude/settings.json || fail "the project settings set part of the log sync, so a session that loads them pushes a second, empty log"
 echo "observe-sync: the log round-trips through its git remote"
 # A url.<base>.insteadOf rewrite does not hide the stored origin: with PWF_OBSERVE_REMOTE written in the rewritten form, start and stop still sync.
 git init -q --bare "$TMP/rw.git"
