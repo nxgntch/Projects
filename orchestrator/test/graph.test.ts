@@ -721,7 +721,8 @@ test("a check whose program is not installed stops before any debug call, and a 
   const { calls, step, toApprovedPlan, outcome } = setup({
     shell: async (c) => (runs.push(c), c === "check-1" && !installed ? { ok: false, output: "/bin/sh: 1: pytest: not found\n\n[exit 127]" } : { ok: true, output: "" }),
   });
-  await expect(toApprovedPlan()).rejects.toThrow("`pytest` is not installed here");
+  // A resume runs the checkpointed plan, so the only fixes it can pick up are an install or a new run.
+  await expect(toApprovedPlan()).rejects.toThrow("`pytest` is not installed here: install it and resume, or start a new run whose checks use an installed program");
   expect(calls).not.toContain("debug");
   installed = true;
   await step(null);
