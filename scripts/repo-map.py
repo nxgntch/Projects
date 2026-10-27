@@ -135,7 +135,9 @@ def orchestrator(cfg):
     labels = {}
     for line in re.findall(r"^\s*// map: (.*)$", src, re.M):
         for pair in line.split("; "):
-            key, label = pair.split("=", 1)
+            key, eq, label = pair.partition("=")
+            if not eq or key.strip() in labels:
+                sys.exit('graph.ts: the // map: pair "%s" needs the form a>b=label, once per arrow' % pair)
             labels[key.strip()] = re.sub(r"\{(\w+)\}", lambda m: str(cfg["orchestrator"].get(m.group(1), m.group(0))), label.strip())
     return {"nodes": nodes, "edges": unique, "labels": labels, "prompts": cfg["orchestrator"]["prompts"]}
 

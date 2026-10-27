@@ -124,7 +124,8 @@ fails += ["orchestrator step %s has no edge leaving it: graph.ts links the map d
 edges, labels = d["orchestrator"]["edges"], d["orchestrator"]["labels"]
 fails += ["the map label %s names no arrow in graph.ts" % k for k in labels if k.split(">") not in [list(e) for e in edges]]
 fails += ["the arrow %s>%s has no // map: label in graph.ts" % (a, b) for a, b in edges if sum(1 for e in edges if e[0] == a) > 1 and "%s>%s" % (a, b) not in labels]
-fails += ["the map label %s left a {setting} unfilled" % k for k, v in labels.items() if "{" in v]
+fails += ["the map label %s has text the diagram cannot hold (; # %% { }), or a {setting} left unfilled: %r" % (k, v) for k, v in labels.items() if not re.fullmatch(r"[^;#%{}]+", v)]
+fails += ["graph.ts line %r looks like a map label but is not \"// map: a>b=label\", so it is skipped" % l.strip() for l in graph.splitlines() if re.match(r"\s*//\s*map\s*:", l, re.I) and not re.match(r"\s*// map: \S", l)]
 contract = open("hooks/contract.md", encoding="utf-8").read().split("## Default workflow", 1)[1].split("\n## ", 1)[0]
 same("workflow stages", [w["stage"] for w in d["workflow"]], [r.split("|")[1].strip() for r in contract.splitlines() if r.startswith("| ")][1:])
 tracked = [f for f in subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout.split("\0") if f]
@@ -150,5 +151,18 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("repo_map", "scripts/repo-map.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 m.text = lambda rel: '.addNode("a", x)\n    .addNode("b", x)\n    .addNode("c", x)\n    .addConditionalEdges("a", (s) => (s.x ? "b" : "c"))\n    // map: a>b=back to "a" later; a>c=done\n    .addEdge("b", "c")\n'
 sys.exit(0 if m.orchestrator({"orchestrator": {"prompts": {}}})["edges"] == [["b", "c"], ["a", "b"], ["a", "c"]] else 1)
+PY
+# A label line with a pair lacking "=", or one arrow labelled twice, stops the build with a message naming it.
+python3 -I - <<'PY' || fail "a malformed // map: pair did not stop the build with a message naming it"
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("repo_map", "scripts/repo-map.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+for bad in ("a>b", "a>b=x; a>b=y"):
+    m.text = lambda rel: '.addNode("a", x)\n    .addNode("b", x)\n    // map: %s\n    .addEdge("a", "b")\n' % bad
+    try:
+        m.orchestrator({"orchestrator": {"prompts": {}}})
+        sys.exit(1)
+    except SystemExit as e:
+        if "a>b" not in str(e.code):
+            sys.exit(1)
 PY
 echo "repo map: the site builds from the sources"
