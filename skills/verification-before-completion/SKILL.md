@@ -52,7 +52,7 @@ Each claim needs the evidence in its row:
 | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
 | A test catches the bug | Seen failing for that reason: RED before the fix, or the mutation in projects:test-driven-development for code that already worked or a fix already in place | Test passes once; more tests than before |
 | A gate passes (pre-push, a build server check, a hook) | The gate itself, unmodified, its preconditions met | A copy with a guard or step removed |
-| A pull request merged what you pushed | After `git fetch`, `git merge-base --is-ancestor <pushed head> origin/<base>` exits 0; for a squash or rebase merge, `git diff --quiet <pushed head> origin/<base> -- <the pull request's files>` | The merge tool's success response, even with the head SHA passed to it |
+| A pull request merged what you pushed | After `git fetch`, `git merge-base --is-ancestor <pushed head> origin/<base>` exits 0; for a squash or rebase merge, `git diff --quiet <pushed head> origin/<base> -- <the pull request's files>`; if that fails because the base later changed those files, `git patch-id --stable` gives the same id for `git diff $(git merge-base <pushed head> origin/<base>) <pushed head>` and `git show <squash commit>` | The merge tool's success response, even with the head SHA passed to it |
 | Agent completed | Check VCS diff, verify the changes, report the actual state | Agent reports "success" |
 | Requirements met | Re-read plan, line-by-line checklist, verify each, report gaps | Tests passing |
 
