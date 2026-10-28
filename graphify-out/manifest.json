@@ -1032,10 +1032,10 @@
     "semantic_hash": "6fa6d94fbb63c5db9836ad88dd54839c"
   },
   "skills/verification-before-completion/SKILL.md": {
-    "mtime": 1793215759.2987294,
-    "seen": 1793216030.7518618,
-    "ast_hash": "455fd18b2f63179a40b316ed5a01f19a",
-    "semantic_hash": "455fd18b2f63179a40b316ed5a01f19a"
+    "mtime": 1793216125.3307707,
+    "seen": 1793216183.5468833,
+    "ast_hash": "265e5b04aab9d0d7a889cd3483aa9f83",
+    "semantic_hash": "265e5b04aab9d0d7a889cd3483aa9f83"
   },
   "skills/writing-plans/SKILL.md": {
     "mtime": 1793212997.410001,
@@ -1098,10 +1098,10 @@
     "semantic_hash": "0eb7039161eaa29770ae6fee9f1a7c60"
   },
   "tests/test-refresh-graph.sh": {
-    "mtime": 1793215769.1178682,
-    "seen": 1793216030.7518492,
-    "ast_hash": "788f0af44baa43ac593c62be4308054d",
-    "semantic_hash": "788f0af44baa43ac593c62be4308054d"
+    "mtime": 1793216125.3313425,
+    "seen": 1793216183.5468726,
+    "ast_hash": "575511c066585f47d517d78668fda3dd",
+    "semantic_hash": "575511c066585f47d517d78668fda3dd"
   },
   "tests/test-sdd.sh": {
     "mtime": 1793165652.0956616,
