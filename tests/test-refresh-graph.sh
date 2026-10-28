@@ -181,7 +181,8 @@ sample = "## Graph Freshness\n- Built from commit: `abc`\n- Run `git rev-parse H
 out = rg.note_freshness(sample)
 check("refresh-graph.py status" in out and "compare to check" not in out and out.endswith("\n\n## Next\n") and "`abc`" in out,
       "the report's freshness note still sends readers to graphify update: %r" % out)
-check("- Check it: `python3 scripts/refresh-graph.py status`" in open("graphify-out/GRAPH_REPORT.md", encoding="utf-8").read(),
+report = open("graphify-out/GRAPH_REPORT.md", encoding="utf-8").read()
+check(rg.note_freshness(report) == report,
       "graphify-out/GRAPH_REPORT.md lost its freshness note: run python3 scripts/refresh-graph.py names "
       "(a hand-run graphify cluster-only or update writes graphify's own note)")
 ran, find, real = [], rg.importlib.util.find_spec, rg.cluster_only
