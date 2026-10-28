@@ -27,7 +27,7 @@ Plan for an engineer who knows the language but not this codebase or spec, and w
 
 If the spec covers multiple independent subsystems (brainstorming should have split it), suggest separate plans, one per subsystem, each producing working, testable software on its own.
 
-If the request names a source besides the target (another repo, a doc), each task names what it takes from it and the file, or the plan says why nothing there applies; unsure what the source is for, ask one question first.
+If the request names a source besides the target (another repo, a doc), each task names what it takes from it and the file (a task that takes nothing, like a baseline, says so), or the plan says why nothing there applies; unsure what the source is for, ask one question first.
 
 ### File structure
 
