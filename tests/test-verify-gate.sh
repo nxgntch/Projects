@@ -21,4 +21,8 @@ has "$(printf '{"session_id":"s4","transcript_path":"%s","tool_name":"mcp__githu
 [ "$(run s5 verified 'git commit -m fix')" = "{}" ] || fail "the gate denied a commit after verification-before-completion loaded"
 [ "$(run s6 slash 'git commit -m fix')" = "{}" ] || fail "the gate denied a commit after the slash command loaded the skill"
 [ "$(echo '{}' | gate)" = "{}" ] || fail "the gate denied a call with no session or transcript"
+# The deny reply is valid JSON naming the skill; a Windows transcript path (\\ in JSON) is still read.
+has "$(run s8 plain 'git commit -m x' | json '["hookSpecificOutput"]["permissionDecisionReason"]')" verification-before-completion
+cp "$T/verified.jsonl" "$T/"'win\path.jsonl'
+[ "$(run s9 'win\\path' 'git commit -m x')" = "{}" ] || fail "a transcript path with an escaped backslash was not read"
 echo PASS

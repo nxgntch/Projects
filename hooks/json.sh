@@ -16,6 +16,21 @@ json_true() {
   [[ $2 =~ $re ]]
 }
 
+# skill_gate_open <skill>: succeeds when a PreToolUse gate has nothing to ask: $INPUT names no session or transcript,
+# or the transcript shows <skill> loaded by a Skill call or its slash command (the contract's text naming it is not a
+# load). Otherwise sets SID and fails.
+skill_gate_open() {
+  local re='"session_id"[[:space:]]*:[[:space:]]*"([^"/\\]+)"' t
+  [[ $INPUT =~ $re ]] || return 0; SID=${BASH_REMATCH[1]}
+  re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
+  grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<" "$t" 2>/dev/null
+}
+
+# deny_tool <message>: prints the PreToolUse reply that denies the call, with <message> as the reason.
+deny_tool() {
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(escape_for_json "$1")"
+}
+
 # hook_block <claude|cursor> <message>: prints the stop reply, Claude's block or Cursor's followup_message.
 hook_block() {
   if [ "$1" = claude ]; then printf '{"decision":"block","reason":"%s"}\n' "$(escape_for_json "$2")"

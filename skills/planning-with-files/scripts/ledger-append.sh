@@ -32,7 +32,6 @@
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
 . "${SCRIPT_DIR}/plan-paths.sh"
 
 VALID_EVENTS="progress phase_complete error gate_block attest note"
@@ -40,15 +39,6 @@ VALID_EVENTS="progress phase_complete error gate_block attest note"
 usage() {
     printf "Usage: %s <event> <summary> [--agent NAME] [--phase N] [--files f1,f2]\n" "$0" >&2
     printf "  event one of: %s\n" "${VALID_EVENTS}" >&2
-}
-
-# The hooks' plan lookup; the legacy root plan's ledger lives beside it. A
-# refused selector or several open plans print nothing, so nothing is written.
-resolve_plan_dir() {
-    [ -f "${RESOLVER}" ] || return 1
-    plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
-    [ -f "${plan_file}" ] || return 1
-    dirname "${plan_file}"
 }
 
 # Sanitize agent name to [A-Za-z0-9_-]; empty result falls back to "main".
@@ -137,10 +127,13 @@ AGENT="$(sanitize_agent "${AGENT}")"
 SUMMARY="$(printf '%s' "${SUMMARY}" | tr '\r\n' '  ' | cut -c1-200)"
 SUMMARY="$(utf8_trim_incomplete "${SUMMARY}")"
 
-PLAN_DIR="$(resolve_plan_dir)" || {
+# The hooks' plan lookup; the legacy root plan's ledger lives beside it. A
+# refused selector or several open plans print nothing, so nothing is written.
+PLAN_FILE="$(pwf_plan_file)" || {
     printf "[ledger-append] No single plan resolved (a refused PLAN_ID or PWF_PLAN_ROOT, or several open plans); nothing was written.\n" >&2
     exit 1
 }
+PLAN_DIR="$(dirname "${PLAN_FILE}")"
 LEDGER_FILE="${PLAN_DIR}/ledger-${AGENT}.jsonl"
 
 TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

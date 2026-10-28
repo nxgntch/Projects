@@ -55,6 +55,12 @@ export const shown = (s: string): string =>
 /** `s` without terminal control codes (newline and tab kept), so model text cannot redraw the screen or set the clipboard. */
 export const plain = (s: string): string => s.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "");
 
+/** `s` as one POSIX shell word. */
+export const quote = (s: string): string => `'${s.replace(/'/g, "'\\''")}'`;
+
+/** An error's message (or any thrown value) on one line, for a one-line report. */
+export const oneLine = (e: unknown): string => String(e instanceof Error ? e.message : e).replace(/\s*\n\s*/g, " ");
+
 /** Runs a command in `root`, keeping the last `chars` (default settings.outputChars) of its output. */
 export function shell(root: string, command: string, seconds = settings.commandTimeoutSeconds, chars = settings.outputChars): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {

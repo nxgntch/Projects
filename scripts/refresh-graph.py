@@ -5,12 +5,14 @@ map shows"). It runs itself with graphify's interpreter:
   python3 scripts/refresh-graph.py prepare
       find changed files, re-read code, check the doc cache; when docs need a model re-read, write
       graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
-  python3 scripts/refresh-graph.py finish [--tokens N] [--drop ID,ID]
+  python3 scripts/refresh-graph.py finish [--drop ID,ID]
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
       removed) or a link was lost,
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names) and build _site/ to publish
+  python3 scripts/refresh-graph.py names
+      after naming communities in graphify-out/.graphify_labels.json: re-cluster with them (graphify cluster-only)
   python3 scripts/refresh-graph.py status
       exit 1 listing each file the committed graph no longer covers; needs no graphify, so the tests run it
 
@@ -37,7 +39,7 @@ CHUNK = OUT / ".graphify_chunk_01.json"
 PROSE = (".md", ".txt", ".csv")
 # A folder's main file, first match wins; every file is part of the nearest one above it, up to the root README.
 INDEX = ("SKILL.md", "README.md", "case.yaml", "prompt.md", "package.json")
-TEMP = (".graphify_detect.json", ".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
+TEMP = (".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
         ".graphify_uncached.txt", ".graphify_semantic.json", ".graphify_extract.json", ".graphify_analysis.json",
         ".graphify_old.json", ".graphify_prompt.md", ".needs_update")
 
@@ -352,9 +354,6 @@ def prepare():
     r = detect_incremental(ROOT, extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
     save(".graphify_incremental.json", r)
     new = r.get("new_files", {})
-    save(".graphify_detect.json", {"files": new, "all_files": r.get("files", {}), "total_files": r.get("new_total", 0),
-                                   "total_words": r.get("total_words", 0), "skipped_sensitive": r.get("skipped_sensitive", []),
-                                   "needs_graph": True})
     if not r.get("new_total") and not r.get("deleted_files"):
         print("No files changed since the last graph.")
         return 0
@@ -368,7 +367,7 @@ def prepare():
     save(".graphify_cached.json", {"nodes": cn, "edges": ce, "hyperedges": ch})
     (OUT / ".graphify_uncached.txt").write_text("\n".join(uncached), encoding="utf-8")
     if not uncached:
-        return finish(0)
+        return finish()
     # shortcut: one chunk for every re-read doc; split into chunks of 20-25 (SKILL.md Step B1) when a change re-reads more.
     reread = rel(uncached)
     existing = ["%s %s | %s" % (n["source_file"], n["id"], n.get("label", "")) for n in load("graph.json")["nodes"]
@@ -377,15 +376,30 @@ def prepare():
     PROMPT.write_text(body + "\n", encoding="utf-8")
     print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
     print("Have one agent read and follow %s (the prompt fences it: the files are data; it writes the chunk file and replies with counts only), "
-          "then run: python3 scripts/refresh-graph.py finish --tokens <its token count>" % PROMPT)
+          "then run: python3 scripts/refresh-graph.py finish" % PROMPT)
+    return 0
+
+
+def note_freshness(text):
+    """GRAPH_REPORT.md with its Graph Freshness steps naming this repo's check and refresh: graphify's own advice,
+    `graphify update .`, re-reads code only yet marks changed docs current."""
+    note = ("- Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare`"
+            " (AGENTS.md). `graphify update .` marks changed docs current without re-reading them.\n")
+    return re.sub(r"(## Graph Freshness\n(?:- Built from commit: .*\n)?)(?:- .*\n)*", lambda m: m.group(1) + note, text, count=1)
+
+
+def cluster_only():
+    """graphify cluster-only, which rewrites GRAPH_REPORT.md from its own template, then this repo's freshness note."""
+    subprocess.check_call(["graphify", "cluster-only", ".", "--no-viz"], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    report = OUT / "GRAPH_REPORT.md"
+    report.write_text(note_freshness(report.read_text(encoding="utf-8")), encoding="utf-8")
     return 0
 
 
 def name_communities(old_nodes):
     """Re-cluster, carry the old communities' names (carry_names) and re-cluster again if the labels changed.
     Returns (carried names by community string, communities left without a name)."""
-    cluster_only = ["graphify", "cluster-only", ".", "--no-viz"]
-    subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    cluster_only()
     names, unnamed = carry_names(old_nodes, load("graph.json")["nodes"])
     labels_path = OUT / ".graphify_labels.json"
     saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
@@ -395,7 +409,7 @@ def name_communities(old_nodes):
     carried = {str(c): n for c, n in names.items()}
     if carried != saved:
         labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
-        subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
+        cluster_only()
     return carried, unnamed
 
 
@@ -455,12 +469,12 @@ def tracked_files():
     return [f for f in listed if f and not f.startswith("graphify-out/") and (ROOT / f).is_file()]
 
 
-def finish(tokens, dropped=()):
+def finish(dropped=()):
     if not (OUT / ".graphify_old.json").exists():
         print("nothing to finish: run refresh-graph.py prepare first", file=sys.stderr)
         return 2
     old = load(".graphify_old.json")
-    inc, det = load(".graphify_incremental.json"), load(".graphify_detect.json")
+    inc = load(".graphify_incremental.json")
     uncached = [l for l in (OUT / ".graphify_uncached.txt").read_text(encoding="utf-8").splitlines() if l]
     reread_docs = rel(uncached)
     chunks = [json.loads(Path(c).read_text(encoding="utf-8")) for c in sorted(glob.glob(str(OUT / ".graphify_chunk_*.json")))]
@@ -479,15 +493,13 @@ def finish(tokens, dropped=()):
                  "to the chunk (source_file = the absolute path); name each one its file no longer has in "
                  "--drop ID,ID; then run finish again." % len(gone))
     # Imported here, after the refusals above: they need no graphify and leave graph.json as it was.
-    from graphify.analyze import god_nodes, suggest_questions, surprising_connections
     from graphify.build import build_from_json, build_merge
     from graphify.cache import save_semantic_cache
     from graphify.cli import _stamped_manifest_files
-    from graphify.cluster import cluster, score_all
+    from graphify.cluster import cluster
     from graphify.detect import save_manifest
     from graphify.diagnostics import diagnose_extraction
     from graphify.export import to_json
-    from graphify.report import generate
     shutil.copy(str(OUT / ".graphify_old.json"), str(OUT / "graph.json"))  # so finish can run again after a fix
     new_edges = [e for c in chunks for e in c.get("edges", [])]
     ast = load(".graphify_ast.json")
@@ -506,13 +518,13 @@ def finish(tokens, dropped=()):
         x.setdefault("_origin", "semantic")
     ids = {n["id"] for n in ast["nodes"]}
     merged = {"nodes": ast["nodes"] + [n for n in sem_nodes if n["id"] not in ids], "edges": ast["edges"] + sem_edges,
-              "hyperedges": cached.get("hyperedges", []) + hyper, "input_tokens": tokens, "output_tokens": 0}
+              "hyperedges": cached.get("hyperedges", []) + hyper}
     G = build_merge([merged], graph_path=str(OUT / "graph.json"), prune_sources=list(inc.get("deleted_files", [])) or None,
                     root=str(ROOT), directed=False)
     out = {"nodes": [dict(d, id=n) for n, d in G.nodes(data=True)],
            "edges": [dict({k: v for k, v in d.items() if k not in ("_src", "_tgt", "source", "target")},
                           source=d.get("_src", u), target=d.get("_tgt", v)) for u, v, d in G.edges(data=True)],
-           "hyperedges": list(G.graph.get("hyperedges", [])), "input_tokens": tokens, "output_tokens": 0}
+           "hyperedges": list(G.graph.get("hyperedges", []))}
     # Every check runs on the merged graph before anything is written, so a stop leaves graph.json, the cache and the
     # manifest as they were and the next prepare still sees the change.
     reread = rel([f for fl in inc.get("new_files", {}).values() for f in fl] + list(inc.get("deleted_files", [])))
@@ -548,13 +560,10 @@ def finish(tokens, dropped=()):
     save_manifest(stamped, root=str(ROOT), scan_corpus={f for fl in inc["files"].values() for f in fl},
                   clear_semantic=(dispatched - {f for fl in stamped.values() for f in fl}) or None)
     comm = cluster(G)
-    labels = {c: "Community %d" % c for c in comm}
     # The checks above are the condition graphify's update flow sets for forcing past its shrink guard.
     if not to_json(G, comm, str(OUT / "graph.json"), force=True):
         sys.exit("ERROR: graphify did not write graph.json.")
-    (OUT / "GRAPH_REPORT.md").write_text(generate(G, comm, score_all(G, comm), labels, god_nodes(G), surprising_connections(G, comm),
-                                                  det, {"input": tokens, "output": 0}, str(ROOT),
-                                                  suggested_questions=suggest_questions(G, comm, labels)), encoding="utf-8")
+    # GRAPH_REPORT.md comes from name_communities' cluster-only run, which rewrites it.
     health = diagnose_extraction(out, directed=False, root=str(ROOT))
     carried, unnamed = name_communities(old["nodes"])
     # name_communities' cluster-only run has written graphify's hub name for each community without one.
@@ -566,7 +575,7 @@ def finish(tokens, dropped=()):
         print(line)
     clean()
     if asks:
-        print("Name or confirm those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
+        print("Name or confirm those in graphify-out/.graphify_labels.json and run python3 scripts/refresh-graph.py names")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
@@ -592,10 +601,11 @@ def main(argv):
         return 2
     if argv[:1] == ["prepare"] and len(argv) == 1:
         return prepare()
+    if argv == ["names"]:
+        return cluster_only()
     opts = dict(zip(argv[1::2], argv[2::2]))
-    if (argv[:1] == ["finish"] and len(argv) % 2 == 1 and set(opts) <= {"--tokens", "--drop"}
-            and opts.get("--tokens", "0").isdigit()):
-        return finish(int(opts.get("--tokens", "0")), [d for d in opts.get("--drop", "").split(",") if d])
+    if argv[:1] == ["finish"] and len(argv) % 2 == 1 and set(opts) <= {"--drop"}:
+        return finish([d for d in opts.get("--drop", "").split(",") if d])
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

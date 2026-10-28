@@ -3,7 +3,7 @@ import { createAgent } from "langchain";
 import * as z from "zod";
 import { settings, skillPrompt, type Step } from "./config.ts";
 import { Observation, Plan, Review, type Deps } from "./graph.ts";
-import { bound, changes, hooksFolder, initObservations, makeTools, shell, writeObservation } from "./tools.ts";
+import { bound, changes, hooksFolder, initObservations, makeTools, oneLine, shell, writeObservation } from "./tools.ts";
 
 const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
@@ -179,7 +179,7 @@ ${diff.output}` + (reply ? `\n\nThe implementer's reply to your last findings:\n
       try {
         for (const o of observations) files.push(await writeObservation(o, `orchestrator run: ${request}`));
       } catch (e) {
-        console.error(`observe step failed: ${String(e instanceof Error ? e.message : e).replace(/\s*\n\s*/g, " ")}`);
+        console.error(`observe step failed: ${oneLine(e)}`);
       }
       return files;
     },

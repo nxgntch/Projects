@@ -4,7 +4,7 @@ import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
 // A cycle (tools.ts imports graph.ts), safe because inside() is only called at run time.
-import { inside } from "./tools.ts";
+import { inside, oneLine, quote } from "./tools.ts";
 
 /** The file a design-system folder is named after. */
 const MASTER = "MASTER.md";
@@ -117,7 +117,6 @@ const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the la
 const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$/;
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
-const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 /** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
 const need = <T>(value: T | null, what: string): T => {
   if (value === null) throw new Error(`This step needs ${what}, and this run has none: start a new run`);
@@ -310,7 +309,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       try {
         return { observations: await deps.observe({ request: s.request, friction: s.friction }) };
       } catch (e) {
-        console.error(`observe step failed: ${String(e instanceof Error ? e.message : e).replace(/\s*\n\s*/g, " ")}`);
+        console.error(`observe step failed: ${oneLine(e)}`);
         return {};
       }
     })

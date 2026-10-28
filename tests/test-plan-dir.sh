@@ -116,6 +116,11 @@ rm -rf "$R/.pwf-locks"
 PWF_PLAN_ROOT="$R" sh "$PWF/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ] || fail "a pinned root plan got no ledger line"
 python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
 PWF_PLAN_ROOT="$R" sh "$PWF/attest-plan.sh" >/dev/null && [ -f "$R/.plan-attestation" ] || fail "a pinned root plan is not attested in .plan-attestation"
+# --target root follows the resolver's pin rule: a relative or non-directory pin is refused, a linked pin resolves physically.
+(cd "$R/.." && PWF_PLAN_ROOT="${R##*/}" exits 1 sh "$PWF/attest-plan.sh" --target root; has "$out" "--target root did not resolve to a plan")
+PWF_PLAN_ROOT="$R/task_plan.md" exits 1 sh "$PWF/attest-plan.sh" --target root
+ln -s "$R" "$TMP/pin-link"
+has "$(PWF_PLAN_ROOT="$TMP/pin-link" sh "$PWF/attest-plan.sh" --target root)" "Plan: $(cd "$R" && pwd -P)/task_plan.md"
 # A root plan has one attestation, pinned or not: re-attesting from its folder unlocks the pinned session.
 echo autonomous > "$R/.mode"; echo "edit" >> "$R/task_plan.md"; (cd "$R" && sh "$PWF/attest-plan.sh" >/dev/null)
 has "$(PWF_PLAN_ROOT="$R" bash "$ROOT/hooks/plan-inject.sh")" "ACTIVE PLAN"
@@ -183,6 +188,9 @@ for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit
 has "$(edit s1)" "planning-with-files"
 [ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
 [ "$(edit s2)" = "{}" ] || fail "another session shared the count"
+n=$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)
+[ "$(echo '{"tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ] || fail "an edit with no session id got a reply"
+[ "$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)" = "$n" ] || fail "an edit with no session id was counted"
 # Still no plan at a stop after 5 or more edits: the stop blocks once in that session; stop_hook_active and a session
 # with fewer edits pass.
 sstop() { echo "{\"session_id\":\"$1\"$2}" | bash "$ROOT/hooks/stop.sh" claude; }
@@ -205,4 +213,11 @@ repo gi; mkdir "$PLANNING"; ln -s "$TMP/made2" "$PLANNING/.gitignore"; init_plan
 # A gate counter a repo made a folder cannot count, so the gate turns off instead of blocking every turn.
 repo gatedir; init_plan --gated "Gate"; G=$(ls -d "$PLANNING"/*/); rm -f "$G.stop_blocks"; mkdir "$G.stop_blocks"
 has "$(bash "$PWF/check-complete.sh" --gate "${G}task_plan.md")" "Gate off"
+# A broken install with no resolve-plan-dir.sh writes nothing: the writers find no plan and exit 1.
+cp -R "$PWF" "$TMP/no-resolver"; rm "$TMP/no-resolver/resolve-plan-dir.sh"
+repo; phase_plan in_progress > task_plan.md
+exits 1 sh "$TMP/no-resolver/phase-status.sh" 1 complete; has "$out" "No task_plan.md found"
+exits 1 sh "$TMP/no-resolver/ledger-append.sh" note x; has "$out" "No single plan resolved"
+exits 1 sh "$TMP/no-resolver/attest-plan.sh"; has "$out" "No task_plan.md found"
+[ "$(ls -A | grep -vx .git)" = "task_plan.md" ] || fail "a script with no resolver wrote a file"
 echo PASS

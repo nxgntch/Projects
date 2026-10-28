@@ -9,7 +9,7 @@ import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, parsePlugin, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
 import { allChecks, buildGraph, slug, today, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
-import { changes, hooksFolder, initObservations, inside, observationFile, plain, shell, shown, writeObservation } from "../src/tools.ts";
+import { changes, hooksFolder, initObservations, inside, observationFile, oneLine, plain, quote, shell, shown, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];
@@ -753,6 +753,16 @@ test("commands the orchestrator runs also lose passwords, secret and private key
 test("shown makes invisible and bidi characters visible; plain drops terminal control codes", () => {
   expect(shown("a\u202eb")).toContain("\\u202e");
   expect(plain("\u001b]52;c;x\u0007hi")).toBe("]52;c;xhi");
+});
+
+test("quote makes any string one shell word", () => {
+  const s = `it's "a" $HOME \`x\`\nline`;
+  expect(execSync(`printf %s ${quote(s)}`, { encoding: "utf8", shell: "/bin/sh" })).toBe(s);
+});
+
+test("oneLine puts an error on one line", () => {
+  expect(oneLine(new Error("a\n   b"))).toBe("a b");
+  expect(oneLine("plain")).toBe("plain");
 });
 
 test("observationFile writes the frontmatter keys and body headings of the file-format template, in its order", () => {

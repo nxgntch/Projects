@@ -306,6 +306,13 @@ json_escape() {
 # output and exit. Callers set SCRIPT_DIR to this folder.
 pwf_resolve() ( _pwf_in_process=1; . "${SCRIPT_DIR}/resolve-plan-dir.sh" )
 
+# The hooks' plan lookup for scripts that write: prints the plan file, or
+# nothing and fails for a refused selector, several open plans or no file.
+pwf_plan_file() {
+    _pwf_plan="$(pwf_resolve --plan-file 2>/dev/null)"
+    [ -f "${_pwf_plan}" ] && printf "%s\n" "${_pwf_plan}"
+}
+
 # The project root the scripts that create or list plans work in: the
 # PWF_PLAN_ROOT pin when set (absolute, as the resolver requires), else the
 # cwd. Sets PROJECT_ROOT and PWF_ROOT_PIN (containment checks use the pin);

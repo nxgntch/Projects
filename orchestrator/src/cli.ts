@@ -12,7 +12,7 @@ import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { paths, settings } from "./config.ts";
 import { buildGraph } from "./graph.ts";
-import { inside, plain, shown } from "./tools.ts";
+import { inside, plain, quote, shown } from "./tools.ts";
 import { modelDeps } from "./workers.ts";
 
 const { values: opts, positionals } = parseArgs({
@@ -54,9 +54,7 @@ if (opts.thread && !(await saver.getTuple(config))) {
   process.exit(1);
 }
 // The flags a resume needs to find the same run: another --root has another checkpoint file, another --model another worker.
-const sh = (v: string) => (/^[\w@%+=:,./-]+$/.test(v) ? v : `'${v.replace(/'/g, `'\\''`)}'`);
-const resumeHint = (thread: string, root: string, model?: string) => `--thread ${thread} --root ${sh(root)}${model ? ` --model ${sh(model)}` : ""}`;
-const hint = resumeHint(thread, root, opts.model);
+const hint = `--thread ${thread} --root ${quote(root)}${opts.model ? ` --model ${quote(opts.model)}` : ""}`;
 console.log(`Thread ${thread}; stop any time and resume with ${hint}`);
 
 type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string } | { kind: "finish"; branch: string; base: string };
