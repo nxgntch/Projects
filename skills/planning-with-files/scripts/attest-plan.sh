@@ -38,17 +38,10 @@ resolve_from_slug_cwd() {
 resolve_plan_file() {
     if [ -n "${target:-}" ]; then
         if [ "${target}" = "root" ]; then
+            # The shared resolver's pin rule; a valid project-root junction is intentional, so resolve it.
+            pwf_project_root || return 1
             target_root="."
-            if [ -n "${PWF_PLAN_ROOT:-}" ]; then
-                # Match the shared resolver's supported absolute local pins.
-                # A valid project-root junction is intentional, so resolve it.
-                case "${PWF_PLAN_ROOT}" in
-                    \\\\*|//*|[A-Za-z]:[!\\/]*) return 1 ;;
-                    /*|[A-Za-z]:[\\/]*) ;;
-                    *) return 1 ;;
-                esac
-                target_root="$(cd "${PWF_PLAN_ROOT}" 2>/dev/null && pwd -P)" || return 1
-            fi
+            [ -z "${PWF_ROOT_PIN}" ] || target_root="$(cd "${PWF_ROOT_PIN}" 2>/dev/null && pwd -P)" || return 1
             [ ! -L "${target_root}/task_plan.md" ] || return 1
             [ -f "${target_root}/task_plan.md" ] || return 1
             printf "%s\n" "${target_root}/task_plan.md"

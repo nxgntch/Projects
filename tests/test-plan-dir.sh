@@ -116,6 +116,11 @@ rm -rf "$R/.pwf-locks"
 PWF_PLAN_ROOT="$R" sh "$PWF/ledger-append.sh" note "pinned" && [ -s "$R/ledger-main.jsonl" ] || fail "a pinned root plan got no ledger line"
 python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$R/ledger-main.jsonl"
 PWF_PLAN_ROOT="$R" sh "$PWF/attest-plan.sh" >/dev/null && [ -f "$R/.plan-attestation" ] || fail "a pinned root plan is not attested in .plan-attestation"
+# --target root follows the resolver's pin rule: a relative or non-directory pin is refused, a linked pin resolves physically.
+(cd "$R/.." && PWF_PLAN_ROOT="${R##*/}" exits 1 sh "$PWF/attest-plan.sh" --target root; has "$out" "--target root did not resolve to a plan")
+PWF_PLAN_ROOT="$R/task_plan.md" exits 1 sh "$PWF/attest-plan.sh" --target root
+ln -s "$R" "$TMP/pin-link"
+has "$(PWF_PLAN_ROOT="$TMP/pin-link" sh "$PWF/attest-plan.sh" --target root)" "Plan: $(cd "$R" && pwd -P)/task_plan.md"
 # A root plan has one attestation, pinned or not: re-attesting from its folder unlocks the pinned session.
 echo autonomous > "$R/.mode"; echo "edit" >> "$R/task_plan.md"; (cd "$R" && sh "$PWF/attest-plan.sh" >/dev/null)
 has "$(PWF_PLAN_ROOT="$R" bash "$ROOT/hooks/plan-inject.sh")" "ACTIVE PLAN"
