@@ -50,16 +50,13 @@ if [ -n "${PLAN_FILE}" ]; then
     PLAN_DIR="$(dirname "${PLAN_FILE}")"
 else
     SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd 2>/dev/null)" || SCRIPT_DIR="."
-    RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
-    if [ -f "${RESOLVER}" ]; then
-        if [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
-            [ "$GATE" -eq 1 ] || echo "[planning-with-files] Multiple plans are available. Set PLAN_ID=<slug> to read one plan's completion state."
-            exit 0
-        fi
-        # The hooks' lookup: the selected plan, else the root plan under a
-        # valid PWF_PLAN_ROOT pin or the cwd; empty when a selector is refused.
-        PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
+    if [ "$(pwf_resolve --check-ambiguity 2>/dev/null)" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
+        [ "$GATE" -eq 1 ] || echo "[planning-with-files] Multiple plans are available. Set PLAN_ID=<slug> to read one plan's completion state."
+        exit 0
     fi
+    # The hooks' lookup: the selected plan, else the root plan under a
+    # valid PWF_PLAN_ROOT pin or the cwd; empty when a selector is refused.
+    PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
     if [ -n "${PLAN_FILE}" ]; then
         PLAN_DIR="$(dirname "${PLAN_FILE}")"
     elif [ -n "${PLAN_ID:-}" ] || [ -n "${PWF_PLAN_ROOT:-}" ]; then

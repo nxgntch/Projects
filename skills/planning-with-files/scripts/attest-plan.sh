@@ -20,7 +20,6 @@
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-RESOLVER="${SCRIPT_DIR}/resolve-plan-dir.sh"
 # Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
 [ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "${SCRIPT_DIR}/plan-paths.sh"
@@ -50,7 +49,6 @@ resolve_plan_file() {
         slug_is_valid "${target}" || return 1
         # Reuse the binding, project-pin and containment rules. A flag replaces
         # PLAN_ID for this call only.
-        [ -f "${RESOLVER}" ] || return 1
         target_dir="$(PLAN_ID="${target}" pwf_resolve 2>/dev/null)" || return 1
         [ -n "${target_dir}" ] || return 1
         # Use the shell's physical path spelling: native Windows backslashes
@@ -65,7 +63,6 @@ resolve_plan_file() {
     # The hooks' plan lookup. A bare task_plan.md means no named plan was
     # picked; an absolute script path does not change the invoking shell's
     # cwd, so a slug plan directory as cwd keeps slug-mode storage.
-    [ -f "${RESOLVER}" ] || return 1
     plan_file="$(pwf_resolve --plan-file 2>/dev/null)"
     if [ -z "${plan_file}" ] && [ "${AMBIGUITY}" = "PWF_PLAN_AMBIGUOUS_V1" ]; then
         printf "[plan-attest] Multiple plans are available. Set PLAN_ID=<slug>; nothing was attested.\n" >&2

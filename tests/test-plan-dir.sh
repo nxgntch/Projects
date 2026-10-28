@@ -210,4 +210,11 @@ repo gi; mkdir "$PLANNING"; ln -s "$TMP/made2" "$PLANNING/.gitignore"; init_plan
 # A gate counter a repo made a folder cannot count, so the gate turns off instead of blocking every turn.
 repo gatedir; init_plan --gated "Gate"; G=$(ls -d "$PLANNING"/*/); rm -f "$G.stop_blocks"; mkdir "$G.stop_blocks"
 has "$(bash "$PWF/check-complete.sh" --gate "${G}task_plan.md")" "Gate off"
+# A broken install with no resolve-plan-dir.sh writes nothing: the writers find no plan and exit 1.
+cp -R "$PWF" "$TMP/no-resolver"; rm "$TMP/no-resolver/resolve-plan-dir.sh"
+repo; phase_plan in_progress > task_plan.md
+exits 1 sh "$TMP/no-resolver/phase-status.sh" 1 complete; has "$out" "No task_plan.md found"
+exits 1 sh "$TMP/no-resolver/ledger-append.sh" note x; has "$out" "No single plan resolved"
+exits 1 sh "$TMP/no-resolver/attest-plan.sh"; has "$out" "No task_plan.md found"
+[ "$(ls -A | grep -vx .git)" = "task_plan.md" ] || fail "a script with no resolver wrote a file"
 echo PASS
