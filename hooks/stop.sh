@@ -15,9 +15,7 @@ PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan: the first stop after post-tool-use.sh counted 5 or more edits in this session asks once for one.
-    re='"(session_id|conversation_id)"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'
-    [[ $INPUT =~ $re ]] || exit 0
-    COUNT="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-nudge/${BASH_REMATCH[2]}"
+    COUNT="$(nudge_file "$INPUT")" || exit 0
     . "$HOOK_DIR/json.sh"
     json_true stop_hook_active "$INPUT" && exit 0
     EDITS=$(( $(wc -l 2>/dev/null < "$COUNT") + 0 ))

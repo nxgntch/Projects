@@ -188,6 +188,9 @@ for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit
 has "$(edit s1)" "planning-with-files"
 [ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
 [ "$(edit s2)" = "{}" ] || fail "another session shared the count"
+n=$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)
+[ "$(echo '{"tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ] || fail "an edit with no session id got a reply"
+[ "$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)" = "$n" ] || fail "an edit with no session id was counted"
 # Still no plan at a stop after 5 or more edits: the stop blocks once in that session; stop_hook_active and a session
 # with fewer edits pass.
 sstop() { echo "{\"session_id\":\"$1\"$2}" | bash "$ROOT/hooks/stop.sh" claude; }
