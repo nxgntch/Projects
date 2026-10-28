@@ -3,7 +3,7 @@ import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
-// A cycle (tools.ts imports graph.ts), safe because inside() is only called at run time.
+// A cycle (tools.ts imports graph.ts), safe because graph.ts calls tools.ts exports only at run time.
 import { inside, oneLine, quote } from "./tools.ts";
 
 /** The file a design-system folder is named after. */

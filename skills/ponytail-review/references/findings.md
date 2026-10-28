@@ -22,6 +22,11 @@ The list runs 1 to 6 in this order. Each SKILL.md gives its own Missing test
    bodies); measure it and compare with the host's listing budget.
 - **6. Lean:** code that should not exist or should be smaller. Split by job,
    never by line count or into helpers that only shorten a function.
+   Dead code includes a value that is accepted and written but reaches no
+   reader: trace each option, flag and config value to an output that survives
+   the run (a kept file, stdout, a later step); one whose only output is
+   overwritten or deleted later in the same run is dead, with the code that
+   feeds it.
 
 ## Output
 
