@@ -144,10 +144,10 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skill (optional):** `graphify install --platform claude` adds graphify's
   skill to Claude Code; `scripts/refresh-graph.py` reads the installed package,
   not the skill.
-- **Build or refresh:** `graphify update .` reads code only, with no LLM; docs
-  and other files need graphify's own skill. For a change here,
-  `python3 scripts/refresh-graph.py prepare|finish` runs that skill's update in two commands
-  (`prepare`, then `finish` after the one extraction agent; see `AGENTS.md`).
+- **Build or refresh:** for a change here, run `python3 scripts/refresh-graph.py prepare`,
+  then `finish` after the one extraction agent (see `AGENTS.md`). Skip `graphify update .`
+  here: it reads code only, yet marks changed docs current without re-reading them, so
+  `refresh-graph.py status` stops listing them.
 - **Page templates skipped:** `.graphifyignore` keeps `scripts/*.html` out of
   graphify's document re-reads; `repo-map.py` names them, so path links keep
   them in the graph.
