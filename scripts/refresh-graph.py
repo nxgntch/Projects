@@ -11,6 +11,8 @@ map shows"). It runs itself with graphify's interpreter:
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names) and build _site/ to publish
+  python3 scripts/refresh-graph.py names
+      after naming communities in graphify-out/.graphify_labels.json: re-cluster with them (graphify cluster-only)
   python3 scripts/refresh-graph.py status
       exit 1 listing each file the committed graph no longer covers; needs no graphify, so the tests run it
 
@@ -378,11 +380,26 @@ def prepare():
     return 0
 
 
+def note_freshness(text):
+    """GRAPH_REPORT.md with its Graph Freshness steps naming this repo's check and refresh: graphify's own advice,
+    `graphify update .`, re-reads code only yet marks changed docs current."""
+    note = ("- Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare`"
+            " (AGENTS.md). `graphify update .` marks changed docs current without re-reading them.\n")
+    return re.sub(r"(## Graph Freshness\n(?:- Built from commit: .*\n)?)(?:- .*\n)*", lambda m: m.group(1) + note, text, count=1)
+
+
+def cluster_only():
+    """graphify cluster-only, which rewrites GRAPH_REPORT.md from its own template, then this repo's freshness note."""
+    subprocess.check_call(["graphify", "cluster-only", ".", "--no-viz"], cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    report = OUT / "GRAPH_REPORT.md"
+    report.write_text(note_freshness(report.read_text(encoding="utf-8")), encoding="utf-8")
+    return 0
+
+
 def name_communities(old_nodes):
     """Re-cluster, carry the old communities' names (carry_names) and re-cluster again if the labels changed.
     Returns (carried names by community string, communities left without a name)."""
-    cluster_only = ["graphify", "cluster-only", ".", "--no-viz"]
-    subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
+    cluster_only()
     names, unnamed = carry_names(old_nodes, load("graph.json")["nodes"])
     labels_path = OUT / ".graphify_labels.json"
     saved = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else {}
@@ -392,7 +409,7 @@ def name_communities(old_nodes):
     carried = {str(c): n for c, n in names.items()}
     if carried != saved:
         labels_path.write_text(json.dumps(carried, ensure_ascii=False), encoding="utf-8")
-        subprocess.check_call(cluster_only, cwd=str(ROOT), stdout=subprocess.DEVNULL)
+        cluster_only()
     return carried, unnamed
 
 
@@ -558,7 +575,7 @@ def finish(dropped=()):
         print(line)
     clean()
     if asks:
-        print("Name or confirm those in graphify-out/.graphify_labels.json and run graphify cluster-only . --no-viz")
+        print("Name or confirm those in graphify-out/.graphify_labels.json and run python3 scripts/refresh-graph.py names")
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
@@ -584,6 +601,8 @@ def main(argv):
         return 2
     if argv[:1] == ["prepare"] and len(argv) == 1:
         return prepare()
+    if argv == ["names"]:
+        return cluster_only()
     opts = dict(zip(argv[1::2], argv[2::2]))
     if argv[:1] == ["finish"] and len(argv) % 2 == 1 and set(opts) <= {"--drop"}:
         return finish([d for d in opts.get("--drop", "").split(",") if d])

@@ -177,6 +177,10 @@ check("cost.json" not in open("scripts/refresh-graph.py").read(), "finish still 
 src = open("scripts/refresh-graph.py").read()
 check("generate(" not in src and "--tokens" not in src and ".graphify_detect.json" not in src,
       "finish still writes GRAPH_REPORT.md, which graphify cluster-only overwrites in the same run, or still asks for --tokens")
+sample = "## Graph Freshness\n- Built from commit: `abc`\n- Run `git rev-parse HEAD` and compare to check if the graph is stale.\n- Run `graphify update .` after code changes (no API cost).\n\n## Next\n"
+out = rg.note_freshness(sample)
+check("refresh-graph.py status" in out and "compare to check" not in out and out.endswith("\n\n## Next\n") and "`abc`" in out,
+      "the report's freshness note still sends readers to graphify update: %r" % out)
 # finish refuses before it imports graphify (not installed here) or touches graph.json: a chunk that leaves out an old node.
 rg.OUT = Path(tempfile.mkdtemp())
 rg.ROOT = Path(tempfile.mkdtemp())
