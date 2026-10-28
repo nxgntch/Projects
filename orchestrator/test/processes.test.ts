@@ -115,7 +115,7 @@ test.concurrent("a run that ends stopped leaves no checkpoints, and its hint car
   expect(r.status).toBe(1);
   expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
   expect(r.stdout).toMatch(/--thread \S+ --root /);
-  expect(String(r.stdout)).toContain(`--root '${root}' --model claude-code:m`);
+  expect(String(r.stdout)).toContain(`--root '${root}' --model 'claude-code:m'`);
   expect((await cli(["--root", root, "--auto", "x"])).stdout).not.toContain("--model");
 });
 
