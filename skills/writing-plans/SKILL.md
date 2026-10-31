@@ -35,6 +35,8 @@ Before defining tasks, map which files will be created or modified and what each
 
 If `graphify-out/graph.json` exists, run `graphify affected "<symbol>"` for each symbol the spec changes, then grep for it (the graph misses dependents); each file either finds goes in the map or gets a line saying why not.
 
+For a change to data, an interface or a release (a schema or migration, an API, file format or CLI others consume, a deploy), the map also names each consumer and provider, the deployment order and how long old and new must work side by side, and each step's rollback command or that it cannot be undone. A missing item is a question for your human partner, not a gap the plan leaves.
+
 - One clear responsibility and a well-defined interface per file; prefer small, focused files over large ones that do too much.
 - Files that change together live together: split by responsibility, not by technical layer.
 - In existing codebases, follow established patterns and don't unilaterally restructure; splitting a file you modify that has grown unwieldy is reasonable.
@@ -223,3 +225,5 @@ Fix issues inline; no re-review. A spec requirement with no task gets a task.
 ## Files
 
 - this skill's `scripts/plans-dir`: run before saving a plan; prints the folder to save in (`docs/plans`, or `$PWF_PLANS_ROOT/<repo>` when set) and warns when it will not sync (in a cloud session it then prints `docs/plans` instead) or when run from the repo that holds `PWF_PLANS_ROOT`; run it from the repo the plan is for.
+
+The high-risk questions in File structure are adapted from change-impact in ECC 2.2.3 (affaan-m/ECC), MIT licensed.
