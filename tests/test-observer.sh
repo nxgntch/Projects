@@ -45,6 +45,12 @@ mkdir -p "$T/redir"; echo "$T/ws/log/observation" > "$T/redir/redirect"
 has "$(PWF_OBSERVE_ROOT="$T/redir" bash "$S/session-start-scan.sh")" "files: 1"
 has "$(PWF_OBSERVE_ROOT="$T/redir" bash "$R/hooks/observe.sh" status)" "1 open observations"
 echo rel/log > "$T/redir/redirect"; exits 2 env PWF_OBSERVE_ROOT="$T/redir" bash "$S/new-observation.sh" y; has "$out" ABSOLUTE
+# A redirect to an empty log: the NOTE names the redirect file in the root that was set, the one observe_root reads.
+mkdir -p "$T/r2" "$T/empty"; echo "$T/empty" > "$T/r2/redirect"; PWF_OBSERVE_ROOT="$T/r2" bash "$S/init-workspace.sh" >/dev/null
+out=$(cd "$T/ws" && PWF_OBSERVE_ROOT="$T/r2" bash "$S/session-start-scan.sh"); has "$out" "$T/r2/redirect"; lacks "$out" "$T/empty/redirect"
+# A relative root is refused before any redirect in it is read.
+mkdir -p "$T/rr/rel"; echo "$T/ws/log/observation" > "$T/rr/rel/redirect"
+( cd "$T/rr" && exits 2 env PWF_OBSERVE_ROOT=rel bash "$S/new-observation.sh" y; has "$out" ABSOLUTE )
 # The scan reports this log alone: another project's log under the root's parent is not listed.
 mkdir -p "$T/other/skill-observations/observation-log"
 out=$(bash "$S/session-start-scan.sh")

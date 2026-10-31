@@ -21,8 +21,8 @@ if [[ $INPUT =~ $re ]]; then
   [[ $CMD =~ $re ]] || pass
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
-  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…") and an
-  # abbreviated --no-verify (--no-verif) go unchecked; add them if one is ever used.
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"), an
+  # abbreviated --no-verify (--no-verif) and a commit after a `<<WORD` inside quoted text go unchecked; add them if one is ever used.
   # Quotes go across lines (a message spans them); then a continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/}; done
@@ -30,8 +30,9 @@ if [[ $INPUT =~ $re ]]; then
   sub='git([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*[[:space:]]+'
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
-  shopt -s nocasematch; [[ $Q =~ -c[[:space:]]*core\.hookspath ]] && hp=1; shopt -u nocasematch
-  if [[ $Q =~ $nv || $Q =~ $n || -n ${hp-} ]]; then
+  hp="git([[:space:]]+[^;&|]*)?[[:space:]]-c[[:space:]]*core\.hookspath[^;&|]*[[:space:]](commit|push)"   # on this commit or push only
+  shopt -s nocasematch; [[ $Q =~ $hp ]] && hpx=1; shopt -u nocasematch
+  if [[ $Q =~ $nv || $Q =~ $n || -n ${hpx-} ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n or -c core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi

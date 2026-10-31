@@ -49,5 +49,6 @@ has "$(run s23 verified 'git commit -m x \\\n  --no-verify')" "$deny"
 for c in 'git commit -m x --no-verify\ngit push' 'git commit -m x --no-verify; echo ok' 'git push --no-verify&&echo ok'; do
   has "$(run s25 verified "$c")" "$deny"   # a flag right before the next command still counts
 done
+[ "$(run s26 verified 'git -c core.hooksPath=.githooks log; git commit -m x')" = "{}" ] || fail "a hooks path on another git command refused this commit"
 [ "$(run s24 plain 'echo a\\ngit push')" = "{}" ] || fail "an escaped backslash before n was read as a newline"
 echo PASS
