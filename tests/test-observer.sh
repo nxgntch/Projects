@@ -39,6 +39,12 @@ PWF_OBSERVE_ROOT="$T/clone/observation" PWF_OBSERVE_REMOTE="$T/remote.git" bash 
 mkdir -p "$T/ws/repo" "$T/ws/log/observation/skill-observations/observation-log"; printf -- '---\nstatus: open\n---\n' > "$T/ws/log/observation/skill-observations/observation-log/0001-x.md"
 for w in "$T/ws" "$T/ws/repo"; do out=$(cd "$w" && PWF_OBSERVE_ROOT="$T/nosync" bash "$S/session-start-scan.sh"); has "$out" "NOTE: this log is empty, but $T/ws/log/observation"; done
 out=$(cd "$T/ws" && PWF_OBSERVE_ROOT="$T/ws/log/observation" bash "$S/session-start-scan.sh"); lacks "$out" "this log is empty"
+# A redirect file in the root (its first line an absolute root) moves every script and hook to that log; the empty-log NOTE says to write one.
+has "$(cd "$T/ws" && PWF_OBSERVE_ROOT="$T/nosync" bash "$S/session-start-scan.sh")" "$T/nosync/redirect"
+mkdir -p "$T/redir"; echo "$T/ws/log/observation" > "$T/redir/redirect"
+has "$(PWF_OBSERVE_ROOT="$T/redir" bash "$S/session-start-scan.sh")" "files: 1"
+has "$(PWF_OBSERVE_ROOT="$T/redir" bash "$R/hooks/observe.sh" status)" "1 open observations"
+echo rel/log > "$T/redir/redirect"; exits 2 env PWF_OBSERVE_ROOT="$T/redir" bash "$S/new-observation.sh" y; has "$out" ABSOLUTE
 # The scan reports this log alone: another project's log under the root's parent is not listed.
 mkdir -p "$T/other/skill-observations/observation-log"
 out=$(bash "$S/session-start-scan.sh")
