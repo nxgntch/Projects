@@ -75,6 +75,8 @@ const secret = await client.getSecretValue({ SecretId: 'prod/api-key' });
 const apiKey = JSON.parse(secret.SecretString).key;
 
 // FAIL: WRONG: Hardcoded
+const apiKey = 'hardcoded-api-key'; // In source
+
 // WEAKER: environment variables only (fine in app code, as SKILL.md rule 1 says; a cloud deployment should use a secrets manager)
 const apiKey = process.env.API_KEY; // Not rotated, not audited
 ```

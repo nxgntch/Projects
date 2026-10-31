@@ -58,7 +58,7 @@ Silently check for `.ai-style-rules.md` at the project root: absent, run Branch 
    > Choose: `1` follow X  `2` follow Y  `3` this is evolution, update rules  `4` I have a new rule
 
    Suspend until the user answers, then go to the next conflict.
-5. **Generate `.ai-style-rules.md`** with three mandatory sections:
+5. **Generate `.ai-style-rules.md`**, its header holding the HEAD commit (the fingerprint Branch B diffs from) and the scale tier, with three mandatory sections:
    - **[Golden Files]:** real exemplar paths, annotated with what they demonstrate;
    - **[Naming & State-Control Rules]:** concrete, checkable conventions;
    - **[DONTs]:** anti-patterns that must not propagate.
