@@ -1,0 +1,64 @@
+---
+name: secure-coding
+description: "Use when writing or changing code that handles authentication or authorization, user input or file uploads, secrets, API endpoints, payments or other sensitive data: a security checklist with patterns for each."
+license: MIT
+---
+
+# Secure Coding
+
+Make the code you write follow security best practices, and find the vulnerabilities in what it touches.
+
+## Rules
+
+Each area's checks. The FAIL and PASS code for each is in [references/patterns.md](references/patterns.md), under the same number.
+
+1. **Secrets:** no hardcoded API keys, tokens, or passwords; all secrets in environment variables, and code checks they exist; `.env.local` in .gitignore; no secrets in git history; production secrets in the hosting platform (Vercel, Railway).
+2. **Input validation:** all user inputs validated with schemas; file uploads restricted (size, type, extension); no direct use of user input in queries; whitelist validation (not blacklist); error messages don't leak sensitive info.
+3. **SQL injection:** NEVER concatenate SQL; all database queries use parameterized queries (the value goes in the params array, never in the string; use your driver's placeholder syntax); ORM/query builder used correctly; Supabase queries properly sanitized.
+4. **Authentication and authorization:** tokens stored in httpOnly cookies (not localStorage); authorization checks before sensitive operations; Row Level Security enabled in Supabase; role-based access control implemented; session management secure.
+5. **XSS:** user-provided HTML sanitized; CSP headers configured, starting strict and loosened only with a documented removal plan (never default to `'unsafe-inline'` or `'unsafe-eval'`: they neutralize much of CSP's protection and are temporary compatibility debt); no unvalidated dynamic content rendering; React's built-in XSS protection used.
+6. **CSRF:** CSRF tokens on state-changing operations; SameSite=Strict on all cookies; double-submit cookie pattern implemented.
+7. **Rate limiting:** on all API endpoints; stricter limits on expensive operations; IP-based; user-based (authenticated).
+8. **Sensitive data exposure:** no passwords, tokens, or secrets in logs; error messages generic for users; detailed errors only in server logs; no stack traces exposed to users.
+9. **Dependencies:** up to date; no known vulnerabilities (`npm audit` clean); lock files ALWAYS committed, and CI installs with `npm ci`; Dependabot enabled on GitHub; regular security updates.
+10. Security is not optional: one vulnerability can compromise the entire platform. When in doubt, err on the side of caution.
+
+## Method
+
+Activate when the code implements authentication or authorization, handles user input or file uploads, creates API endpoints, works with secrets or credentials, implements payment features, stores or transmits sensitive data, or integrates third-party APIs.
+
+1. For each area the change touches, apply its rule above, using the pattern in `references/patterns.md` as the model.
+2. Dependencies (rule 9): `npm audit` checks for vulnerabilities, `npm audit fix` fixes the automatically fixable ones, `npm update` updates, `npm outdated` lists outdated packages; other ecosystems have their own equivalents.
+3. Test it: an automated test each for authentication (401 without credentials), authorization (403 for a non-admin), input validation (400 for invalid input) and rate limiting (429 once the limit is passed); see "10. Security Testing" in the patterns.
+4. Cloud, infrastructure or CI/CD work: also follow [references/cloud-infrastructure-security.md](references/cloud-infrastructure-security.md).
+
+Further reading: [OWASP Top 10](https://owasp.org/www-project-top-ten/), [Next.js Security](https://nextjs.org/docs/security), [Supabase Security](https://supabase.com/docs/guides/auth), [Web Security Academy](https://portswigger.net/web-security).
+
+## Check
+
+Before ANY production deployment:
+
+- [ ] **Secrets**: No hardcoded secrets, all in env vars
+- [ ] **Input Validation**: All user inputs validated
+- [ ] **SQL Injection**: All queries parameterized
+- [ ] **XSS**: User content sanitized
+- [ ] **CSRF**: Protection enabled
+- [ ] **Authentication**: Proper token handling
+- [ ] **Authorization**: Role checks in place
+- [ ] **Rate Limiting**: Enabled on all endpoints
+- [ ] **HTTPS**: Enforced in production
+- [ ] **Security Headers**: CSP, X-Frame-Options configured
+- [ ] **Error Handling**: No sensitive data in errors
+- [ ] **Logging**: No sensitive data logged
+- [ ] **Dependencies**: Up to date, no vulnerabilities
+- [ ] **Row Level Security**: Enabled in Supabase
+- [ ] **CORS**: Properly configured
+- [ ] **File Uploads**: Validated (size, type)
+
+## Files
+
+- [references/patterns.md](references/patterns.md): the FAIL and PASS code for rules 1–9 and the security tests; read the section for the area you are changing.
+- [references/cloud-infrastructure-security.md](references/cloud-infrastructure-security.md): the cloud and infrastructure checklist (IAM, secrets managers, network, logging and monitoring, CI/CD, CDN, backups); read for cloud, infrastructure or pipeline work.
+- `LICENSE`: the upstream license named in the credit below.
+
+Adapted from security-review in ECC 2.2.3 by Affaan Mustafa (affaan-m/ECC), MIT licensed (see LICENSE); renamed secure-coding (the host has its own security-review command), the Solana and wallet parts cut, code samples moved to references/.

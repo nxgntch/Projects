@@ -48,6 +48,7 @@ ponytail owns _how little code_. The full contract is
 | [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md) | Search UI/UX styles, palettes, fonts and rules for interface work |
 | [terse](skills/terse/SKILL.md) | Get short, direct replies that keep every technical detail |
 | [benchmark-optimization-loop](skills/benchmark-optimization-loop/SKILL.md) | Make something faster with a measured, repeatable loop |
+| [secure-coding](skills/secure-coding/SKILL.md) | Check security while writing code that handles logins, input, secrets or payments |
 | [using-superpowers](skills/using-superpowers/SKILL.md) | Pick the right skill when unsure |
 
 ## A first session
