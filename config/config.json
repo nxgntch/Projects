@@ -90,7 +90,7 @@
     "budgets": {
       "sessionStartChars": 3300,
       "skillChars": 20000,
-      "descriptionChars": 5300,
+      "descriptionChars": 5400,
       "fileChars": [
         { "path": "skills/subagent-driven-development/SKILL.md", "chars": 10000 },
         { "path": "skills/ui-ux-pro-max/SKILL.md", "chars": 10000 },
