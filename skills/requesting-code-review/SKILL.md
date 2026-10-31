@@ -14,6 +14,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade.
 3. **Optional but valuable:** when stuck (fresh perspective), before refactoring (baseline), after fixing a complex bug.
 4. **Not inline:** don't review the diff yourself. As coordinator you need your context window to keep driving the work; the diff and evaluation belong in the reviewer's context, and only findings come back. Without a subagent tool, Method step 2 gives the one exception.
 5. **The context you give the reviewer:** precisely crafted, never your session's history, so it judges the work product, not your thought process.
+6. **Unattended merge:** when the work merges or ships with no human review (auto-merge, a scheduled publish, a deploy), dispatch two reviewers with the same filled prompt, neither shown the other's findings, and proceed only when both pass. After fixes, run both again as fresh subagents; after 3 rounds without two passes, stop and hand the findings to your human partner. Without a subagent tool, say the two-reviewer gate could not run and leave the merge to your human partner.
 
 ## Method
 
@@ -31,8 +32,10 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 ## Check
 
-The reviewer got the filled prompt and a BASE that is not `HEAD~1`; every Critical issue is fixed, every Important one is fixed before you proceed, and every disagreement was answered with technical reasoning, code/tests that prove it works, or a request for clarification.
+The reviewer got the filled prompt and a BASE that is not `HEAD~1`; every Critical issue is fixed, every Important one is fixed before you proceed, and every disagreement was answered with technical reasoning, code/tests that prove it works, or a request for clarification; an unattended merge had two independent passes.
 
 ## Files
 
 - [code-reviewer.md](code-reviewer.md): the reviewer's prompt template; send only its short prompt with the placeholders filled.
+
+The two-reviewer gate is adapted from santa-method by Ronald Skelton, in ECC 2.2.3 (affaan-m/ECC), MIT licensed.
