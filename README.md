@@ -17,6 +17,7 @@ its files.
 | rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
 | nextlevelbuilder/ui-ux-pro-max-skill | ui-ux-pro-max: offline UI/UX search and a persisted design system (MIT) |
 | JuliusBrussee/caveman | terse: short replies that keep every technical fact; adapted from Caveman, unofficial (Apache-2.0) |
+| affaan-m/ECC | benchmark-optimization-loop, secure-coding, inherit-legacy-style (MIT); the high-risk questions in writing-plans (from change-impact) and the two-reviewer gate in requesting-code-review (from santa-method by Ronald Skelton) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
@@ -46,6 +47,7 @@ ponytail owns _how little code_. The full contract is
 | [task-observer](skills/task-observer/SKILL.md) | Log friction and corrections, then propose skill fixes |
 | [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md) | Search UI/UX styles, palettes, fonts and rules for interface work |
 | [terse](skills/terse/SKILL.md) | Get short, direct replies that keep every technical detail |
+| [benchmark-optimization-loop](skills/benchmark-optimization-loop/SKILL.md) | Make something faster with a measured, repeatable loop |
 | [using-superpowers](skills/using-superpowers/SKILL.md) | Pick the right skill when unsure |
 
 ## A first session

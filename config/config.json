@@ -90,7 +90,7 @@
     "budgets": {
       "sessionStartChars": 3300,
       "skillChars": 20000,
-      "descriptionChars": 4400,
+      "descriptionChars": 5200,
       "fileChars": [
         { "path": "skills/subagent-driven-development/SKILL.md", "chars": 10000 },
         { "path": "skills/ui-ux-pro-max/SKILL.md", "chars": 10000 },
@@ -101,7 +101,7 @@
       ]
     },
     "preCommit": {"always": ["tests/test-config.sh", "tests/test-drift.sh"], "never": ["tests/test-refresh-graph.sh"], "runAllFor": ["tests/lib.bash", "config/config.json", ".githooks/"], "byPrefix": {"orchestrator/": ["tests/test-orchestrator.sh"]}},
-    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs"],
+    "upstreamOwners": ["obra", "OthmanAdi", "DietrichGebert", "rebelytics", "nextlevelbuilder", "thedotmack", "JuliusBrussee", "Graphify-Labs", "affaan-m"],
     "authorizedUpstream": [
       "git -C \"$root\" push -q -u origin \"HEAD:$b\" >/dev/null 2>&1",
       "claude -p --tools Read,Grep,Glob",
