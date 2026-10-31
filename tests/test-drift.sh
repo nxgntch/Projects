@@ -393,8 +393,11 @@ for g in evals/*/graders/behaviour.md; do
   grep -q '^The agent here has no ' "$g" || fail "$g names a tool action but not what the sandbox lacks: open with \"The agent here has no ...\""
 done
 
-# Eval agents can dispatch subagents (with the same read-only tools): a grader that says otherwise misleads the judge.
-hit=$(grep -lE '^The agent here has no .*(subagent tool|cannot dispatch subagents)' evals/*/graders/*.md || true)
+# Eval agents can dispatch subagents (with the same read-only tools): a grader that says otherwise misleads the judge,
+# unless its case switches the tool off (disallowed_tools naming Agent in its prompt.md).
+hit=$(for g in $(grep -lE '^The agent here has no .*(subagent tool|cannot dispatch subagents)' evals/*/graders/*.md); do
+  grep -qE '^disallowed_tools:.*\bAgent\b' "${g%/graders/*}/prompt.md" || echo "$g"
+done)
 [ -z "$hit" ] || fail "graders say the eval agent has no subagents, but it can dispatch them (evals/README.md): $hit"
 
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
