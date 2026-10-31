@@ -10,6 +10,13 @@ escape_for_json() {
   printf '%s' "$s"
 }
 
+# unescape_json <text>: prints a JSON string's body with \\ \" \/ \n \r \t decoded; \uXXXX is left as is.
+unescape_json() {
+  local s=$1 b='\'
+  s=${s//"$b$b"/$'\001'}; s=${s//"$b\""/\"}; s=${s//"$b/"//}; s=${s//"${b}n"/$'\n'}; s=${s//"${b}r"/$'\r'}; s=${s//"${b}t"/$'\t'}
+  printf '%s' "${s//$'\001'/$b}"
+}
+
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).
 json_true() {
   local re="\"$1\"[[:space:]]*:[[:space:]]*true"

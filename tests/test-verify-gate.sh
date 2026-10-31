@@ -25,4 +25,12 @@ has "$(printf '{"session_id":"s4","transcript_path":"%s","tool_name":"mcp__githu
 has "$(run s8 plain 'git commit -m x' | json '["hookSpecificOutput"]["permissionDecisionReason"]')" verification-before-completion
 cp "$T/verified.jsonl" "$T/"'win\path.jsonl'
 [ "$(run s9 'win\\path' 'git commit -m x')" = "{}" ] || fail "a transcript path with an escaped backslash was not read"
+# A commit or push that starts a later line is a commit too; a heredoc's body is data, and reading it uses up no ask.
+has "$(run s10 plain 'npm test\ngit commit -m x')" "$deny"
+[ "$(run s11 plain "cat >> f <<'EOF'\n  see git commit docs\nEOF")" = "{}" ] || fail "the gate read a heredoc body as a command"
+has "$(run s11 plain 'git commit -m x')" "$deny"
+has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
+[ "$(run s13 plain 'cat > f <<-EOF\n\tgit push\n\tEOF')" = "{}" ] || fail "the gate read a <<- heredoc body as a command"
+has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
+has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 echo PASS
