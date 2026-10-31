@@ -50,5 +50,6 @@ for c in 'git commit -m x --no-verify\ngit push' 'git commit -m x --no-verify; e
   has "$(run s25 verified "$c")" "$deny"   # a flag right before the next command still counts
 done
 [ "$(run s26 verified 'git -c core.hooksPath=.githooks log; git commit -m x')" = "{}" ] || fail "a hooks path on another git command refused this commit"
+[ "$(run s27 verified 'git -c core.hooksPath=.githooks log --grep commit')" = "{}" ] || fail "a hooks path on git log was called a commit"
 [ "$(run s24 plain 'echo a\\ngit push')" = "{}" ] || fail "an escaped backslash before n was read as a newline"
 echo PASS

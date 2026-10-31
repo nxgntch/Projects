@@ -74,7 +74,8 @@ const client = new SecretsManager({ region: 'us-east-1' });
 const secret = await client.getSecretValue({ SecretId: 'prod/api-key' });
 const apiKey = JSON.parse(secret.SecretString).key;
 
-// FAIL: WRONG: Hardcoded or in environment variables only
+// FAIL: WRONG: Hardcoded
+// WEAKER: environment variables only (fine in app code, as SKILL.md rule 1 says; a cloud deployment should use a secrets manager)
 const apiKey = process.env.API_KEY; // Not rotated, not audited
 ```
 
@@ -213,11 +214,11 @@ jobs:
 
 #### Supply Chain Security
 
+Use lock files and integrity checks: commit the lock file, and have CI install with `npm ci` for reproducible builds. Never make `npm ci` the package's own `install` script: npm runs that script during `npm ci`, so it calls itself forever. The checks as `package.json` scripts:
+
 ```json
-// package.json - Use lock files and integrity checks
 {
   "scripts": {
-    "install": "npm ci",  // Use ci for reproducible builds
     "audit": "npm audit --audit-level=moderate",
     "check": "npm outdated"
   }

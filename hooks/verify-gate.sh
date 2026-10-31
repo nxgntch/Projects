@@ -27,10 +27,11 @@ if [[ $INPUT =~ $re ]]; then
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/}; done
   Q=${Q//$'\\\n'/ }; Q=${Q//$'\n'/;}
-  sub='git([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*[[:space:]]+'
+  opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
+  sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
-  hp="git([[:space:]]+[^;&|]*)?[[:space:]]-c[[:space:]]*core\.hookspath[^;&|]*[[:space:]](commit|push)"   # on this commit or push only
+  hp="git${opt}[[:space:]]+-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)"   # on this commit or push only
   shopt -s nocasematch; [[ $Q =~ $hp ]] && hpx=1; shopt -u nocasematch
   if [[ $Q =~ $nv || $Q =~ $n || -n ${hpx-} ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n or -c core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."

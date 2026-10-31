@@ -13,6 +13,7 @@ deny='"permissionDecision":"deny"'
 out=$(edit s1 plain src/app.py); has "$out" "$deny"; has "$out" projects:ponytail; has "$out" projects:test-driven-development
 [ "$(edit s1 plain src/app.py)" = "{}" ] || fail "the gate denied twice in one session"
 [ "$(edit s2 plain docs/specs/x.md Write)" = "{}" ] || fail "the gate denied a Markdown file"
+for f in README.MD docs/page.mdx notes.markdown; do [ "$(edit s2 plain "$f")" = "{}" ] || fail "the gate denied a Markdown file: $f"; done
 has "$(edit s2 plain src/app.py Write)" "$deny"
 has "$(edit s3 ponytail src/app.py)" "$deny"
 [ "$(edit s4 both src/app.py)" = "{}" ] || fail "the gate denied an edit after both skills loaded"

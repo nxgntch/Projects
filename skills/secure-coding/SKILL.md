@@ -64,4 +64,4 @@ Before ANY production deployment:
 - [references/cloud-infrastructure-security.md](references/cloud-infrastructure-security.md): the cloud and infrastructure checklist (IAM, secrets managers, network, logging and monitoring, CI/CD, CDN, backups); read for cloud, infrastructure or pipeline work.
 - `LICENSE`: the upstream license named in the credit below.
 
-Adapted from security-review in ECC 2.2.3 by Affaan Mustafa (affaan-m/ECC), MIT licensed (see LICENSE); renamed secure-coding (the host has its own security-review command), the Solana and wallet parts cut, code samples moved to references/.
+Adapted from security-review in ECC 2.2.3 by Affaan Mustafa (affaan-m/ECC), MIT licensed (see LICENSE); renamed secure-coding (the host has its own security-review command), the Solana and wallet parts cut, code samples moved to references/, and the cloud reference's self-calling `npm ci` install script and its env-var label fixed.

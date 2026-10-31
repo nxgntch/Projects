@@ -7,7 +7,7 @@ INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 pass() { echo '{}'; exit 0; }
 
 re='"file_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
-case ${BASH_REMATCH[1]} in *.md) pass ;; esac
+case ${BASH_REMATCH[1]} in *.md|*.MD|*.mdx|*.markdown) pass ;; esac
 skill_gate_open ponytail && skill_gate_open test-driven-development && pass
 ASKED="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-code-gate/$SID"
 [ -e "$ASKED" ] && pass
