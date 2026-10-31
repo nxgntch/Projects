@@ -33,4 +33,11 @@ has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
 [ "$(run s13 plain 'cat > f <<-EOF\n\tgit push\n\tEOF')" = "{}" ] || fail "the gate read a <<- heredoc body as a command"
 has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
 has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
+# Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
+for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
+  out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
+done
+for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5'; do
+  [ "$(run s21 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
+done
 echo PASS

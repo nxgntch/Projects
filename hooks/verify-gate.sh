@@ -2,7 +2,8 @@
 # verification-before-completion: PreToolUse hook on Bash and on a pull request tool call. In a session that never loaded
 # verification-before-completion, the first git commit, git push or pull request is denied with one line naming the skill;
 # a second one goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
-# whatever was loaded. Always exits 0.
+# whatever was loaded. A commit or push that skips the git hooks (--no-verify, commit's -n, -c core.hooksPath) is denied
+# every time, loaded or not. Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 pass() { echo '{}'; exit 0; }
@@ -18,6 +19,18 @@ if [[ $INPUT =~ $re ]]; then
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   [[ $CMD =~ $re ]] || pass
+  # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
+  # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables and a quoted -c "core.hooksPath=…" go unchecked; add them if one is ever used.
+  Q=$(printf '%s\n' "$CMD" | sed -E -e "s/'[^']*'//g" -e 's/"([^"\\]|\\.)*"//g')
+  sub='git([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*[[:space:]]+'
+  nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:]]|$)"
+  n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
+  shopt -s nocasematch; [[ $Q =~ -c[[:space:]]*core\.hookspath ]] && hp=1; shopt -u nocasematch
+  if [[ $Q =~ $nv || $Q =~ $n || -n ${hp-} ]]; then
+    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n or -c core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
+    exit 0
+  fi
 fi
 skill_gate_open verification-before-completion && pass
 ASKED="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-verify-gate/$SID"
