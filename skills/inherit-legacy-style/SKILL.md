@@ -1,6 +1,6 @@
 ---
 name: inherit-legacy-style
-description: "Use when onboarding onto a hand-written codebase whose conventions no file records, when generated code drifts from the house style, or when asked to extract a project's unwritten coding rules: writes .ai-style-rules.md (golden files, naming rules, DONTs)."
+description: "Use when onboarding an AI agent onto a hand-written legacy codebase, when worried AI-generated code will drift from its conventions, when asked to extract a project's unwritten coding rules, or on /projects:inherit-legacy-style: writes .ai-style-rules.md (golden files, naming rules, DONTs) and an optional CLAUDE.md reference."
 allowed-tools: Read, Glob, Grep, Bash, Edit, Write, AskUserQuestion
 ---
 
@@ -13,7 +13,7 @@ Scan a legacy project for its implicit conventions along four meta-architecture 
 1. Do NOT skip the scale measurement: sampling a 30-file project starves it; full-scanning a 5,000-file repo blows up.
 2. Do NOT stack conflict questions: grilling is strictly one at a time.
 3. Do NOT overwrite old rules in incremental mode: always append evolution logs.
-4. Do NOT default to the `CLAUDE.md` reference without asking: enforcement strength is the user's call.
+4. Do NOT write the `CLAUDE.md` reference without asking: enforcement strength is the user's call.
 5. Do NOT judge syntax or tech-stack quality: this skill aligns meta-architecture only.
 6. Do NOT copy bugs from exemplar files: reuse structure, flag defects.
 7. When in doubt about signal strength, lean toward asking.
@@ -24,7 +24,7 @@ Needs Git (recommended; without Git, incremental mode falls back to file timesta
 
 ### Step 0: detect the mode
 
-Silently check for `.ai-style-rules.md` at the project root: absent, run Branch A (first-time full scan); present, run Branch B (incremental sniff). Announce the mode, and in Branch A the scale tier, in one line and proceed; never ask the user to pick.
+Silently check for `.ai-style-rules.md` at the project root: absent, run Branch A (first-time full scan); present, run Branch B (incremental sniff). Announce the mode in one line and proceed; never ask the user to pick.
 
 ### Branch A: first-time full scan
 
@@ -39,6 +39,8 @@ Silently check for `.ai-style-rules.md` at the project root: absent, run Branch 
    | Small | ≲ 50 | Full close-read every source |
    | Medium | 50–500 | Infra layer = full read; business layer = sample 2–3 per dimension |
    | Large | ≳ 500 | Strict sampling + budget cap; `--stat` summary first, then targeted reads |
+
+   Announce the scale tier in one line before scanning.
 
 2. **Scan along 4 dimensions:**
    1. **File Anatomy:** in-file declaration order (imports → types → main logic → helpers → export).
@@ -60,7 +62,7 @@ Silently check for `.ai-style-rules.md` at the project root: absent, run Branch 
    - **[Golden Files]:** real exemplar paths, annotated with what they demonstrate;
    - **[Naming & State-Control Rules]:** concrete, checkable conventions;
    - **[DONTs]:** anti-patterns that must not propagate.
-6. **Ask the user for enforcement strength** (`AskUserQuestion` where the host has it):
+6. **Ask the user for enforcement strength** (use `AskUserQuestion`):
    1. **Soft hook (recommended):** write an `@.ai-style-rules.md` reference into the project's `CLAUDE.md`.
    2. **No hook:** keep the rules file; the user references it by hand.
 
@@ -76,7 +78,7 @@ Silently check for `.ai-style-rules.md` at the project root: absent, run Branch 
 
 When `.ai-style-rules.md` is in context (loaded through `CLAUDE.md`), every code-writing task opens with a compliance declaration in the reasoning naming the exemplar being followed and the DONTs being avoided.
 
-For neighbouring work, the host's init (a new `CLAUDE.md`), code-review and simplify skills, where installed.
+Related skills: init initializes a new `CLAUDE.md` with codebase documentation; code-review reviews diffs for correctness and style issues; simplify reviews code for reuse and simplification opportunities.
 
 ## Check
 
