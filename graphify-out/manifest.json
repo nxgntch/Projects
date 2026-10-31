@@ -1620,16 +1620,16 @@
     "semantic_hash": "9aa32f3017c534308584ef631a69a05b"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1793446842.3579533,
-    "seen": 1793446884.6696703,
-    "ast_hash": "b39e6afc73b613fd13157b40889a6541",
-    "semantic_hash": "b39e6afc73b613fd13157b40889a6541"
+    "mtime": 1793447162.0627298,
+    "seen": 1793447342.6313055,
+    "ast_hash": "a1afb33bb0b373a13e96fb8a7167f350",
+    "semantic_hash": "a1afb33bb0b373a13e96fb8a7167f350"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1793446816.7588644,
-    "seen": 1793446884.6698413,
-    "ast_hash": "6dac775f26859c23200e37c6d5294ec8",
-    "semantic_hash": "6dac775f26859c23200e37c6d5294ec8"
+    "mtime": 1793447144.7227774,
+    "seen": 1793447342.6314595,
+    "ast_hash": "7e3dfdb9c755524d93dd19f0862899a9",
+    "semantic_hash": "7e3dfdb9c755524d93dd19f0862899a9"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1793426750.4627647,
@@ -1740,16 +1740,16 @@
     "semantic_hash": "f5590f12556f3d9b94cbf0727619bd78"
   },
   "hooks/code-gate.sh": {
-    "mtime": 1793429739.3739724,
-    "seen": 1793446444.9154572,
-    "ast_hash": "a62390e116c5498d14e317306f1515fb",
-    "semantic_hash": "a62390e116c5498d14e317306f1515fb"
+    "mtime": 1793447153.4722474,
+    "seen": 1793447342.631279,
+    "ast_hash": "06362983a59df13a398a060f8f698240",
+    "semantic_hash": "06362983a59df13a398a060f8f698240"
   },
   "tests/test-code-gate.sh": {
-    "mtime": 1793429721.3895252,
-    "seen": 1793446444.915532,
-    "ast_hash": "78fd834a37dfe60a379e9c97b4754375",
-    "semantic_hash": "78fd834a37dfe60a379e9c97b4754375"
+    "mtime": 1793447144.723282,
+    "seen": 1793447342.6314158,
+    "ast_hash": "cf8a699205ca59024aff531663ab1b7a",
+    "semantic_hash": "cf8a699205ca59024aff531663ab1b7a"
   },
   "evals/benchmark-measured-loop/graders/behaviour.md": {
     "mtime": 1793429933.3872764,
@@ -1890,16 +1890,16 @@
     "semantic_hash": "e56fea441ac0ea9db5ec70196d9fd41d"
   },
   "skills/secure-coding/SKILL.md": {
-    "mtime": 1793430375.1659765,
-    "seen": 1793446444.9155886,
-    "ast_hash": "17155b0a1a798b98d8815d6906ef741b",
-    "semantic_hash": "17155b0a1a798b98d8815d6906ef741b"
+    "mtime": 1793447136.5819418,
+    "seen": 1793447342.6314619,
+    "ast_hash": "e260e5b97622f88ee2ae628fd16a5402",
+    "semantic_hash": "e260e5b97622f88ee2ae628fd16a5402"
   },
   "skills/secure-coding/references/cloud-infrastructure-security.md": {
-    "mtime": 1793430124.4006007,
-    "seen": 1793446444.9155896,
-    "ast_hash": "d091f3b440f01fe247d077c8da79de19",
-    "semantic_hash": "d091f3b440f01fe247d077c8da79de19"
+    "mtime": 1793447136.5813744,
+    "seen": 1793447342.631464,
+    "ast_hash": "121295aeeba59abe4fd1251958b209da",
+    "semantic_hash": "121295aeeba59abe4fd1251958b209da"
   },
   "skills/secure-coding/references/patterns.md": {
     "mtime": 1793430353.5512326,
