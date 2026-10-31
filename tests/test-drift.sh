@@ -393,6 +393,10 @@ for g in evals/*/graders/behaviour.md; do
   grep -q '^The agent here has no ' "$g" || fail "$g names a tool action but not what the sandbox lacks: open with \"The agent here has no ...\""
 done
 
+# Eval agents can dispatch subagents (with the same read-only tools): a grader that says otherwise misleads the judge.
+hit=$(grep -lE '^The agent here has no .*(subagent tool|cannot dispatch subagents)' evals/*/graders/*.md || true)
+[ -z "$hit" ] || fail "graders say the eval agent has no subagents, but it can dispatch them (evals/README.md): $hit"
+
 # Context budgets (checks.budgets): what every session loads stays small. Raise a budget
 # in config/config.json only on purpose; growth should be a decision, not drift.
 # Measured as a session receives it at its largest: the decoded context, with an open observation, a review due and a cloud container. Carriage returns from a Windows checkout are not counted, so Windows and Linux checkouts measure the same.
