@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5e1fe7d0`
+- Built from commit: `8f8577a7`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (AGENTS.md). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -531,7 +531,7 @@ Nodes (3): check-complete.sh completion check, phase-status.sh phase status upda
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `README.md (Projects: one workflow plugin for coding agents)` connect `README.md (Projects: one workflow plugin for coding agents)` to `systematic-debugging skill`, `ECC-adapted skills (inherit-legacy-style, benchmark-optimization-loop)`, `lib.bash`, `refresh-graph.py (merge and status)`, `Ponytail audit, review findings and debt`, `secure-coding skill`, `Orchestrator config and graph tests`, `UI/UX search data (CSV)`, `Workflow contract and TDD skill`, `repo-map.py`, `brainstorming skill`, `requesting-code-review skill (two-reviewer gate)`, `Observation log hooks (observe.sh, observe-sync.sh)`, `AGENTS.md`, `terse skill`, `Orchestrator (cli.ts)`, `task-observer skill`, `Pre-push review prompt (.githooks/review.md)`, `task-observer skill (SKILL.md)`, `docs/README.md`, `2026-10-24-drift-prevention-design.md`, `planning-with-files skill (check-complete.sh)`, `Orchestrator package.json`, `test-drift.sh`, `README.md`, `planning-with-files skill`, `sync-config.py`, `Orchestrator and skill-format design specs`, `JSON helpers (hooks/json.sh) and the ui-ux reasoning contract`, `README.md (root)`, `Skill evals (evals/, claude plugin eval; a case per skill)`, `settings.md`, `subagent-driven-development skill (sdd-workspace)`, `PWF_OBSERVE_ROOT and the log redirect file`, `subagent-driven-development skill`, `shortcut: comment convention`, `using-git-worktrees skill`, `Orchestrator (processes.test.ts)`, `README Layout table`, `writing-plans skill`, `executing-plans skill`, `AGENTS.md (Working on this repo)`, `using-superpowers skill`, `Repo scripts: install steps and sync-config`, `planning-with-files skill (ledger-append.sh)`, `dispatching-parallel-agents skill`, `marketplace.json`, `Orchestrator (test_textutil.py)`, `test-ui-ux.sh (tests)`, `Upstream sources table (README credits)`, `claude-mem integration (thedotmack/claude-mem)`, `finishing-a-development-branch skill`?**
-  _High betweenness centrality (0.525) - this node is a cross-community bridge._
+  _High betweenness centrality (0.526) - this node is a cross-community bridge._
 - **What connects `PWF_OBSERVE_CLONE`, `PWF_OBSERVE_REMOTE`, `PWF_OBSERVE_ROOT` to the rest of the system?**
   _99 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `systematic-debugging skill` be split into smaller, more focused modules?**
