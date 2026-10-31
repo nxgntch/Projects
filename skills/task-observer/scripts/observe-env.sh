@@ -1,5 +1,6 @@
 # Sourced by the task-observer scripts and hooks, never run (like hooks/json.sh). bash 3.2-compatible.
-# observe_root          sets root, OBS_DIR, LOG_DIR; returns 1, printing nothing, unless root is absolute
+# observe_root          sets root (moved by a redirect file in it), root_set (the root before that), OBS_DIR, LOG_DIR;
+#                       returns 1, printing nothing, unless root is absolute (a relative root follows no redirect)
 #                       (a Windows drive path counts: Git Bash's find, awk and dirname take it as given)
 # observe_root_or_exit  the same, but prints the refusal to stderr and exits 2
 # STATUS_AWK            awk source defining fm_status(line): a `status:` line's value, without the key,
@@ -7,7 +8,9 @@
 # SECRET_RE             ERE matching a real credential shape, not inside a word (AWS, GitHub, GitLab, OpenAI/Anthropic, Stripe, npm, Slack, Google, PEM)
 # in_clone <clone> <dir>  0 when <clone>/.git exists and both paths are in one git work tree
 observe_root() {
-  root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+  root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"; root_set=$root
+  # The redirect's first line is the log the agent chose: hooks never see a variable the agent exports, but read this.
+  case $root in (/*|[A-Za-z]:[/\\]*) [ ! -s "$root/redirect" ] || root=$(head -n 1 "$root/redirect" | tr -d '\r') ;; esac
   OBS_DIR="$root/skill-observations"
   LOG_DIR="$OBS_DIR/observation-log"
   case $root in (/*|[A-Za-z]:[/\\]*) return 0 ;; esac

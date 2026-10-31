@@ -23,7 +23,7 @@ Paths under `scripts/` and `references/` are relative to this skill's folder.
 
 ### Where the log lives
 
-The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`), one for every tool and project. Every script reads it and none takes a root argument; a relative root is refused.
+The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`), one for every tool and project. Every script reads it and none takes a root argument; a relative root is refused. A `redirect` file in the root, its first line another absolute root, moves every script and hook there; write one when the scan's NOTE says so.
 
 "The observation log" means `observation-log/`. Never derive the root from the current directory (a worktree or temporary clone is torn down with everything in it) or put it inside a skills folder. Paths routinely contain a space: quote every expansion, and run the scripts with bash.
 

@@ -17,6 +17,7 @@ its files.
 | rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
 | nextlevelbuilder/ui-ux-pro-max-skill | ui-ux-pro-max: offline UI/UX search and a persisted design system (MIT) |
 | JuliusBrussee/caveman | terse: short replies that keep every technical fact; adapted from Caveman, unofficial (Apache-2.0) |
+| affaan-m/ECC | benchmark-optimization-loop, secure-coding, inherit-legacy-style (MIT); the high-risk questions in writing-plans (from change-impact) and the two-reviewer gate in requesting-code-review (from santa-method by Ronald Skelton) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
@@ -46,6 +47,9 @@ ponytail owns _how little code_. The full contract is
 | [task-observer](skills/task-observer/SKILL.md) | Log friction and corrections, then propose skill fixes |
 | [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md) | Search UI/UX styles, palettes, fonts and rules for interface work |
 | [terse](skills/terse/SKILL.md) | Get short, direct replies that keep every technical detail |
+| [benchmark-optimization-loop](skills/benchmark-optimization-loop/SKILL.md) | Make something faster with a measured, repeatable loop |
+| [secure-coding](skills/secure-coding/SKILL.md) | Check security while writing code that handles logins, input, secrets or payments |
+| [inherit-legacy-style](skills/inherit-legacy-style/SKILL.md) | Record a codebase's unwritten conventions before adding to it |
 | [using-superpowers](skills/using-superpowers/SKILL.md) | Pick the right skill when unsure |
 
 ## A first session
@@ -317,7 +321,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | Path | What it is |
 | --- | --- |
 | `skills/` | Every skill, one copy |
-| `hooks/` | Hook scripts, wired in `hooks.json` (Claude Code + Codex): `plan-inject.sh` (the open plan at session start; `session-start.sh` wraps it for Cursor), `superpowers-session-start.sh` (the contract, and a line naming a clone of this repo one folder down whose git hooks are off), `post-tool-use.sh` (the progress reminder after edits), `stop.sh` (the stop gate: a phase in progress, or 5+ edits and no plan), `review-gate.sh` (refuses the first merge of a pull request until requesting-code-review is loaded), `verify-gate.sh` (refuses the first commit, push or pull request until verification-before-completion is loaded), `observe.sh` (task-observer: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written), `observe-sync.sh` (with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret); `contract.md` |
+| `hooks/` | Hook scripts, wired in `hooks.json` (Claude Code + Codex): `plan-inject.sh` (the open plan at session start; `session-start.sh` wraps it for Cursor), `superpowers-session-start.sh` (the contract, and a line naming a clone of this repo one folder down whose git hooks are off), `post-tool-use.sh` (the progress reminder after edits), `stop.sh` (the stop gate: a phase in progress, or 5+ edits and no plan), `review-gate.sh` (refuses the first merge of a pull request until requesting-code-review is loaded), `verify-gate.sh` (refuses the first commit, push or pull request until verification-before-completion is loaded, and every commit or push that skips the git hooks), `code-gate.sh` (refuses the first edit of a file that is not Markdown until ponytail and test-driven-development are loaded), `observe.sh` (task-observer: the review line at session start, the lookup after each Skill call, and once a session at stop, a check that an observation the reply mentions was written), `observe-sync.sh` (with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret); `contract.md` |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |

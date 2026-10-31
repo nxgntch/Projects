@@ -135,7 +135,7 @@ fi
 if [ "$n" -eq 0 ]; then
   for f in "$PWD"/*/observation/skill-observations/observation-log/[0-9]*.md "$PWD"/../*/observation/skill-observations/observation-log/[0-9]*.md \
            "$PWD"/*/skill-observations/observation-log/[0-9]*.md "$PWD"/../*/skill-observations/observation-log/[0-9]*.md; do
-    [ -s "$f" ] && echo "NOTE: this log is empty, but $(cd "${f%/skill-observations/*}" && pwd) holds one: set PWF_OBSERVE_ROOT to that folder" && break
+    [ -s "$f" ] && echo "NOTE: this log is empty, but $(cd "${f%/skill-observations/*}" && pwd) holds one: write that path as the first line of $root_set/redirect so every script and hook uses it (a variable you export reaches only your own commands)" && break
   done
 fi
 if [ "$n" -gt 0 ] && [ "$parsed" -eq 0 ]; then echo "SCAN COMMAND BROKEN — $n files present, 0 headers parsed"; exit 1; fi

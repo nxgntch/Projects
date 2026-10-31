@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # verify-gate.sh: the first commit, push or pull request in a session that never loaded verification-before-completion
 # is denied once, naming the skill; any other command, a second try, or a session that loaded the skill by a Skill call
-# or its slash command goes through.
+# or its slash command goes through. A commit or push that skips the git hooks is denied every time; heredoc bodies
+# and quoted text are data, and a commit on a later line of a multi-line command counts.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
@@ -25,4 +26,30 @@ has "$(printf '{"session_id":"s4","transcript_path":"%s","tool_name":"mcp__githu
 has "$(run s8 plain 'git commit -m x' | json '["hookSpecificOutput"]["permissionDecisionReason"]')" verification-before-completion
 cp "$T/verified.jsonl" "$T/"'win\path.jsonl'
 [ "$(run s9 'win\\path' 'git commit -m x')" = "{}" ] || fail "a transcript path with an escaped backslash was not read"
+# A commit or push that starts a later line is a commit too; a heredoc's body is data, and reading it uses up no ask.
+has "$(run s10 plain 'npm test\ngit commit -m x')" "$deny"
+[ "$(run s11 plain "cat >> f <<'EOF'\n  see git commit docs\nEOF")" = "{}" ] || fail "the gate read a heredoc body as a command"
+has "$(run s11 plain 'git commit -m x')" "$deny"
+has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
+[ "$(run s13 plain 'cat > f <<-EOF\n\tgit push\n\tEOF')" = "{}" ] || fail "the gate read a <<- heredoc body as a command"
+has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
+has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
+# Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
+for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
+  out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
+done
+for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5'; do
+  [ "$(run s21 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
+done
+# A multi-line command: a message's later lines and a later command's -n are not this commit's flags; a continued line is.
+for c in 'git commit -m \"feat: x\n\nDo not use --no-verify here\"' 'git commit -m \"add the\n-json flag\"' 'git commit -m \"x\n\nnever pass -c core.hooksPath\"' 'git add -A\ngit commit -m x\nhead -n 5 out.txt' "git commit -F - <<'EOF'\nmsg\nEOF\ngit log -n 1"; do
+  [ "$(run s22 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
+done
+has "$(run s23 verified 'git commit -m x \\\n  --no-verify')" "$deny"
+for c in 'git commit -m x --no-verify\ngit push' 'git commit -m x --no-verify; echo ok' 'git push --no-verify&&echo ok'; do
+  has "$(run s25 verified "$c")" "$deny"   # a flag right before the next command still counts
+done
+[ "$(run s26 verified 'git -c core.hooksPath=.githooks log; git commit -m x')" = "{}" ] || fail "a hooks path on another git command refused this commit"
+[ "$(run s27 verified 'git -c core.hooksPath=.githooks log --grep commit')" = "{}" ] || fail "a hooks path on git log was called a commit"
+[ "$(run s24 plain 'echo a\\ngit push')" = "{}" ] || fail "an escaped backslash before n was read as a newline"
 echo PASS
