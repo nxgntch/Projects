@@ -26,7 +26,7 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 **2. Dispatch** a `general-purpose` subagent. **Prompt:** the short prompt at the top of [code-reviewer.md](code-reviewer.md), with its placeholders (listed under the template) filled. The reviewer reads the rest of that file from its path, so never paste it.
 
-**Without a subagent tool:** read code-reviewer.md and perform that review yourself against the diff (in a plan run, the review package), as a separate pass after the work is done (in a plan run, after the last task's ledger line, writing `Final review: self-review (no subagent tool)` to the ledger). Say so in your reply or final message: a self-review by the author is weaker than a fresh reviewer, and your human partner decides whether that is enough before merge.
+**Without a subagent tool:** for an unattended merge (rule 6), do not review it yourself: say the two-reviewer gate could not run and leave the merge to your human partner. Otherwise, read code-reviewer.md and perform that review yourself against the diff (in a plan run, the review package), as a separate pass after the work is done (in a plan run, after the last task's ledger line, writing `Final review: self-review (no subagent tool)` to the ledger). Say so in your reply or final message: a self-review by the author is weaker than a fresh reviewer, and your human partner decides whether that is enough before merge.
 
 **3. Act on it** with projects:receiving-code-review; fix Critical and Important before proceeding.
 
