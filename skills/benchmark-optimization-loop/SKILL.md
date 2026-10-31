@@ -1,6 +1,7 @@
 ---
 name: benchmark-optimization-loop
-description: "Use when asked to make something faster, try many variants, or benchmark latency, throughput, memory or cost: a measured loop (baseline, one-hypothesis variants, a correctness gate) that promotes the fastest safe variant with its commands."
+description: "Use when asked to speed something up, try many variants, run recursive optimization, benchmark latency, throughput or cost, or pick the best implementation by repeated measured tests: a measured loop (baseline, one-hypothesis variants, a correctness gate) that promotes the fastest safe variant with reproducible commands."
+license: MIT
 ---
 
 # Benchmark Optimization Loop
@@ -16,10 +17,6 @@ Turn "make it 20x faster" or "try 50 recursive optimizations" into a bounded, me
    - the current baseline;
    - the search budget: max variants, max time, max spend, max data impact.
 2. If the user asks for an unrealistic target, keep the ambition but make the loop bounded and measurable.
-3. Each variant tests one hypothesis, on the same input shape as the baseline.
-4. Reject any variant that fails correctness, safety or reproducibility.
-5. Stop when the improvement is within noise, correctness fails, cost exceeds the budget, or the search starts changing more variables than it can explain.
-6. Say "best measured safe variant", not "global optimum", unless the search space was actually exhaustive.
 
 ## Method
 
@@ -36,7 +33,7 @@ Turn "make it 20x faster" or "try 50 recursive optimizations" into a bounded, me
 
 ### Variant table
 
-Track every variant in a table like this one (the commands are an example):
+Track variants like this (the commands are an example):
 
 ```text
 Variant | Hypothesis | Command | Time | Correct? | Notes
@@ -52,7 +49,11 @@ For recursive or hyperparameter work:
 - persist every run to a ledger;
 - compare against the prior accepted winner, not only the previous run;
 - keep a holdout or replay check;
-- stop as Rule 5 says.
+- stop when improvement is within noise, correctness fails, cost exceeds the
+  budget, or the search starts changing more variables than it can explain.
+
+Use phrases like "best measured safe variant" instead of "global optimum" unless
+the search space was actually exhaustive.
 
 ## Check
 
