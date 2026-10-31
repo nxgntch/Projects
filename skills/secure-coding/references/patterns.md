@@ -1,6 +1,6 @@
 # Secure coding patterns
 
-The FAIL and PASS code for each area in SKILL.md, by section. The samples are TypeScript, Next.js, Express and Supabase; the pattern applies to any stack.
+The FAIL and PASS code for each area in SKILL.md, by section. The samples are TypeScript, Next.js, Express and Supabase.
 
 ### 1. Secrets Management
 
@@ -99,12 +99,6 @@ await db.query(
   [userEmail]
 )
 ```
-
-<!-- Do not write a literal dollar-sign-N placeholder anywhere in this file.
-     Invoking this skill with arguments substitutes it away, and the example
-     above then renders as concatenated SQL -- the exact anti-pattern this
-     section warns against. Use "?" and name the Postgres form in prose. -->
-
 ### 4. Authentication & Authorization
 
 #### JWT Token Handling
