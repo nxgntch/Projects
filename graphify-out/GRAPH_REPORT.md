@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `23773e1b`
+- Built from commit: `69090c3a`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (AGENTS.md). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -547,7 +547,7 @@ Nodes (3): check-complete.sh completion check, phase-status.sh phase status upda
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `README.md (Projects: one workflow plugin for coding agents)` connect `README.md (Projects: one workflow plugin for coding agents)` to `systematic-debugging skill`, `ECC-adapted skills (inherit-legacy-style, benchmark-optimization-loop)`, `Ponytail audit, review findings and debt`, `lib.bash`, `refresh-graph.py (merge and status)`, `secure-coding skill`, `Orchestrator config and graph tests`, `UI/UX search data (CSV)`, `Workflow contract and TDD skill`, `repo-map.py`, `task-observer skill (review.md)`, `brainstorming skill`, `Observation log hooks (observe.sh, observe-sync.sh)`, `terse skill`, `AGENTS.md`, `Orchestrator (cli.ts)`, `Orchestrator and skill-format design specs`, `planning-with-files skill (check-complete.sh)`, `README.md`, `requesting-code-review skill (two-reviewer gate)`, `Orchestrator package.json`, `task-observer skill (SKILL.md)`, `test-drift.sh`, `planning-with-files skill`, `sync-config.py`, `JSON helpers (hooks/json.sh) and the ui-ux reasoning contract`, `shortcut: comment convention`, `docs/README.md`, `settings.md`, `subagent-driven-development skill (sdd-workspace)`, `writing-plans skill`, `subagent-driven-development skill`, `Eval case scaffolds (case.yaml + scaffold.sh)`, `Orchestrator (processes.test.ts)`, `PWF_OBSERVE_ROOT and the log redirect file`, `README Layout table`, `using-git-worktrees skill`, `README.md (root)`, `planning-with-files skill (README)`, `executing-plans skill`, `Skills catalog (README)`, `using-superpowers skill`, `Repo scripts: install steps and sync-config`, `planning-with-files skill (ledger-append.sh)`, `dispatching-parallel-agents skill`, `marketplace.json`, `Orchestrator (test_textutil.py)`, `test-ui-ux.sh (tests)`, `test-observer.sh`?**
-  _High betweenness centrality (0.517) - this node is a cross-community bridge._
+  _High betweenness centrality (0.514) - this node is a cross-community bridge._
 - **What connects `FAKE_REVIEW`, `PATH`, `PWF_OBSERVE_CLONE` to the rest of the system?**
   _106 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `systematic-debugging skill` be split into smaller, more focused modules?**
@@ -557,6 +557,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `ui-ux-pro-max skill` be split into smaller, more focused modules?**
   _Cohesion score 0.0611764705882353 - nodes in this community are weakly interconnected._
 - **Why does `Writing Plans skill` connect `writing-plans skill` to `lib.bash`, `plans-flagged-task-asks eval`, `README.md (Projects: one workflow plugin for coding agents)`, `settings.md`, `repo-map.py`, `writing-plans skill (SKILL.md)`, `plans-documented-test-command eval`, `plans-named-source eval`, `subagent-driven-development skill (run-ledger.md)`, `Skills catalog (README)`, `Execution handoff: subagent-driven or inline`, `test-drift.sh`, `planning-with-files skill`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Should `ECC-adapted skills (inherit-legacy-style, benchmark-optimization-loop)` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
