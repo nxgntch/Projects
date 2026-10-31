@@ -48,10 +48,10 @@
     "semantic_hash": "fdeea7f11a4b77eccf073c866160f5b2"
   },
   "hooks/json.sh": {
-    "mtime": 1793431363.4286506,
-    "seen": 1793446444.9154606,
-    "ast_hash": "9028a5d5aaca160df474ed1c3b1fd0f6",
-    "semantic_hash": "9028a5d5aaca160df474ed1c3b1fd0f6"
+    "mtime": 1793447564.835257,
+    "seen": 1793447770.4355855,
+    "ast_hash": "d0bab55327698e749536fa6feb02d621",
+    "semantic_hash": "d0bab55327698e749536fa6feb02d621"
   },
   "hooks/observe.sh": {
     "mtime": 1793426750.5148563,
@@ -1620,10 +1620,10 @@
     "semantic_hash": "9aa32f3017c534308584ef631a69a05b"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1793447162.0627298,
-    "seen": 1793447342.6313055,
-    "ast_hash": "a1afb33bb0b373a13e96fb8a7167f350",
-    "semantic_hash": "a1afb33bb0b373a13e96fb8a7167f350"
+    "mtime": 1793447595.1563473,
+    "seen": 1793447770.4356053,
+    "ast_hash": "eb2fda26af1b48f5573e442cab642c0a",
+    "semantic_hash": "eb2fda26af1b48f5573e442cab642c0a"
   },
   "tests/test-verify-gate.sh": {
     "mtime": 1793447144.7227774,
@@ -1884,10 +1884,10 @@
     "semantic_hash": "35937641d497e3798fa0a0bfeb221d51"
   },
   "skills/inherit-legacy-style/SKILL.md": {
-    "mtime": 1793431415.9809654,
-    "seen": 1793446444.9155867,
-    "ast_hash": "e56fea441ac0ea9db5ec70196d9fd41d",
-    "semantic_hash": "e56fea441ac0ea9db5ec70196d9fd41d"
+    "mtime": 1793447577.268354,
+    "seen": 1793447770.4357529,
+    "ast_hash": "52220d8b50a788716f31180b304a4319",
+    "semantic_hash": "52220d8b50a788716f31180b304a4319"
   },
   "skills/secure-coding/SKILL.md": {
     "mtime": 1793447136.5819418,
@@ -1896,10 +1896,10 @@
     "semantic_hash": "e260e5b97622f88ee2ae628fd16a5402"
   },
   "skills/secure-coding/references/cloud-infrastructure-security.md": {
-    "mtime": 1793447136.5813744,
-    "seen": 1793447342.631464,
-    "ast_hash": "121295aeeba59abe4fd1251958b209da",
-    "semantic_hash": "121295aeeba59abe4fd1251958b209da"
+    "mtime": 1793447577.2678401,
+    "seen": 1793447770.4357543,
+    "ast_hash": "6818448941cb8e91c290638668aaa980",
+    "semantic_hash": "6818448941cb8e91c290638668aaa980"
   },
   "skills/secure-coding/references/patterns.md": {
     "mtime": 1793430353.5512326,
