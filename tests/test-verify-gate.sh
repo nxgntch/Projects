@@ -40,4 +40,10 @@ done
 for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5'; do
   [ "$(run s21 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
 done
+# A multi-line command: a message's later lines and a later command's -n are not this commit's flags; a continued line is.
+for c in 'git commit -m \"feat: x\n\nDo not use --no-verify here\"' 'git commit -m \"add the\n-json flag\"' 'git commit -m \"x\n\nnever pass -c core.hooksPath\"' 'git add -A\ngit commit -m x\nhead -n 5 out.txt' "git commit -F - <<'EOF'\nmsg\nEOF\ngit log -n 1"; do
+  [ "$(run s22 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
+done
+has "$(run s23 verified 'git commit -m x \\\n  --no-verify')" "$deny"
+[ "$(run s24 plain 'echo a\\ngit push')" = "{}" ] || fail "an escaped backslash before n was read as a newline"
 echo PASS

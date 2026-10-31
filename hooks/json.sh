@@ -11,10 +11,14 @@ escape_for_json() {
 }
 
 # unescape_json <text>: prints a JSON string's body with \\ \" \/ \n \r \t decoded; \uXXXX is left as is.
+# One pass, no placeholder byte: bash marks quoting internally with \001, so a \001 placeholder is risky on old bash.
 unescape_json() {
-  local s=$1 b='\'
-  s=${s//"$b$b"/$'\001'}; s=${s//"$b\""/\"}; s=${s//"$b/"//}; s=${s//"${b}n"/$'\n'}; s=${s//"${b}r"/$'\r'}; s=${s//"${b}t"/$'\t'}
-  printf '%s' "${s//$'\001'/$b}"
+  local s=$1 out= b='\' c
+  while [[ $s == *"$b"* ]]; do
+    out+=${s%%"$b"*}; s=${s#*"$b"}; c=${s:0:1}; s=${s:1}
+    case $c in n) out+=$'\n' ;; r) out+=$'\r' ;; t) out+=$'\t' ;; '"'|/|"$b") out+=$c ;; *) out+=$b$c ;; esac
+  done
+  printf '%s' "$out$s"
 }
 
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).
