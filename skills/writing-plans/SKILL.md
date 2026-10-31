@@ -143,8 +143,9 @@ from it: unambiguous, not complete. Each kind carries only that:
 
 - **A test step:** the test's name and its assertions, as code, with the
   spec's exact values in them. A test that must pass on today's code (it pins behaviour a
-  refactor keeps) also names the one-line break that must make it fail. When that break is in code a task writes, the task
-  carries it as its own step after the code: apply the break, run the test, expect the failure, restore.
+  refactor keeps) also names the one-line break that must make it fail. When the failure it guards against would come from code a
+  task adds (a stale cache entry), the break goes in that new code, as its own step after it: apply it, run the
+  test, expect the failure, restore.
 - **A code step:** the exact signature (name, parameters, return type), its
   file, and the values the spec pins. A body appears only for an algorithm
   the signature and tests do not determine (say which library call or data
@@ -219,7 +220,7 @@ After writing the complete plan, check it against the spec with fresh eyes. This
 
 **5. Proportion:** If the plan is several times the spec's length or mostly code blocks, replace bodies with signatures, test names and assertions, then recheck each step is unambiguous.
 
-**6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code: it must fail with the message the plan expects, not exit silently (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line). A test that passes today: apply its named break, run it, see it fail, restore; for a break in code not written yet, check that the owning task carries that step.
+**6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code: it must fail with the message the plan expects, not exit silently (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line). A test that passes today: apply its named break, run it, see it fail, restore; a break in code not yet written is a step of its task.
 
 Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
