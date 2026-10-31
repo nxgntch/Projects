@@ -21,13 +21,14 @@ if [[ $INPUT =~ $re ]]; then
   [[ $CMD =~ $re ]] || pass
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
-  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables and a quoted -c "core.hooksPath=…" go unchecked; add them if one is ever used.
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…") and an
+  # abbreviated --no-verify (--no-verif) go unchecked; add them if one is ever used.
   # Quotes go across lines (a message spans them); then a continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/}; done
   Q=${Q//$'\\\n'/ }; Q=${Q//$'\n'/;}
   sub='git([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*[[:space:]]+'
-  nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:]]|$)"
+  nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
   shopt -s nocasematch; [[ $Q =~ -c[[:space:]]*core\.hookspath ]] && hp=1; shopt -u nocasematch
   if [[ $Q =~ $nv || $Q =~ $n || -n ${hp-} ]]; then

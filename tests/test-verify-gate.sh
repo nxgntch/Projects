@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # verify-gate.sh: the first commit, push or pull request in a session that never loaded verification-before-completion
 # is denied once, naming the skill; any other command, a second try, or a session that loaded the skill by a Skill call
-# or its slash command goes through.
+# or its slash command goes through. A commit or push that skips the git hooks is denied every time; heredoc bodies
+# and quoted text are data, and a commit on a later line of a multi-line command counts.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
@@ -45,5 +46,8 @@ for c in 'git commit -m \"feat: x\n\nDo not use --no-verify here\"' 'git commit 
   [ "$(run s22 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
 done
 has "$(run s23 verified 'git commit -m x \\\n  --no-verify')" "$deny"
+for c in 'git commit -m x --no-verify\ngit push' 'git commit -m x --no-verify; echo ok' 'git push --no-verify&&echo ok'; do
+  has "$(run s25 verified "$c")" "$deny"   # a flag right before the next command still counts
+done
 [ "$(run s24 plain 'echo a\\ngit push')" = "{}" ] || fail "an escaped backslash before n was read as a newline"
 echo PASS
