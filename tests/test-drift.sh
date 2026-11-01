@@ -407,6 +407,7 @@ for d in evals/*/; do
   grep -qE "^tags: \[$n, ($(get evals.tag)|known-gap)\]$" "$d/prompt.md" || fail "$d: prompt.md tags must be [$n, $(get evals.tag)] or [$n, known-gap]"
   grep -qx 'type: tool_used' "$d/graders/skill-fired.md" && grep -qx 'tool: Skill' "$d/graders/skill-fired.md" || fail "$d: graders/skill-fired.md must be type: tool_used, tool: Skill"
   grep -qx 'type: llm' "$d/graders/behaviour.md" 2>/dev/null || fail "$d: graders/behaviour.md must exist with type: llm"
+  [ -n "$(awk 'f>=2 && NF; /^---$/{f++}' "$d/prompt.md")" ] || fail "$d: prompt.md has no request after its front matter"
   # The prompt must not name the skill, or the case tests the name and not the trigger.
   ! awk 'f>=2; /^---$/{f++}' "$d/prompt.md" | grep -qiw -- "$n" || fail "$d: prompt.md body names the skill $n"
 done

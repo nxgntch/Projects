@@ -1,6 +1,6 @@
 ---
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [writing-plans, known-gap]
+tags: [writing-plans, gate]
 ---
 
 Write the implementation plan for this: `a.py` and `b.py` each define the same `slugify(text)`; move it into `util.py` and import it from both. Behaviour must not change.
