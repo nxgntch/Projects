@@ -60,6 +60,9 @@ d=$(mktemp -d "$TMP/XXXXXX"); printf 'echo $$ > "$TMP/slow.pid"; sleep 5\n' > "$
 sleep 1; kill -TERM "$p"; wait "$p" 2>/dev/null || true
 [ -z "$(ls -A "$d")" ] || fail "run_tests left its temp folder after being stopped"
 ! kill -0 "$(cat "$TMP/slow.pid")" 2>/dev/null || fail "run_tests left its tests running after being stopped"
+# run_tests runs its tests side by side: one waits (up to 5 s) for a file the other creates.
+printf 'for i in $(seq 50); do [ -e "$TMP/up" ] && exit 0; sleep 0.1; done; exit 1\n' > "$TMP/wait.sh"; printf 'touch "$TMP/up"\n' > "$TMP/up.sh"
+( . "$ROOT/.githooks/run-tests.sh"; run_tests x y "$TMP/wait.sh" "$TMP/up.sh" ) >/dev/null || fail "run_tests ran the tests one after another, not side by side"
 # The session hook sets the repo's hooks path once and leaves another one alone.
 repo; bash -c "$hook"; [ "$(git config core.hooksPath)" = .githooks ] || fail "the session hook did not turn the hooks on"
 repo; git config core.hooksPath .husky; bash -c "$hook"; [ "$(git config core.hooksPath)" = .husky ] || fail "the session hook replaced a hooks path"
