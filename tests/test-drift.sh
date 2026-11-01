@@ -329,10 +329,11 @@ for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.c
   printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern misses: $x"
 done
 for x in 'git status' 'run --nc x' 'sync-nc'; do ! printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern matches: $x"; done
-HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
+HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github(usercontent)?\.com/(repos/)?('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE "$NET" \
-            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' orchestrator/src orchestrator/baseline 'evals/*/scaffold.sh' |
+            grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|//)'; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
@@ -357,8 +358,14 @@ for sc in evals/*/scaffold.sh; do
 done
 # graphify's version and its excludeNewer date move together: a newer release needs a later cut-off, or uv cannot find it.
 old=$(git show "$base:config/config.json" | python3 -I -c 'import json, sys; c = json.load(sys.stdin); print(c["versions"]["graphifyy"], c.get("excludeNewer", {}).get("graphifyy", ""))')
-[ "${old%% *}" = "$(get versions.graphifyy)" ] || [ "${old#* }" != "$(get excludeNewer.graphifyy)" ] ||
-  fail "versions.graphifyy changed without a new excludeNewer.graphifyy (the day after that release's upload)"
+[ "${old%% *}" = "$(get versions.graphifyy)" ] || [[ "${old#* }" < "$(get excludeNewer.graphifyy)" ]] ||
+  fail "versions.graphifyy changed without a later excludeNewer.graphifyy (the day after that release's upload)"
+# A pinned CDN script and its integrity hash move together: with the old hash, the browser refuses the new file.
+for n in $(get integrity); do
+  old=$(git show "$base:config/config.json" | python3 -I -c 'import json, sys; c = json.load(sys.stdin); n = sys.argv[1]; print(c["versions"].get(n, ""), c.get("integrity", {}).get(n, ""))' "$n")
+  [ "${old%% *}" = "$(get "versions.$n")" ] || [ "${old#* }" != "$(get "integrity.$n")" ] ||
+    fail "versions.$n changed without a new integrity.$n (AGENTS.md: npm pack, then openssl dgst -sha384)"
+done
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
 while IFS= read -r a; do
   [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac
