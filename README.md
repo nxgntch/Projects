@@ -59,7 +59,9 @@ You don't call skills by hand; the agent picks them. Ask for something like
 
 1. Questions, one per message, until the design is agreed; a bigger change
    ends with a spec in `docs/specs/`.
-2. A plan of small tasks, saved in `docs/plans/`, with progress in the run ledger.
+2. A plan of small tasks, saved in `docs/plans/`, with session progress in
+   `.planning/<id>/` (and the SDD ledger under `.superpowers/sdd/` when using
+   subagent-driven-development).
 3. Each task built test-first, as the smallest change that works, and committed.
 4. The checks run and their output shown before the agent says it's done, then
    a review.
@@ -328,11 +330,11 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the repo map from the `repo-map.html` template, and `code-graph.html` (every node and link, with explain, affected and path lookups) with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
-| `.githooks/` | `pre-commit` runs the tests that name a staged file plus `checks.preCommit`'s `always` tests and its `byPrefix` tests for a staged folder (a `runAllFor` path runs them all; `never` tests wait for the push); `pre-push` runs every test, side by side, before a push, then a Claude Code review (`review.md`) of the change and of the docs that name its files, which stops it on blocking findings |
+| `.githooks/` | `pre-commit`, `pre-push`, `review.md`, `run-tests.sh`: local commit and push gates; how they pick tests and when the review runs is in [`AGENTS.md`](AGENTS.md) |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; denies reading `.env` files, `~/.ssh` and `~/.aws`; two SessionStart hooks: one installs graphify (pinned in `versions`) in a cloud session that lacks it, one turns on the git hooks (`core.hooksPath .githooks`) unless a hooks path is already set |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
-| `docs/` | `specs/` from brainstorming, `plans/` from writing-plans; see [`docs/README.md`](docs/README.md) |
+| `docs/` | `specs/` from brainstorming, `plans/` from writing-plans, generated [`settings.md`](docs/settings.md); see [`docs/README.md`](docs/README.md) |
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
 together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves; one opened in the parent folder says when they're off).
