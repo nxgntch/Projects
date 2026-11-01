@@ -45,7 +45,7 @@ sys.exit(not ok)
 PY
 [ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html " ] || fail "repo-map.py writes a page beyond the map and the one code graph"
 vis=$(get versions.vis-network) || fail "versions has no vis-network pin"
-for want in "vis-network@$vis" "<title>$(get plugin.displayName) Code Graph</title>" 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
+for want in "vis-network@$vis" "<title>$(get plugin.displayName) Code Graph</title>" 'data-tab="explain"' 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
   grep -qF "$want" "$site/code-graph.html" || fail "the code graph lost $want"
 done
 for f in index.html code-graph.html; do
@@ -112,6 +112,10 @@ for s in d["skills"]:
 cfg = json.load(open("config/config.json", encoding="utf-8"))
 same("hook scripts", [h["script"] for h in d["hooks"]], [r["run"].split()[0] for r in cfg["hooks"]])
 same("tests", [t["name"] for t in d["tests"]], [os.path.basename(p) for p in glob.glob("tests/*.sh")])
+fails += ["%s has no header comment, so the map says nothing about it" % e.get("script", e.get("name")) for e in d["hooks"] + d["tests"] if not e["about"]]
+# The map's change rules are every row of AGENTS.md's table (a blank line inside it would end the table the map reads).
+rules = open("AGENTS.md", encoding="utf-8").read().split("## When you change X", 1)[1].split("\n## ", 1)[0]
+same("AGENTS.md change rules", [r["change"] for r in d["rules"]], re.findall(r"^\| (.+?) \| .+ \| .+ \|$", rules, re.M)[2:])
 g = json.load(open("graphify-out/graph.json", encoding="utf-8"))
 wp = [x["id"] for x in g["nodes"] if x.get("source_file") == "skills/writing-plans/SKILL.md"]
 if any("node" not in e for e in d["skills"] + d["hooks"] + d["tests"]) or next(s for s in d["skills"] if s["name"] == "writing-plans")["node"] not in wp \
