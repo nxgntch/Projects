@@ -58,7 +58,8 @@ for t in $(git grep -ohE "\b[a-z]+(-[a-z]+)*:($(ls skills | paste -sd'|'))\b" --
 done
 
 # This plugin ships no commands: a backticked /command is /<plugin>:<skill>, a bare skill, or a host built-in.
-COMMANDS=$(grep -rohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' --include=*.md skills hooks README.md docs/README.md AGENTS.md | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
+# Every tracked doc but dated specs and plans, the graph and eval cases (a case prompt's `POST /login` is no command).
+COMMANDS=$(grep -ohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' $(git ls-files '*.md' ":!$SPECS" ":!$PLANS" ':!graphify-out' ':!evals/*/*') | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
 for c in $COMMANDS; do
   case "$c" in
     "$NAME":*) [ -d "skills/${c#*:}" ] || fail "/$c is not a skill of this plugin" ;;
@@ -67,6 +68,7 @@ for c in $COMMANDS; do
   esac
 done
 for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hostCommands lists $c, which no doc names"; done
+[ -z "$(git ls-files commands)" ] || fail "this plugin ships no commands, but commands/ would add slash commands: make it a skill"
 
 # The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
 skill_format() { python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" "$@" <<'PY'
