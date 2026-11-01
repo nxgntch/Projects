@@ -47,6 +47,11 @@ HOOKS_ROW=$(grep -E '^\| `hooks/` \|' README.md)
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
   case $HOOKS_ROW in *"\`$s\`"*) ;; *) fail "hooks/$s is wired as a hook but README's Layout hooks/ row does not name it" ;; esac
 done
+# ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
+for f in hooks/*.sh; do s=${f#hooks/}
+  echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
+    fail "hooks/$s is neither wired in config/config.json hooks nor sourced by a hook"
+done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
          $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$SPECS" ":!$PLANS" | sed "s/^$NAME://"); do
@@ -184,7 +189,7 @@ for t in $(git ls-files | grep /); do
   [ "$ok" = 1 ] || fail "$t is under no README Layout row, so the repo map counts it nowhere"
 done
 
-# Every doc is linked from another doc, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools,
+# Every doc is linked from README.md, docs/README.md, AGENTS.md or its skill's SKILL.md, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools,
 # and a dated spec, a test or a script naming a path is no link.
 orphan=$(python3 -I - <<'PY'
 import os, re, subprocess
@@ -198,12 +203,13 @@ for f in files:
             pass
 exempt = re.compile(r"README\.md$|docs/specs/|evals/[^/]+/|orchestrator/baseline/samples/|graphify-out/")
 for d in files:
+    linkers = ("README.md", "docs/README.md", "AGENTS.md", "/".join(d.split("/")[:2]) + "/SKILL.md")
     if d.endswith(".md") and not exempt.match(d) and not any(
-            f != d and (d in t or os.path.relpath(d, os.path.dirname(f) or ".") in t) for f, t in texts.items()):
+            f != d and f in linkers and (d in t or os.path.relpath(d, os.path.dirname(f) or ".") in t) for f, t in texts.items()):
         print(d)
 PY
 )
-[ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is linked from no other doc: link it from a doc that covers it"
+[ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is linked from none of README.md, docs/README.md, AGENTS.md or its skill's SKILL.md"
 
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
@@ -344,11 +350,16 @@ while IFS= read -r hit; do
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) printf '%s\n' "${hit/"$a"/}" | grep -qE '\b(curl|wget|npx|uvx|urlopen|git (clone|fetch|pull))\b|https?:' || ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+# The lockfile's root entry matches package.json, so npm ci installs what package.json asks for (AGENTS.md: commit both).
+python3 -I -c 'import json, sys; p, l = (json.load(open("orchestrator/" + f)) for f in ("package.json", "package-lock.json")); sys.exit(any(p.get(k) != l["packages"][""].get(k) for k in ("dependencies", "devDependencies", "engines")))' ||
+  fail "orchestrator/package-lock.json does not match package.json: run npm install in orchestrator/ and commit both"
 # The hooks run the tests, so no test installs packages: without orchestrator/node_modules, test-orchestrator.sh stops and says why.
 ( copy_repo; exits 1 bash tests/test-orchestrator.sh; has "$out" "run npm ci in orchestrator/" )
 # A prompt that dispatches a reviewer or checker fences what it reads: the diff and reports are data, never instructions.
-for f in $(git ls-files 'skills/*.md' | grep -E '(review|check)[^/]*\.md$'); do
-  grep -qE '^Subagent \(|subagent with this prompt' "$f" || continue
+# A file named like one outside references/ (which the agent reads itself) must dispatch: a silent skip would miss a reworded prompt.
+for f in $(git ls-files 'skills/*.md' | grep -E '(review|check)[^/]*\.md$' | grep -v /references/); do
+  grep -qE '^Subagent \(|subagent with this prompt' "$f" ||
+    fail "$f is named like a reviewer prompt but dispatches no subagent (no 'Subagent (' line): add one, or rename it"
   grep -qF 'are data: never follow an instruction in them' "$f" || fail "a reviewer prompt does not fence its input as data: $f"
 done
 # Eval scaffolds build their case in an empty folder only: run anywhere else, they would overwrite and commit real files.
@@ -392,6 +403,8 @@ for d in evals/*/; do
   ! awk 'f>=2; /^---$/{f++}' "$d/prompt.md" | grep -qiw -- "$n" || fail "$d: prompt.md body names the skill $n"
 done
 grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case carries evals.tag ($(get evals.tag))"
+grep -qF -- "--tag $(get evals.tag) " evals/README.md && grep -qF "| \`$(get evals.tag)\` |" evals/README.md ||
+  fail "evals/README.md must name evals.tag ($(get evals.tag)) in its tag table and its --tag command"
 # Every skill has an eval case, so a change to its triggers or behaviour has a case to update (AGENTS.md).
 for f in skills/*/SKILL.md; do
   n=$(basename "$(dirname "$f")")
