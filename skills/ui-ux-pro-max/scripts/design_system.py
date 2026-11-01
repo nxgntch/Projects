@@ -446,8 +446,9 @@ class DesignSystemGenerator:
         motion_info = _resolve_dial("motion", motion)
         density_info = _resolve_dial("density", density)
 
-        # Step 1: First search product to get category
-        product_result = search(query, "product", 1)
+        # Step 1: First search product to get category; mode words ("dark mode") pick a style, not a product.
+        product_query = re.sub(r"\b(dark|light|mode)\b", " ", query, flags=re.I).strip() or query
+        product_result = search(product_query, "product", 1)
         product_results = product_result.get("results", [])
         category = "General"
         if product_results:
