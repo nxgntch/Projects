@@ -97,7 +97,7 @@ for d in sys.argv[2:]:
         try: json.loads(v)
         except ValueError: bad(f, "description is not a valid double-quoted string")
     elif ": " in v or " #" in v or v[0] in "[]{}&*!|>'%@`#,?-": bad(f, "description must be plain words, or double-quoted when YAML would read it otherwise (': ', ' #', a leading symbol)")
-    fence, heads, titles, red, cur = "", [], [], False, None
+    fence, heads, titles, rf, ruled, cur = "", [], [], [], False, None
     for j, l in enumerate(body):
         m = re.match(r" {0,3}(`{3,}|~{3,})", l)
         if m and (not fence or (m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not l.strip().strip(m.group(1)[0]))):
@@ -107,9 +107,10 @@ for d in sys.argv[2:]:
             titles.append(j)
         elif l.startswith("## "):
             cur = l[3:].strip(); heads.append(cur)
-        elif cur == "Red flags" and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", l):
-            red = True
-        if re.match(r"\s*([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|Choose this skill (only )?when)\b", l): bad(f, "when-to-use text belongs in the description")
+        elif cur == "Red flags" and l.startswith("|"):
+            rf.append(l)
+        if cur == "Rules" and re.match(r"(### )?1\. ", l): ruled = True
+        if re.match(r"\s*(#{3,6}\s+)?([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|Choose this skill (only )?when|Overview)\b", l): bad(f, "when-to-use or overview text belongs in the description")
     if len(titles) != 1: bad(f, "needs exactly one '# ' title")
     after = [l for l in body[titles[0] + 1:] if l.strip()]
     if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
@@ -117,7 +118,10 @@ for d in sys.argv[2:]:
     intro = re.sub(r"\b(e\.g|i\.e|vs|etc)\.", "x", re.sub(r"`[^`]*`", "x", intro))
     if "\n\n" in intro or re.search(r'[.!?]\s+[A-Z*"(]', " ".join(intro.split())): bad(f, "the line under the title must be one sentence")
     if not re.fullmatch(r"Rules,Method,Check(,Red flags)?(,Files)?", ",".join(heads)): bad(f, "headings are %s, need Rules, Method, Check [, Red flags] [, Files]" % heads)
-    if "Red flags" in heads and not red: bad(f, "Red flags needs a '| Thought | Reality |' table")
+    if not ruled: bad(f, "Rules must be a numbered list: '1. ' items or '### 1. ' headings")
+    seps = [x for x in rf if re.fullmatch(r"\|[\s:|-]*-[\s:|-]*", x.strip())]
+    if "Red flags" in heads and not (rf and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", rf[0]) and len(seps) == 1):
+        bad(f, "Red flags needs exactly one '| Thought | Reality |' table")
     if any(n != "SKILL.md" for _, _, ns in os.walk(d) for n in ns) and "Files" not in heads: bad(f, "the folder has other files, so it needs a Files section")
 PY
 }
@@ -134,7 +138,7 @@ skill_fx 'Use `a. B` here, e.g. the c one, vs. React, e.g. Git, i.e. Node, etc. 
 for intro in 'One. Two.' 'One?  Two.' "$(printf 'One.\n\nTwo.')"; do
   skill_fx "$intro" r; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted intro: $intro"
 done
-for rule in 'Use for x.' 'Choose this skill when x.'; do
+for rule in 'Use for x.' 'Choose this skill when x.' '**Overview:** x' "$(printf 'r\n\n### When to use\n\nx')"; do
   skill_fx P. "$rule"; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted when-to-use rule: $rule"
 done
 for d in skills/*/; do
@@ -155,10 +159,14 @@ for d in skills/*/; do
     [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
   done
-  files=$(sed -n '/^## Files/,$p' "$d/SKILL.md")
-  for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md ! -name LICENSE ! -name NOTICE); do
+  # Only list items count (a credit line naming a file lists nothing); a folder other than references/, scripts/ and templates/ is one item, as `data/`.
+  files=$(sed -n '/^## Files/,$p' "$d/SKILL.md" | grep -E '^[[:space:]]*[-*] ' || true)
+  for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
     [ -f "$f" ] || continue
     printf '%s\n' "$files" | grep -qF "$(basename "$f")" || fail "$d""SKILL.md ## Files does not list $(basename "$f")"
+  done
+  for p in $(find "$d" -mindepth 2 -type f ! -path "${d}references/*" ! -path "${d}scripts/*" ! -path "${d}templates/*" | sed "s#^$d##; s#/.*#/#" | sort -u); do
+    printf '%s\n' "$files" | grep -qF "\`$p\`" || fail "$d""SKILL.md ## Files does not list $p"
   done
 done
 

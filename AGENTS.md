@@ -60,13 +60,13 @@ Every `skills/*/SKILL.md` has one shape, so an agent finds a skill's rules, meth
 | Section | Required | Holds |
 | --- | --- | --- |
 | `# <Title>` + one line | yes | What the skill produces or does, in one sentence |
-| `## Rules` | yes | The skill's binding rules, numbered, each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
-| `## Method` | yes | How to carry it out; numbered when order matters. `###` parts allowed. |
+| `## Rules` | yes | The skill's binding rules, numbered (`1.` items or `### 1.` headings), each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
+| `## Method` | yes | How to carry it out; numbered when order matters. |
 | `## Check` | yes | How to confirm the skill was applied correctly: a gate, a pre-send check, an output format |
 | `## Red flags` | optional | One `\| Thought \| Reality \|` table (red flags, rationalizations) |
-| `## Files` | when the folder has other files | Every file beside `SKILL.md`, with when to load or run it |
+| `## Files` | when the folder has other files | Every file beside `SKILL.md`, each a list item saying when to load or run it (a data folder may be one item, as `data/`) |
 
-Write in the imperative. The description holds the triggers, so the body has no "When to use" or "Overview". Long examples and data go in reference files named under `## Files`.
+Write in the imperative; `###` parts are allowed in any section. The description holds the triggers, so the body has no "When to use" or "Overview". Long examples and data go in reference files named under `## Files`.
 
 **Never water down.** Reshaping text is allowed; weakening it never is. Before rewriting a `SKILL.md`: list every rule, number, threshold, command, file name, warning, exception and example in it; rewrite; map each listed item to where it now lives; then have a fresh reviewer compare old and new and fix until it reports nothing missing, weaker or changed in meaning. The description's words stay the same unless changing when the skill loads is the point.
 
