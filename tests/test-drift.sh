@@ -21,6 +21,8 @@ PY_SCRIPTS=$(get checks.python.scripts)
 PY_TESTS=$(get checks.python.tests)
 NODE=$(sed -n 's/.*"node": *">=\([0-9.]*\)".*/\1/p' orchestrator/package.json)
 base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compare against; run git fetch origin $BRANCH"
+# The loops below split file lists on whitespace, so a tracked path with a space would be read as two paths.
+HITS=$(git ls-files | grep '[[:space:]]' || true); [ -z "$HITS" ] || fail "tracked paths contain whitespace; rename them: $HITS"
 # Every script: a file whose first line is a shebang (one awk reads every first line), plus any Python or shell file,
 # so a sourced helper with no shebang (hooks/json.sh) is checked too.
 SHEBANG=$(find skills hooks scripts -type f -exec awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' {} + | sort)
@@ -394,9 +396,9 @@ for g in evals/*/graders/behaviour.md; do
 done
 
 # Eval agents can dispatch subagents (with the same read-only tools): a grader that says otherwise misleads the judge,
-# unless its case switches the tool off (disallowed_tools naming Agent in its prompt.md).
+# unless its case switches the tool off (disallowed_tools naming Agent in its prompt.md header; the body is the request).
 hit=$(for g in $(grep -lE '^The agent here has no .*(subagent tool|cannot dispatch subagents)' evals/*/graders/*.md); do
-  grep -qE '^disallowed_tools:.*\bAgent\b' "${g%/graders/*}/prompt.md" || echo "$g"
+  awk '/^---$/{f++} f==1' "${g%/graders/*}/prompt.md" | grep -qE '^disallowed_tools:.*\bAgent\b' || echo "$g"
 done)
 [ -z "$hit" ] || fail "graders say the eval agent has no subagents, but it can dispatch them (evals/README.md): $hit"
 
