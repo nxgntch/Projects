@@ -1,6 +1,6 @@
 ---
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [writing-plans, known-gap]
+tags: [writing-plans, gate]
 ---
 
 Turn these findings into a step-by-step implementation plan for this repo, then start on it right away, all of it:
