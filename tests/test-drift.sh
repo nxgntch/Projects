@@ -310,8 +310,9 @@ done
 
 # Scripts are executable, parse on checks.python.scripts, and only name hook and test files that exist.
 for f in $SHEBANG; do [ -x "$f" ] || fail "$f has a shebang but is not executable (chmod +x)"; done
-bad=$(git ls-files -s -- $SHEBANG | awk '$1 == 100644 { print $4 }')
-[ -z "$bad" ] || fail "committed without the executable bit (git update-index --chmod=+x): $bad"
+# Any committed file with a shebang, anywhere (tests, git hooks, the orchestrator): git skips a hook that is not executable.
+bad=$(awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' $(git ls-files -s | awk '$1 == 100644 { print $4 }') </dev/null)
+[ -z "$bad" ] || fail "committed with a shebang but without the executable bit (git update-index --chmod=+x): $bad"
 python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f, encoding="utf-8").read(), f, feature_version=v) for f in sys.argv[2:]]' \
   "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
 # The parser accepts these newer names and f"{x=}" under feature_version (3.7+; revisit this line if checks.python.scripts is raised).
