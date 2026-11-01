@@ -52,3 +52,7 @@ Take the first option that fully works:
 ## Check
 
 Every place in scope (callers, tests, fixtures, config, exports) is reached, nothing under Rule 1 was cut, and Rule 10's closing lines are present.
+
+## Files
+
+- `LICENSE`: the upstream MIT license (DietrichGebert/ponytail), kept with these rules.

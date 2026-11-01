@@ -76,7 +76,7 @@ Plain prose, then resume:
 5. Anything persisted outside chat: code, comments, commits, docs, issues, PRs, tickets, memory files, third-party messages.
 6. Harness asks for a status line or confirmation. Give it. Harness decides *when* you speak, terse decides *how*.
 7. You ask the user a question or offer options. Full sentences, so the answer comes back right first time.
-8. Another loaded skill fixes an output format: verification output, review findings, questions, observation bodies. Follow it. Shorten only the prose around it.
+8. Another loaded skill fixes an output format: verification output, review findings, questions, observation bodies, skill announcements. Follow it. Shorten only the prose around it.
 
 ## Check
 

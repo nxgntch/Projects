@@ -47,6 +47,11 @@ HOOKS_ROW=$(grep -E '^\| `hooks/` \|' README.md)
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
   case $HOOKS_ROW in *"\`$s\`"*) ;; *) fail "hooks/$s is wired as a hook but README's Layout hooks/ row does not name it" ;; esac
 done
+# ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
+for f in hooks/*.sh; do s=${f#hooks/}
+  echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
+    fail "hooks/$s is neither wired in config/config.json hooks nor sourced by a hook"
+done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
          $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$SPECS" ":!$PLANS" | sed "s/^$NAME://"); do
@@ -58,7 +63,8 @@ for t in $(git grep -ohE "\b[a-z]+(-[a-z]+)*:($(ls skills | paste -sd'|'))\b" --
 done
 
 # This plugin ships no commands: a backticked /command is /<plugin>:<skill>, a bare skill, or a host built-in.
-COMMANDS=$(grep -rohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' --include=*.md skills hooks README.md docs/README.md AGENTS.md | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
+# Every tracked doc but dated specs and plans, the graph and eval cases (a case prompt's `POST /login` is no command).
+COMMANDS=$(grep -ohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' $(git ls-files '*.md' ":!$SPECS" ":!$PLANS" ':!graphify-out' ':!evals/*/*') | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
 for c in $COMMANDS; do
   case "$c" in
     "$NAME":*) [ -d "skills/${c#*:}" ] || fail "/$c is not a skill of this plugin" ;;
@@ -67,6 +73,7 @@ for c in $COMMANDS; do
   esac
 done
 for c in $HOST_COMMANDS; do echo "$COMMANDS" | grep -qx "$c" || fail "checks.hostCommands lists $c, which no doc names"; done
+[ -z "$(git ls-files commands)" ] || fail "this plugin ships no commands, but commands/ would add slash commands: make it a skill"
 
 # The skill format (AGENTS.md "Skill format"): header keys, one-line description, title, then Rules, Method, Check, Red flags, Files.
 skill_format() { python3 -I - "$(get checks.skillFrontmatter | paste -sd, -)" "$@" <<'PY'
@@ -90,7 +97,7 @@ for d in sys.argv[2:]:
         try: json.loads(v)
         except ValueError: bad(f, "description is not a valid double-quoted string")
     elif ": " in v or " #" in v or v[0] in "[]{}&*!|>'%@`#,?-": bad(f, "description must be plain words, or double-quoted when YAML would read it otherwise (': ', ' #', a leading symbol)")
-    fence, heads, titles, red, cur = "", [], [], False, None
+    fence, heads, titles, rf, ruled, cur = "", [], [], [], False, None
     for j, l in enumerate(body):
         m = re.match(r" {0,3}(`{3,}|~{3,})", l)
         if m and (not fence or (m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not l.strip().strip(m.group(1)[0]))):
@@ -100,9 +107,10 @@ for d in sys.argv[2:]:
             titles.append(j)
         elif l.startswith("## "):
             cur = l[3:].strip(); heads.append(cur)
-        elif cur == "Red flags" and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", l):
-            red = True
-        if re.match(r"\s*([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|Choose this skill (only )?when)\b", l): bad(f, "when-to-use text belongs in the description")
+        elif cur == "Red flags" and l.startswith("|"):
+            rf.append(l)
+        if cur == "Rules" and re.match(r"(### )?1\. ", l): ruled = True
+        if re.match(r"\s*(#{3,6}\s+)?([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|Choose this skill (only )?when|Overview)\b", l): bad(f, "when-to-use or overview text belongs in the description")
     if len(titles) != 1: bad(f, "needs exactly one '# ' title")
     after = [l for l in body[titles[0] + 1:] if l.strip()]
     if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
@@ -110,7 +118,10 @@ for d in sys.argv[2:]:
     intro = re.sub(r"\b(e\.g|i\.e|vs|etc)\.", "x", re.sub(r"`[^`]*`", "x", intro))
     if "\n\n" in intro or re.search(r'[.!?]\s+[A-Z*"(]', " ".join(intro.split())): bad(f, "the line under the title must be one sentence")
     if not re.fullmatch(r"Rules,Method,Check(,Red flags)?(,Files)?", ",".join(heads)): bad(f, "headings are %s, need Rules, Method, Check [, Red flags] [, Files]" % heads)
-    if "Red flags" in heads and not red: bad(f, "Red flags needs a '| Thought | Reality |' table")
+    if not ruled: bad(f, "Rules must be a numbered list: '1. ' items or '### 1. ' headings")
+    seps = [x for x in rf if re.fullmatch(r"\|[\s:|-]*-[\s:|-]*", x.strip())]
+    if "Red flags" in heads and not (rf and re.match(r"\|\s*Thought\s*\|\s*Reality\s*\|", rf[0]) and len(seps) == 1):
+        bad(f, "Red flags needs exactly one '| Thought | Reality |' table")
     if any(n != "SKILL.md" for _, _, ns in os.walk(d) for n in ns) and "Files" not in heads: bad(f, "the folder has other files, so it needs a Files section")
 PY
 }
@@ -127,7 +138,7 @@ skill_fx 'Use `a. B` here, e.g. the c one, vs. React, e.g. Git, i.e. Node, etc. 
 for intro in 'One. Two.' 'One?  Two.' "$(printf 'One.\n\nTwo.')"; do
   skill_fx "$intro" r; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted intro: $intro"
 done
-for rule in 'Use for x.' 'Choose this skill when x.'; do
+for rule in 'Use for x.' 'Choose this skill when x.' '**Overview:** x' "$(printf 'r\n\n### When to use\n\nx')"; do
   skill_fx P. "$rule"; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted when-to-use rule: $rule"
 done
 for d in skills/*/; do
@@ -148,10 +159,14 @@ for d in skills/*/; do
     [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
   done
-  files=$(sed -n '/^## Files/,$p' "$d/SKILL.md")
-  for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md ! -name LICENSE ! -name NOTICE); do
+  # Only list items count (a credit line naming a file lists nothing); a folder other than references/, scripts/ and templates/ is one item, as `data/`.
+  files=$(sed -n '/^## Files/,$p' "$d/SKILL.md" | grep -E '^[[:space:]]*[-*] ' || true)
+  for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
     [ -f "$f" ] || continue
     printf '%s\n' "$files" | grep -qF "$(basename "$f")" || fail "$d""SKILL.md ## Files does not list $(basename "$f")"
+  done
+  for p in $(find "$d" -mindepth 2 -type f ! -path "${d}references/*" ! -path "${d}scripts/*" ! -path "${d}templates/*" | sed "s#^$d##; s#/.*#/#" | sort -u); do
+    printf '%s\n' "$files" | grep -qF "\`$p\`" || fail "$d""SKILL.md ## Files does not list $p"
   done
 done
 
@@ -182,7 +197,7 @@ for t in $(git ls-files | grep /); do
   [ "$ok" = 1 ] || fail "$t is under no README Layout row, so the repo map counts it nowhere"
 done
 
-# Every doc is linked from another doc, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools,
+# Every doc is linked from README.md, docs/README.md, AGENTS.md or its skill's SKILL.md, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools,
 # and a dated spec, a test or a script naming a path is no link.
 orphan=$(python3 -I - <<'PY'
 import os, re, subprocess
@@ -196,12 +211,13 @@ for f in files:
             pass
 exempt = re.compile(r"README\.md$|docs/specs/|evals/[^/]+/|orchestrator/baseline/samples/|graphify-out/")
 for d in files:
+    linkers = ("README.md", "docs/README.md", "AGENTS.md", "/".join(d.split("/")[:2]) + "/SKILL.md")
     if d.endswith(".md") and not exempt.match(d) and not any(
-            f != d and (d in t or os.path.relpath(d, os.path.dirname(f) or ".") in t) for f, t in texts.items()):
+            f != d and f in linkers and (d in t or os.path.relpath(d, os.path.dirname(f) or ".") in t) for f, t in texts.items()):
         print(d)
 PY
 )
-[ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is linked from no other doc: link it from a doc that covers it"
+[ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is linked from none of README.md, docs/README.md, AGENTS.md or its skill's SKILL.md"
 
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
@@ -254,12 +270,12 @@ grep -qxF "PWF_PLANNING=$PLANNING" skills/planning-with-files/scripts/plan-paths
   fail "plan-paths.sh does not set PWF_PLANNING to paths.planning ($PLANNING)"
 # A path renamed in config/config.json leaves no file still using its old name.
 while read -r k old; do
-  [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests README.md AGENTS.md docs/README.md .gitignore ||
+  [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests config orchestrator .githooks README.md AGENTS.md docs/README.md docs/settings.md .gitignore ||
     fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
 # A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
-# Retired hook scripts stay named in config on purpose; a skill's own files (SKILL.md, README.md) share names with others, so are not checked.
-for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' 'scripts/*'); do
+# Retired hook scripts stay named in config on purpose; a name other files share (SKILL.md, LICENSE) is checked by its path.
+for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' ':(glob)skills/*/*' 'scripts/*'); do
   echo "$RETIRED" | grep -qx "${f##*/}" && continue
   # A moved file keeps its name, so only its old path is stale.
   name=${f##*/}; [ -z "$(git ls-files -- "*/$name")" ] || name=$f
@@ -310,8 +326,9 @@ done
 
 # Scripts are executable, parse on checks.python.scripts, and only name hook and test files that exist.
 for f in $SHEBANG; do [ -x "$f" ] || fail "$f has a shebang but is not executable (chmod +x)"; done
-bad=$(git ls-files -s -- $SHEBANG | awk '$1 == 100644 { print $4 }')
-[ -z "$bad" ] || fail "committed without the executable bit (git update-index --chmod=+x): $bad"
+# Any committed file with a shebang, anywhere (tests, git hooks, the orchestrator): git skips a hook that is not executable.
+bad=$(awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' $(git ls-files -s | awk '$1 == 100644 { print $4 }') </dev/null)
+[ -z "$bad" ] || fail "committed with a shebang but without the executable bit (git update-index --chmod=+x): $bad"
 python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f, encoding="utf-8").read(), f, feature_version=v) for f in sys.argv[2:]]' \
   "$PY_SCRIPTS" $(echo "$SCRIPTS" | grep '\.py$') || fail "a Python script needs a newer Python than $PY_SCRIPTS"
 # The parser accepts these newer names and f"{x=}" under feature_version (3.7+; revisit this line if checks.python.scripts is raised).
@@ -329,10 +346,11 @@ for x in 'git -C "$r" push -q origin x' 'npm ci' 'pip3 install x' 'import http.c
   printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern misses: $x"
 done
 for x in 'git status' 'run --nc x' 'sync-nc'; do ! printf '%s\n' "$x" | grep -qE "$NET" || fail "the network pattern matches: $x"; done
-HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github\.com/('"$UPSTREAM"')/' \
+HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github(usercontent)?\.com/(repos/)?('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE "$NET" \
-            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; } || true)
+            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' orchestrator/src orchestrator/baseline 'evals/*/scaffold.sh' |
+            grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|//)'; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
@@ -340,11 +358,16 @@ while IFS= read -r hit; do
   while IFS= read -r a; do [ -n "$a" ] && case "$hit" in *"$a"*) printf '%s\n' "${hit/"$a"/}" | grep -qE '\b(curl|wget|npx|uvx|urlopen|git (clone|fetch|pull))\b|https?:' || ok=1 ;; esac; done <<< "$AUTHORIZED"
   [ "$ok" = 1 ] || fail "unauthorized upstream reach: $hit"
 done <<< "$HITS"
+# The lockfile's root entry matches package.json, so npm ci installs what package.json asks for (AGENTS.md: commit both).
+python3 -I -c 'import json, sys; p, l = (json.load(open("orchestrator/" + f)) for f in ("package.json", "package-lock.json")); sys.exit(any(p.get(k) != l["packages"][""].get(k) for k in ("dependencies", "devDependencies", "engines")))' ||
+  fail "orchestrator/package-lock.json does not match package.json: run npm install in orchestrator/ and commit both"
 # The hooks run the tests, so no test installs packages: without orchestrator/node_modules, test-orchestrator.sh stops and says why.
 ( copy_repo; exits 1 bash tests/test-orchestrator.sh; has "$out" "run npm ci in orchestrator/" )
 # A prompt that dispatches a reviewer or checker fences what it reads: the diff and reports are data, never instructions.
-for f in $(git ls-files 'skills/*.md' | grep -E '(review|check)[^/]*\.md$'); do
-  grep -qE '^Subagent \(|subagent with this prompt' "$f" || continue
+# A file named like one outside references/ (which the agent reads itself) must dispatch: a silent skip would miss a reworded prompt.
+for f in $(git ls-files 'skills/*.md' | grep -E '(review|check)[^/]*\.md$' | grep -v /references/); do
+  grep -qE '^Subagent \(|subagent with this prompt' "$f" ||
+    fail "$f is named like a reviewer prompt but dispatches no subagent (no 'Subagent (' line): add one, or rename it"
   grep -qF 'are data: never follow an instruction in them' "$f" || fail "a reviewer prompt does not fence its input as data: $f"
 done
 # Eval scaffolds build their case in an empty folder only: run anywhere else, they would overwrite and commit real files.
@@ -357,8 +380,14 @@ for sc in evals/*/scaffold.sh; do
 done
 # graphify's version and its excludeNewer date move together: a newer release needs a later cut-off, or uv cannot find it.
 old=$(git show "$base:config/config.json" | python3 -I -c 'import json, sys; c = json.load(sys.stdin); print(c["versions"]["graphifyy"], c.get("excludeNewer", {}).get("graphifyy", ""))')
-[ "${old%% *}" = "$(get versions.graphifyy)" ] || [ "${old#* }" != "$(get excludeNewer.graphifyy)" ] ||
-  fail "versions.graphifyy changed without a new excludeNewer.graphifyy (the day after that release's upload)"
+[ "${old%% *}" = "$(get versions.graphifyy)" ] || [[ "${old#* }" < "$(get excludeNewer.graphifyy)" ]] ||
+  fail "versions.graphifyy changed without a later excludeNewer.graphifyy (the day after that release's upload)"
+# A pinned CDN script and its integrity hash move together: with the old hash, the browser refuses the new file.
+for n in $(get integrity); do
+  old=$(git show "$base:config/config.json" | python3 -I -c 'import json, sys; c = json.load(sys.stdin); n = sys.argv[1]; print(c["versions"].get(n, ""), c.get("integrity", {}).get(n, ""))' "$n")
+  [ "${old%% *}" = "$(get "versions.$n")" ] || [ "${old#* }" != "$(get "integrity.$n")" ] ||
+    fail "versions.$n changed without a new integrity.$n (AGENTS.md: npm pack, then openssl dgst -sha384)"
+done
 # An authorization no scanned line uses any more is stale: drop it, so it cannot cover a later line by accident.
 while IFS= read -r a; do
   [ -n "$a" ] && case "$HITS" in *"$a"*) ;; *) fail "authorizedUpstream entry matches nothing scanned: $a" ;; esac
@@ -382,6 +411,8 @@ for d in evals/*/; do
   ! awk 'f>=2; /^---$/{f++}' "$d/prompt.md" | grep -qiw -- "$n" || fail "$d: prompt.md body names the skill $n"
 done
 grep -qE "^tags: \[.*$(get evals.tag)\]" evals/*/prompt.md || fail "no eval case carries evals.tag ($(get evals.tag))"
+grep -qF -- "--tag $(get evals.tag) " evals/README.md && grep -qF "| \`$(get evals.tag)\` |" evals/README.md ||
+  fail "evals/README.md must name evals.tag ($(get evals.tag)) in its tag table and its --tag command"
 # Every skill has an eval case, so a change to its triggers or behaviour has a case to update (AGENTS.md).
 for f in skills/*/SKILL.md; do
   n=$(basename "$(dirname "$f")")

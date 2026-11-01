@@ -8,7 +8,7 @@ exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test 
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
 printf '#!/usr/bin/env bash\necho "$*" > "$TMP/args"; in=$(cat); [ -n "$FAKE_EXIT$FAKE_QUIET" ] || echo "$in"; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
 chmod +x "$TMP/bin/claude"; export TMP PATH="$TMP/bin:$PATH" FAKE_REVIEW="VERDICT: PASS"; zero=0000000000000000000000000000000000000000
-printf '{"plugin": {"branch": "%s"}}\n' "$(get plugin.branch)" > config/config.json
+printf '{"plugin": {"branch": "%s"}, "paths": {"specs": "%s"}}\n' "$(get plugin.branch)" "$(get paths.specs)" > config/config.json
 echo 'echo fine' > tests/a.sh; git add -A; git commit -qm pass; git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with every test passing: $out"
 has "$out" "review skipped"   # nothing to review against origin

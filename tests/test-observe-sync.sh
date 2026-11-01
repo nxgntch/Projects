@@ -129,6 +129,10 @@ export PWF_OBSERVE_REMOTE="$TMP/remote.git"
 # No remote configured: nothing happens. An unreachable remote: one warning, exit 0, no partial clone.
 out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/three" bash "$S" start 2>&1) || fail "start without a remote exited non-zero"
 [ -z "$out" ] && [ ! -e "$TMP/three" ] || fail "start without a remote did something: $out"
+echo n > "$TMP/one/skill-observations/observation-log/0010-n.md"; h=$(git -C "$TMP/one" rev-parse HEAD)
+out=$(PWF_OBSERVE_REMOTE= PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop 2>&1) || fail "stop without a remote exited non-zero"
+[ -z "$out" ] && [ "$(git -C "$TMP/one" rev-parse HEAD)" = "$h" ] || fail "stop without a remote did something: $out"
+rm "$TMP/one/skill-observations/observation-log/0010-n.md"
 out=$(PWF_OBSERVE_REMOTE="$TMP/missing.git" PWF_OBSERVE_ROOT="$TMP/four" bash "$S" start 2>/dev/null) || fail "an unreachable remote failed the session"
 [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && [ ! -d "$TMP/four/.git" ] || fail "an unreachable remote did not give exactly one warning on stdout (a SessionStart hook's stderr never reaches the agent): $out"
 printf '%s\n' "$out" | grep -q 'fatal:' || fail "the clone warning dropped git's error: $out"

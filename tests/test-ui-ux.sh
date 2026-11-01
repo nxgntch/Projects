@@ -53,6 +53,9 @@ grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that
 
 # --variance keeps the product's own style (the mid tier once emptied it), and every Decision_Rules value parses.
 dsj() { (cd "$T" && python3 "$S" "$@" --design-system --json); }
+# Product search leaves style choices to the design system (they gave two answers for one product), and a mode word does not pick the category.
+! (cd "$T" && python3 "$S" "fintech crypto" --domain product) | grep -q Glassmorphism || fail "product search recommends a style the design system overrides"
+[ "$(dsj "saas dashboard dark mode" | json '["design_system"]["category"]')" != "Cybersecurity Platform" ] || fail "a mode word changed the product category"
 plain=$(dsj "kids education game" | json '["design_system"]["style"]["name"]')
 has "$(dsj "kids education game" --variance 5 | json '["design_system"]["style"]["name"]')" "$plain"
 [ -n "$(dsj "kids education game" --variance 5 | json '["design_system"]["style"]["keywords"]')" ] || fail "--variance 5 left the style without keywords"
