@@ -384,10 +384,10 @@
     "semantic_hash": "3df7c77490bd9d3c3c3f4f2378ab67cf"
   },
   "tests/test-drift.sh": {
-    "mtime": 1793586386.975026,
-    "seen": 1793603576.332746,
-    "ast_hash": "aeee07c394ad192b57fe57d814c22e2c",
-    "semantic_hash": "aeee07c394ad192b57fe57d814c22e2c"
+    "mtime": 1793603858.41488,
+    "seen": 1793603903.3930278,
+    "ast_hash": "7aff17f14b31562709ed66d2bcf36533",
+    "semantic_hash": "7aff17f14b31562709ed66d2bcf36533"
   },
   "tests/test-find-polluter.sh": {
     "mtime": 1793586386.975026,
