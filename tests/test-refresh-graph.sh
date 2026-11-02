@@ -284,6 +284,6 @@ lacks "$out" "stale: top/t.md"; has "$out" "stale: docs/top/t.md (added)"   # a 
 cp -R "$s" "$TMP/nogit"; rm -rf "$TMP/nogit/.git"; cd "$TMP/nogit"
 exits 1 python3 -I scripts/refresh-graph.py status; has "$out" "stale: docs/a.md (changed)"; lacks "$out" "Traceback"; cd "$s"
 cd "$ROOT"
-# The committed graph covers this checkout, so the pre-push hook stops a push whose graph is stale (AGENTS.md).
-python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (AGENTS.md)"; }
+# The committed graph covers this checkout, so the pre-push hook stops a push whose graph is stale (README.md, section Using it with graphify).
+python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (README.md, section Using it with graphify)"; }
 echo "refresh-graph: checks pass"

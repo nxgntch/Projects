@@ -150,8 +150,18 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skill (optional):** `graphify install --platform claude` adds graphify's
   skill to Claude Code; `scripts/refresh-graph.py` reads the installed package,
   not the skill.
-- **Build or refresh:** for a change here, run `python3 scripts/refresh-graph.py prepare`,
-  then `finish` after the one extraction agent (see `AGENTS.md`). Skip `graphify update .`
+- **Build or refresh:** for a change here, before you push:
+  1. `python3 scripts/refresh-graph.py prepare` (the graphify skill's `--update` run
+     as one script: it re-reads only changed files).
+  2. When it prints an extraction prompt, give that to one agent, then run
+     `python3 scripts/refresh-graph.py finish`. It checks the extraction, links each
+     code or config file to the files it names, keeps community names and lists those
+     to name or re-check.
+  3. Name them in `graphify-out/.graphify_labels.json`, then run
+     `python3 scripts/refresh-graph.py names`; commit `graphify-out/`.
+  4. With a conflict in `graphify-out/`, merge main, take its copy and refresh again.
+
+  `python3 scripts/refresh-graph.py status` lists stale files. Skip `graphify update .`
   here: it reads code only (docs and other files need graphify's own skill), yet marks
   changed docs current without re-reading them, so `refresh-graph.py status` stops
   listing them.
@@ -163,7 +173,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   repo bypasses with `core.hooksPath .githooks`.
 - **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
   the pre-push hook stops the push; refresh before you push, then republish the
-  repo map artifact once it merges.
+  repo map artifact once it merges: build it with `python3 scripts/repo-map.py <dir>`
+  and publish `<dir>/index.html` as a Claude artifact with `code-graph.html` and
+  `graph.json` as its files.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
 query the graph before searching files. writing-plans, systematic-debugging

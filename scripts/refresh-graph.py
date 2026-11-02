@@ -386,7 +386,7 @@ def note_freshness(text):
     """GRAPH_REPORT.md with its Graph Freshness steps naming this repo's check and refresh: graphify's own advice,
     `graphify update .`, re-reads code only yet marks changed docs current."""
     note = ("- Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare`"
-            " (AGENTS.md). `graphify update .` marks changed docs current without re-reading them.\n")
+            " (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.\n")
     return re.sub(r"(## Graph Freshness\n(?:- Built from commit: .*\n)?)(?:- .*\n)*", lambda m: m.group(1) + note, text, count=1)
 
 
@@ -461,7 +461,7 @@ def status():
         return 0
     for f in sorted(stale):
         print("stale: %s (%s)" % (f, stale[f]))
-    print("Refresh it: python3 scripts/refresh-graph.py prepare (AGENTS.md). If prepare says no files changed, "
+    print("Refresh it: python3 scripts/refresh-graph.py prepare (README.md, section Using it with graphify). If prepare says no files changed, "
           "add the listed files to .graphifyignore.")
     return 1
 
