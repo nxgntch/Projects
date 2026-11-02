@@ -352,6 +352,8 @@ def prepare():
     from graphify.watch import _read_build_excludes, _read_build_gitignore
     clean()  # a stale .graphify_old.json would make a later finish restore an old graph
     r = detect_incremental(ROOT, extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
+    # A graphed file .graphifyignore now matches is excluded, not deleted, so graphify keeps its nodes: drop them as deleted.
+    r["deleted_files"] = list(r.get("deleted_files", [])) + list(r.get("excluded_files", []))
     save(".graphify_incremental.json", r)
     new = r.get("new_files", {})
     if not r.get("new_total") and not r.get("deleted_files"):
@@ -384,7 +386,7 @@ def note_freshness(text):
     """GRAPH_REPORT.md with its Graph Freshness steps naming this repo's check and refresh: graphify's own advice,
     `graphify update .`, re-reads code only yet marks changed docs current."""
     note = ("- Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare`"
-            " (AGENTS.md). `graphify update .` marks changed docs current without re-reading them.\n")
+            " (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.\n")
     return re.sub(r"(## Graph Freshness\n(?:- Built from commit: .*\n)?)(?:- .*\n)*", lambda m: m.group(1) + note, text, count=1)
 
 
@@ -430,9 +432,13 @@ def status():
         print("graph: none committed")
         return 0
     manifest = load("manifest.json")
+    ignore = (ROOT / ".graphifyignore").read_text(encoding="utf-8").splitlines() if (ROOT / ".graphifyignore").exists() else []
+    ignore = [l.strip() for l in ignore if l.strip() and not l.startswith("#")]
     stale = {}
     for f, e in manifest.items():
         p = ROOT / f
+        if any(ignored(Path(f).resolve().relative_to(ROOT.resolve()).as_posix() if Path(f).is_absolute() else f, g) for g in ignore):
+            continue  # ignored since it was graphed: prepare drops it
         if not p.is_file():
             stale[f] = "deleted"
         elif hashlib.md5(p.read_bytes()).hexdigest() != e.get("ast_hash"):
@@ -442,8 +448,6 @@ def status():
         since = git("log", "-1", "--format=%H", "--", "graphify-out/manifest.json").strip()
     except (OSError, subprocess.CalledProcessError):  # no git or no history: only the manifest can be checked
         since = ""
-    ignore = (ROOT / ".graphifyignore").read_text(encoding="utf-8").splitlines() if (ROOT / ".graphifyignore").exists() else []
-    ignore = [l.strip() for l in ignore if l.strip() and not l.startswith("#")]
     kinds = {Path(f).suffix for f in manifest} - {""}
     added = git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", since, "HEAD").split("\0") if since else []
     for f in added:
@@ -457,7 +461,7 @@ def status():
         return 0
     for f in sorted(stale):
         print("stale: %s (%s)" % (f, stale[f]))
-    print("Refresh it: python3 scripts/refresh-graph.py prepare (AGENTS.md). If prepare says no files changed, "
+    print("Refresh it: python3 scripts/refresh-graph.py prepare (README.md, section Using it with graphify). If prepare says no files changed, "
           "add the listed files to .graphifyignore.")
     return 1
 

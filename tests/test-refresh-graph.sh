@@ -259,6 +259,11 @@ EDIT
   for f in graph.html cost.json; do [ ! -e "$T/graphify-out/$f" ] || fail "refresh wrote graphify-out/$f, which nothing reads"; done
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
+  # A graphed doc that .graphifyignore later matches leaves the graph at the next prepare: no manifest entry, at most its bare file node.
+  echo '/docs/README.md' >> "$T/.graphifyignore"; (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "prepare failed after an ignore"; }
+  python3 -I -c 'import json, sys; t = sys.argv[1]; m = json.load(open(t + "/graphify-out/manifest.json")); g = json.load(open(t + "/graphify-out/graph.json"))
+sys.exit(any(k.endswith("docs/README.md") for k in m) or sum(n.get("source_file") == "docs/README.md" for n in g["nodes"]) > 1)' "$T" ||
+    fail "a doc ignored after it was graphed is still in the graph"
   fi
 fi
 # status: the committed graph's manifest still matches every file it covers and no graphed file was added since; no graphify needed.
@@ -267,6 +272,10 @@ echo a > docs/a.md; echo b > docs/gone.md; printf '#!/bin/sh\n' > tool; printf '
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: none committed"
 python3 -c 'import hashlib,json,os; os.makedirs("graphify-out"); json.dump({f: {"ast_hash": hashlib.md5(open(f,"rb").read()).hexdigest()} for f in ("docs/a.md","docs/gone.md","tool")}, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm graph
+exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+# A graphed file that .graphifyignore later matches is no longer checked: status's own advice must be able to clear it.
+echo i > docs/ign.md; python3 -c 'import hashlib,json; m=json.load(open("graphify-out/manifest.json")); m["docs/ign.md"]={"ast_hash": hashlib.md5(b"i\n").hexdigest()}; json.dump(m, open("graphify-out/manifest.json","w"))'
+git add -A; git commit -qm ign; echo '/docs/ign.md' >> .graphifyignore; echo changed > docs/ign.md; git add -A; git commit -qm ignore-it
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
 echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
 printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; mkdir -p top docs/top; echo t > top/t.md; echo t > docs/top/t.md; git add -A; git commit -qm work
@@ -280,6 +289,6 @@ lacks "$out" "stale: top/t.md"; has "$out" "stale: docs/top/t.md (added)"   # a 
 cp -R "$s" "$TMP/nogit"; rm -rf "$TMP/nogit/.git"; cd "$TMP/nogit"
 exits 1 python3 -I scripts/refresh-graph.py status; has "$out" "stale: docs/a.md (changed)"; lacks "$out" "Traceback"; cd "$s"
 cd "$ROOT"
-# The committed graph covers this checkout, so the pre-push hook stops a push whose graph is stale (AGENTS.md).
-python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (AGENTS.md)"; }
+# The committed graph covers this checkout, so the pre-push hook stops a push whose graph is stale (README.md, section Using it with graphify).
+python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (README.md, section Using it with graphify)"; }
 echo "refresh-graph: checks pass"
