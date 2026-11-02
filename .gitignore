@@ -21,3 +21,6 @@ node_modules/
 /_site/
 # a hosted MCP config at the plugin root would ship to every install
 /.mcp.json
+# Cursor installer local state (install-cursor.sh --project); keep committed .cursor/rules only
+/.cursor/hooks.json
+/.cursor/skills/
