@@ -182,6 +182,10 @@ deny='"permissionDecision":"deny"'
 out=$(sk n1 other-thing); has "$out" "$deny"
 has "$(echo "$out" | json '["hookSpecificOutput"]["permissionDecisionReason"]')" 'load projects:task-observer'
 [ "$(sk n1 other-thing)" = '{}' ] || fail "the Skill gate asked twice in one session"
+# Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
+rm -f "$T/n1.jsonl"; mkfifo "$T/n1.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/n1.jsonl" ) & w=$!
+out=$(sk n1 other-thing); kill "$w" 2>/dev/null || :
+[ "$out" = '{}' ] && [ $((SECONDS - s)) -lt 4 ] || fail "the Skill gate read the transcript after it had asked: $out"
 [ "$(sk n2 task-observer)" = '{}' ] || fail "the Skill gate refused task-observer itself"
 loaded n3 task-observer; [ "$(sk n3 other-thing)" = '{}' ] || fail "the Skill gate refused a skill after task-observer loaded"
 [ "$(echo '{"tool_input":{"skill":"x"}}' | bash "$O" gate claude)" = '{}' ] || fail "the Skill gate refused a call with no session"

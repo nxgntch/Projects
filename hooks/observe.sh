@@ -105,13 +105,11 @@ gate() {
   local name= asked
   INPUT=$(cat)
   [[ $INPUT =~ \"skill\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && name=${BASH_REMATCH[1]}
-  if [ -n "$name" ] && [ "${name##*:}" != task-observer ] && ! skill_gate_open task-observer; then
+  if [ -n "$name" ] && [ "${name##*:}" != task-observer ] && ! gate_asked pwf-observer-gate && ! skill_gate_open task-observer; then
     asked="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-observer-gate/$SID"
-    if [ ! -e "$asked" ]; then
-      { mkdir -p "${asked%/*}" && : > "$asked"; } 2>/dev/null
-      deny_tool "[task-observer] Multi-step work: load projects:task-observer first (the contract's start-of-task row), then send this Skill call again. Not multi-step work: say so and send it again. Asked once per session."
-      return
-    fi
+    { mkdir -p "${asked%/*}" && : > "$asked"; } 2>/dev/null
+    deny_tool "[task-observer] Multi-step work: load projects:task-observer first (the contract's start-of-task row), then send this Skill call again. Not multi-step work: say so and send it again. Asked once per session."
+    return
   fi
   echo '{}'
 }

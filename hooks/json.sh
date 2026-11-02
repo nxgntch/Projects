@@ -34,6 +34,13 @@ skill_gate_open() {
   grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<" "$t" 2>/dev/null
 }
 
+# gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
+# so it reads no transcript (a long session's runs to tens of MB).
+gate_asked() {
+  local re='"session_id"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'
+  [[ $INPUT =~ $re ]] && [ -e "${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/$1/${BASH_REMATCH[1]}" ]
+}
+
 # deny_tool <message>: prints the PreToolUse reply that denies the call, with <message> as the reason.
 deny_tool() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(escape_for_json "$1")"
