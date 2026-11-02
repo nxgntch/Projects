@@ -259,6 +259,11 @@ EDIT
   for f in graph.html cost.json; do [ ! -e "$T/graphify-out/$f" ] || fail "refresh wrote graphify-out/$f, which nothing reads"; done
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
+  # A graphed doc that .graphifyignore later matches leaves the graph at the next prepare: no manifest entry, at most its bare file node.
+  echo '/docs/README.md' >> "$T/.graphifyignore"; (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "prepare failed after an ignore"; }
+  python3 -I -c 'import json, sys; t = sys.argv[1]; m = json.load(open(t + "/graphify-out/manifest.json")); g = json.load(open(t + "/graphify-out/graph.json"))
+sys.exit(any(k.endswith("docs/README.md") for k in m) or sum(n.get("source_file") == "docs/README.md" for n in g["nodes"]) > 1)' "$T" ||
+    fail "a doc ignored after it was graphed is still in the graph"
   fi
 fi
 # status: the committed graph's manifest still matches every file it covers and no graphed file was added since; no graphify needed.
