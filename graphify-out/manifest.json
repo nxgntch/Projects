@@ -456,10 +456,10 @@
     "semantic_hash": "2ab3aee095bd4d573211387f24a474ef"
   },
   "AGENTS.md": {
-    "mtime": 1793587912.0095592,
-    "seen": 1793588059.9652503,
-    "ast_hash": "58994445d8de7eb4a02b33a68a70e4e2",
-    "semantic_hash": "58994445d8de7eb4a02b33a68a70e4e2"
+    "mtime": 1793588537.7138634,
+    "seen": 1793588604.333889,
+    "ast_hash": "6405c1675c2562081408113071096c23",
+    "semantic_hash": "6405c1675c2562081408113071096c23"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
@@ -1434,10 +1434,10 @@
     "semantic_hash": "7ae08870e4e973589ddc727d335532cf"
   },
   ".githooks/pre-commit": {
-    "mtime": 1793586386.9193711,
-    "seen": 1793587068.2112663,
-    "ast_hash": "a9fa20cbdc1a577cd5a2b403ad231a34",
-    "semantic_hash": "a9fa20cbdc1a577cd5a2b403ad231a34"
+    "mtime": 1793588515.8140516,
+    "seen": 1793588604.3336895,
+    "ast_hash": "88f410f70f557ff168faa5fe0b70c420",
+    "semantic_hash": "88f410f70f557ff168faa5fe0b70c420"
   },
   ".githooks/run-tests.sh": {
     "mtime": 1793588280.0496826,
@@ -1446,10 +1446,10 @@
     "semantic_hash": "58a7565e6c684b197f03e340c1e640e3"
   },
   "tests/test-pre-commit.sh": {
-    "mtime": 1793586386.975026,
-    "seen": 1793587068.2115057,
-    "ast_hash": "17effe5deecddeb9ffb1203049a5f58a",
-    "semantic_hash": "17effe5deecddeb9ffb1203049a5f58a"
+    "mtime": 1793588537.7143462,
+    "seen": 1793588604.3338714,
+    "ast_hash": "00b30d48bb00f26f25c43fffd83d6d05",
+    "semantic_hash": "00b30d48bb00f26f25c43fffd83d6d05"
   },
   "docs/specs/2026-10-24-security-remediation-design.md": {
     "mtime": 1792862799.2000687,
