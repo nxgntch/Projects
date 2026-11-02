@@ -1,6 +1,6 @@
 # evals
 
-Behaviour tests for the skills, run with `claude plugin eval`. Every skill has at least one case (`tests/test-drift.sh` checks it). Each case is a request a user would type, which never names the skill, plus two graders: `skill-fired` (the expected skill loaded) and `behaviour` (an LLM judge checks the answer does what the skill demands).
+Behaviour tests for the skills, run with `claude plugin eval`. Every skill has at least one case (`tests/test-drift.sh` checks it). Each case is a request a user would type, which never names the skill, plus two graders: `skill-fired` (the expected skill loaded) and `behaviour` (an LLM judge checks the answer does what the skill demands). A case listed in `evals.loadOnly` in `config/config.json` has only `skill-fired`: it checks the skill loads unasked, and another case covers the behaviour (`review-before-merge-unasked`: `requesting-review-before-merge`).
 
 | Tag | Meaning |
 | --- | --- |
