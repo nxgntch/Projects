@@ -29,13 +29,12 @@ fi
 # A stalled sync must not cost the contract (the hook has a timeout): stop waiting after sync_limit seconds, under that timeout.
 sync_limit=${PWF_SYNC_LIMIT:-40}; case $sync_limit in ""|*[!0-9]*) sync_limit=40 ;; esac
 sync_start() {
-  local f p n=0; f=$(mktemp) || return 0
-  # Own process group (set -m), so a timeout also stops the git it started.
-  set -m; "$BASH" "$SCRIPT_DIR/observe-sync.sh" start >"$f" 2>&1 & p=$!; set +m
-  while kill -0 "$p" 2>/dev/null; do
-    [ "$n" -lt $((sync_limit * 10)) ] || { kill -- "-$p" 2>/dev/null; echo "[observe-sync] sync still running after ${sync_limit}s; skipped this session."; break; }
-    sleep 0.1; n=$((n + 1))   # tenths: a quick sync costs no fixed wait
-  done
+  local f p w; f=$(mktemp) || return 0
+  # Own process groups (set -m): the timer stops the sync and the git it started; the sync's end stops the timer and its sleep.
+  set -m; "$BASH" "$SCRIPT_DIR/observe-sync.sh" start >"$f" 2>&1 & p=$!
+  { sleep "$sync_limit" && kill -- "-$p"; } >/dev/null 2>&1 & w=$!; set +m
+  wait "$p" || [ $? -lt 128 ] || echo "[observe-sync] sync still running after ${sync_limit}s; skipped this session."   # observe-sync.sh exits 0 unless killed
+  kill -- "-$w" 2>/dev/null || :
   cat "$f"; rm -f "$f"
 }
 input=; IFS= read -r -t 1 -d '' input || true
