@@ -40,6 +40,11 @@ def run():
     t = time.monotonic(); subprocess.run(["bash", sys.argv[1], "claude"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL); return time.monotonic() - t
 print(int(min(run() for _ in range(3)) * 1000))' "$ROOT/hooks/superpowers-session-start.sh")
 [ "$ms" -lt 900 ] || fail "the fastest of three session starts took ${ms}ms"
+# A quick sync never waits on the stall timer: a timer (sleep) that would run 30 s is stopped when the sync ends.
+mkdir "$TMP/timer"; printf '#!/bin/sh\nexec %s 30\n' "$(command -v sleep)" > "$TMP/timer/sleep"; chmod +x "$TMP/timer/sleep"
+s=$SECONDS; c=$(echo '{"source":"startup"}' | PATH="$TMP/timer:$PATH" PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
+[ $((SECONDS - s)) -lt 15 ] || fail "a quick sync waited $((SECONDS - s))s on the stall timer"
+has "$c" "1 open observations"
 # A stalled sync costs the sync, not the contract: the limit passes, the skipped line shows, and the contract is intact.
 mkdir "$TMP/slow"; printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30\n' "$TMP/slow/pid" > "$TMP/slow/git"; chmod +x "$TMP/slow/git"
 s=$SECONDS; c=$(echo '{"source":"startup"}' | PATH="$TMP/slow:$PATH" PWF_SYNC_LIMIT=2 PWF_OBSERVE_ROOT="$TMP/c3" bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
