@@ -34,10 +34,10 @@
 - Inherit Legacy Style skill
 - requesting-code-review skill
 - Orchestrator Graph and Types
-- evals/README.md
+- Eval cases and scaffolds
 - ui-ux-pro-max design system docs
 - planning-with-files skill (plan-paths.sh)
-- Eval tags gate and known-gap
+- Eval tags gate
 - pre-push
 - Orchestrator package.json
 - Orchestrator Workers and Tools
@@ -85,7 +85,7 @@
 - planning-with-files skill (phase-status.sh)
 - ui-ux-pro-max skill (reasoning_contract.py)
 - review.md
-- settings.json
+- Claude Code settings
 - 2026-10-25-security-remediation-2-design.md
 - planning-with-files skill (loop.md)
 - sdd-dispatch-per-task eval
@@ -249,7 +249,7 @@ Nodes (19): requesting-review-before-merge case.yaml (schema 1.1, scaffold.sh), 
 Cohesion: 0.14
 Nodes (17): allChecks(), Answer, buildGraph(), Deps, need(), Observation, Plan, planned() (+9 more)
 
-### Community 21 - "evals/README.md"
+### Community 21 - "Eval cases and scaffolds"
 Cohesion: 0.12
 Nodes (18): Grader: baseline first, correctness check, one hypothesis per measured variant, winner re-measured, Grader: Skill tool loads benchmark-optimization-loop, Eval prompt: make nightly export_orders.py 10x faster (no repo, no shell), dispatch-isolated-env skill-fired grader (tool_used Skill), Eval case dispatch-isolated-env (gate), finishing-integration-menu behaviour grader (llm), finishing-integration-menu skill-fired grader (tool_used Skill), Eval case finishing-integration-menu (gate) (+10 more)
 
@@ -261,7 +261,7 @@ Nodes (12): Task 9: UI/UX search (S1, S18, T11), uiux-accessible-login behaviour
 Cohesion: 0.16
 Nodes (17): compute_hash(), resolve_from_slug_cwd(), resolve_plan_file(), attest-plan.sh script, usage_error(), attestation_path(), canonicalize(), is_windowsapps_path() (+9 more)
 
-### Community 24 - "Eval tags gate and known-gap"
+### Community 24 - "Eval tags gate"
 Cohesion: 0.15
 Nodes (17): Eval tags gate and known-gap, Case scaffold: case.yaml + scaffold.sh (--scaffold), Case config: review-two-reviewers-no-subagent (scaffold.sh), Grader: no subagent tool, so says the two-reviewer gate cannot run and leaves the merge to a human, Grader: Skill tool loaded requesting-code-review, Eval prompt: get the finished rate-limiter checked so auto-merge can merge it (Agent disallowed), c(), scaffold.sh script (+9 more)
 
@@ -453,7 +453,7 @@ Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_
 Cohesion: 0.33
 Nodes (7): Pre-push review prompt (.githooks/review.md), Blocking finding: bug, security problem, broken AGENTS.md rule, untested logic, contradicted claim, Nit finding (style, naming, non-blocking), No missing plugin.version bump findings (review item 5), Review output shape (Ready to push / Needs changes, findings, verdict), Review verdict line (VERDICT: BLOCK / VERDICT: PASS), Task 1: pre-push hook (H2, H3, H4)
 
-### Community 72 - "settings.json"
+### Community 72 - "Claude Code settings"
 Cohesion: 0.29
 Nodes (6): deniedMcpServers, hooks, SessionStart, permissions, deny, $schema
 
@@ -541,7 +541,7 @@ _Questions this graph is uniquely positioned to answer:_
   _134 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `refresh-graph.py (merge and status)` be split into smaller, more focused modules?**
   _Cohesion score 0.06313497822931785 - nodes in this community are weakly interconnected._
-- **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill`, `ui-ux-pro-max skill (reasoning_contract.py)`, `Task Plan Template`, `test-drift.sh`, `test-ui-ux.sh (tests)`, `evals/README.md`, `ui-ux-pro-max design system docs`?**
+- **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill`, `ui-ux-pro-max skill (reasoning_contract.py)`, `Task Plan Template`, `test-drift.sh`, `test-ui-ux.sh (tests)`, `Eval cases and scaffolds`, `ui-ux-pro-max design system docs`?**
   _High betweenness centrality (0.063) - this node is a cross-community bridge._
 - **Should `Orchestrator (README.md)` be split into smaller, more focused modules?**
   _Cohesion score 0.05697278911564626 - nodes in this community are weakly interconnected._
