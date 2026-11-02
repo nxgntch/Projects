@@ -2,6 +2,8 @@
 # task-observer hooks. Always exits 0: a hook must never stop a session.
 #   observe.sh status          session start: one line on the log's review state, or nothing
 #   observe.sh skill [claude]  after a Skill call (hook JSON on stdin): the skill's open observations, else {}
+#   observe.sh gate            before a Skill call (hook JSON on stdin): once a session, deny another skill until
+#                              task-observer loads
 #   observe.sh stop [claude]   Stop (hook JSON on stdin): once a session, block when the reply mentions an
 #                              observation but no observation file changed since the session began
 # The log root is PWF_OBSERVE_ROOT, as in the skill's scripts; a relative root counts as no log.
@@ -97,10 +99,28 @@ stop() {
   hook_block "${1:-cursor}" "$reason"
 }
 
+# gate (PreToolUse on Skill): once a session, refuse another skill's load until task-observer loads; its description
+# alone loads it about 4 runs in 10 (evals/observer-start-of-task). The retry goes through.
+gate() {
+  local name= asked
+  INPUT=$(cat)
+  [[ $INPUT =~ \"skill\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && name=${BASH_REMATCH[1]}
+  if [ -n "$name" ] && [ "${name##*:}" != task-observer ] && ! skill_gate_open task-observer; then
+    asked="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-observer-gate/$SID"
+    if [ ! -e "$asked" ]; then
+      { mkdir -p "${asked%/*}" && : > "$asked"; } 2>/dev/null
+      deny_tool "[task-observer] Multi-step work: load projects:task-observer first (the contract's start-of-task row), then send this Skill call again. Not multi-step work: say so and send it again. Asked once per session."
+      return
+    fi
+  fi
+  echo '{}'
+}
+
 case "${1:-}" in
   status) status ;;
+  gate) gate ;;
   skill) skill "${2:-}" ;;
   stop) stop "${2:-}" ;;
-  *) echo "usage: observe.sh status | skill [claude] | stop [claude]" >&2 ;;
+  *) echo "usage: observe.sh status | skill [claude] | gate | stop [claude]" >&2 ;;
 esac
 exit 0

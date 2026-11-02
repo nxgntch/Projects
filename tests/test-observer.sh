@@ -174,6 +174,18 @@ for body in '{"tool_input":{"skill":"'"$N"':other-thing"}}' 'not json' '{"tool_i
   [ "$(echo "$body" | bash "$O" skill claude)" = '{}' ] || fail "lookup is not {} for $body"
 done
 
+# The Skill gate: once a session, another skill's load is refused until task-observer loads (the contract's start-of-task row).
+export XDG_CACHE_HOME="$T/cache"
+sk() { printf '{"session_id":"%s","transcript_path":"%s","tool_input":{"skill":"%s"}}' "$1" "$T/$1.jsonl" "$N:$2" | bash "$O" gate claude; }
+loaded() { printf '{"name":"Skill","input":{"skill":"%s"}}\n' "$N:$2" >> "$T/$1.jsonl"; }
+deny='"permissionDecision":"deny"'
+out=$(sk n1 other-thing); has "$out" "$deny"
+has "$(echo "$out" | json '["hookSpecificOutput"]["permissionDecisionReason"]')" 'load projects:task-observer'
+[ "$(sk n1 other-thing)" = '{}' ] || fail "the Skill gate asked twice in one session"
+[ "$(sk n2 task-observer)" = '{}' ] || fail "the Skill gate refused task-observer itself"
+loaded n3 task-observer; [ "$(sk n3 other-thing)" = '{}' ] || fail "the Skill gate refused a skill after task-observer loaded"
+[ "$(echo '{"tool_input":{"skill":"x"}}' | bash "$O" gate claude)" = '{}' ] || fail "the Skill gate refused a call with no session"
+
 # The review is offered at PWF_REVIEW_DAYS (default 7) days and not before.
 echo "$(date +%F)" > "$PWF_OBSERVE_ROOT/skill-observations/last-review-date.txt"
 ! due || fail "review offered on the day of the last one"

@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.89",
+    "version": "1.15.90",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -22,6 +22,7 @@
     { "event": "PreToolUse", "matcher": "mcp__.*(merge_pull_request|enable_pr_auto_merge)", "run": "review-gate.sh claude", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "Bash|mcp__.*create_pull_request", "run": "verify-gate.sh claude", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "Write|Edit", "run": "code-gate.sh claude", "timeout": 5 },
+    { "event": "PreToolUse", "matcher": "Skill", "run": "observe.sh gate", "timeout": 5 },
     { "event": "Stop", "run": "observe.sh stop claude", "cursorRun": "observe.sh stop", "timeout": 5 },
     { "event": "Stop", "run": "observe-sync.sh stop", "cursorRun": "observe-sync.sh stop", "timeout": 60 },
     { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
