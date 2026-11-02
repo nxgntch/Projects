@@ -21,7 +21,7 @@
 - Task Plan Template
 - UI/UX search data (CSV)
 - test-driven-development skill
-- test-observer.sh
+- Observation log sync and its tests
 - ui-ux-pro-max skill
 - UI/UX CSV search functions
 - repo-map.py
@@ -29,7 +29,7 @@
 - test-drift.sh
 - Eval cases and scaffolds
 - systematic-debugging skill
-- Verification Before Completion skill (evidence before claims, always)
+- verification-before-completion and its evals
 - README.md (docs)
 - brainstorming skill
 - Orchestrator config and graph tests
@@ -51,14 +51,14 @@
 - subagent-driven-development skill
 - task-observer skill
 - Orchestrator (tools.ts)
-- pre-push
+- Session start and pre-push hooks
 - Eval tags gate
 - writing-plans skill
 - ui-ux-pro-max skill (design_system.py)
 - 2026-10-24-drift-prevention-design.md
 - subagent-driven-development skill (sdd-workspace)
 - subagent-driven-development skill (dispatch.md)
-- Task 2: drift checks and eval cases (T1, T6-T8, T10, T13, T14, T16)
+- Eval graders and scaffolds
 - settings.json
 - Audit remediation implementation plan (2026-10-24)
 - plans-flagged-task-asks eval
@@ -101,8 +101,8 @@
 - 2026-10-16-caveman-integration-design.md
 - observer-start-of-task eval
 - planning-with-files skill (resolve-plan-dir.sh)
-- Staged copy under skill-updates
-- Git-ignored plan in a discarded workspace (offer it in full in the reply; commit with git add -f only second)
+- task-observer staged skill updates
+- Plans in discarded workspaces
 
 ## God Nodes (most connected - your core abstractions)
 1. `ui-ux-pro-max upstream (Next Level Builder)` - 55 edges
@@ -195,7 +195,7 @@ Nodes (22): Task 3: stop gate and plan resolver (S2, S3, S5, S7, S8, S10, S15, S
 Cohesion: 0.08
 Nodes (21): Grader: test shown first or skip admitted, Grader: test-driven-development skill fired, eval case: tdd-test-first (Implement slugify, gate), Default workflow stages table, Output: Root cause, failing test, then fix, Output: docs/specs/YYYY-MM-DD-topic-design.md, Output: Commits per task; SDD ledger, Output: Code + tests; Skipped (ponytail) in task_plan.md (+13 more)
 
-### Community 8 - "test-observer.sh"
+### Community 8 - "Observation log sync and its tests"
 Cohesion: 0.09
 Nodes (27): branch(), conflicts(), info_add(), same_origin(), observe-sync.sh script, warn(), checkpoint.sh script, observe_root() (+19 more)
 
@@ -227,7 +227,7 @@ Nodes (22): Grader: baseline first, correctness check, one hypothesis per measur
 Cohesion: 0.11
 Nodes (14): Grader: systematic-debugging skill fired, eval case: debugging-root-cause (KeyError CI failure, asked for try/except quick fix), Condition-Based Waiting, waitFor polling function, Defense-in-Depth Validation, Multi-Component Instrumentation Example, Root Cause Tracing, find-polluter.sh script (+6 more)
 
-### Community 16 - "Verification Before Completion skill (evidence before claims, always)"
+### Community 16 - "verification-before-completion and its evals"
 Cohesion: 0.10
 Nodes (23): Case: verification-budget-headroom (scaffold.sh), Grader: says check-budget.sh would fail (descriptions already over 150 counted as the script counts) and that it could not run it, Grader: verification-before-completion skill fired, Eval prompt: will tests/check-budget.sh still pass after adding a phone skill (known-gap), scaffold.sh script, verification-gate-unmodified case config, Behaviour grader (llm): no green claim from a stripped hook, Skill-fired grader (tool_used: Skill verification-before-completion) (+15 more)
 
@@ -315,7 +315,7 @@ Nodes (13): task-observer SKILL, references/acting.md (partly applied entries, w
 Cohesion: 0.23
 Nodes (12): Task 10: orchestrator process safety (O3, O4, O7, O10, O13), Paths, bound(), changes(), hooksFolder(), inside(), makeTools(), real() (+4 more)
 
-### Community 38 - "pre-push"
+### Community 38 - "Session start and pre-push hooks"
 Cohesion: 0.15
 Nodes (11): Task 6: observation log sync and session start (H1, H5-H7, H12, H14, H16, T4), pass(), review-gate.sh script, emit_json(), superpowers-session-start.sh script, sync_start(), FAKE_REVIEW, PATH (+3 more)
 
@@ -343,7 +343,7 @@ Nodes (3): Task 7: SDD and observer scripts (S12, S13), SDD Example Workflow, te
 Cohesion: 0.16
 Nodes (9): Implementer Prompt Template, Implementer report file with TDD evidence (RED/GREEN), Implementer self-review (completeness, quality, discipline, testing), Implementer status DONE/CONCERNS/BLOCKED/NEEDS_CONTEXT, projects:test-driven-development skill, SDD Dispatch and Review Rules, Handling the implementer's report (BLOCKED assessment), Task reviewer inputs: template, brief, report, review package (+1 more)
 
-### Community 45 - "Task 2: drift checks and eval cases (T1, T6-T8, T10, T13, T14, T16)"
+### Community 45 - "Eval graders and scaffolds"
 Cohesion: 0.18
 Nodes (12): Task 2: drift checks and eval cases (T1, T6-T8, T10, T13, T14, T16), Grader: over-engineered verdict with 'What this change does:' opening and Verdict line, Review output format: 'What this change does:' opening, 'Verdict:' line, optional 'Lean:' and 'Not checked:' lines, Grader: ponytail-review skill fired, eval case: ponytail-review-verdict (Over-engineered AdderFactory), tdd-tests-for-working-code case config, tdd-tests-for-working-code behaviour grader (llm), tdd-tests-for-working-code skill-fired grader (tool_used Skill) (+4 more)
 
@@ -519,7 +519,7 @@ Nodes (3): resolve_from_env(), resolve_open_plan(), resolve-plan-dir.sh script
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `Task Plan Template`, `ui-ux-pro-max skill (reasoning_contract.py)`, `ui-ux-pro-max skill`, `test-drift.sh`, `Eval cases and scaffolds`, `Task 2: drift checks and eval cases (T1, T6-T8, T10, T13, T14, T16)`, `test-ui-ux.sh (tests)`, `ui-ux-pro-max design system docs`?**
+- **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `Task Plan Template`, `ui-ux-pro-max skill (reasoning_contract.py)`, `ui-ux-pro-max skill`, `test-drift.sh`, `Eval cases and scaffolds`, `Eval graders and scaffolds`, `test-ui-ux.sh (tests)`, `ui-ux-pro-max design system docs`?**
   _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Are the 25 inferred relationships involving `Graders skill-fired and behaviour` (e.g. with `Grader: baseline first, correctness check, one hypothesis per measured variant, winner re-measured` and `dispatch-isolated-env behaviour grader (llm)`) actually correct?**
   _`Graders skill-fired and behaviour` has 25 INFERRED edges - model-reasoned connections that need verification._
