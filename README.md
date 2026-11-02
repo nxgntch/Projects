@@ -336,7 +336,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | Path | What it is |
 | --- | --- |
 | `skills/` | Every skill, one copy |
-| `hooks/` | Hook scripts, wired in `hooks.json` (Claude Code + Codex): `plan-inject.sh` (the open plan at session start; `session-start.sh` wraps it for Cursor), `superpowers-session-start.sh` (the contract, and a line naming a clone of this repo one folder down whose git hooks are off), `post-tool-use.sh` (the progress reminder after edits), `stop.sh` (the stop gate: a phase in progress, or 5+ edits and no plan), `review-gate.sh` (refuses the first merge of a pull request until requesting-code-review is loaded), `verify-gate.sh` (refuses the first commit, push or pull request until verification-before-completion is loaded, and every commit or push that skips the git hooks), `code-gate.sh` (refuses the first edit of a project file that is not Markdown until ponytail and test-driven-development are loaded), `observe.sh` (task-observer: the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded, and once a session at stop, a check that an observation the reply mentions was written), `observe-sync.sh` (with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret); `contract.md` |
+| `hooks/` | Hook scripts wired in `hooks.json` (Claude Code + Codex), listed under [Hooks](#hooks); `contract.md`, the workflow contract injected at session start |
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
@@ -349,6 +349,19 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `.cursor/` | Cursor project config kept as thin as `.claude/`: `rules/agents.mdc` always applies and points at root [`AGENTS.md`](AGENTS.md) (`@AGENTS.md`, same idea as `CLAUDE.md`). Do not commit `hooks.json` or `skills/` here — those come from `scripts/install-cursor.sh` (`~/.cursor` or `--project`) |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans, generated [`settings.md`](docs/settings.md); see [`docs/README.md`](docs/README.md) |
+
+### Hooks
+
+- `plan-inject.sh`: the open plan at session start.
+- `session-start.sh`: wraps `plan-inject.sh` for Cursor.
+- `superpowers-session-start.sh`: the contract, and a line naming a clone of this repo one folder down whose git hooks are off.
+- `post-tool-use.sh`: the progress reminder after edits.
+- `stop.sh`: the stop gate: a phase in progress, or 5+ edits and no plan.
+- `review-gate.sh`: refuses the first merge of a pull request until requesting-code-review is loaded.
+- `verify-gate.sh`: refuses the first commit, push or pull request until verification-before-completion is loaded, and every commit or push that skips the git hooks.
+- `code-gate.sh`: refuses the first edit of a project file that is not Markdown until ponytail and test-driven-development are loaded.
+- `observe.sh` (task-observer): the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded, and once a session at stop, a check that an observation the reply mentions was written.
+- `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret.
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
 together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves; one opened in the parent folder says when they're off).

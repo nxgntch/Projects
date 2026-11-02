@@ -42,10 +42,10 @@ done
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
   [ -f "hooks/$s" ] || fail "hooks/$s is wired as a hook but missing"
 done
-# ...and README's Layout hooks/ row names it: no doc names a new script, so the pre-push review has none to check.
-HOOKS_ROW=$(grep -E '^\| `hooks/` \|' README.md)
+# ...and README's Hooks list names it: no doc names a new script, so the pre-push review has none to check.
+HOOKS_LIST=$(sed -n '/^### Hooks$/,/^#/p' README.md | grep '^- `' || true)
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
-  case $HOOKS_ROW in *"\`$s\`"*) ;; *) fail "hooks/$s is wired as a hook but README's Layout hooks/ row does not name it" ;; esac
+  printf '%s\n' "$HOOKS_LIST" | grep -qF -- "- \`$s\`" || fail "hooks/$s is wired as a hook but README's Hooks list does not name it"
 done
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
