@@ -4,7 +4,7 @@ Behaviour tests for the skills, run with `claude plugin eval`. Every skill has a
 
 | Tag | Meaning |
 | --- | --- |
-| `gate` | Passes today; run these locally before merging a skill change; a score below the threshold fails. Tag a case `gate` only after 5 runs scoring 0.8 or more: 3 runs proved unstable |
+| `gate` | Passes today; run these locally before merging a skill change; a score below the threshold fails. Tag a case `gate` only after 10 runs (two batches) scoring 0.9 or more: a case that passes 7 runs in 10 clears one 5-run batch at 0.8 about half the time |
 | `known-gap` | Fails today: the skill does not load (fix its description), or it loads but answers fall short of what it demands (fix its body); then move the case to `gate` |
 
 Run them locally (each run costs a few cents; the gate tag is `evals.tag` in `config/config.json`):
@@ -14,7 +14,7 @@ claude plugin eval . --scaffold --ablation none --tag gate --runs 5 --threshold 
 claude plugin eval . --scaffold --ablation none --case tdd-test-first --runs 3
 ```
 
-Before merging a change to a skill, an eval or the config, run the gate cases with `--runs 5` from a logged-in session; nothing runs them in GitHub. Started from a Claude Code session, the first run in this folder waits on a trust prompt nobody answers: add `--trust-plugin`.
+Before merging a change to a skill, an eval or the config, run the gate cases with `--runs 5` from a logged-in session; nothing runs them in GitHub. Started from a Claude Code session, the first run in this folder waits on a trust prompt nobody answers: add `--trust-plugin`. A gate case under the threshold in one batch: re-run it once and judge the 10 runs pooled; still under 0.8, it fails.
 
 A case that needs files in its working directory adds a `case.yaml` (`schema_version: "1.1"`, `name`, `context.scaffold_script: scaffold.sh`) and a `scaffold.sh` beside its `prompt.md`; `--scaffold` runs it, and without the flag the case starts in an empty folder. Its first line refuses a folder holding anything but `.git` (copy the guard from an existing `scaffold.sh`); `tests/test-drift.sh` checks it. A prompt about existing work (a branch "you just built", files it names) needs one, or must say the repo isn't available: in an empty folder the agent finds nothing and stops, which scores as the skill failing.
 
