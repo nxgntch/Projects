@@ -47,6 +47,13 @@ HOOKS_LIST=$(sed -n '/^### Hooks$/,/^#/p' README.md | grep '^- `' || true)
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
   printf '%s\n' "$HOOKS_LIST" | grep -qF -- "- \`$s\`" || fail "hooks/$s is wired as a hook but README's Hooks list does not name it"
 done
+# ...and each mode a hook entry runs it in (observe.sh gate) is in that script's own line: a new mode of an existing script went undescribed once.
+while read -r s modes; do
+  for m in $modes; do
+    case $m in claude|cursor) continue ;; esac
+    printf '%s\n' "$HOOKS_LIST" | grep -F -- "- \`$s\`" | grep -qiF -- "$m" || fail "hooks/$s $m is wired but README's Hooks entry for $s does not mention $m"
+  done
+done < <(printf '%s\n' "$RUNS" "$CURSOR_RUNS")
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
