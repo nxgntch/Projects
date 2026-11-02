@@ -1440,10 +1440,10 @@
     "semantic_hash": "a9fa20cbdc1a577cd5a2b403ad231a34"
   },
   ".githooks/run-tests.sh": {
-    "mtime": 1793588197.8276348,
-    "seen": 1793588233.3786848,
-    "ast_hash": "f1a998af3ec3099621f22094042b8f28",
-    "semantic_hash": "f1a998af3ec3099621f22094042b8f28"
+    "mtime": 1793588280.0496826,
+    "seen": 1793588317.734805,
+    "ast_hash": "58a7565e6c684b197f03e340c1e640e3",
+    "semantic_hash": "58a7565e6c684b197f03e340c1e640e3"
   },
   "tests/test-pre-commit.sh": {
     "mtime": 1793586386.975026,
