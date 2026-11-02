@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .githooks/pre-commit runs, side by side, checks.preCommit's always tests plus each test naming a staged file or listed
 # for its byPrefix folder (a runAllFor path selects every test; never tests never run), stops the commit on a failure and
-# notes a working tree that differs from the index; it runs scripts/sync-config.py --bump first and commits what that stages, with a refresh of a code graph that was current. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
+# notes a working tree that differs from the index; it runs scripts/sync-config.py --bump first and commits what that stages (a config/config.json only the raise staged selects no extra tests), with a refresh of a code graph that was current. The SessionStart command in .claude/settings.json turns the hooks on, never over a hooks path already set.
 . "$(dirname "$0")/lib.bash"
 hook=$(python3 -I -c 'import json; print(next(h["command"] for e in json.load(open(".claude/settings.json"))["hooks"]["SessionStart"] for h in e["hooks"] if "core.hooksPath" in h["command"]))')
 mkdir -p "$TMP/repo/tests" "$TMP/repo/config" "$TMP/repo/src"; cd "$TMP/repo"; git init -q
@@ -38,6 +38,13 @@ mkdir -p scripts; printf 'import subprocess, sys\nassert sys.argv[1:] == ["--bum
 echo 2 > src/b.sh; git add -A; run
 git diff --cached --name-only | grep -qx bumped || fail "pre-commit did not run sync-config.py --bump or dropped what it staged: $out"
 git commit -qm bump --no-verify
+# The raise stages config/config.json, a runAllFor path: only a config change the commit itself stages runs every test.
+sed 's/"runAllFor": \[/"runAllFor": ["config\/config.json", /' config/config.json > c.json && mv c.json config/config.json; git add -A; git commit -qm all --no-verify
+printf 'import subprocess\nopen("config/config.json", "a").write("\\n")\nsubprocess.run(["git", "add", "config/config.json"])\n' > scripts/sync-config.py
+git add -A; git commit -qm raise --no-verify; echo 6 > src/b.sh; git add -A; run
+ran names-a && fail "the version raise alone ran every test: $out"; git commit -qm one --no-verify
+echo ' ' >> config/config.json; git add -A; run; ran names-a || fail "a staged config change did not run every test"
+git commit -qm cfg --no-verify; git checkout -q HEAD~4 -- scripts/sync-config.py; git commit -qm restore --no-verify
 # A raise rewrites graphed config files: a graph current before it is refreshed (no model step) and staged with it; a
 # graph already stale stays for the push check.
 printf 'print("raised plugin.version to 1.0.1")\n' > scripts/sync-config.py

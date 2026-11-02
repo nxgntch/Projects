@@ -4,6 +4,8 @@
 here=$(cd "$(dirname "$0")" && pwd); . "$here/run-tests.sh"
 cd "$(git rev-parse --show-toplevel)"
 # Shipped files staged and plugin.version not raised yet: raise it and stage what that rewrites, before the checks pick tests.
+# config/config.json staged by the commit itself, not only by the raise below: only then does it select every test.
+PWF_CONFIG_STAGED=$(git diff --cached --name-only -- config/config.json); export PWF_CONFIG_STAGED
 if [ -f scripts/sync-config.py ]; then
   fresh=; [ -f scripts/refresh-graph.py ] && python3 -I scripts/refresh-graph.py status >/dev/null 2>&1 && fresh=1
   st=0; bumped=$(python3 -I scripts/sync-config.py --bump) || st=$?
@@ -25,7 +27,8 @@ staged = [p for p in sys.stdin.read().split("\0") if p]
 if staged:
     cfg = json.load(open("config/config.json"))["checks"]["preCommit"]
     every = sorted(glob.glob("tests/test-*.sh"))
-    if any(p == a or a.endswith("/") and p.startswith(a) for p in staged for a in cfg["runAllFor"]):
+    every_for = [a for a in cfg["runAllFor"] if a != "config/config.json" or os.environ["PWF_CONFIG_STAGED"]]
+    if any(p == a or a.endswith("/") and p.startswith(a) for p in staged for a in every_for):
         pick = every
     else:
         names = set(staged) | {os.path.basename(p) for p in staged}
