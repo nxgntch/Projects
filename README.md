@@ -155,9 +155,10 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   here: it reads code only (docs and other files need graphify's own skill), yet marks
   changed docs current without re-reading them, so `refresh-graph.py status` stops
   listing them.
-- **Page templates skipped:** `.graphifyignore` keeps `scripts/*.html` out of
-  graphify's document re-reads; `repo-map.py` names them, so path links keep
-  them in the graph.
+- **Skipped files:** `.graphifyignore` keeps `scripts/*.html`, `README.md` and
+  `AGENTS.md` out of graphify's document re-reads, since each edit cost a model
+  run; `repo-map.py` names them, so path links keep their file nodes. A file
+  ignored after it was graphed leaves the graph at the next `prepare`.
 - **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
   repo bypasses with `core.hooksPath .githooks`.
 - **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so

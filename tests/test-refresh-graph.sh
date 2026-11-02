@@ -268,6 +268,10 @@ exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: none comm
 python3 -c 'import hashlib,json,os; os.makedirs("graphify-out"); json.dump({f: {"ast_hash": hashlib.md5(open(f,"rb").read()).hexdigest()} for f in ("docs/a.md","docs/gone.md","tool")}, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm graph
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+# A graphed file that .graphifyignore later matches is no longer checked: status's own advice must be able to clear it.
+echo i > docs/ign.md; python3 -c 'import hashlib,json; m=json.load(open("graphify-out/manifest.json")); m["docs/ign.md"]={"ast_hash": hashlib.md5(b"i\n").hexdigest()}; json.dump(m, open("graphify-out/manifest.json","w"))'
+git add -A; git commit -qm ign; echo '/docs/ign.md' >> .graphifyignore; echo changed > docs/ign.md; git add -A; git commit -qm ignore-it
+exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
 echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
 printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; mkdir -p top docs/top; echo t > top/t.md; echo t > docs/top/t.md; git add -A; git commit -qm work
 exits 1 python3 -I scripts/refresh-graph.py status
