@@ -6,7 +6,7 @@ The pre-commit hook (`.githooks/pre-commit`) runs, before each commit, the tests
 git config core.hooksPath .githooks
 ```
 
-After its tests pass, the pre-push hook asks your local Claude Code to review the commits the remote does not have yet (a new branch: everything since `origin/<plugin.branch>`), with files under `graphify-out/` named but not shown and a list of the docs that name a changed file other than a doc, matched by file name (prompt in `.githooks/review.md`) and stops the push on blocking findings; with no Claude Code, no login or nothing to compare, it skips the review.
+While its tests run, the pre-push hook asks your local Claude Code to review the commits the remote does not have yet (a new branch: everything since `origin/<plugin.branch>`), with files under `graphify-out/` named but not shown and a list of the docs that name a changed file other than a doc, matched by file name (prompt in `.githooks/review.md`) and stops the push on blocking findings (a failing test stops the review); with no Claude Code, no login or nothing to compare, it skips the review.
 
 On Windows (Git Bash), test-cursor-hooks.sh, test-install-cursor.sh, test-ledger.sh, test-plan-dir.sh, test-plan-select.sh and test-sdd.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
 
