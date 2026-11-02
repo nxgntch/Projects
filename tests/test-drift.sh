@@ -51,7 +51,7 @@ done
 while read -r s modes; do
   for m in $modes; do
     case $m in claude|cursor) continue ;; esac
-    printf '%s\n' "$HOOKS_LIST" | grep -F -- "- \`$s\`" | grep -qiF -- "$m" || fail "hooks/$s $m is wired but README's Hooks entry for $s does not mention $m"
+    printf '%s\n' "$HOOKS_LIST" | grep -F -- "- \`$s\`" | grep -qiwF -- "$m" || fail "hooks/$s $m is wired but README's Hooks entry for $s does not mention $m"
   done
 done < <(printf '%s\n' "$RUNS" "$CURSOR_RUNS")
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.

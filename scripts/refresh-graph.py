@@ -437,7 +437,7 @@ def status():
     stale = {}
     for f, e in manifest.items():
         p = ROOT / f
-        if any(ignored(Path(f).resolve().relative_to(ROOT.resolve()).as_posix() if Path(f).is_absolute() else f, g) for g in ignore):
+        if any(ignored(Path(os.path.relpath(f, str(ROOT))).as_posix() if Path(f).is_absolute() else f, g) for g in ignore):
             continue  # ignored since it was graphed: prepare drops it
         if not p.is_file():
             stale[f] = "deleted"

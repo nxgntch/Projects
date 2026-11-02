@@ -273,6 +273,9 @@ exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: none comm
 python3 -c 'import hashlib,json,os; os.makedirs("graphify-out"); json.dump({f: {"ast_hash": hashlib.md5(open(f,"rb").read()).hexdigest()} for f in ("docs/a.md","docs/gone.md","tool")}, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm graph
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+# A manifest entry outside the repo (an absolute path) is checked like any other, with no traceback.
+cp graphify-out/manifest.json m.bak; python3 -c 'import json; m=json.load(open("graphify-out/manifest.json")); m["/nonexistent/x.md"]={"ast_hash": "0"}; json.dump(m, open("graphify-out/manifest.json","w"))'
+exits 1 python3 -I scripts/refresh-graph.py status; lacks "$out" "Traceback"; has "$out" "stale: /nonexistent/x.md (deleted)"; mv m.bak graphify-out/manifest.json
 # A graphed file that .graphifyignore later matches is no longer checked: status's own advice must be able to clear it.
 echo i > docs/ign.md; python3 -c 'import hashlib,json; m=json.load(open("graphify-out/manifest.json")); m["docs/ign.md"]={"ast_hash": hashlib.md5(b"i\n").hexdigest()}; json.dump(m, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm ign; echo '/docs/ign.md' >> .graphifyignore; echo changed > docs/ign.md; git add -A; git commit -qm ignore-it
