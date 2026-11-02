@@ -30,10 +30,10 @@
     "semantic_hash": "ece65ee5dfe3dad473512be1bcd9cfb9"
   },
   ".githooks/pre-push": {
-    "mtime": 1793586386.9198222,
-    "seen": 1793587068.2112684,
-    "ast_hash": "e1641ca5fc14625ec20ec0d752f13290",
-    "semantic_hash": "e1641ca5fc14625ec20ec0d752f13290"
+    "mtime": 1793587912.0128245,
+    "seen": 1793588059.965034,
+    "ast_hash": "0d0105e5b8ea05d073b7859c41745286",
+    "semantic_hash": "0d0105e5b8ea05d073b7859c41745286"
   },
   "config/config.json": {
     "mtime": 1793587039.0336847,
@@ -456,10 +456,10 @@
     "semantic_hash": "2ab3aee095bd4d573211387f24a474ef"
   },
   "AGENTS.md": {
-    "mtime": 1793574355.196375,
-    "seen": 1793574878.859371,
-    "ast_hash": "1e335f826358df2c170de3183bb31aa9",
-    "semantic_hash": "1e335f826358df2c170de3183bb31aa9"
+    "mtime": 1793587912.0095592,
+    "seen": 1793588059.9652503,
+    "ast_hash": "58994445d8de7eb4a02b33a68a70e4e2",
+    "semantic_hash": "58994445d8de7eb4a02b33a68a70e4e2"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
@@ -1212,10 +1212,10 @@
     "semantic_hash": "f605addbcb3d4cb647c19a287e06eb8d"
   },
   "tests/test-pre-push.sh": {
-    "mtime": 1793586386.975026,
-    "seen": 1793587068.2115068,
-    "ast_hash": "750c11853f85e5c1aca94e2fe061543e",
-    "semantic_hash": "750c11853f85e5c1aca94e2fe061543e"
+    "mtime": 1793587912.0181885,
+    "seen": 1793588059.9652379,
+    "ast_hash": "0225451cacf0013f448b8e77dce099fc",
+    "semantic_hash": "0225451cacf0013f448b8e77dce099fc"
   },
   "evals/dispatch-isolated-env/graders/behaviour.md": {
     "mtime": 1792529547.4254317,
