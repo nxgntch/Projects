@@ -19,6 +19,13 @@ out=$(edit s1 fifo src/app.py); kill "$w" 2>/dev/null || :
 [ "$(edit s2 plain docs/specs/x.md Write)" = "{}" ] || fail "the gate denied a Markdown file"
 for f in README.MD docs/page.mdx notes.markdown; do [ "$(edit s2 plain "$f")" = "{}" ] || fail "the gate denied a Markdown file: $f"; done
 has "$(edit s2 plain src/app.py Write)" "$deny"
+# A file outside the project (scratch, temp) is no project code change; a relative path, a lookalike prefix or no known project still asks.
+[ "$(CLAUDE_PROJECT_DIR=/proj edit s5 plain /tmp/scratch/bench.sh Write)" = "{}" ] || fail "the gate asked about a file outside the project"
+has "$(CLAUDE_PROJECT_DIR=/proj edit s6 plain /proj/src/app.py)" "$deny"
+has "$(CLAUDE_PROJECT_DIR=/proj edit s7 plain src/app.py)" "$deny"
+[ "$(CLAUDE_PROJECT_DIR=/proj edit s8 plain /proj-other/x.py)" = "{}" ] || fail "a lookalike prefix counted as inside the project"
+[ "$(CURSOR_PROJECT_DIR=/proj edit s9 plain /tmp/x.py)" = "{}" ] || fail "the gate ignored Cursor's project dir"
+has "$(edit s10 plain /tmp/x.py)" "$deny"   # no project dir known: unchanged
 has "$(edit s3 ponytail src/app.py)" "$deny"
 [ "$(edit s4 both src/app.py)" = "{}" ] || fail "the gate denied an edit after both skills loaded"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh" claude)" = "{}" ] || fail "the gate denied a call with no session or transcript"

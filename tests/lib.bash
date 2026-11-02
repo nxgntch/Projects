@@ -16,7 +16,7 @@ repo() { cd "$(mktemp -d "$TMP/${1-}XXXXXX")"; git init -q; }   # a new git repo
 # Every setting config/config.json lists, the host's markers, the real log and caches under HOME, and a global git
 # config (a signing or hooks setting) would make a result depend on whose machine runs it. A python3 shim (pyenv,
 # asdf, mise: it reads HOME) gives way to the interpreter it runs, and git trusts any owner, as a global safe.directory did.
-unset $(get settings.hooks) $(get settings.scripts) $(get settings.internal) CLAUDE_CODE_REMOTE CURSOR_PROJECT_DIR
+unset $(get settings.hooks) $(get settings.scripts) $(get settings.internal) CLAUDE_CODE_REMOTE CURSOR_PROJECT_DIR CLAUDE_PROJECT_DIR
 py=$(python3 -I -c 'import sys; print(sys.executable)'); [ "$py" = "$(command -v python3)" ] || PATH="${py%/*}:$PATH"
 export HOME="$TMP/home" XDG_CACHE_HOME="$TMP/cache" GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 mkdir "$HOME"; printf '[safe]\n\tdirectory = *\n' > "$HOME/.gitconfig"

@@ -52,6 +52,8 @@ case "$1" in
       [ -z "${aside:-}" ] || warn "$clone held only log files from a failed clone; it is now a clone of $remote and those files are in $aside: copy any observation the log lacks with new-observation.sh"
     fi ;;
   stop)
+    # Nothing new and nothing unpushed: the safety checks below guard a commit or push, and none will happen (both only read).
+    [ -n "${PWF_PLANS_ROOT:-}" ] || [ -n "$(git -C "$root" status --porcelain -- . ':!skill-observations/checkpoints.log' 2>/dev/null)$(git -C "$root" log --branches --not --remotes --oneline 2>/dev/null)" ] || exit 0
     # Only a root inside the clone: git run from a root in any other repo would commit and push that repo.
     in_clone "$clone" "$root" || exit 0
     same_origin
