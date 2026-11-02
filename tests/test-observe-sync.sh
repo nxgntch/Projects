@@ -21,8 +21,15 @@ git -C "$TMP/remote.git" log --oneline -- skill-observations/observation-log/000
 export PWF_OBSERVE_ROOT="$TMP/two"
 bash "$S" start
 [ -f "$TMP/two/skill-observations/observation-log/0001-x.md" ] || fail "a new session did not get earlier observations"
-n=$(git -C "$TMP/remote.git" rev-list --count HEAD); bash "$S" stop
+# ... in two git commands; a new untracked file or an unpushed commit on a clean tree still goes out.
+mkdir "$TMP/count"; printf '#!/bin/sh\necho x >> "%s"\nexec %s "$@"\n' "$TMP/gitcalls" "$(command -v git)" > "$TMP/count/git"; chmod +x "$TMP/count/git"
+n=$(git -C "$TMP/remote.git" rev-list --count HEAD); : > "$TMP/gitcalls"; PATH="$TMP/count:$PATH" bash "$S" stop
 [ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = "$n" ] || fail "stop committed with nothing new"
+[ "$(wc -l < "$TMP/gitcalls")" -le 2 ] || fail "a stop with nothing new ran $(wc -l < "$TMP/gitcalls") git commands"
+echo u > "$TMP/two/skill-observations/observation-log/0010-u.md"; bash "$S" stop
+git -C "$TMP/remote.git" show HEAD:skill-observations/observation-log/0010-u.md >/dev/null 2>&1 || fail "stop skipped a new untracked observation"
+echo v > "$TMP/two/v.txt"; git -C "$TMP/two" add v.txt; git -C "$TMP/two" commit -qm v; n=$(git -C "$TMP/remote.git" rev-list --count HEAD); bash "$S" stop
+[ "$(git -C "$TMP/remote.git" rev-list --count HEAD)" = $((n + 1)) ] || fail "stop did not push an unpushed commit on a clean tree"
 
 # Two sessions writing at once: the second stop pulls the first one's push and still lands its own.
 echo a > "$TMP/one/skill-observations/observation-log/0002-a.md"; PWF_OBSERVE_ROOT="$TMP/one" bash "$S" stop
