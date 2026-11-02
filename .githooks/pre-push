@@ -22,13 +22,13 @@ else
     git grep -l -z -F -e "${f##*/}" -- '*.md' ":(exclude)$specs" ':(exclude)graphify-out' | while IFS= read -r -d '' d; do echo "$d: $f"; done
   done | sort -u)
   # Started before the tests and run alongside them (it only reads the checkout); a failing test stops it.
-  rf=$(mktemp); trap 'rm -f "$rf"' EXIT
+  rf=$(mktemp); trap 'kill "$rp" 2>/dev/null; rm -f "$rf"' EXIT   # a failed or stopped run stops the review
   { cat "$prompt"; echo "Base: $BASE"; git log "$BASE"..HEAD; git diff "$BASE"...HEAD -- . ':(exclude)graphify-out'; git diff --stat "$BASE"...HEAD -- graphify-out; echo "Docs that name a changed file:"; echo "${docs:-none}"; } |
     claude -p --tools Read,Grep,Glob --settings '{"disableAllHooks":true}' >"$rf" 2>&1 & rp=$!
 fi
 # The tests write only to their own temp dirs, so they run side by side; none installs packages (run npm ci in orchestrator/ yourself).
 . "$(dirname "$prompt")/run-tests.sh"
-run_tests pre-push push tests/*.sh || { [ -z "$rf" ] || kill "$rp" 2>/dev/null; exit 1; }
+run_tests pre-push push tests/*.sh || exit 1
 echo "pre-push: all checks passed."
 [ -n "$rf" ] || { echo "$skip"; exit 0; }
 wait "$rp" || {

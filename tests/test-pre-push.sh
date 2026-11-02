@@ -6,7 +6,7 @@
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
-printf '#!/usr/bin/env bash\ntouch "$TMP/reviewing"; [ -z "$FAKE_SLOW" ] || exec sleep 30; echo "$*" > "$TMP/args"; in=$(cat); [ -n "$FAKE_EXIT$FAKE_QUIET" ] || echo "$in"; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
+printf '#!/usr/bin/env bash\ntouch "$TMP/reviewing"; echo $$ > "$TMP/rpid"; [ -z "$FAKE_SLOW" ] || exec sleep 30; echo "$*" > "$TMP/args"; in=$(cat); [ -n "$FAKE_EXIT$FAKE_QUIET" ] || echo "$in"; echo "$FAKE_REVIEW"; exit "${FAKE_EXIT:-0}"\n' > "$TMP/bin/claude"
 chmod +x "$TMP/bin/claude"; export TMP PATH="$TMP/bin:$PATH" FAKE_REVIEW="VERDICT: PASS"; zero=0000000000000000000000000000000000000000
 printf '{"plugin": {"branch": "%s"}, "paths": {"specs": "%s"}}\n' "$(get plugin.branch)" "$(get paths.specs)" > config/config.json
 echo 'echo fine' > tests/a.sh; git add -A; git commit -qm pass; git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD
@@ -56,6 +56,11 @@ rm -f "$TMP/reviewing"; printf 'for i in $(seq 100); do [ -e "%s" ] && exit 0; s
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "the review did not run alongside the tests: $out"
 echo 'exit 1' > tests/b.sh; git add -A; git commit -qm fail2
 s=$SECONDS; FAKE_SLOW=1 exits 1 bash "$ROOT/.githooks/pre-push"; [ $((SECONDS - s)) -lt 15 ] || fail "a failing test waited $((SECONDS - s))s for the review"
+# Stopped mid-run (Ctrl-C, TERM), the hook ends at once and takes the review with it.
+echo 'sleep 30' > tests/b.sh; git add -A; git commit -qm slow
+s=$SECONDS; FAKE_SLOW=1 bash "$ROOT/.githooks/pre-push" >/dev/null 2>&1 & h=$!; sleep 2; kill -TERM "$h"; wait "$h" || true
+[ $((SECONDS - s)) -lt 15 ] || fail "a stopped pre-push waited $((SECONDS - s))s for the review"
+sleep 1; case $(ps -o stat= -p "$(cat "$TMP/rpid")" 2>/dev/null) in ''|Z*) ;; *) kill "$(cat "$TMP/rpid")"; fail "the review outlived a stopped pre-push" ;; esac
 git rm -q tests/b.sh tests/w.sh; git commit -qm back
 rm "$TMP/bin/claude"; bare=; for d in ${PATH//:/ }; do [ -x "$d/claude" ] || bare+=${bare:+:}$d; done
 out=$(PATH=$bare bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with no claude: $out"
