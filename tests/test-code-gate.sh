@@ -12,6 +12,10 @@ edit() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"%s","too
 deny='"permissionDecision":"deny"'
 out=$(edit s1 plain src/app.py); has "$out" "$deny"; has "$out" projects:ponytail; has "$out" projects:test-driven-development
 [ "$(edit s1 plain src/app.py)" = "{}" ] || fail "the gate denied twice in one session"
+# Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
+mkfifo "$T/fifo.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/fifo.jsonl" ) & w=$!
+out=$(edit s1 fifo src/app.py); kill "$w" 2>/dev/null || :
+[ "$out" = "{}" ] && [ $((SECONDS - s)) -lt 4 ] || fail "code-gate read the transcript after it had asked: $out"
 [ "$(edit s2 plain docs/specs/x.md Write)" = "{}" ] || fail "the gate denied a Markdown file"
 for f in README.MD docs/page.mdx notes.markdown; do [ "$(edit s2 plain "$f")" = "{}" ] || fail "the gate denied a Markdown file: $f"; done
 has "$(edit s2 plain src/app.py Write)" "$deny"

@@ -14,6 +14,10 @@ run() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","to
 deny='"permissionDecision":"deny"'
 out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this command ran"
 [ "$(run s1 plain 'git push -u origin b')" = "{}" ] || fail "the gate denied twice in one session"
+# Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
+mkfifo "$T/fifo.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/fifo.jsonl" ) & w=$!
+out=$(run s1 fifo 'git push -u origin b'); kill "$w" 2>/dev/null || :
+[ "$out" = "{}" ] && [ $((SECONDS - s)) -lt 4 ] || fail "verify-gate read the transcript after it had asked: $out"
 [ "$(run s2 plain 'ls -la')" = "{}" ] || fail "the gate denied a command that is no commit, push or pull request"
 [ "$(printf '{"session_id":"s2","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"ls","description":"git push"}}' "$T/plain.jsonl" | gate)" = "{}" ] || fail "the gate read the description, not the command"
 has "$(run s2 plain 'git -C \"/a b\" push')" "$deny"

@@ -8,9 +8,8 @@ pass() { echo '{}'; exit 0; }
 
 re='"file_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
 case ${BASH_REMATCH[1]} in *.md|*.MD|*.mdx|*.markdown) pass ;; esac
-skill_gate_open ponytail && skill_gate_open test-driven-development && pass
+gate_asked pwf-code-gate || { skill_gate_open ponytail && skill_gate_open test-driven-development; } && pass
 ASKED="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-code-gate/$SID"
-[ -e "$ASKED" ] && pass
 { mkdir -p "${ASKED%/*}" && : > "$ASKED"; } 2>/dev/null
 deny_tool "[ponytail] Changing code: load projects:ponytail and projects:test-driven-development first and follow them (the contract's Implementation rule); Markdown files are never asked. The edit was not made: send it again. If the user turned ponytail off, or this is no code change, say so and send it again. Asked once per session."
 exit 0
