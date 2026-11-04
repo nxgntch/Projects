@@ -65,7 +65,7 @@ Before a factual claim from an observation enters a skill ("X is always Y", a sc
 - Then set, in each applied entry, `status: actioned`, `resolved: YYYY-MM-DD` and a `resolution:` naming where the change lives (branch or commit, or staged path) (`scripts/resolve-observation.sh` sets all three). A partly applied entry gets a carrier for the rest (`references/acting.md`).
 - Edit only those fields, in that one file; `new-observation.sh` archives them on a later day.
 
-**7. Timestamp.** Write today's date to `skill-observations/last-review-date.txt`, then `completed YYYY-MM-DD` to `skill-observations/review-started.txt`. A write whose outcome is unknown is reported as unconfirmed and checked on the next read, never left for the user to check.
+**7. Timestamp.** Write today's date to `skill-observations/last-review-date.txt`, then replace the contents of `skill-observations/review-started.txt` with `completed YYYY-MM-DD`. A write whose outcome is unknown is reported as unconfirmed and checked on the next read, never left for the user to check.
 
 **8. Summarise.**
 - In chat, report what changed and how it was verified, then at most three remaining next steps.

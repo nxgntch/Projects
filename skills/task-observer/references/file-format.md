@@ -60,7 +60,7 @@ $PWF_OBSERVE_ROOT/
     cross-cutting-principles.md
     skill-families.md     sibling groups for the sibling check, if you keep one
     last-review-date.txt  a date, or never
-    review-started.txt    started YYYY-MM-DD, then completed YYYY-MM-DD
+    review-started.txt    one line, overwritten: started YYYY-MM-DD, then completed YYYY-MM-DD
     review-step1-list.txt the open set a review saved in step 1
     reviews/<date>/REVIEW.md  a review's full record
     checkpoints.log

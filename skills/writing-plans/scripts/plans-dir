@@ -16,7 +16,10 @@ mkdir -p "$dir"
 if [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$top" ]; then
   echo "NOTE: $top holds PWF_PLANS_ROOT, so this names the folder after it; run it from the repo the plan is for" >&2
 fi
-clone="${PWF_OBSERVE_CLONE:-${PWF_OBSERVE_ROOT:-$HOME/.projects}}"
+# The log root as task-observer's observe_root resolves it: an absolute root's redirect file names the log it moved to.
+root="${PWF_OBSERVE_ROOT:-$HOME/.projects}"
+case $root in (/*|[A-Za-z]:[/\\]*) [ ! -s "$root/redirect" ] || root=$(head -n 1 "$root/redirect" | tr -d '\r') ;; esac
+clone="${PWF_OBSERVE_CLONE:-$root}"
 if [ -n "${PWF_PLANS_ROOT:-}" ] && { [ -n "${PWF_OBSERVE_REMOTE:-}" ] || [ "${CLAUDE_CODE_REMOTE:-}" = true ]; } && ! { [ -d "$clone/.git" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
   if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
     # A cloud container is discarded at the end: an unsynced folder outside the repo would lose the plan.

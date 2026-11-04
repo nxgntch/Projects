@@ -530,4 +530,7 @@ bad=$(grep -nE '(^|[[:space:](=])bash "\$' hooks/*.sh || true)
 # A skill's scripts never source a path that leaves its folder: hooks may source skills, never the reverse.
 bad=$(grep -nE '^[^#]*(^|[[:space:];&(])(\.|source)[[:space:]].*/\.\./' skills/*/scripts/* || true)
 [ -z "$bad" ] || fail "a skill script sources a file outside its skill folder: $bad"
+# So writing-plans' plans-dir keeps its own copy of observe_root's redirect line: the two must stay identical.
+redir=$(grep -m1 'root/redirect' skills/task-observer/scripts/observe-env.sh | sed 's/^[[:space:]]*//')
+grep -qxF "$redir" skills/writing-plans/scripts/plans-dir || fail "plans-dir's redirect line differs from observe-env.sh's: $redir"
 echo PASS

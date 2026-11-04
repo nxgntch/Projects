@@ -95,7 +95,7 @@ stop() {
   # The last 100 sessions are plenty to ask each one once.
   mkdir -p "${asked%/*}" && { tail -n 99 "$asked" 2>/dev/null; printf '%s\n' "$sid"; } > "$asked.new" && mv "$asked.new" "$asked"
   disc=; { [ -z "${CLAUDE_CODE_REMOTE:-}" ] || synced; } || disc=" (and in full in your reply when this container is discarded)"
-  reason="[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh${disc}, or say none is pending. Asked once per session."
+  reason="[task-observer] Your reply mentions an observation, but no file in $d/observation-log/ changed this session. Write each one with the task-observer skill's scripts/new-observation.sh${disc}, or, with no shell, report it in your reply (Without a shell), or say none is pending. Asked once per session."
   hook_block "${1:-cursor}" "$reason"
 }
 

@@ -8,7 +8,7 @@ You: I'm using the executing-plans skill to implement this plan inline.
 
 [Setup: worktree verified]
 [Read plan once: docs/plans/feature-plan.md; spec read]
-[Resolve workspace: sdd-workspace docs/plans/feature-plan.md — no ledger inside, fresh start]
+[Resolve workspace: sdd-workspace /abs/path/to/repo/docs/plans/feature-plan.md — no ledger inside, fresh start]
 [Load projects:test-driven-development]
 [Pre-flight scan: 2 shared-interface rows, clean; written to ledger]
 [Create todos for all tasks]
