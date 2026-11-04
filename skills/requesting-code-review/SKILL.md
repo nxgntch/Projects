@@ -22,6 +22,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade.
 ```bash
 BASE_SHA=$(git merge-base origin/main HEAD)  # your default branch (origin/HEAD is unset when the remote was added by hand or by an automated checkout), or the commit you recorded before the work; never HEAD~1, which drops all but the last commit
 HEAD_SHA=$(git rev-parse HEAD)
+echo "BASE_SHA=$BASE_SHA HEAD_SHA=$HEAD_SHA"  # fill [BASE_SHA] and [HEAD_SHA] from this line: the next Bash call is a new shell
 ```
 
 **2. Dispatch** a `general-purpose` subagent. **Prompt:** the short prompt at the top of [code-reviewer.md](code-reviewer.md), with its placeholders (listed under the template) filled. The reviewer reads the rest of that file from its path, so never paste it.

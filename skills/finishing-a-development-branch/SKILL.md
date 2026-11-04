@@ -38,8 +38,9 @@ Tests failing (<N> failures). Must fix before completing:
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
 GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-# Capture now: Step 5 leaves the workspace before Step 6 needs this
 WORKTREE_PATH=$(git rev-parse --show-toplevel)
+# Capture now and keep the printed lines: Step 5 leaves the workspace before Step 6 needs them, and each Bash call is a new shell
+printf 'GIT_DIR=%s\nGIT_COMMON=%s\nWORKTREE_PATH=%s\nBRANCH=%s\n' "$GIT_DIR" "$GIT_COMMON" "$WORKTREE_PATH" "$(git branch --show-current)"
 ```
 
 This determines which menu to show and how cleanup works:
@@ -164,7 +165,7 @@ git branch -D <feature-branch>
 
 **Runs only after a local merge (Option 1 of the 3-option menu) and confirmed discards** (Options 2 and 3 always
 preserve the worktree), from the main repo root, using the
-`GIT_DIR`/`GIT_COMMON`/`WORKTREE_PATH` values captured in Step 2.
+`GIT_DIR`/`GIT_COMMON`/`WORKTREE_PATH` values Step 2 printed: write them out literally (replace `<WORKTREE_PATH>` below with the printed path), since a new shell has none of them.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
 
@@ -175,7 +176,7 @@ created this worktree — we own cleanup (Rule 6):
 Before removing, list what exists nowhere else — `git worktree remove` deletes ignored files (such as `.planning/`) without refusing:
 
 ```bash
-git -C "$WORKTREE_PATH" status --porcelain --ignored
+git -C "<WORKTREE_PATH>" status --porcelain --ignored
 ```
 
 **If anything is listed, or removal is refused** (`contains modified or untracked files`): the
@@ -197,7 +198,7 @@ Which?
 Carry out the choice, then remove the worktree:
 
 ```bash
-git worktree remove "$WORKTREE_PATH"
+git worktree remove "<WORKTREE_PATH>"
 git worktree prune  # Self-healing: clean up any stale registrations
 ```
 
