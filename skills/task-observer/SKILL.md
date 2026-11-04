@@ -21,6 +21,10 @@ Skills improve best from friction noticed in real work; this skill writes it to 
 
 Paths under `scripts/` and `references/` are relative to this skill's folder.
 
+### Without a shell
+
+With no shell or write tool (a read-only session), skip Session start, How to log and checkpoints; an observation goes in full (frontmatter and body) in your reply.
+
 ### Where the log lives
 
 The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`), one for every tool and project. Every script reads it and none takes a root argument; a relative root is refused. A `redirect` file in the root, its first line another absolute root, moves every script and hook there; write one when the scan's NOTE says so.
@@ -31,7 +35,6 @@ The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`),
 
 - If the session-start note says this container is discarded at the end, also put each observation in full (frontmatter and body) in your final reply.
 - If a write to the log is denied (a sandbox that only allows the project folder, a permission refusal) while an observation is pending, tell the user in one line what was denied and why it mattered, then carry the observations in your final reply.
-- With no shell or write tool at all (a read-only session), put each observation in full (frontmatter and body) in your reply.
 - Retries: a transient failure (an I/O error, a timeout) gets one; a classifier denial (it names the classifier) at most one identical retry, told to the user; any other denial none. Never a different tool.
 
 ### Session start
