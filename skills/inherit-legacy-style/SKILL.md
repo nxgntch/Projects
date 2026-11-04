@@ -34,6 +34,8 @@ Silently check for `.ai-style-rules.md` at the project root: absent, run Branch 
    git ls-files | grep -cE '\.(js|ts|jsx|tsx|vue|py|go|rs|java|kt|rb|php|cs|swift|c|cpp|h|sh|bash|ps1)$'
    ```
 
+   Without Git, count with `find . -type f | grep -cE` and the same pattern. Extend the pattern with your stack's extensions.
+
    | Tier | Source files | Strategy |
    |---|---|---|
    | Small | ≲ 50 | Full close-read every source |

@@ -153,7 +153,7 @@ from it: unambiguous, not complete. Each kind carries only that:
   scripts, a Makefile) or the runner its test files already use, never a runner
   the project does not declare. When a task
   moves or removes text a rule keeps verbatim, it is a containment check:
-  `git diff -U0 BASE HEAD -- old.md | sed -n 's/^-//p' | grep -v '^--' | grep -vxF -f new.md`
+  `git diff -U0 BASE HEAD -- old.md | sed -n '/^@@/,$s/^-//p' | grep -vxF -f new.md`
   prints nothing.
 - **A step only the executor takes:** dispatching a subagent (a reviewer
   included), writing the observation log, or an outward action (publish,

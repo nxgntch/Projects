@@ -7,7 +7,7 @@ You: I'm using Subagent-Driven Development to execute this plan.
 
 [Setup: worktree verified]
 [Read plan file once: docs/plans/feature-plan.md]
-[Resolve workspace: bash scripts/sdd-workspace docs/plans/feature-plan.md — no ledger inside, fresh start]
+[Resolve workspace: bash scripts/sdd-workspace /abs/path/to/main-checkout/docs/plans/feature-plan.md — no ledger inside, fresh start]
 [Create the ledger (header line), write the pre-flight table, create todos for all tasks]
 
 Task 1: Hook installation script

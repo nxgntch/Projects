@@ -20,6 +20,8 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 
 ## Method
 
+`scripts/` below is this skill's folder: run its scripts by that path, with the repo as the current directory.
+
 ### The process
 
 1. Setup: worktree, workspace and ledger check, read plan (and spec), pre-flight table.

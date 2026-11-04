@@ -39,6 +39,7 @@ Subagent (general-purpose):
 ```
 
 **Placeholders:**
+- `[INSTRUCTIONS_FILE]` — this file's absolute path
 - `[DESCRIPTION]` — brief summary of what was built
 - `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
 - `[BASE_SHA]` — starting commit
