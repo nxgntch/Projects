@@ -254,6 +254,7 @@ said='Done.\n\nObservation for the task-observer log: a \"quoted\" gap.'
 stopin s1 "$said" | bash "$O" stop claude | json '["decision"]' | grep -qx block || fail "stop did not block an observation that was never written"
 [ "$(stopin s1 "$said" | bash "$O" stop claude)" = "" ] || fail "stop blocked twice in one session"
 stopin s2 "$said" | bash "$O" stop | json '["followup_message"]' | grep -q 'new-observation.sh' || fail "cursor stop lacks the followup"
+stopin s4 "$said" | bash "$O" stop claude | json '["reason"]' | grep -q 'with no shell, report it in your reply' || fail "stop reason lacks the read-only report-back (Without a shell)"
 [ "$(stopin s1 "$said" | bash "$O" stop claude)" = "" ] || fail "another session's stop made the first one's stop block again"
 [ -z "$(find "$PWF_OBSERVE_ROOT" -name '.stop-asked')" ] || fail "who-was-asked state sits in the log root, which observe-sync pushes"
 asked="$XDG_CACHE_HOME/pwf-observe/stop-asked"; seq 1 150 | sed 's/^/old/' >> "$asked"
