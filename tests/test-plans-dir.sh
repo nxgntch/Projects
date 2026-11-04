@@ -22,4 +22,12 @@ out=$(cd "$T/repo" && PWF_PLANS_ROOT="$T/plans root" CLAUDE_CODE_REMOTE=true bas
 [ "$out" = "$T/repo/$PLANS" ] || fail "cloud session without PWF_OBSERVE_REMOTE: not <toplevel>/$PLANS: $out"
 has "$(cat "$T/err")" "will not sync"
 err=$(cd "$T/log" && PWF_PLANS_ROOT="$T/log/plans" bash "$S" 2>&1 >/dev/null); case $err in *"run it from the repo the plan is for"*) ;; *) fail "no NOTE when run from the repo holding PWF_PLANS_ROOT: $err" ;; esac
-echo "plans-dir: default, PWF_PLANS_ROOT, relative refusal, sync NOTE and wrong-repo NOTE"
+# The log's clone is found the way the observer finds it: a root whose redirect file names the clone keeps plans there.
+mkdir -p "$T/a"; git init -q "$T/b"; printf '%s\n' "$T/b" > "$T/a/redirect"; git init -q "$T/repo2"
+out=$(cd "$T/repo2" && PWF_OBSERVE_ROOT="$T/a" PWF_PLANS_ROOT="$T/b/plans" CLAUDE_CODE_REMOTE=true bash "$S" 2>"$T/err")
+[ "$out" = "$T/b/plans/repo2" ] || fail "redirect: plans not kept in the clone the redirect names: $out"
+case $(cat "$T/err") in *"not inside the clone"*) fail "redirect: NOTE for a folder inside the redirected clone" ;; esac
+# A relative PWF_OBSERVE_ROOT follows no redirect: the cloud fallback is unchanged.
+out=$(cd "$T/repo2" && PWF_OBSERVE_ROOT=rel PWF_PLANS_ROOT="$T/b/plans" CLAUDE_CODE_REMOTE=true bash "$S" 2>/dev/null)
+[ "$out" = "$T/repo2/$PLANS" ] || fail "relative observe root: not <toplevel>/$PLANS: $out"
+echo "plans-dir: default, PWF_PLANS_ROOT, relative refusal, sync NOTE, wrong-repo NOTE and the observer redirect"
