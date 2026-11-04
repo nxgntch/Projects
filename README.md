@@ -169,8 +169,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   `AGENTS.md` out of graphify's document re-reads, since each edit cost a model
   run; `repo-map.py` names them, so path links keep their file nodes. A file
   ignored after it was graphed leaves the graph at the next `prepare`.
-- **Skip `graphify hook install` here:** it writes to `.git/hooks`, which this
-  repo bypasses with `core.hooksPath .githooks`.
+- **Skip `graphify hook install` here:** it writes its post-commit, post-checkout,
+  post-merge and post-rewrite hooks into `core.hooksPath`, which here is the
+  tracked `.githooks/` folder.
 - **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
   the pre-push hook stops the push; refresh before you push, then republish the
   repo map artifact once it merges: build it with `python3 scripts/repo-map.py <dir>`
@@ -273,7 +274,7 @@ when the check fails), and finish with a review.
   branch. A run started on a detached HEAD has no option 1; `--auto` keeps.
 - **Review:** only critical or important findings (by effect, as the reviewer
   text says) start another round; minor ones (style, extras the plan doesn't
-  ask for) are listed at the end. The reviewer doesn't see the saved spec and plan files.
+  ask for) are listed at the end. The review diff leaves out the saved spec and plan; the plan reaches the reviewer in its prompt.
   A fix round runs on receiving-code-review: it checks each finding against the
   code first and may decline one with reasons, which the next review reads.
 - **Resume:** progress is saved after every step to `.planning/orchestrator.sqlite`
@@ -357,7 +358,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - `superpowers-session-start.sh`: the contract, and a line naming a clone of this repo one folder down whose git hooks are off.
 - `post-tool-use.sh`: the progress reminder after edits.
 - `stop.sh`: the stop gate: a phase in progress, or 5+ edits and no plan.
-- `review-gate.sh`: refuses the first merge of a pull request until requesting-code-review is loaded.
+- `review-gate.sh`: refuses the first merge of a pull request made through a merge tool call (not `gh pr merge` in Bash) until requesting-code-review is loaded.
 - `verify-gate.sh`: refuses the first commit, push or pull request until verification-before-completion is loaded, and every commit or push that skips the git hooks.
 - `code-gate.sh`: refuses the first edit of a project file that is not Markdown until ponytail and test-driven-development are loaded.
 - `observe.sh` (task-observer): the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded, and once a session at stop, a check that an observation the reply mentions was written.
