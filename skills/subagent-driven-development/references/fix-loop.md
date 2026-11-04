@@ -19,7 +19,7 @@ report file, and returns the short contract. Before the re-review, confirm
 the fix report contains the covering tests, the command run, and the output.
 
 **The re-review is scoped.**
-1. Run `bash scripts/review-package PLAN_FILE FIX_BASE HEAD`, where FIX_BASE
+1. Run `bash <this skill's folder>/scripts/review-package PLAN_FILE FIX_BASE HEAD`, where FIX_BASE
    is the head the previous review saw.
 2. Dispatch [re-review-prompt.md](../re-review-prompt.md) with the findings
    list, the brief, the report file, and the printed diff path.

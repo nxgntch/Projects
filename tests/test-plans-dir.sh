@@ -27,7 +27,8 @@ mkdir -p "$T/a"; git init -q "$T/b"; printf '%s\n' "$T/b" > "$T/a/redirect"; git
 out=$(cd "$T/repo2" && PWF_OBSERVE_ROOT="$T/a" PWF_PLANS_ROOT="$T/b/plans" CLAUDE_CODE_REMOTE=true bash "$S" 2>"$T/err")
 [ "$out" = "$T/b/plans/repo2" ] || fail "redirect: plans not kept in the clone the redirect names: $out"
 case $(cat "$T/err") in *"not inside the clone"*) fail "redirect: NOTE for a folder inside the redirected clone" ;; esac
-# A relative PWF_OBSERVE_ROOT follows no redirect: the cloud fallback is unchanged.
+# A relative PWF_OBSERVE_ROOT follows no redirect, even one that names a clone: the cloud fallback is unchanged.
+mkdir -p "$T/repo2/rel"; printf '%s\n' "$T/b" > "$T/repo2/rel/redirect"
 out=$(cd "$T/repo2" && PWF_OBSERVE_ROOT=rel PWF_PLANS_ROOT="$T/b/plans" CLAUDE_CODE_REMOTE=true bash "$S" 2>/dev/null)
 [ "$out" = "$T/repo2/$PLANS" ] || fail "relative observe root: not <toplevel>/$PLANS: $out"
 echo "plans-dir: default, PWF_PLANS_ROOT, relative refusal, sync NOTE, wrong-repo NOTE and the observer redirect"
