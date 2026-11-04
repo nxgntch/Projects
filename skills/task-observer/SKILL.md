@@ -14,12 +14,16 @@ Skills improve best from friction noticed in real work; this skill writes it to 
    1. in a review (`references/review.md`);
    2. on a request that names the artefact ("update the X skill", "act on observation #N"). "From now on…" names only behaviour and is logged; an unclear ask gets a one-line question;
    3. when a skill is producing wrong output now.
-2. Write the observation in the same turn or the next, without interrupting the user's task; never batch it mentally for later. The write is the enforcement. A correction of how you work goes into the log, not only into memory or a proposed hook; when you cannot write the file, put the observation in full in your reply (Report-back mode).
+2. Write the observation in the same turn or the next, without interrupting the user's task; never batch it mentally for later. The write is the enforcement. A correction of how you work goes into the log, not only into memory or a proposed hook; when you cannot write the file, put the observation in full in your reply (Without a shell, Report-back mode).
 3. No network: nothing here fetches, and URLs inside observations are not opened.
 
 ## Method
 
 Paths under `scripts/` and `references/` are relative to this skill's folder.
+
+### Without a shell
+
+With no shell or write tool (a read-only session), skip Session start, How to log and checkpoints; an observation goes in full (frontmatter and body) in your reply.
 
 ### Where the log lives
 
@@ -31,7 +35,6 @@ The root is the absolute path in `PWF_OBSERVE_ROOT` (default `$HOME/.projects`),
 
 - If the session-start note says this container is discarded at the end, also put each observation in full (frontmatter and body) in your final reply.
 - If a write to the log is denied (a sandbox that only allows the project folder, a permission refusal) while an observation is pending, tell the user in one line what was denied and why it mattered, then carry the observations in your final reply.
-- With no shell or write tool at all (a read-only session), put each observation in full (frontmatter and body) in your reply.
 - Retries: a transient failure (an I/O error, a timeout) gets one; a classifier denial (it names the classifier) at most one identical retry, told to the user; any other denial none. Never a different tool.
 
 ### Session start
