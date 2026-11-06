@@ -5,7 +5,8 @@
   python3 scripts/sync-config.py --check  exit 1 if any generated file differs
   python3 scripts/sync-config.py --dump   print path<TAB>line for every config path (tests/lib.bash reads it)
   python3 scripts/sync-config.py --bump   the pre-commit hook's: with a shipped file staged and plugin.version not
-                                          above origin/<plugin.branch>'s, raise its last number, sync and stage
+                                          above its value where HEAD branched from origin/<plugin.branch>,
+                                          raise its last number, sync and stage
 """
 import fnmatch
 import json

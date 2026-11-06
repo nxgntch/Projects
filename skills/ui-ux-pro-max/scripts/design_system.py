@@ -914,8 +914,8 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         variance: Optional 1-10 DESIGN_VARIANCE dial (1=centered/minimal, 10=bold/asymmetric)
         motion: Optional 1-10 MOTION_INTENSITY dial, pulls a matching GSAP snippet from motion.csv
         density: Optional 1-10 VISUAL_DENSITY dial, overrides the spacing scale (1=spacious, 10=dense)
-        force: If True, overwrite an existing MASTER.md; otherwise persistence
-               is skipped (with a status message) when one already exists
+        force: If True, overwrite an existing MASTER.md; otherwise an existing one is
+               kept and, with no page given, persistence is skipped (with a status message)
 
     Returns:
         dict with keys: "text" (formatted design system string), "design_system"
@@ -988,12 +988,12 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
         output_dir: Optional output directory (defaults to current working directory)
         page_query: Optional query string for intelligent page override generation
         force: If True, overwrite an existing MASTER.md. If False (default) and
-               MASTER.md already exists, persistence is skipped so prior design
-               decisions aren't silently discarded.
+               MASTER.md already exists, it is kept so prior design decisions
+               aren't silently discarded; only a page file, if given, is written.
 
     Returns:
         dict with created file paths and status. status is "skipped_exists" if
-        MASTER.md already existed and force was not set.
+        MASTER.md already existed, force was not set and no page was given.
     """
     base_dir = Path(output_dir) if output_dir else Path.cwd()
 

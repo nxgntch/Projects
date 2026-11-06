@@ -7,7 +7,8 @@ DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 
 # The skill's resolver picks the plan (a .planning/<slug>/ plan, else the root
 # task_plan.md). A PLAN_ID or PWF_PLAN_ROOT it refuses fails closed: one
-# notice, nothing injected. Unpinned, PLAN_PREFIX is empty (root plan paths).
+# notice, nothing injected. For the root task_plan.md, PLAN_PREFIX is empty; a
+# .planning/<slug>/ plan gets its folder.
 PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 if [ -z "$PLAN_FILE" ]; then
     # Several open plans and no PLAN_ID, else a refused pin; name the culprit.

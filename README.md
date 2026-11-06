@@ -101,7 +101,8 @@ Three memories, one job each:
 - Planning files hold this task's state.
 - The task-observer log holds how a skill worked.
 - claude-mem holds what happened in a project across sessions. Skills only
-  recall from it, and only when its `mem_search` tool is present.
+  recall from it, and only when its memory search tool (the `search` tool of
+  its `mcp-search` server) is present.
 
 Set this in `~/.claude-mem/settings.json` so claude-mem leaves work state to the
 planning files:
@@ -223,9 +224,9 @@ codex plugin marketplace add nxgntch/Projects
 codex plugin add projects@projects
 ```
 
-Then run `codex`, open `/hooks`, and trust the plugin's hooks. Hooks are on by
-default from Codex 0.162; older versions need `hooks = true` under `[features]`
-in `~/.codex/config.toml`.
+Then run `codex`, open `/hooks`, and trust the plugin's hooks. Plugin hooks are on
+by default from Codex 0.131; 0.126 to 0.130 need `plugin_hooks = true` under
+`[features]` in `~/.codex/config.toml`.
 
 **Cursor** (clone + one-time script):
 

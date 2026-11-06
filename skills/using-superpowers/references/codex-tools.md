@@ -1,6 +1,7 @@
-## Subagent dispatch requires multi-agent support
+## Subagent dispatch uses multi-agent support
 
-Add to your Codex config (`~/.codex/config.toml`):
+Codex turns it on by default; if someone turned it off, set it back in
+`~/.codex/config.toml`:
 
 ```toml
 [features]
@@ -21,7 +22,7 @@ Where a skill's template says `Subagent (general-purpose):`, use
   entire transcript into the child. On Codex 0.145+, role files under
   `~/.codex/agents/` attach to isolated forks via `agent_type`.
   Full-history forks accept `model` and `reasoning_effort` overrides
-  (only `agent_type` is refused there) — isolated forks are the SDD
+  (V1 refuses `agent_type` there; V2 applies it) — isolated forks are the SDD
   default for context hygiene, not because overrides require them.
 - **Fix rounds:** resume the implementer with `followup_task` — it
   delivers your message, triggers a turn, and transparently reloads a

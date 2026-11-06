@@ -30,7 +30,7 @@ Find the root cause of a bug before attempting any fix.
 
 1. **Read error messages carefully.** Don't skip errors or warnings; they often contain the solution. Read stack traces completely; note line numbers, file paths, error codes.
 2. **Reproduce consistently.** Exact steps? Every time? If not reproducible, gather more data, don't guess.
-3. **Check recent changes.** Git diff, recent commits, new dependencies, config changes, environment differences. If a `mem_search` tool (claude-mem) is available, search it for earlier fixes in the same files.
+3. **Check recent changes.** Git diff, recent commits, new dependencies, config changes, environment differences. If claude-mem's memory search tool (`search`, on its `mcp-search` server) is available, search it for earlier fixes in the same files.
 4. **Gather evidence in multi-component systems** (build server → build → signing, API → service → database). **BEFORE proposing fixes, add diagnostic instrumentation:**
    ```
    For EACH component boundary:
