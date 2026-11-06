@@ -107,7 +107,7 @@ place, and investigate — nothing has been pushed, so the merge is local
 and recoverable.
 
 Once the merged result is green: clean up the worktree (Step 6), then
-delete the branch:
+delete the branch (only if Step 6 removed its worktree: git refuses to delete a branch any worktree has checked out):
 
 ```bash
 git branch -d <feature-branch>
@@ -161,6 +161,8 @@ git checkout <base-branch>
 git branch -D <feature-branch>
 ```
 
+A worktree Step 6 leaves in place keeps its branch until the host's exit tool removes it.
+
 ### Step 6: Clean up the workspace
 
 **Runs only after a local merge (Option 1 of the 3-option menu) and confirmed discards** (Options 2 and 3 always
@@ -169,7 +171,7 @@ preserve the worktree), from the main repo root, using the
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
 
-**If `WORKTREE_PATH` is under `.worktrees/`, `worktrees/`, or the worktree
+**If `WORKTREE_PATH` is under the repo root's `.worktrees/` or `worktrees/` (not a host's, such as `.claude/worktrees/`), or the worktree
 directory your instructions declare:** projects:using-git-worktrees
 created this worktree — we own cleanup (Rule 6):
 
