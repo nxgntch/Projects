@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # hooks/observe-sync.sh keeps the task-observer log in a git repo (PWF_OBSERVE_REMOTE): start clones or pulls it,
 # stop commits and pushes new observations, a second session sees them; without a remote it does nothing, with an
-# unreachable one it warns once (stop keeps its commit for the next push), and it never fails a session. A folder holding only log files left by a failed clone is moved aside
-# and cloned over.
+# unreachable one it warns once (stop keeps its commit for the next push), and it never fails a session. A folder
+# holding only log files left by a failed clone is moved aside and cloned over.
 . "$(dirname "$0")/lib.bash"
 S=hooks/observe-sync.sh
 git init -q --bare "$TMP/remote.git"

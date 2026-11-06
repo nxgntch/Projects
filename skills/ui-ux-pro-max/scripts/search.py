@@ -24,7 +24,7 @@ Persistence (Master + Overrides pattern):
                  always pass this explicitly, pointed at the project root)
   --page         Also create a page-specific override file in design-system/<project-slug>/pages/
   --force        Overwrite an existing MASTER.md (without this, an existing MASTER.md is kept, so prior
-                 design decisions aren't lost: nothing is written, or with --page only the page file)
+                 design decisions aren't lost: nothing is written, or with --page only a new page file)
 """
 
 import argparse
