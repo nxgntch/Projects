@@ -123,7 +123,7 @@ ATT="$(attestation_path "$(pwf_resolve --plan-file 2>/dev/null)")"
 if [ -f "${ATT}" ]; then
     info "attestation present: ${ATT}"
 else
-    info "attestation: none (opt-in in legacy mode; default-on in v3 modes; run sh scripts/attest-plan.sh after approving the plan)"
+    info "attestation: none (checked only for an autonomous or gated plan; run sh scripts/attest-plan.sh after approving the plan)"
 fi
 
 # --- [6] hook latency --------------------------------------------------------

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Check if all phases in task_plan.md are complete
-# Default invocation: advisory echo, always exits 0 (Stop hook status report).
-# With --gate: deliberate completion gate, opt-in per plan via <plan-dir>/.mode.
-# Used by Stop hook to report task completion status.
+# Default invocation: advisory echo, always exits 0.
+# With --gate: deliberate completion gate, opt-in via .mode (plan dir or project root).
+# The Stop hook calls it only with --gate, on a gated plan.
 #
 # Plan-file resolution (v2.40+):
 #   1. $1 (explicit path) — the first argument that is not an option
@@ -15,7 +15,7 @@
 #
 # Gate mode (v3, --gate flag):
 #   The gate is OFF unless ALL of these hold (design "Gate decision table"):
-#     1. <plan-dir>/.mode exists and contains "gate" (explicit opt-in)
+#     1. <plan-dir>/.mode or the project root's .mode contains "gate" (explicit opt-in)
 #     2. an in_progress phase exists (not merely complete<total)
 #     3. the block counter (<plan-dir>/.stop_blocks) is below cap (PWF_GATE_CAP)
 #     4. the ledger advanced since the last block (stall → allow stop)

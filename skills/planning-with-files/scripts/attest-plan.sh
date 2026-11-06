@@ -1,7 +1,8 @@
 #!/bin/sh
 # planning-with-files: lock the current task_plan.md content with a SHA-256 attestation.
 #
-# Use after you finalise (or intentionally edit) a plan. The hooks then refuse
+# Use after you finalise (or intentionally edit) a plan. For an autonomous or
+# gated plan (.mode in its folder or the project root), the hooks then refuse
 # to inject plan content into the model context if the file diverges from the
 # attested hash, surfacing a "[PLAN TAMPERED]" warning instead.
 #
@@ -140,6 +141,6 @@ fi
 short_hash="$(printf "%s" "${hash_val}" | cut -c1-12)"
 printf "[plan-attest] Locked %s\n" "${plan_file}"
 printf "[plan-attest] SHA-256: %s... (stored in %s)\n" "${short_hash}" "${attestation_file}"
-printf "[plan-attest] Hooks will block injection if the file is modified without re-running this command.\n"
+printf "[plan-attest] For an autonomous or gated plan, hooks will block injection if the file is modified without re-running this command.\n"
 
 exit 0
