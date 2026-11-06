@@ -13,7 +13,7 @@
 # Usage:
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
 #   PLAN_FILE="${PLAN_DIR:+$PLAN_DIR/}task_plan.md"
-#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # empty = no plan; a bare task_plan.md may not exist, so check -f
+#   PLAN_FILE="$(sh scripts/resolve-plan-dir.sh --plan-file)"  # empty = a refused PLAN_ID/PWF_PLAN_ROOT or several open plans; a bare task_plan.md may not exist, so check -f
 #   Scripts that load plan-paths.sh call pwf_resolve with the same arguments.
 
 set -u

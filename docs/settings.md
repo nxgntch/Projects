@@ -24,5 +24,5 @@ The Stop hook runs `check-complete.sh --gate` on a gated plan, so it reads `PWF_
 
 | Variable | Script | What it does |
 | --- | --- | --- |
-| `PWF_GATE_CAP` | `check-complete.sh` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's .mode contains gate. |
+| `PWF_GATE_CAP` | `check-complete.sh` | How many times the completion gate blocks a stop; default 20. The gate is on only when the plan's or the project root's .mode contains gate. |
 | `PWF_PLANS_ROOT` | `plans-dir` | Absolute folder that holds plans, one subfolder per repo; unset, plans stay in docs/plans. Synced with the observation log when inside its clone. Run plans-dir from the repo the plan is for. |
