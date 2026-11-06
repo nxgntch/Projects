@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# code-gate.sh: the first Write or Edit of a file that is not Markdown, in a session that never loaded both ponytail and
-# test-driven-development, is denied once, naming both; a Markdown file, a second try, or a session that loaded both
-# goes through.
+# code-gate.sh: the first Write or Edit of a project file that is not Markdown, in a session that never loaded both ponytail and
+# test-driven-development, is denied once, naming both; a Markdown file, a file outside the project, a second try, or a session that
+# loaded both goes through.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"add it"}}' > "$T/plain.jsonl"
