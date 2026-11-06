@@ -180,6 +180,8 @@ out=$(sh "$PWF/plan-doctor.sh" 2>&1); lacks "$out" "FAIL  resolver"
 out=$(sh "$PWF/check-complete.sh" 2>&1); has "$out" "Multiple plans"
 out=$(sh "$PWF/check-complete.sh" --gate </dev/null 2>&1) || fail "--gate with two plans did not exit 0"
 [ -z "$out" ] || fail "--gate printed the ambiguity notice"
+for i in 1 2 3 4 5 6; do out=$(echo '{"session_id":"amb","tool_input":{"file_path":"a.py"}}' | bash "$H/post-tool-use.sh" claude); lacks "$out" "no plan"; done
+out=$(echo '{"session_id":"amb"}' | bash "$H/stop.sh" claude); lacks "$out" "no plan"
 # A missing option value keeps its message under dash.
 exits 2 sh "$PWF/ledger-append.sh" note x --agent; has "$out" "--agent needs a value"
 exits 2 bash "$PWF/init-session.sh" --template; has "$out" "--template needs a value"

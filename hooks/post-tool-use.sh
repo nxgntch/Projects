@@ -6,7 +6,8 @@
 DISABLED_REPLY='{}' . "$(dirname "$0")/planning-env.sh"
 . "$(dirname "$0")/json.sh"
 
-# The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
+# The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, or several
+# open plans: no "no plan" nudge then; no plan at all = a task_plan.md that does not exist).
 PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 [ -t 0 ] || INPUT="$(cat)"
 
@@ -33,7 +34,7 @@ if [ -f "$PLAN_FILE" ]; then
 else
     # The skill's "5+ tool calls" as a count, not a judgment: one line per edit, keyed by the session.
     MSG=''
-    if COUNT="$(nudge_file "${INPUT:-}")"; then
+    if [ -n "$PLAN_FILE" ] && COUNT="$(nudge_file "${INPUT:-}")"; then
         { mkdir -p "${COUNT%/*}" && echo >> "$COUNT"; } 2>/dev/null
         [ "$(wc -l < "$COUNT" 2>/dev/null)" -eq 5 ] 2>/dev/null &&
             MSG="[planning-with-files] 5 edits and no plan: if this is multi-step work, start one now (task_plan.md, findings.md, progress.md). Skip in a subagent."

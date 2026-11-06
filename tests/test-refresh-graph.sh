@@ -4,9 +4,10 @@
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives; name_lines shows each unnamed community's placeholder and
 # each carried name whose files changed or whose members moved (moved_names), and each name two communities share. path_links links code and config to the files they name
-# (a full path, a path relative to their folder, or a basename only one file has), and spine_links makes every node part
+# (a full path, a path relative to their folder, or a basename only one file has; Markdown only by @import), adds a file
+# node where none exists, and skips prose and pairs already linked; spine_links makes every node part
 # of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
-# (Markdown only by @import), adds a file node where none exists, and skips prose and pairs already linked. clean() removes only the run's temp files, and finish with
+# clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
 # script says to install it. With graphify installed, spec_path() is its current extraction spec, and a
 # change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json

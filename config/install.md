@@ -14,9 +14,9 @@ codex plugin marketplace add {repo}
 codex plugin add {name}@{name}
 ```
 
-Then run `codex`, open `/hooks`, and trust the plugin's hooks. Hooks are on by
-default from Codex 0.162; older versions need `hooks = true` under `[features]`
-in `~/.codex/config.toml`.
+Then run `codex`, open `/hooks`, and trust the plugin's hooks. Plugin hooks are on
+by default from Codex 0.131; 0.126 to 0.130 need `plugin_hooks = true` under
+`[features]` in `~/.codex/config.toml`.
 
 **Cursor** (clone + one-time script):
 

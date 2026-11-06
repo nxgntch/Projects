@@ -101,7 +101,8 @@ Three memories, one job each:
 - Planning files hold this task's state.
 - The task-observer log holds how a skill worked.
 - claude-mem holds what happened in a project across sessions. Skills only
-  recall from it, and only when its `mem_search` tool is present.
+  recall from it, and only when its memory search tool (the `search` tool of
+  its `mcp-search` server) is present.
 
 Set this in `~/.claude-mem/settings.json` so claude-mem leaves work state to the
 planning files:
@@ -110,8 +111,7 @@ planning files:
 { "CLAUDE_MEM_WORK_STATE_ENABLED": "false" }
 ```
 
-In Claude Code, turn off the five claude-mem skills that overlap this plugin's,
-in `~/.claude/settings.json`:
+Five claude-mem skills overlap this plugin's:
 
 - make-plan: overlaps writing-plans
 - do: overlaps executing-plans and subagent-driven-development
@@ -119,20 +119,18 @@ in `~/.claude/settings.json`:
 - design-is: overlaps ui-ux-pro-max (and hands off to make-plan)
 - learn-codebase: reads every source file in full, against ponytail
 
-```json
-{
-  "skillOverrides": {
-    "claude-mem:make-plan": "off",
-    "claude-mem:do": "off",
-    "claude-mem:handoff": "off",
-    "claude-mem:design-is": "off",
-    "claude-mem:learn-codebase": "off"
-  }
-}
+Claude Code has no per-skill switch for a plugin's skills (`skillOverrides`
+skips them; `/plugin` turns off the whole plugin), so there: don't call them.
+claude-mem's Codex plugin ships them too; turn each off in
+`~/.codex/config.toml`, one entry per skill:
+
+```toml
+[[skills.config]]
+name = "claude-mem:make-plan"
+enabled = false
 ```
 
-`skillOverrides` is a Claude Code setting. claude-mem's Codex plugin includes
-these skills too; its Cursor install doesn't ship them.
+Its Cursor install doesn't ship them.
 
 With the orchestrator:
 
@@ -194,15 +192,17 @@ ponytail-audit read `GRAPH_REPORT.md`. Without a graph, nothing changes.
 - **Saved files stay plain:** specs, plans, commits and other saved files keep
   normal prose; only chat replies get shorter.
 - **Want compress, stats, cavecrew or the Engine?** Those stay in the Caveman
-  plugin. Its hooks already inject the voice, so with it installed turn ours
-  off in `~/.claude/settings.json`:
+  plugin. Its hooks already inject the voice, so with both installed, leave out
+  the always-on line and don't call `projects:terse`. In Codex you can also
+  turn ours off in `~/.codex/config.toml`:
 
-```json
-{ "skillOverrides": { "projects:terse": "off" } }
+```toml
+[[skills.config]]
+name = "projects:terse"
+enabled = false
 ```
 
-Codex and Cursor have no per-skill switch: with both installed, leave out the
-always-on line and don't call `projects:terse`.
+Claude Code and Cursor have no per-skill switch for a plugin's skills.
 
 ## Install
 
@@ -223,9 +223,9 @@ codex plugin marketplace add nxgntch/Projects
 codex plugin add projects@projects
 ```
 
-Then run `codex`, open `/hooks`, and trust the plugin's hooks. Hooks are on by
-default from Codex 0.162; older versions need `hooks = true` under `[features]`
-in `~/.codex/config.toml`.
+Then run `codex`, open `/hooks`, and trust the plugin's hooks. Plugin hooks are on
+by default from Codex 0.131; 0.126 to 0.130 need `plugin_hooks = true` under
+`[features]` in `~/.codex/config.toml`.
 
 **Cursor** (clone + one-time script):
 

@@ -498,8 +498,9 @@ if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
   [ "$old" != "$v" ] && [ "$(printf '%s\n' "$old" "$v" | sort -V | tail -1)" = "$v" ] ||
     fail "shipped files changed since origin/$BRANCH; raise plugin.version above $old in config/config.json and run scripts/sync-config.py"
 fi
-# The Caveman plugin injects the same voice by hook, so the README must say to turn ours off alongside it.
-grep -qF "\"$NAME:terse\": \"off\"" README.md || fail "README must tell Caveman plugin users to turn $NAME:terse off"
+# The Caveman plugin injects the same voice by hook, so the README must say not to call ours alongside it
+# (skillOverrides cannot turn a plugin's skill off).
+grep -qF "don't call \`$NAME:terse\`" README.md || fail "README must tell Caveman plugin users not to call $NAME:terse"
 # graphify's local cache and a hosted MCP config never get committed; the graph and report do.
 for l in '/graphify-out/cache/' '/graphify-out/.graphify_*' '!/graphify-out/.graphify_labels.json'; do
   grep -qxF "$l" .gitignore || fail ".gitignore must keep the line $l (graphify's cache and sidecars stay local, its labels are committed)"

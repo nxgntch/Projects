@@ -10,12 +10,13 @@ HOOK_DIR="$(dirname "$0")"
 DISABLED_REPLY='' . "$HOOK_DIR/planning-env.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
-# The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, no plan).
+# The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, or several
+# open plans: no "no plan" nudge then; no plan at all = a task_plan.md that does not exist).
 PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan: the first stop after post-tool-use.sh counted 5 or more edits in this session asks once for one.
-    COUNT="$(nudge_file "$INPUT")" || exit 0
+    [ -n "$PLAN_FILE" ] && COUNT="$(nudge_file "$INPUT")" || exit 0
     . "$HOOK_DIR/json.sh"
     json_true stop_hook_active "$INPUT" && exit 0
     EDITS=$(( $(wc -l 2>/dev/null < "$COUNT") + 0 ))
