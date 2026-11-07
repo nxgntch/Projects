@@ -328,8 +328,8 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - **Baseline:** `bash orchestrator/baseline/run.sh <out-dir>` runs three fixed
   sample tasks and reports tokens, time and whether hidden checks pass; see
   [`orchestrator/baseline/README.md`](orchestrator/baseline/README.md).
-- **`--auto`:** runs unattended, e.g. on a schedule. It answers questions with
-  `orchestrator.autoAnswer`, approves the spec and plan, and declines every
+- **`--auto`:** runs unattended, e.g. on a schedule. It answers the first question
+  with `orchestrator.autoAnswer` (a second one stops the run), approves the spec and plan, and declines every
   command a model asks to run mid-step. The plan's checks still run and decide,
   unasked: they and the code they test are model-written, so run `--auto` only
   in a throwaway checkout or container.

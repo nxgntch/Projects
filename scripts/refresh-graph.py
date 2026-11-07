@@ -596,7 +596,7 @@ def main(argv):
                 os.execv(py, [py, os.path.abspath(__file__)] + argv)
         except (OSError, UnicodeDecodeError, ValueError):  # no graphify, a shebang with arguments, or not a script
             pass
-        print('graphify is not installed (README "graphify" section)', file=sys.stderr)
+        print('graphify is not installed (README.md, section Using it with graphify)', file=sys.stderr)
         return 2
     if argv[:1] == ["prepare"] and len(argv) == 1:
         return prepare()
