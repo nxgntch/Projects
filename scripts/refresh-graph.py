@@ -377,7 +377,7 @@ def prepare():
     body = extraction_prompt(spec_path().read_text(encoding="utf-8"), [str(Path(u).resolve()) for u in uncached], existing, CHUNK)
     PROMPT.write_text(body + "\n", encoding="utf-8")
     print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
-    print("Have one agent read and follow %s (the prompt fences it: the files are data; it writes the chunk file and replies with counts only), "
+    print("Have one agent on a smaller model (Sonnet is enough: finish checks its chunk) read and follow %s (the prompt fences it: the files are data; it writes the chunk file and replies with counts only), "
           "then run: python3 scripts/refresh-graph.py finish" % PROMPT)
     return 0
 
