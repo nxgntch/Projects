@@ -282,6 +282,9 @@ exits 1 python3 -I scripts/refresh-graph.py status; lacks "$out" "Traceback"; ha
 echo i > docs/ign.md; python3 -c 'import hashlib,json; m=json.load(open("graphify-out/manifest.json")); m["docs/ign.md"]={"ast_hash": hashlib.md5(b"i\n").hexdigest()}; json.dump(m, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm ign; echo '/docs/ign.md' >> .graphifyignore; echo changed > docs/ign.md; git add -A; git commit -qm ignore-it
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+# A folder rule with a wildcard (rooted or not) covers new files under it, as graphify's own matcher does.
+printf '/w/*/g/\nk/*/\n' >> .graphifyignore; mkdir -p w/a/g x/k/b; echo n > w/a/g/n.md; echo n > x/k/b/n.md; git add -A; git commit -qm wild
+exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
 echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
 printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; mkdir -p top docs/top; echo t > top/t.md; echo t > docs/top/t.md; git add -A; git commit -qm work
 exits 1 python3 -I scripts/refresh-graph.py status
