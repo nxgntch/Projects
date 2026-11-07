@@ -23,6 +23,14 @@ echo "- note" >> "$PLANNING"/*-alpha-task/task_plan.md
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ] || fail "a note in the plan blocked the stop again"
 printf '### Phase 9: Extra\n- **Status:** pending\n' >> "$PLANNING"/*-alpha-task/task_plan.md
 echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"' || fail "a new phase did not block again"
+# A swap keeps the counts (phase 1 back to pending, phase 2 in progress) but still blocks again.
+python3 -I - "$PLANNING"/*-alpha-task/task_plan.md <<'SWAP'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+s = s.replace("**Status:** in_progress", "**Status:** @", 1).replace("**Status:** pending", "**Status:** in_progress", 1).replace("**Status:** @", "**Status:** pending", 1)
+open(p, "w").write(s)
+SWAP
+echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"' || fail "two phases swapping status did not block again"
 
 # A project path with a space still blocks with the plan's phase counts.
 SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && init_plan "Spaced"
