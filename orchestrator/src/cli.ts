@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Run from the project to work on: node <clone>/orchestrator/src/cli.ts "<request>"   (resume: --thread <id>)
-// --auto runs unattended (schedules, scripts): it answers questions with settings.autoAnswer, approves the spec and
-// plan, and declines every command a model asks to run mid-step, but runs the plan's checks unasked: those commands, and
-// the code they test, are model-written, so run --auto only in a throwaway checkout or container.
+// --auto runs unattended (schedules, scripts): it answers the first question with settings.autoAnswer (a second stops
+// the run), approves the spec and plan, and declines every command a model asks to run mid-step, but runs the plan's
+// checks unasked: those commands, and the code they test, are model-written, so run --auto only in a throwaway checkout
+// or container.
 import { Command } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { randomUUID } from "node:crypto";

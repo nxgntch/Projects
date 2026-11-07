@@ -151,7 +151,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Build or refresh:** for a change here, before you push:
   1. `python3 scripts/refresh-graph.py prepare` (the graphify skill's `--update` run
      as one script: it re-reads only changed files).
-  2. When it prints an extraction prompt, give that to one agent, then run
+  2. When it writes an extraction prompt (`graphify-out/.graphify_prompt.md`;
+     it prints the path), give that to one agent (a smaller model such as Sonnet
+     is enough; `finish` checks its output), then run
      `python3 scripts/refresh-graph.py finish`. It checks the extraction, links each
      code or config file to the files it names, keeps community names and lists those
      to name or re-check.
@@ -163,9 +165,10 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   here: it reads code only (docs and other files need graphify's own skill), yet marks
   changed docs current without re-reading them, so `refresh-graph.py status` stops
   listing them.
-- **Skipped files:** `.graphifyignore` keeps `scripts/*.html`, `README.md` and
-  `AGENTS.md` out of graphify's document re-reads, since each edit cost a model
-  run; `repo-map.py` names them, so path links keep their file nodes. A file
+- **Skipped files:** `.graphifyignore` keeps `scripts/*.html`, `README.md`,
+  `AGENTS.md` and eval prompts and graders out of graphify's document re-reads,
+  since each edit cost a model run; `repo-map.py` names the first three, so path
+  links keep their file nodes. A file
   ignored after it was graphed leaves the graph at the next `prepare`.
 - **Skip `graphify hook install` here:** it writes its post-commit, post-checkout,
   post-merge and post-rewrite hooks into `core.hooksPath`, which here is the
@@ -326,8 +329,8 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - **Baseline:** `bash orchestrator/baseline/run.sh <out-dir>` runs three fixed
   sample tasks and reports tokens, time and whether hidden checks pass; see
   [`orchestrator/baseline/README.md`](orchestrator/baseline/README.md).
-- **`--auto`:** runs unattended, e.g. on a schedule. It answers questions with
-  `orchestrator.autoAnswer`, approves the spec and plan, and declines every
+- **`--auto`:** runs unattended, e.g. on a schedule. It answers the first question
+  with `orchestrator.autoAnswer` (a second one stops the run), approves the spec and plan, and declines every
   command a model asks to run mid-step. The plan's checks still run and decide,
   unasked: they and the code they test are model-written, so run `--auto` only
   in a throwaway checkout or container.

@@ -164,10 +164,12 @@ no closing summary.
 
 Categorize issues by actual severity. Not everything is Critical.
 
+- **Critical** means a bug, security hole or data loss; a swallowed error
+  is data loss (`../ponytail-review/references/findings.md`, Risk).
 - **Important** means this task cannot be trusted until it is fixed:
   incorrect or fragile behavior, a missed requirement, or maintainability
   damage you would block a merge over — verbatim duplication of a logic
-  block, swallowed errors, tests that assert nothing.
+  block, tests that assert nothing.
 - **Minor:** "coverage could be broader" and polish suggestions.
 - **Plan-mandated:** if the plan or brief explicitly mandates something this
   rubric calls a defect (a test that asserts nothing, verbatim duplication

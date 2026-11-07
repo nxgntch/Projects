@@ -6,7 +6,7 @@
 # each carried name whose files changed or whose members moved (moved_names), and each name two communities share. path_links links code and config to the files they name
 # (a full path, a path relative to their folder, or a basename only one file has; Markdown only by @import), adds a file
 # node where none exists, and skips prose and pairs already linked; spine_links makes every node part
-# of its file and every file part of the nearest SKILL.md, README.md, case.yaml, prompt.md or package.json above it.
+# of its file and every file part of the nearest SKILL.md, README.md, case.yaml or package.json above it.
 # clean() removes only the run's temp files, and finish with
 # nothing pending says to run prepare first. graph.html and cost.json are not tracked, and without graphify the
 # script says to install it. With graphify installed, spec_path() is its current extraction spec, and a
@@ -109,20 +109,18 @@ check(rg.auto_names([{"id": "x%d" % i, "community": 9, "source_file": "scripts/p
 snodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("rd", "README.md", "README.md"), ("sk", "s skill", "skills/s/SKILL.md"), ("rule", "a rule", "skills/s/SKILL.md"),
     ("sec", "a section", "skills/s/SKILL.md"), ("run", "run.sh", "skills/s/scripts/run.sh"), ("cy", "case", "evals/c/case.yaml"),
-    ("pm", "prompt.md", "evals/c/prompt.md"), ("gf", "skill-fired.md", "evals/c/graders/skill-fired.md"),
     ("er", "README.md", "evals/README.md"), ("h", "h.sh", "hooks/h.sh")]]
-grader = {"evals/c/graders/skill-fired.md": 'input_match: \'"skill"\\s*:\\s*"(?:[\\w-]+:)?s"\'\n'}
 spine = rg.spine_links(snodes, [{"source": "sk", "target": "sec"}, {"source": "run", "target": "sk", "relation": "references"},
-                                {"source": "h", "target": "rd", "relation": "part_of"}], grader)
+                                {"source": "h", "target": "rd", "relation": "part_of"}])
 got = {(l["source"], l["target"], l["relation"]) for l in spine}
 check(("run", "sk", "part_of") in got and not any(l["source"] == "h" and l["target"] == "rd" for l in spine),
       "a file already linked to its folder's main file some other way got no part_of, or a part_of was doubled")
-check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"), ("pm", "cy", "part_of"), ("gf", "cy", "part_of"),
-              ("er", "rd", "part_of"), ("gf", "sk", "references")},
+check(got - {("run", "sk", "part_of")} == {("rule", "sk", "part_of"), ("sk", "rd", "part_of"), ("cy", "er", "part_of"),
+              ("er", "rd", "part_of")},
       "spine_links did not join each node with no link in its file to the file, each file to the nearest SKILL.md, README.md, "
-      "case.yaml, prompt.md or package.json above it (the root README last), and an eval's skill-fired grader to its skill: %r" % sorted(got))
+      "case.yaml or package.json above it (the root README last): %r" % sorted(got))
 island = [{"id": i, "label": label, "source_file": "skills/s/SKILL.md"} for i, label in [("sk", "SKILL.md"), ("w1", "watch"), ("w2", "barrier")]]
-got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(island, [{"source": "w1", "target": "w2", "relation": "conceptually_related_to"}], {})}
+got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(island, [{"source": "w1", "target": "w2", "relation": "conceptually_related_to"}])}
 check(got == {("w1", "sk", "part_of")}, "nodes linked only to each other inside a file were not joined to the file once: %r" % sorted(got))
 mnodes = [{"id": i, "label": label, "source_file": f} for i, label, f in [
     ("sk", "s skill", "skills/s/SKILL.md"), ("sk_tool", "tool.md", "skills/s/SKILL.md"), ("sk_readme", "README.md", "skills/s/SKILL.md"),
@@ -133,7 +131,7 @@ check(got == {("sk_tool", "tool_self", "references")}, "a node graphify named af
       "linked to that file's main node, or a shared name or the file's own node was: %r" % sorted(got))
 notes = [{"id": "sk", "label": "SKILL.md", "source_file": "skills/s/SKILL.md"}, {"id": "r", "label": "why", "source_file": "skills/s/SKILL.md", "file_type": "rationale"},
          {"id": "c", "label": "a concept", "source_file": "skills/s/SKILL.md", "file_type": "concept"}]
-got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(notes, [{"source": "r", "target": "sk"}, {"source": "r", "target": "c"}], {})}
+got = {(l["source"], l["target"], l["relation"]) for l in rg.spine_links(notes, [{"source": "r", "target": "sk"}, {"source": "r", "target": "c"}])}
 check(got == {("c", "sk", "part_of")}, "a node joined to its file only through a note, which the page hides, was not joined to the file: %r" % sorted(got))
 check(rg.main_node([{"id": "r", "label": "why", "file_type": "rationale"}, {"id": "c", "label": "a concept", "file_type": "concept"}],
                    "skills/s/ref.md", {"r": 5, "c": 1}) == "c", "a file was anchored on a note, which the code graph hides, over a visible node")
@@ -239,6 +237,9 @@ if command -v graphify >/dev/null; then
   GPY=$(head -1 "$(command -v graphify)" | sed 's/^#!//')
   "$GPY" -I -B -c 'import importlib.util as u, sys; s = u.spec_from_file_location("rg", "scripts/refresh-graph.py"); m = u.module_from_spec(s); s.loader.exec_module(m); sys.exit("Read every file in this list COMPLETELY" not in m.spec_path().read_text(encoding="utf-8"))' || fail "spec_path() is not graphify's current extraction spec"
   "$GPY" -I -c 'import sys; from pathlib import Path; from graphify.detect import detect; r = detect(Path(".")); sys.exit(any(f.endswith(".html") for fl in r["files"].values() for f in fl))' || fail "graphify still reads a page template as a document, so each edit costs a model re-read"
+  "$GPY" -I -c 'import sys; from pathlib import Path; from graphify.detect import detect; r = detect(Path(".")); fs = [f for fl in r["files"].values() for f in fl]
+sys.exit(any("/evals/" in f and (f.endswith("/prompt.md") or "/graders/" in f) for f in fs) or not any(f.endswith("/evals/README.md") for f in fs))' ||
+    fail "graphify reads eval prompts and graders as documents, so each edit costs a model re-read"
   O="$TMP/refresh.log"  # the log stays outside the copy, or it is a new doc to read
   copy_repo; T=$PWD
   git -C "$T" add -A && git -C "$T" commit -qm base --allow-empty --no-verify
@@ -280,6 +281,9 @@ exits 1 python3 -I scripts/refresh-graph.py status; lacks "$out" "Traceback"; ha
 # A graphed file that .graphifyignore later matches is no longer checked: status's own advice must be able to clear it.
 echo i > docs/ign.md; python3 -c 'import hashlib,json; m=json.load(open("graphify-out/manifest.json")); m["docs/ign.md"]={"ast_hash": hashlib.md5(b"i\n").hexdigest()}; json.dump(m, open("graphify-out/manifest.json","w"))'
 git add -A; git commit -qm ign; echo '/docs/ign.md' >> .graphifyignore; echo changed > docs/ign.md; git add -A; git commit -qm ignore-it
+exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+# A folder rule with a wildcard (rooted or not) covers new files under it, as graphify's own matcher does.
+printf '/w/*/g/\nk/*/\n' >> .graphifyignore; mkdir -p w/a/g x/k/b; echo n > w/a/g/n.md; echo n > x/k/b/n.md; git add -A; git commit -qm wild
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
 echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
 printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; mkdir -p top docs/top; echo t > top/t.md; echo t > docs/top/t.md; git add -A; git commit -qm work
