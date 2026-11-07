@@ -111,6 +111,8 @@ for s in d["skills"]:
         fails.append("skill %s description keeps YAML quoting: %s" % (s["name"], s["description"][:60]))
 cfg = json.load(open("config/config.json", encoding="utf-8"))
 same("hook scripts", [h["script"] for h in d["hooks"]], [r["run"].split()[0] for r in cfg["hooks"]])
+if not {"README.md", "docs/settings.md", "hooks/hooks.json"} <= set(d["generated"]["outputs"]):
+    fails.append("the map does not list the files sync-config.py writes")
 same("tests", [t["name"] for t in d["tests"]], [os.path.basename(p) for p in glob.glob("tests/*.sh")])
 fails += ["%s has no header comment, so the map says nothing about it" % e.get("script", e.get("name")) for e in d["hooks"] + d["tests"] if not e["about"]]
 # The map's change rules are every row of AGENTS.md's table (a blank line inside it would end the table the map reads).
