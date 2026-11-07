@@ -84,10 +84,10 @@
     "semantic_hash": "29cba804fb72e5edef611d4e29ae0b48"
   },
   "hooks/stop.sh": {
-    "mtime": 1793941813.6167374,
-    "seen": 1793959924.5045447,
-    "ast_hash": "cca1e4976f382ea1b638fa3640c604ad",
-    "semantic_hash": "cca1e4976f382ea1b638fa3640c604ad"
+    "mtime": 1794026743.6188464,
+    "seen": 1794026755.701953,
+    "ast_hash": "8684d7a4f7f43ffa3a482156fe0b11b7",
+    "semantic_hash": "8684d7a4f7f43ffa3a482156fe0b11b7"
   },
   "hooks/superpowers-session-start.sh": {
     "mtime": 1793937563.0177455,
@@ -426,10 +426,10 @@
     "semantic_hash": "18d170562342f0a02da24cc787abed0f"
   },
   "tests/test-plan-select.sh": {
-    "mtime": 1793941798.7811747,
-    "seen": 1793959924.5046566,
-    "ast_hash": "39ccd6ff4ad9a49b1fd0a75a17d7af55",
-    "semantic_hash": "39ccd6ff4ad9a49b1fd0a75a17d7af55"
+    "mtime": 1794026750.9228961,
+    "seen": 1794026755.702031,
+    "ast_hash": "eabc526af20c20ae51ce98faaa290d5b",
+    "semantic_hash": "eabc526af20c20ae51ce98faaa290d5b"
   },
   "tests/test-repo-map.sh": {
     "mtime": 1793937563.0341282,
@@ -900,14 +900,14 @@
     "semantic_hash": "992af2d339b71f3c9faaea966d43372c"
   },
   "scripts/refresh-graph.py": {
-    "mtime": 1794024691.6519861,
-    "seen": 1794024693.6579711,
+    "mtime": 1794024888.4670055,
+    "seen": 1794026755.701981,
     "ast_hash": "329bcda2ea4cee2d2c02da1194778d8f",
     "semantic_hash": "329bcda2ea4cee2d2c02da1194778d8f"
   },
   "tests/test-refresh-graph.sh": {
-    "mtime": 1794024582.719536,
-    "seen": 1794024609.5612748,
+    "mtime": 1794024894.8694775,
+    "seen": 1794026755.7020357,
     "ast_hash": "6ae0c1646f655fd911e9d4111b1a5aaa",
     "semantic_hash": "6ae0c1646f655fd911e9d4111b1a5aaa"
   },

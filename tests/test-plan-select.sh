@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hooks pick the one open plan, refuse clearly when several are open, cap what
 # they inject, and the stop gate blocks only while a phase is in progress and
-# the plan has changed since its last block.
+# a phase has changed since its last block.
 . "$(dirname "$0")/lib.bash"
 H="$ROOT/hooks"
 
@@ -17,10 +17,12 @@ bash "$H/session-start.sh" 2>&1 | grep -q '"additional_context":.*Plan file:' ||
 # An in-progress phase blocks once and names the plan; the loop guard then lets it stop.
 echo '{}' | bash "$H/stop.sh" claude | grep -q "\"decision\":\"block\".*plan: $PLANNING/"
 [ -z "$(echo '{"stop_hook_active": true}' | bash "$H/stop.sh" claude)" ]
-# Stall guard: an unchanged plan doesn't block again; a changed one does.
+# Stall guard: notes or a new Next Step don't block again; a phase added or changing status does.
 [ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ]
 echo "- note" >> "$PLANNING"/*-alpha-task/task_plan.md
-echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"'
+[ -z "$(echo '{}' | bash "$H/stop.sh" claude)" ] || fail "a note in the plan blocked the stop again"
+printf '### Phase 9: Extra\n- **Status:** pending\n' >> "$PLANNING"/*-alpha-task/task_plan.md
+echo '{}' | bash "$H/stop.sh" claude | grep -q '"decision":"block"' || fail "a new phase did not block again"
 
 # A project path with a space still blocks with the plan's phase counts.
 SP="$TMP/with space"; mkdir -p "$SP"; (cd "$SP" && git init -q && init_plan "Spaced"

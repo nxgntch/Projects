@@ -1,7 +1,7 @@
 #!/bin/bash
 # planning-with-files: Stop hook for Cursor, or Claude Code/Codex with `claude`.
 # While a phase is in progress, Cursor gets a followup_message and Claude
-# Code/Codex get one stop block, again only once the plan has changed. With no plan,
+# Code/Codex get one stop block, again only once a phase has changed. With no plan,
 # the first stop after post-tool-use.sh counted 5 or more edits in a session blocks once to ask for one.
 # A gated plan (.mode has "gate") defers to the skill's completion gate instead.
 # Always exits 0 — uses JSON stdout for control.
@@ -56,12 +56,12 @@ if plan_mode_has "$PLAN_FILE" gate; then
 fi
 # Claude Code: block the stop once; stop_hook_active means we already did (loop guard).
 [ "${1:-}" = "claude" ] && json_true stop_hook_active "$INPUT" && exit 0
-# Stall guard: block again only after the plan changed since the last block,
-# so an untouched in-progress plan doesn't cost an extra turn every turn.
+# Stall guard: block again only after a phase changed (added, removed or a new status)
+# since the last block, so notes and a new Next Step don't cost an extra turn each.
 STALL_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-stop"
 read -r STALL_KEY _ <<<"$(cd "$(dirname "$PLAN_FILE")" && pwd | cksum)"
 STALL="$STALL_DIR/$STALL_KEY"
-SUM="$(cksum < "$PLAN_FILE")"
+SUM="$(phase_counts "$PLAN_FILE" 2>/dev/null)"
 PREV=''; { read -r PREV < "$STALL"; } 2>/dev/null
 [ "$SUM" = "$PREV" ] && exit 0
 { mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
