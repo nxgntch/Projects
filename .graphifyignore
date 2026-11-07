@@ -3,3 +3,6 @@ scripts/*.html
 # README.md and AGENTS.md: each edit cost a model re-read (73-104k tokens); repo-map.py names them, so path links keep their file nodes.
 /README.md
 /AGENTS.md
+# Eval prompts and graders: 121 docs whose edits each cost a model re-read; case.yaml, scaffolds and evals/README.md stay graphed.
+/evals/*/prompt.md
+/evals/*/graders/

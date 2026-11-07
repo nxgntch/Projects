@@ -37,7 +37,7 @@ python3 scripts/search.py "<query>" --design-system --variance <1-10> --motion <
 |------|-----------|-----------|-------------|
 | `--variance` | Centered / minimal (forces Minimalism & Swiss Style) | Balanced / modern | Bold / asymmetric (forces Brutalism) |
 | `--motion` | Subtle micro-interactions | Standard scroll/stagger motion | Complex choreography (pin, Flip, SplitText) |
-| `--density` | Spacious (24-96px spacing scale) | Standard (16-64px, current default) | Dense/dashboard (8-32px spacing scale) |
+| `--density` | Spacious (4-96px spacing scale) | Standard (4-64px, current default) | Dense/dashboard (2-32px spacing scale) |
 
 - `--motion` attaches a ready-to-use GSAP snippet (with framework notes; markdown output also prints Do/Don't), pulled from `--domain gsap`, matched to the resolved tier (Subtle/Standard/Complex).
 - `--density` overrides the `--space-*` CSS variable table in MASTER.md (`--persist`) and `--json` — use it for dashboards (high) vs. marketing pages (low) without hand-editing tokens.

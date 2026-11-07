@@ -26,9 +26,10 @@ has() { case "$1" in *"$2"*) ;; *) fail "want '$2' in: $1" ;; esac; }
 lacks() { case "$1" in *"$2"*) fail "unwanted '$2' in: $1" ;; esac; }
 json() { python3 -I -c "import json,sys; print(json.load(sys.stdin)$1)"; }   # json '["key"]' < file.json
 exits() { local want=$1 st=0; shift; out=$("$@" 2>&1) || st=$?; [ "$st" = "$want" ] || fail "'$*' exited $st, not $want: $out"; }   # stdout and stderr together, in $out
-copy_repo() {   # a fresh copy of the repo (no node_modules, plans or SDD workspace) as the cwd
+copy_repo() {   # a fresh copy of the repo (no node_modules, plans, SDD workspace or merge in progress) as the cwd
   cd "$(mktemp -d "$TMP/copy.XXXXXX")"
   tar -C "$ROOT" --exclude=node_modules --exclude="$PLANNING" --exclude="$(get paths.sdd | cut -d/ -f1)" -cf - . | tar -xf -
+  git merge --quit   # committing a merge runs these tests mid-merge: a test's own commit must not finish that merge
 }
 default_of() { sed -n "s/^| \`$1\` |.*default \([^ ;,]*[^ ;,.]\).*/\1/p" "$ROOT/docs/settings.md"; }   # default_of PWF_REVIEW_DAYS
 phase_plan() { printf '### Phase 1\n**Status:** %s\n' "$1"; }   # a one-phase plan with that status

@@ -34,7 +34,7 @@ const Settings = z.strictObject({
   frictionChars: z.number().int().positive(),
   /** How much of the diff the review step sees, so it doesn't re-read whole files. */
   diffChars: z.number().int().positive(),
-  /** --auto's reply to every brainstorm question. */
+  /** --auto's reply to the first brainstorm question; a second question stops the run. */
   autoAnswer: z.string(),
   prompts: z.strictObject(Object.fromEntries(steps.map((s) => [s, z.array(z.string()).min(1)])) as Record<Step, z.ZodArray<z.ZodString>>),
 });
