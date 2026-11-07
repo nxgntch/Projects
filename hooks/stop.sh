@@ -6,8 +6,7 @@
 # A gated plan (.mode has "gate") defers to the skill's completion gate instead.
 # Always exits 0 — uses JSON stdout for control.
 
-HOOK_DIR="$(dirname "$0")"
-DISABLED_REPLY='' . "$HOOK_DIR/planning-env.sh"
+DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, or several
@@ -17,7 +16,6 @@ PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 if [ ! -f "$PLAN_FILE" ]; then
     # No plan: the first stop after post-tool-use.sh counted 5 or more edits in this session asks once for one.
     [ -n "$PLAN_FILE" ] && COUNT="$(nudge_file "$INPUT")" || exit 0
-    . "$HOOK_DIR/json.sh"
     json_true stop_hook_active "$INPUT" && exit 0
     EDITS=$(( $(wc -l 2>/dev/null < "$COUNT") + 0 ))
     [ -e "$COUNT.asked" ] || [ "$EDITS" -lt 5 ] && exit 0
@@ -44,7 +42,6 @@ if [ "${IN_PROGRESS:-0}" -eq 0 ]; then
     # so an idle plan must not produce one.
     exit 0
 fi
-. "$HOOK_DIR/json.sh"
 # Gated plan: the gate alone decides (its own loop guard, block cap and stall check).
 if plan_mode_has "$PLAN_FILE" gate; then
     json_true stop_hook_active "$INPUT" && exit 0
@@ -58,7 +55,7 @@ fi
 [ "${1:-}" = "claude" ] && json_true stop_hook_active "$INPUT" && exit 0
 # Stall guard: block again only after a phase changed (added, removed or a new status) since
 # the last block, so notes and a new Next Step don't cost an extra turn each.
-STALL_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-stop"
+STALL_DIR="$HOOK_CACHE/pwf-stop"
 read -r STALL_KEY _ <<<"$(cd "$(dirname "$PLAN_FILE")" && pwd | cksum)"
 STALL="$STALL_DIR/$STALL_KEY"
 SUM="$(awk "${PHASE_AWK}"'{ phase_line(); if (ended_no != "") printf "%s=%s ", ended_no, ended_status }

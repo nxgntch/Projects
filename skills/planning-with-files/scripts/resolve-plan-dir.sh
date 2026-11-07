@@ -8,7 +8,7 @@
 #   4. Otherwise empty stdout (caller falls back to legacy ./task_plan.md);
 #      a finished plan is selected only by PLAN_ID
 #
-# Always exits 0. Never errors out the agent loop.
+# Always exits 0 (a broken install with no plan-paths.sh beside it fails on its source line).
 #
 # Usage:
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
@@ -33,10 +33,7 @@ if [ "${1:-}" = "--plan-file" ]; then
 fi
 # Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
 # Started through pwf_resolve, the caller has already loaded plan-paths.sh.
-if [ -z "${_pwf_in_process:-}" ]; then
-    [ -f "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 0; }
-    . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
-fi
+[ -n "${_pwf_in_process:-}" ] || . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 # The PWF_PLAN_ROOT pin is a binding: one that is not an absolute directory fails
 # CLOSED (stdout is the data channel, so no notice here; the injection routes own it).
 pwf_project_root || exit 0

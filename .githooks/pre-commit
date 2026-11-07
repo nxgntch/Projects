@@ -38,7 +38,5 @@ if staged:
 tests=(); while IFS= read -r -d '' t; do tests+=("$t"); done < "$sel"
 [ "${#tests[@]}" -gt 0 ] || exit 0
 [ -z "$(git status --porcelain | grep -v '^[MADRC] ')" ] || echo "pre-commit: the checks ran on the working tree, which differs from what you commit; pre-push checks the commit itself."
-# commit -a and commit <path> hand the hook an absolute index path; a test's own temp repo must not write to it.
-unset GIT_INDEX_FILE GIT_PREFIX GIT_AUTHOR_DATE
 run_tests pre-commit commit "${tests[@]}" || exit 1
 echo "pre-commit: ${#tests[@]} checks passed."

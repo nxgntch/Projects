@@ -171,24 +171,12 @@ rewrite() {
 }
 
 TMP_FILE="${PLAN_FILE}.tmp.$$"
-
-do_write() {
-    if ! rewrite "${PLAN_FILE}" "${TMP_FILE}"; then
-        rm -f "${TMP_FILE}" 2>/dev/null
-        printf "[phase-status] Phase %s or its **Status:** line not found in %s.\n" "${PHASE_NUM}" "${PLAN_FILE}" >&2
-        return 1
-    fi
-    mv -f "${TMP_FILE}" "${PLAN_FILE}"
-    return 0
-}
-
-rc=0
-do_write || rc=$?
-
-if [ "${rc}" -ne 0 ]; then
+if ! rewrite "${PLAN_FILE}" "${TMP_FILE}"; then
     rm -f "${TMP_FILE}" 2>/dev/null
+    printf "[phase-status] Phase %s or its **Status:** line not found in %s.\n" "${PHASE_NUM}" "${PLAN_FILE}" >&2
     exit 1
 fi
+mv -f "${TMP_FILE}" "${PLAN_FILE}"
 
 printf "[phase-status] Phase %s -> %s in %s\n" "${PHASE_NUM}" "${NEW_STATUS}" "${PLAN_FILE}"
 exit 0

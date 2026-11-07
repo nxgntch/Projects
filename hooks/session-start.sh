@@ -9,5 +9,5 @@ if [ -z "${CONTEXT}" ]; then
 fi
 
 . "$HOOK_DIR/json.sh"
-printf '{"additional_context":"%s"}\n' "$(escape_for_json "$CONTEXT")"
+hook_context cursor SessionStart "$CONTEXT"
 exit 0

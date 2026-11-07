@@ -6,6 +6,8 @@ E="$(mktemp -d "$TMP/XXXXXX")"
 cd /
 has "$(CURSOR_PROJECT_DIR="$P" bash "$ROOT/hooks/session-start.sh" | json '["additional_context"]')" "ACTIVE PLAN"
 has "$(PWF_REMIND_MINUTES=0 CURSOR_PROJECT_DIR="$P" bash "$ROOT/hooks/post-tool-use.sh" </dev/null | json '["additional_context"]')" progress.md
+# Started by a relative path, the hook still finds its helpers after it moves to the project.
+has "$(cd "$ROOT/hooks" && PWF_REMIND_MINUTES=0 CURSOR_PROJECT_DIR="$P" bash post-tool-use.sh </dev/null | json '["additional_context"]')" progress.md
 [ "$(CURSOR_PROJECT_DIR="$E" bash "$ROOT/hooks/session-start.sh")" = "{}" ]
 [ "$(CURSOR_PROJECT_DIR="$E" bash "$ROOT/hooks/post-tool-use.sh" </dev/null)" = "{}" ]
 # With no python on PATH the hook still prints valid JSON, even for a plan holding a control character.

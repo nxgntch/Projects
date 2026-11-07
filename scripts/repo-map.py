@@ -88,26 +88,24 @@ def frontmatter(md):
     return out
 
 
-def sync_config():
-    spec = importlib.util.spec_from_file_location("sync_config", str(ROOT / "scripts" / "sync-config.py"))
+def script(name):
+    """A sibling script as a module (its dashed file name cannot be imported)."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), str(ROOT / "scripts" / (name + ".py")))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def integrity(page):
+def integrity(page, digests):
     """The page with each {{INTEGRITY:<name>}} set to config's hash for that CDN script."""
-    for name, digest in sync_config().load()["integrity"].items():
+    for name, digest in digests.items():
         page = page.replace("{{INTEGRITY:%s}}" % name, digest)
     return page
 
 
-def graph_nodes():
+def graph_nodes(g):
     """Each file's main node in the code graph (refresh-graph.py's choice), so map entries can open it."""
-    spec = importlib.util.spec_from_file_location("refresh_graph", str(ROOT / "scripts" / "refresh-graph.py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    g = json.loads(GRAPH.read_text(encoding="utf-8"))
+    module = script("refresh-graph")
     by_file = {}
     for n in g["nodes"]:
         by_file.setdefault(n.get("source_file"), []).append(n)
@@ -157,13 +155,11 @@ def files():
     return [f for f in git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0") if f]
 
 
-def data():
-    sync = sync_config()
-    cfg = sync.load()
+def data(sync, cfg, graph):
     # New files count before they are staged, so a map built before `git add` matches the commit that adds them.
     tracked = files()
     readme = text("README.md")
-    node = graph_nodes()
+    node = graph_nodes(graph)
 
     folders = []
     for cell, what in table(readme, "## Layout"):
@@ -208,7 +204,7 @@ def data():
         "workflow": [{"stage": s, "skill": k, "output": o} for s, k, o in table(text("hooks/contract.md"), "## Default workflow")],
         "skills": skills,
         "hooks": hooks,
-        "generated": {"sources": [t for t in tracked if t.startswith("config/")], "outputs": sorted(sync.render(sync.load()))},
+        "generated": {"sources": [t for t in tracked if t.startswith("config/")], "outputs": sorted(sync.render(cfg))},
         "orchestrator": orchestrator(cfg),
         "tests": [{"name": p.name, "about": header(str(p.relative_to(ROOT))), "node": node.get("tests/" + p.name, "")}
                   for p in sorted(ROOT.glob("tests/*.sh"))],
@@ -223,15 +219,18 @@ def main(argv):
         return 2
     out = Path(argv[0])
     out.mkdir(parents=True, exist_ok=True)
-    d = data()
+    sync = script("sync-config")
+    cfg = sync.load()
+    graph = json.loads(GRAPH.read_text(encoding="utf-8"))
+    d = data(sync, cfg, graph)
     page = TEMPLATE.read_text(encoding="utf-8")
     page = page.replace("{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
-    (out / "index.html").write_text(integrity(page), encoding="utf-8")
+    (out / "index.html").write_text(integrity(page, cfg["integrity"]), encoding="utf-8")
     (out / "code-graph.html").write_text(integrity(CODE_GRAPH.read_text(encoding="utf-8").replace(
-        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"]))), encoding="utf-8")
-    (out / "graph.json").write_text(json.dumps(page_graph(json.loads(GRAPH.read_text(encoding="utf-8"))), ensure_ascii=False,
+        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])), cfg["integrity"]), encoding="utf-8")
+    (out / "graph.json").write_text(json.dumps(page_graph(graph), ensure_ascii=False,
                                                separators=(",", ":")), encoding="utf-8")
     return 0
 

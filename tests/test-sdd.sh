@@ -69,7 +69,8 @@ refuses bash "$SDD/review-package" docs/a/plan.md HEAD HEAD
 git commit -q --allow-empty -m one
 side=$(git commit-tree -m side "$(git rev-parse HEAD^{tree})")
 refuses bash "$SDD/review-package" docs/a/plan.md HEAD "$side"
-bash "$SDD/review-package" docs/a/plan.md "$base" HEAD "$TMP/pkg.md" >/dev/null || fail "review-package refused a valid range"
+out=$(bash "$SDD/review-package" docs/a/plan.md "$base" HEAD "$TMP/pkg.md") || fail "review-package refused a valid range"
+has "$out" ": $(git rev-list --count "$base..HEAD") commit(s)"
 
 # A brief keeps a task whole across 4-backtick and ~~~ fences holding "#" lines, and appends Global Constraints.
 cat > docs/a/fence.md <<'EOT'
