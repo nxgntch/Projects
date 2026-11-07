@@ -107,7 +107,7 @@ place, and investigate — nothing has been pushed, so the merge is local
 and recoverable.
 
 Once the merged result is green: clean up the worktree (Step 6), then
-delete the branch (only if Step 6 removed its worktree: git refuses to delete a branch any worktree has checked out):
+delete the branch (skip this only when Step 6 left a worktree in place: git refuses to delete a branch a worktree has checked out):
 
 ```bash
 git branch -d <feature-branch>
@@ -154,7 +154,7 @@ MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-tople
 cd "$MAIN_ROOT"
 ```
 
-Then clean up the worktree (Step 6), switch off the branch (`git branch -D` refuses a checked-out branch), and force-delete it (only if Step 6 removed its worktree: one it leaves in place keeps its branch until the host's exit tool removes it):
+Then clean up the worktree (Step 6), switch off the branch (`git branch -D` refuses a checked-out branch), and force-delete it (skip this only when Step 6 left a worktree in place: that one keeps its branch until the host's exit tool removes it):
 
 ```bash
 git checkout <base-branch>

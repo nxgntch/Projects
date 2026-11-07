@@ -151,8 +151,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Build or refresh:** for a change here, before you push:
   1. `python3 scripts/refresh-graph.py prepare` (the graphify skill's `--update` run
      as one script: it re-reads only changed files).
-  2. When it prints an extraction prompt, give that to one agent (a smaller
-     model such as Sonnet is enough; `finish` checks its output), then run
+  2. When it writes an extraction prompt (`graphify-out/.graphify_prompt.md`;
+     it prints the path), give that to one agent (a smaller model such as Sonnet
+     is enough; `finish` checks its output), then run
      `python3 scripts/refresh-graph.py finish`. It checks the extraction, links each
      code or config file to the files it names, keeps community names and lists those
      to name or re-check.

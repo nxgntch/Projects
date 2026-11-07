@@ -64,8 +64,8 @@ problems, positive signals, or neutral gaps. Examples:
 - contradictory rules;
 - "just in case" complexity that never triggered;
 - a rule the agent consistently fails to follow (convert it to structural
-  enforcement — a checklist, a verification step, an unskippable tool call
-  — or remove it).
+  enforcement — a hook that refuses the call, a lint or test, a script that
+  performs the step — or remove it).
 
 Treat these as a review checklist; ask "what can we remove?" as
 deliberately as "what should we add?"
