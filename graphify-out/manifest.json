@@ -366,10 +366,10 @@
     "semantic_hash": "53c755366348cfe3bf82e4ff519323b8"
   },
   "tests/lib.bash": {
-    "mtime": 1794071168.2321587,
-    "seen": 1794071323.0774417,
-    "ast_hash": "011cdfaa180d10cdda661d9c6e73d5ea",
-    "semantic_hash": "011cdfaa180d10cdda661d9c6e73d5ea"
+    "mtime": 1794071499.3241782,
+    "seen": 1794071576.444949,
+    "ast_hash": "c33d739b3d0ad808294b8a4dccdc4859",
+    "semantic_hash": "c33d739b3d0ad808294b8a4dccdc4859"
   },
   "tests/test-config.sh": {
     "mtime": 1794034350.8547282,
