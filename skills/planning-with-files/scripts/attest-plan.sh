@@ -22,7 +22,6 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # Shared helpers: slug check, Windows paths, trusted Python, canonicalize.
-[ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "${SCRIPT_DIR}/plan-paths.sh"
 
 resolve_from_slug_cwd() {

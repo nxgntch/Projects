@@ -78,7 +78,6 @@ DATE=$(date +%Y-%m-%d)
 
 # CDPATH must not redirect the cd that locates the sibling scripts.
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-[ -f "${SCRIPT_DIR}/plan-paths.sh" ] || { echo "planning-with-files: plan-paths.sh is missing beside $0" >&2; exit 1; }
 . "${SCRIPT_DIR}/plan-paths.sh"
 pwf_project_root || { echo "Error: PWF_PLAN_ROOT is not an absolute directory; no plan was created." >&2; exit 1; }
 SKILL_ROOT="$(dirname "$SCRIPT_DIR")"
@@ -148,10 +147,6 @@ apply_v3_mode() {
     _mode_dir="$1"
     [ -z "$MODE" ] && return 0
 
-    ATTESTATION_OK=0
-    ATTESTATION_COMMAND="attest-plan.sh"
-    ATTESTATION_REASON="task_plan.md was not available for attestation"
-
     # (a) reset the gate block counter and drop any stale gate ledger so a prior
     #     run's high block count cannot let the next run stop instantly.
     refuse_symlink "${_mode_dir}/.stop_blocks" && refuse_symlink "${_mode_dir}/.mode" || exit 1
@@ -166,51 +161,28 @@ apply_v3_mode() {
     fi
 
     # (c) auto-attest the plan just set up, named by --target (and PWF_PLAN_ROOT=$PROJECT_ROOT) so inherited selectors cannot redirect it.
-    _attest="${SCRIPT_DIR}/${ATTESTATION_COMMAND}"
-    if [ ! -f "${_attest}" ]; then
-        ATTESTATION_REASON="${ATTESTATION_COMMAND} was not found beside init-session.sh"
-        return 0
-    fi
+    _target=root; [ "$SLUG_MODE" -ne 1 ] || _target="$PLAN_ID"
+    ATTESTATION_OK=0; _attest_rc=0
+    _attest_output="$(PWF_PLAN_ROOT="$PROJECT_ROOT" sh "${SCRIPT_DIR}/attest-plan.sh" --target "${_target}" 2>&1)" || _attest_rc=$?
+    [ "$_attest_rc" -ne 0 ] || { ATTESTATION_OK=1; return 0; }
 
-    if [ "$SLUG_MODE" -eq 1 ]; then
-        if _attest_output="$(PWF_PLAN_ROOT="$PROJECT_ROOT" sh "${_attest}" --target "${PLAN_ID}" 2>&1)"; then
-            ATTESTATION_OK=1
-            ATTESTATION_REASON=""
-            return 0
-        else
-            _attest_rc=$?
-        fi
-    else
-        if _attest_output="$(PWF_PLAN_ROOT="$PROJECT_ROOT" sh "${_attest}" --target root 2>&1)"; then
-            ATTESTATION_OK=1
-            ATTESTATION_REASON=""
-            return 0
-        else
-            _attest_rc=$?
-        fi
-    fi
-
-    _attest_reason="$(
+    # The last line names the error: attest-plan.sh prints the plan and attestation paths first.
+    ATTESTATION_REASON="$(
         printf '%s\n' "${_attest_output}" |
-            sed -n '/[^[:space:]]/ { s/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//; p; q; }' |
+            sed -n '/[^[:space:]]/h; $ { x; s/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//; p; }' |
             cut -c1-300
     )"
-    if [ -n "${_attest_reason}" ]; then
-        ATTESTATION_REASON="${_attest_reason}"
-    else
-        ATTESTATION_REASON="${ATTESTATION_COMMAND} exited with code ${_attest_rc}"
-    fi
-    return 0
+    [ -n "${ATTESTATION_REASON}" ] || ATTESTATION_REASON="attest-plan.sh exited with code ${_attest_rc}"
 }
 
 print_v3_mode_status() {
     _status_dir="$1"
     _marker="$(cat "${_status_dir}/.mode")"
-    if [ "${ATTESTATION_OK:-0}" -eq 1 ]; then
+    if [ "${ATTESTATION_OK}" -eq 1 ]; then
         printf 'Mode: %s (attested, gate counter reset)\n' "${_marker}"
     else
-        printf 'Mode: %s (NOT attested: %s; run sh scripts/%s before the first hook fire)\n' \
-            "${_marker}" "${ATTESTATION_REASON:-attestation failed}" "${ATTESTATION_COMMAND:-attest-plan.sh}"
+        printf 'Mode: %s (NOT attested: %s; run sh scripts/attest-plan.sh before the first hook fire)\n' \
+            "${_marker}" "${ATTESTATION_REASON}"
     fi
 }
 
@@ -252,18 +224,11 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     BASE_ID="${DATE}-${SLUG}"
     PLAN_ID="$BASE_ID"
     PLAN_ROOT="${PROJECT_ROOT}/${PWF_PLANNING}"
-    PLAN_SELECTOR="${SCRIPT_DIR}/list-plans.sh"
-    if [ ! -f "${PLAN_SELECTOR}" ]; then
-        echo "Error: list-plans.sh is required to create a named plan safely." >&2
-        exit 1
-    fi
     mkdir -p "${PLAN_ROOT}"
     # Verify the physical planning root before creating anything below it. A
     # symlink or junction that escapes the project must not redirect init
     # writes. The check is constant time; listing would parse every plan.
-    if ! sh "${PLAN_SELECTOR}" --verify-root; then
-        exit 1
-    fi
+    sh "${SCRIPT_DIR}/list-plans.sh" --verify-root || exit 1
     # Plans are working notes; keep them out of git unless the owner opts in.
     [ -e "${PLAN_ROOT}/.gitignore" ] || [ -L "${PLAN_ROOT}/.gitignore" ] || printf '*\n' > "${PLAN_ROOT}/.gitignore"
     counter=2

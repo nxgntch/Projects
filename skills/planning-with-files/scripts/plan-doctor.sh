@@ -72,7 +72,9 @@ fi
 # Cursor install finds it too).
 HOOKS="${SCRIPT_DIR}/../../../hooks"
 if [ -f "${HOOKS}/plan-inject.sh" ]; then
+    T0="$(date +%s%N 2>/dev/null)" || T0=""
     OUT="$(bash "${HOOKS}/plan-inject.sh" 2>/dev/null)" || OUT=""
+    T1="$(date +%s%N 2>/dev/null)" || T1=""
     # Classify on the hook's FIRST line, never on substrings of the whole
     # output: the plan body follows the banner verbatim, so a
     # phase line reading "fix the false PLAN TAMPERED warning" would otherwise
@@ -126,11 +128,8 @@ else
     info "attestation: none (checked only for an autonomous or gated plan; run sh scripts/attest-plan.sh after approving the plan)"
 fi
 
-# --- [6] hook latency --------------------------------------------------------
+# --- [6] hook latency, of the [3] run ------------------------------------------
 if [ -f "${HOOKS}/plan-inject.sh" ]; then
-    T0="$(date +%s%N 2>/dev/null)" || T0=""
-    bash "${HOOKS}/plan-inject.sh" >/dev/null 2>&1
-    T1="$(date +%s%N 2>/dev/null)" || T1=""
     case "${T0}${T1}" in
         ''|*[!0-9]*)
             info "hook latency: skipped (no nanosecond clock on this date binary)"

@@ -132,6 +132,7 @@ init_plan "Edit"
 sh "$PWF/phase-status.sh" 2 in_progress
 [ "$(grep -c '\*\*Status:\*\* in_progress' "$PLANNING"/*/task_plan.md)" = 2 ]
 refuses sh "$PWF/phase-status.sh" 9 complete
+[ -z "$(find "$PLANNING" -name '*.tmp.*')" ] || fail "a refused phase-status left its temp file"
 sh "$PWF/phase-status.sh" 01 complete; [ "$(sh "$PWF/list-plans.sh" | grep -c ' 1/')" = 1 ] || fail "phase-status 01 did not set Phase 1"
 refuses sh "$PWF/phase-status.sh" 1 done
 # A long name cut at a dash leaves no trailing dash on the plan id.
@@ -170,6 +171,9 @@ out=$(sh "$PWF/attest-plan.sh" 2>&1) && fail "a symlinked named plan was atteste
 # plan-doctor with no canonicalizer on PATH names the fix.
 mkdir "$TMP/nocanon"; for c in uname head wc tr cat sed grep awk date dirname cut mkdir bash sh; do ln -s "$(command -v $c)" "$TMP/nocanon/$c"; done
 repo; init_plan "Doc7"; out=$(PATH="$TMP/nocanon" "$(command -v sh)" "$PWF/plan-doctor.sh" 2>&1); has "$out" "set PWF_TRUSTED_PYTHON"
+# A failed attestation names its error, not the first line attest-plan.sh printed (no hash tool on PATH here).
+for c in cp mv rm; do ln -s "$(command -v $c)" "$TMP/nocanon/$c"; done
+repo; out=$(PATH="$TMP/nocanon" "$(command -v bash)" "$PWF/init-session.sh" --autonomous 2>&1); has "$out" "NOT attested: ERROR: no sha256 utility available"
 # A mistyped PLAN_ID beside a root plan and two open plans is no "legacy root plan".
 repo; init_plan "A"; init_plan "B"; phase_plan pending > task_plan.md
 out=$(PLAN_ID=typo sh "$PWF/plan-doctor.sh" 2>&1); lacks "$out" "PASS  resolver: legacy root plan"
