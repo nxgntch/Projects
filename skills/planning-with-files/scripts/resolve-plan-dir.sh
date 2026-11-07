@@ -8,7 +8,7 @@
 #   4. Otherwise empty stdout (caller falls back to legacy ./task_plan.md);
 #      a finished plan is selected only by PLAN_ID
 #
-# Always exits 0. Never errors out the agent loop.
+# Always exits 0 (a broken install with no plan-paths.sh beside it fails on its source line).
 #
 # Usage:
 #   PLAN_DIR="$(sh scripts/resolve-plan-dir.sh)"
