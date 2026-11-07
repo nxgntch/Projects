@@ -4,7 +4,6 @@
 # with no plan yet, the 5th edit in a session nudges once to start one.
 
 DISABLED_REPLY='{}' . "$(dirname "$0")/planning-env.sh"
-. "$(dirname "$0")/json.sh"
 
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, or several
 # open plans: no "no plan" nudge then; no plan at all = a task_plan.md that does not exist).
@@ -42,10 +41,5 @@ else
 fi
 
 [ -n "$MSG" ] || { echo '{}'; exit 0; }
-MSG="$(escape_for_json "$MSG")"
-if [ "${1:-}" = "claude" ]; then
-    echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"$MSG\"}}"
-else
-    echo "{\"additional_context\":\"$MSG\"}"
-fi
+hook_context "${1:-cursor}" PostToolUse "$MSG"
 exit 0

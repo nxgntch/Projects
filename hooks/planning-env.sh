@@ -6,6 +6,8 @@
 
 # The planning skill's scripts, found before any cd (sourced by path, so BASH_SOURCE has a slash).
 SKILL_SCRIPTS="$(cd "${BASH_SOURCE[0]%/*}/../skills/planning-with-files/scripts" && pwd)"
+# The hooks' reply helpers and HOOK_CACHE.
+. "${BASH_SOURCE[0]%/*}/json.sh"
 
 # Cursor user-level hooks may not start in the project; Cursor names it here.
 [ -n "${CURSOR_PROJECT_DIR:-}" ] && cd "$CURSOR_PROJECT_DIR"
@@ -19,5 +21,5 @@ SCRIPT_DIR="$SKILL_SCRIPTS"
 # fails with no session_id or conversation_id.
 nudge_file() {
   local re='"(session_id|conversation_id)"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'
-  [[ $1 =~ $re ]] && printf '%s\n' "${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/pwf-nudge/${BASH_REMATCH[2]}"
+  [[ $1 =~ $re ]] && printf '%s\n' "$HOOK_CACHE/pwf-nudge/${BASH_REMATCH[2]}"
 }

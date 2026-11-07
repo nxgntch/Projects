@@ -1,4 +1,6 @@
 # Sourced by hooks that print JSON: escape_for_json <text> prints it safe for a JSON string.
+# HOOK_CACHE: the folder every hook keeps its per-session marks in.
+HOOK_CACHE=${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}
 escape_for_json() {
   local s="$1"
   s="${s//[$'\001'-$'\010'$'\013'$'\014'$'\016'-$'\037']/}"
@@ -38,12 +40,24 @@ skill_gate_open() {
 # so it reads no transcript (a long session's runs to tens of MB).
 gate_asked() {
   local re='"session_id"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'
-  [[ $INPUT =~ $re ]] && [ -e "${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/$1/${BASH_REMATCH[1]}" ]
+  [[ $INPUT =~ $re ]] && [ -e "$HOOK_CACHE/$1/${BASH_REMATCH[1]}" ]
 }
 
 # deny_tool <message>: prints the PreToolUse reply that denies the call, with <message> as the reason.
 deny_tool() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(escape_for_json "$1")"
+}
+
+# gate_deny <dir> <message>: marks $SID's session asked in <cache>/<dir>, which gate_asked reads, then denies the call.
+gate_deny() {
+  { mkdir -p "$HOOK_CACHE/$1" && : > "$HOOK_CACHE/$1/$SID"; } 2>/dev/null
+  deny_tool "$2"
+}
+
+# hook_context <claude|cursor> <event> <message>: prints the reply that adds <message> to the model's context.
+hook_context() {
+  if [ "$1" = claude ]; then printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$2" "$(escape_for_json "$3")"
+  else printf '{"additional_context":"%s"}\n' "$(escape_for_json "$3")"; fi
 }
 
 # hook_block <claude|cursor> <message>: prints the stop reply, Claude's block or Cursor's followup_message.

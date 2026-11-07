@@ -7,6 +7,7 @@ init_plan "Demo Task"
 [ ! -f task_plan.md ] && ls "$PLANNING"/*/task_plan.md >/dev/null || fail "a named plan must live only in $PLANNING/<slug>/, not at the root"
 bash "$ROOT/hooks/plan-inject.sh" | grep -q "ACTIVE PLAN"
 PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | grep -q additionalContext
+[ "$(PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | json '["hookSpecificOutput"]["hookEventName"]')" = PostToolUse ] || fail "the Claude reminder is not a PostToolUse reply"
 # No reminder for an edit to a plan file, or while progress.md was just updated.
 [ "$(echo '{"tool_input":{"file_path":"x/progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"src/a.py"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
