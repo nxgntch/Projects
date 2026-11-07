@@ -38,7 +38,7 @@ PROMPT = OUT / ".graphify_prompt.md"
 CHUNK = OUT / ".graphify_chunk_01.json"
 PROSE = (".md", ".txt", ".csv")
 # A folder's main file, first match wins; every file is part of the nearest one above it, up to the root README.
-INDEX = ("SKILL.md", "README.md", "case.yaml", "prompt.md", "package.json")
+INDEX = ("SKILL.md", "README.md", "case.yaml", "package.json")
 TEMP = (".graphify_incremental.json", ".graphify_ast.json", ".graphify_cached.json",
         ".graphify_uncached.txt", ".graphify_semantic.json", ".graphify_extract.json", ".graphify_analysis.json",
         ".graphify_old.json", ".graphify_prompt.md", ".needs_update")
@@ -136,10 +136,10 @@ def path_links(nodes, edges, texts, tracked):
     return made, links
 
 
-def spine_links(nodes, edges, texts):
+def spine_links(nodes, edges):
     """part_of links that join every node to the project: each group of a file's nodes with no link inside the file to
     its main node (from the group's own main_node; grouped again without notes, which the page hides), and each file to the nearest INDEX file above it (in its own
-    folder, only one listed before its own name), the root README last. An eval's skill-fired grader also references the SKILL.md it checks. Returns new links; a
+    folder, only one listed before its own name), the root README last. Returns new links; a
     pair already linked gets none, except a file's part_of, which another kind of link does not replace."""
     by_file = {}
     for n in nodes:
@@ -191,11 +191,6 @@ def spine_links(nodes, edges, texts):
             d, names = os.path.dirname(d), INDEX
         if up:
             link(main[f], main[up[0]], "part_of", f, parts)  # the trail climbs only part_of, so another link is no substitute
-    for f, text in sorted(texts.items()):
-        m = f.endswith("/graders/skill-fired.md") and re.search(r'"skill".*\?([a-z][\w-]*)"', text)
-        skill = m and "skills/%s/SKILL.md" % m.group(1)
-        if skill in main and f in main:
-            link(main[f], main[skill], "references", f)
     return links
 
 
@@ -554,7 +549,7 @@ def finish(dropped=()):
     made, links = path_links(out["nodes"], out["edges"], texts, tracked)
     out["nodes"] += made
     out["edges"] += links
-    out["edges"] += spine_links(out["nodes"], out["edges"], texts)
+    out["edges"] += spine_links(out["nodes"], out["edges"])
     G = build_from_json(out, root=str(ROOT), directed=False)
     if G.number_of_nodes() == 0:
         sys.exit("ERROR: the graph is empty; graph.json is left as it was.")
