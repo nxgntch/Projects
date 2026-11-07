@@ -84,10 +84,10 @@
     "semantic_hash": "29cba804fb72e5edef611d4e29ae0b48"
   },
   "hooks/stop.sh": {
-    "mtime": 1794026743.6188464,
-    "seen": 1794026755.701953,
-    "ast_hash": "8684d7a4f7f43ffa3a482156fe0b11b7",
-    "semantic_hash": "8684d7a4f7f43ffa3a482156fe0b11b7"
+    "mtime": 1794027327.5324652,
+    "seen": 1794027341.820889,
+    "ast_hash": "d80582c2b3fcc64852a6f59e574ce71f",
+    "semantic_hash": "d80582c2b3fcc64852a6f59e574ce71f"
   },
   "hooks/superpowers-session-start.sh": {
     "mtime": 1793937563.0177455,
