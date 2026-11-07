@@ -366,16 +366,16 @@
     "semantic_hash": "53c755366348cfe3bf82e4ff519323b8"
   },
   "tests/lib.bash": {
-    "mtime": 1794071499.3241782,
-    "seen": 1794071576.444949,
-    "ast_hash": "c33d739b3d0ad808294b8a4dccdc4859",
-    "semantic_hash": "c33d739b3d0ad808294b8a4dccdc4859"
+    "mtime": 1794071737.9201925,
+    "seen": 1794071806.198295,
+    "ast_hash": "05ed70e9fabae7d8b9640050914849a8",
+    "semantic_hash": "05ed70e9fabae7d8b9640050914849a8"
   },
   "tests/test-config.sh": {
-    "mtime": 1794034350.8547282,
-    "seen": 1794071323.0774457,
-    "ast_hash": "ca5f08fdfb2aefbfeb6ffbe3702a5d8a",
-    "semantic_hash": "ca5f08fdfb2aefbfeb6ffbe3702a5d8a"
+    "mtime": 1794071709.264191,
+    "seen": 1794071806.1982994,
+    "ast_hash": "ba35b227c1bad4521c50b095f68846bf",
+    "semantic_hash": "ba35b227c1bad4521c50b095f68846bf"
   },
   "tests/test-cursor-hooks.sh": {
     "mtime": 1794034350.8547282,
