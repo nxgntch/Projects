@@ -127,4 +127,12 @@ sed -i.bak 's/"maxAttempts": \([0-9]*\)/"maxAttempts": 1\1/' config/config.json 
 git diff --cached --quiet && fail "the orchestrator edit changed nothing"
 out=$(python3 -I scripts/sync-config.py --bump); lacks "$out" raised; git commit -qm "orchestrator only"
 git mv hooks/json.sh docs/json.sh; out=$(python3 -I scripts/sync-config.py --bump); has "$out" "raised plugin.version to $want"
+# copy_repo in a linked worktree mid-merge: a test's commit in the copy leaves the worktree's branch and merge alone.
+R=$(mktemp -d "$TMP/XXXXXX"); mkdir "$R/tests" "$R/scripts" "$R/config"
+cp "$ROOT/tests/lib.bash" "$R/tests/"; cp "$ROOT/scripts/sync-config.py" "$R/scripts/"; cp "$ROOT/config/config.json" "$R/config/"
+( cd "$R" && git init -q && git add -A && git commit -qm base && git branch side && git checkout -q side && git commit -qm side --allow-empty &&
+  git checkout -q - && git worktree add -q -b wt "$R/wt" && cd "$R/wt" && git merge -q --no-ff --no-commit side && tip=$(git rev-parse HEAD) &&
+  bash -c '. tests/lib.bash; copy_repo; git commit -qm copy --allow-empty' >/dev/null 2>&1 &&
+  [ "$(git rev-parse HEAD)" = "$tip" ] && git rev-parse -q --verify MERGE_HEAD >/dev/null ) ||
+  fail "a commit in a copy_repo copy of a linked worktree moved its branch or ended its merge"
 echo PASS

@@ -29,9 +29,13 @@ exits() { local want=$1 st=0; shift; out=$("$@" 2>&1) || st=$?; [ "$st" = "$want
 copy_repo() {   # a fresh copy of the repo (no node_modules, plans, SDD workspace or merge in progress) as the cwd
   cd "$(mktemp -d "$TMP/copy.XXXXXX")"
   tar -C "$ROOT" --exclude=node_modules --exclude="$PLANNING" --exclude="$(get paths.sdd | cut -d/ -f1)" -cf - . | tar -xf -
-  # Committing a merge runs these tests mid-merge: a test's own commit must not finish that merge. A linked worktree's
-  # .git is a file naming the real one, whose merge stays.
-  [ ! -d .git ] || git merge --quit
+  # A linked worktree's .git is a file naming the real git dir: copy that dir, with this worktree's HEAD and index, or
+  # the copy's commits land on the real branch.
+  if [ -f .git ]; then
+    rm .git; cp -R "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)" .git
+    cp "$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir)/HEAD" "$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir)/index" .git/
+  fi
+  git merge --quit   # committing a merge runs these tests mid-merge: a test's own commit must not finish that merge
 }
 default_of() { sed -n "s/^| \`$1\` |.*default \([^ ;,]*[^ ;,.]\).*/\1/p" "$ROOT/docs/settings.md"; }   # default_of PWF_REVIEW_DAYS
 phase_plan() { printf '### Phase 1\n**Status:** %s\n' "$1"; }   # a one-phase plan with that status
