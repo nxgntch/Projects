@@ -1018,7 +1018,8 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     # multiple agents persist the same project concurrently.
     master_content = format_master_md(design_system)
     try:
-        _write_persisted_file(master_file, master_content, force)
+        # --force on a page run replaces the page only (references/design-system-options.md).
+        _write_persisted_file(master_file, master_content, force and not page)
         created_files.append(str(master_file))
     except FileExistsError:
         if not page:
