@@ -98,7 +98,7 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
 test("stops, never reviewing, when a task's check keeps failing", async () => {
   const { calls, toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
   expect(await toApprovedPlan()).toBeUndefined();
-  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "1 failed" });
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: `"t1" failed \`check-1\` ${settings.maxAttempts} times; its last output:\n1 failed` });
   expect(calls.filter((c) => c === "debug")).toHaveLength(settings.maxAttempts - 1);
   expect(calls).not.toContain("review");
 });
@@ -694,7 +694,7 @@ test("a failing observe step logs one line and still ends the run with its outco
       },
     });
     expect(await toApprovedPlan()).toBeUndefined();
-    expect(await outcome()).toMatchObject({ outcome: "stopped", failure: "1 failed", observations: [] });
+    expect(await outcome()).toMatchObject({ outcome: "stopped", failure: expect.stringContaining("1 failed"), observations: [] });
     expect(await pending()).toEqual([]);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error.mock.calls[0]![0]).toMatch(/^[^\n]*ABSOLUTE path$/);

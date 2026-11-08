@@ -305,7 +305,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       await deps.shell(`git switch -q ${quote(s.branch)}`);
       return { finished: `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}, checked out again.` };
     })
-    .addNode("stop", () => ({ outcome: "stopped" as const }))
+    // From verify after maxAttempts, the raw check output alone does not say which task or command failed.
+    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" failed \`${current(s).verify}\` ${s.attempts} times; its last output:\n${s.failure}` } : {}) }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
     .addNode("observe", async (s) => {
       if (!s.friction.length) return {};
