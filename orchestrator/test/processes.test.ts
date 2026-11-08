@@ -18,14 +18,14 @@ vi.setConfig({ testTimeout: 30000 });
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 
 /** Runs the cli as spawnSync would, without blocking the event loop that the concurrent tests share. */
-const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number } = {}) =>
+const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number; input?: string } = {}) =>
   new Promise<{ status: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((done) => {
     const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, ...args], options);
     let stdout = "", stderr = "";
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
     child.on("close", (status, signal) => done({ status, signal, stdout, stderr }));
-    child.stdin.end();
+    child.stdin.end(options.input);
   });
 
 test.concurrent("the cli creates the planning folder's .gitignore and keeps an existing one", async () => {
@@ -149,6 +149,68 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
   expect(String(r.stdout)).toContain("Kept orchestrator/");
   expect(execSync("git branch --show-current", { cwd: root, encoding: "utf8" })).toMatch(/^orchestrator\//);
 }, 40000);
+
+test.concurrent("--auto gives one automatic answer per run, across resumes", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const first = await cli(["--root", root, "--auto", "x"], { env, timeout: 30000 });
+  expect(first.stderr).toContain("asked again in --auto");
+  const thread = /Thread (\S+);/.exec(first.stdout)![1]!;
+  const resumed = await cli(["--root", root, "--auto", "--thread", thread], { env, timeout: 30000 });
+  expect(resumed.status).toBe(1);
+  expect(resumed.stdout).not.toContain(`> ${settings.autoAnswer}`);
+}, 40000);
+
+test.concurrent("answers piped in before each question is asked are all used", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  const r = await cli(["--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000, input: "y\ny\n3\n" });
+  expect(r.status, r.stderr).toBe(0);
+  expect(r.stdout).toContain("Done: every check passed");
+}, 40000);
+
+test.concurrent("on a terminal, an Enter pressed before a question is asked does not answer it", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  // python's pty puts the cli on a real terminal (stdin.isTTY), as a person runs it.
+  const child = spawn("python3", ["-c", "import pty, sys; pty.spawn(sys.argv[1:])", "node", new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "x"], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+  });
+  child.stdin.write("\r"); // the stray Enter, before any question
+  // Each answer is written once, while the cli waits for it: a write after it exits is EPIPE.
+  let out = "", asked = 0, finished = false;
+  const reviews = () => out.split("Type y to approve").length - 1;
+  child.stdout.on("data", (d) => {
+    out += d;
+    while (asked < reviews()) (asked++, child.stdin.write("y\r"));
+    if (!finished && out.includes("Which option?")) (finished = true, child.stdin.write("3\r"));
+  });
+  const timer = setTimeout(() => child.kill(), 25000);
+  await new Promise<void>((done) => child.on("exit", () => done()));
+  clearTimeout(timer);
+  expect(reviews(), out).toBe(2); // the spec and the plan, each asked once
+  expect(out).toContain("Done: every check passed");
+}, 30000);
 
 test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));

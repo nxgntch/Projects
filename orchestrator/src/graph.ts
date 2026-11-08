@@ -220,13 +220,18 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         failure: output,
         friction: [...s.friction, tag(s.attempts ? "debug" : task.title === FIX ? "fix" : "implement", line)],
       });
-      const restore = async () => {
-        const pop = await deps.shell("git stash pop -q");
-        if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`git stash pop\`, and resume: ${pop.output}`);
+      const restore = async (ref?: string) => {
+        // The ref, when ours sits under another run's stash: a bare `git stash pop` would take that one.
+        const pop = `git stash pop${ref ? ` ${quote(ref)}` : ""}`;
+        const r = await deps.shell(pop.replace("pop", "pop -q"));
+        if (!r.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`${pop}\`, and resume: ${r.output}`);
       };
       // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
-      // Only this run's: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
-      if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(`On ${s.branch}: ${STASH}`)) await restore();
+      // Only this run's, wherever it sits: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
+      // Filtered by git, so a long list of other runs' stashes cannot push ours past the shell's output cap.
+      const subject = `On ${s.branch}: ${STASH}`;
+      const ours = task.red && (await deps.shell(`git stash list -F --grep-reflog=${quote(subject)} --format=%gd%x09%s`)).output.split("\n").find((l) => l.endsWith(`\t${subject}`));
+      if (ours) await restore(ours.split("\t")[0]);
       const r = await deps.shell(task.verify, seconds(planOf(s), task.verify));
       if (!r.ok) {
         // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
@@ -304,7 +309,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       await deps.shell(`git switch -q ${quote(s.branch)}`);
       return { finished: `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}, checked out again.` };
     })
-    .addNode("stop", () => ({ outcome: "stopped" as const }))
+    // From verify after maxAttempts, the raw check output alone does not say which task or command failed.
+    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" did not pass its check \`${current(s).verify}\` in ${s.attempts} attempts; its last output:\n${s.failure}` } : {}) }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
     .addNode("observe", async (s) => {
       if (!s.friction.length) return {};

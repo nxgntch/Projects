@@ -16,6 +16,8 @@ has "$(printf '%s' "$out" | json '["results"][0]["Guideline"]')" "Clean up effec
 out=$(cd "$T" && python3 "$S" "angular 17 signals forms" --stack angular --json)
 [ "$(printf '%s' "$out" | json '["count"]')" -gt 0 ] || fail "'angular 17 signals forms' found nothing"
 has "$out" "Use signals for state"
+# Every command a doc gives runs with -B, so following it leaves no __pycache__ in the skill folder.
+! grep -rnE '(python3?|py -3) +[^- ]' skills/ui-ux-pro-max --include='*.md' || fail "a doc above runs a script without -B"
 PYTHONIOENCODING=cp1252 python3 "$S" "saas dashboard" --design-system -p Demo >/dev/null 2>&1 || fail "a cp1252 stdout (Windows) broke the box-drawing output"
 
 (cd / && python3 "$S" "saas dashboard" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "persist run from / with a space in --output-dir"
@@ -34,6 +36,8 @@ refused --design-system --domain ux --persist -p Demo
 refused --design-system --domain ux --variance 8
 refused --persist --design-system --page home
 refused --design-system --format markdown
+# --design-system reads neither --domain nor -n: refused, not ignored.
+for o in "--domain ux" "-n 5"; do exits 2 python3 "$S" modal --design-system $o; has "$out" "can't be used with --design-system"; done
 
 # Persist stays inside --output-dir, keeps non-Latin names apart, and --force is the only way to overwrite.
 O="$T/out"; ds() { (cd "$T" && python3 "$S" "saas dashboard" --design-system --persist --output-dir "$O" "$@" >/dev/null); }
@@ -53,6 +57,33 @@ grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that
 # --force on a page run overwrites only the page: MASTER.md keeps a team's edits.
 echo TEAMEDIT >> "$O/$DS/acme/MASTER.md"; ds -p Acme --page pricing --force
 grep -q TEAMEDIT "$O/$DS/acme/MASTER.md" || fail "--page --force overwrote MASTER.md"
+# A page file that already exists is named when a run writes only MASTER.md around it.
+rm "$O/$DS/acme/MASTER.md"; out=$(cd "$T" && python3 "$S" "saas dashboard" --design-system --persist --output-dir "$O" -p Acme --page pricing)
+has "$out" "pricing.md already exists"
+# Garbled data (a short row, a Decision_Rules value that is not JSON) is skipped with a warning, never a traceback.
+C="$T/uicopy"; cp -R "$ROOT/skills/ui-ux-pro-max" "$C"
+echo 'garbage,row' >> "$C/data/styles.csv"; echo x >> "$C/data/products.csv"
+python3 -I - "$C/data/ui-reasoning.csv" <<'PY'
+import csv, sys
+rows = list(csv.DictReader(open(sys.argv[1], encoding="utf-8")))
+w = csv.DictWriter(open(sys.argv[1], "w", encoding="utf-8", newline=""), fieldnames=list(rows[0]))
+w.writeheader()
+for r in rows:
+    r["Decision_Rules"] = "{bad"
+    w.writerow(r)
+PY
+exits 0 python3 "$C/scripts/search.py" "saas dashboard" --design-system
+case $out in *Traceback*) fail "garbled data broke --design-system: $out" ;; esac
+has "$out" "Decision_Rules"
+exits 0 python3 "$C/scripts/search.py" "modal focus" --domain ux
+case $out in *Traceback*) fail "garbled data broke a domain search: $out" ;; esac
+# A long name still fits the file system, and a save that cannot happen is one error line, not a traceback.
+long=$(printf 'n%.0s' $(seq 300)); ds -p "$long" --page "$long" || fail "a 300-character -p and --page did not persist"
+exits 1 python3 "$S" "saas" --design-system --persist -p x --output-dir "$M"
+case $out in *Traceback*) fail "an --output-dir that is a file gave a traceback: $out" ;; esac
+has "$out" "could not save"
+# A long project name is cut to fit, so the ASCII box keeps its right edge.
+python3 "$S" "saas" --design-system -p "$long" | python3 -c 'import sys; w = {len(l.rstrip("\n")) for l in sys.stdin if l[:1] in "║│"}; sys.exit(len(w) != 1)' || fail "a long -p broke the ASCII box's right edge"
 
 # --variance keeps the product's own style (the mid tier once emptied it), and every Decision_Rules value parses.
 dsj() { (cd "$T" && python3 "$S" "$@" --design-system --json); }

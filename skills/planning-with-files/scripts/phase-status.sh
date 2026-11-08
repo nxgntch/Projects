@@ -171,9 +171,16 @@ rewrite() {
 }
 
 TMP_FILE="${PLAN_FILE}.tmp.$$"
-if ! rewrite "${PLAN_FILE}" "${TMP_FILE}"; then
+rewrite "${PLAN_FILE}" "${TMP_FILE}"
+rewrite_rc=$?
+if [ "${rewrite_rc}" -ne 0 ]; then
     rm -f "${TMP_FILE}" 2>/dev/null
-    printf "[phase-status] Phase %s or its **Status:** line not found in %s.\n" "${PHASE_NUM}" "${PLAN_FILE}" >&2
+    # 3 is the rewrite's own "no such phase"; anything else is a write that failed (a full disk).
+    if [ "${rewrite_rc}" -eq 3 ]; then
+        printf "[phase-status] Phase %s or its **Status:** line not found in %s.\n" "${PHASE_NUM}" "${PLAN_FILE}" >&2
+    else
+        printf "[phase-status] could not write %s\n" "${TMP_FILE}" >&2
+    fi
     exit 1
 fi
 mv -f "${TMP_FILE}" "${PLAN_FILE}" || { rm -f "${TMP_FILE}"; printf "[phase-status] could not write %s\n" "${PLAN_FILE}" >&2; exit 1; }

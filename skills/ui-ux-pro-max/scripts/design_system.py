@@ -396,7 +396,11 @@ class DesignSystemGenerator:
                 "severity": "MEDIUM"
             }
 
-        decision_rules = parse_decision_rules(rule.get("Decision_Rules", "{}"))
+        try:
+            decision_rules = parse_decision_rules(rule.get("Decision_Rules", "{}"))
+        except ValueError as error:  # a hand-edited data row; the shipped data is checked by tests/test-ui-ux.sh
+            print("warning: Decision_Rules for {} ignored: {}".format(rule.get("UI_Category", "?"), error), file=sys.stderr)
+            decision_rules = {}
         applied = apply_decision_rules(decision_rules, query)
         style_priority = [s.strip() for s in rule.get("Style_Priority", "").split("+")]
         applied_style_names = [
@@ -677,7 +681,9 @@ def format_ascii_box(design_system: dict) -> str:
 
     # Header with double-line box
     lines.append("╔" + "═" * w + "╗")
-    lines.append(ansi_ljust(f"║  TARGET: {project} - RECOMMENDED DESIGN SYSTEM", BOX_WIDTH) + "║")
+    room = BOX_WIDTH - len("║  TARGET:  - RECOMMENDED DESIGN SYSTEM ")  # a longer name is cut so the box keeps its edge
+    name = project if len(project) <= room else project[:room - 3] + "..."
+    lines.append(ansi_ljust(f"║  TARGET: {name} - RECOMMENDED DESIGN SYSTEM", BOX_WIDTH) + "║")
     lines.append(ansi_ljust(f"║  {_category_line(design_system)}", BOX_WIDTH) + "║")
     lines.append("╚" + "═" * w + "╝")
     lines.append("┌" + "─" * w + "┐")
@@ -948,6 +954,8 @@ def safe_slug(name, fallback: str = "default") -> str:
     impossible — the slug can never leave its parent dir.
     """
     slug = re.sub(r'[^\w-]+', '-', str(name).lower()).strip('-')
+    # shortcut: names sharing their first 200 bytes share a folder; most file systems cap a name at 255 bytes.
+    slug = slug.encode("utf-8")[:200].decode("utf-8", "ignore").strip('-')
     return slug or fallback
 
 
@@ -1009,6 +1017,7 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     master_file = design_system_dir / MASTER_FILE
 
     created_files = []
+    skipped = None
 
     # Create directories
     design_system_dir.mkdir(parents=True, exist_ok=True)
@@ -1043,21 +1052,25 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
             _write_persisted_file(page_file, page_content, force)
             created_files.append(str(page_file))
         except FileExistsError:
+            skipped = f"{page_file} already exists and was not modified."
             if not created_files:
                 return {
                     "status": "skipped_exists",
                     "design_system_dir": str(design_system_dir),
                     "master_file": str(master_file),
                     "created_files": [],
-                    "message": f"{page_file} already exists and was not modified.",
+                    "message": skipped,
                 }
 
-    return {
+    result = {
         "status": "success",
         "design_system_dir": str(design_system_dir),
         "master_file": str(master_file),
         "created_files": created_files
     }
+    if skipped:
+        result["message"] = skipped
+    return result
 
 
 def format_master_md(design_system: dict) -> str:

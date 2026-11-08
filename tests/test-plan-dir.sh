@@ -109,6 +109,12 @@ if err=$(PATH="$TMP/nomv:$PATH" PWF_PLAN_ROOT="$R" sh "$PWF/phase-status.sh" 1 i
 has "$err" "could not write"
 grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md" || fail "a failed write changed the plan"
 [ -z "$(ls "$R"/task_plan.md.tmp.* 2>/dev/null)" ] || fail "a failed write left its temp file"
+# A rewrite that cannot write its temp file (awk exits 2 on a full disk) says so, not that the phase is missing.
+mkdir "$TMP/noawk"; printf '#!/bin/sh\ncase "$*" in *newstatus=*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$TMP/noawk/awk"; chmod +x "$TMP/noawk/awk"
+if err=$(PATH="$TMP/noawk:$PATH" PWF_PLAN_ROOT="$R" sh "$PWF/phase-status.sh" 1 in_progress 2>&1); then fail "phase-status exited 0 after a failed rewrite"; fi
+has "$err" "could not write"
+if err=$(PWF_PLAN_ROOT="$R" sh "$PWF/phase-status.sh" 9 complete 2>&1); then fail "phase-status exited 0 for a missing phase"; fi
+has "$err" "Phase 9 or its **Status:** line not found"
 # Each lock case waits out the lock timeout, so the three run side by side on copies of the plan: a lock left by a
 # dead phase-status run is taken over; a live owner's lock is not; another waiter mid-reclaim (.reclaim held) wins,
 # so this run must not also take the lock.
