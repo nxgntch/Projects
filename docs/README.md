@@ -34,4 +34,3 @@ files (`task_plan.md`, `findings.md`, `progress.md`) in
 | [2026-10-15-langgraph-orchestrator-design.md](specs/2026-10-15-langgraph-orchestrator-design.md) | Standalone LangGraph orchestrator |
 | [2026-10-16-caveman-integration-design.md](specs/2026-10-16-caveman-integration-design.md) | Terse replies (adapted from Caveman) |
 | [2026-10-16-skill-format-design.md](specs/2026-10-16-skill-format-design.md) | Shared `SKILL.md` shape |
-| [2026-10-24-drift-prevention-design.md](specs/2026-10-24-drift-prevention-design.md) | Pre-push doc review + graph freshness |

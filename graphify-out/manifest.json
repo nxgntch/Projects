@@ -468,10 +468,10 @@
     "semantic_hash": "35b93a69806c2accb9dcbff82c78dce7"
   },
   "docs/README.md": {
-    "mtime": 1794119589.0487165,
-    "seen": 1794119657.237047,
-    "ast_hash": "ee23ad70cad667b53515df61db7eb70c",
-    "semantic_hash": "ee23ad70cad667b53515df61db7eb70c"
+    "mtime": 1794153284.468178,
+    "seen": 1794153317.1707993,
+    "ast_hash": "08b5bdea00fa2020d9f59e7707335af9",
+    "semantic_hash": "08b5bdea00fa2020d9f59e7707335af9"
   },
   "docs/settings.md": {
     "mtime": 1793938007.8112948,
@@ -1000,12 +1000,6 @@
     "seen": 1792863873.899942,
     "ast_hash": "2a1baa03d8494249261e65bd5ba6dac9",
     "semantic_hash": "2a1baa03d8494249261e65bd5ba6dac9"
-  },
-  "docs/specs/2026-10-24-drift-prevention-design.md": {
-    "mtime": 1794119601.2913544,
-    "seen": 1794119657.2370486,
-    "ast_hash": "29bd2ed4e7d03db1610c067a0e3e24ff",
-    "semantic_hash": "29bd2ed4e7d03db1610c067a0e3e24ff"
   },
   ".githooks/pre-commit": {
     "mtime": 1794111593.2782118,
