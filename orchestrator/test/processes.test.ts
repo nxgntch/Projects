@@ -18,14 +18,14 @@ vi.setConfig({ testTimeout: 30000 });
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 
 /** Runs the cli as spawnSync would, without blocking the event loop that the concurrent tests share. */
-const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number } = {}) =>
+const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number; input?: string } = {}) =>
   new Promise<{ status: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((done) => {
     const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, ...args], options);
     let stdout = "", stderr = "";
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
     child.on("close", (status, signal) => done({ status, signal, stdout, stderr }));
-    child.stdin.end();
+    child.stdin.end(options.input);
   });
 
 test.concurrent("the cli creates the planning folder's .gitignore and keeps an existing one", async () => {
@@ -163,6 +163,22 @@ test.concurrent("--auto gives one automatic answer per run, across resumes", asy
   const resumed = await cli(["--root", root, "--auto", "--thread", thread], { env, timeout: 30000 });
   expect(resumed.status).toBe(1);
   expect(resumed.stdout).not.toContain(`> ${settings.autoAnswer}`);
+}, 40000);
+
+test.concurrent("answers piped in before each question is asked are all used", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  const r = await cli(["--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000, input: "y\ny\n3\n" });
+  expect(r.status, r.stderr).toBe(0);
+  expect(r.stdout).toContain("Done: every check passed");
 }, 40000);
 
 test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {

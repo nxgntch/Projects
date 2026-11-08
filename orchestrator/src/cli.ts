@@ -42,9 +42,17 @@ if (opts.auto) console.error("--auto: the plan's check commands and the code the
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 // readline takes Ctrl+C from the terminal; pass it on so the run stops.
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));
+// Lines wait in the iterator's queue, so answers piped in before their question is asked are not dropped.
+const lines = rl[Symbol.asyncIterator]();
+const ask = async (q: string) => {
+  process.stdout.write(q);
+  const line = await lines.next();
+  if (line.done) throw new Error("input ended before an answer");
+  return line.value;
+};
 const approve = async (command: string) =>
   // JSON.stringify shows control characters, so a command cannot redraw the prompt.
-  opts.auto ? (console.log(`Declined ${shown(command)} (--auto)`), false) : /^y(es)?$/i.test((await rl.question(`Run ${shown(command)}? [y/N] `)).trim());
+  opts.auto ? (console.log(`Declined ${shown(command)} (--auto)`), false) : /^y(es)?$/i.test((await ask(`Run ${shown(command)}? [y/N] `)).trim());
 const saver = SqliteSaver.fromConnString(db);
 const graph = buildGraph(modelDeps({ root, model: opts.model ?? settings.model, approve }), saver);
 
@@ -66,7 +74,7 @@ const reply = async (p: Pending): Promise<string | boolean> => {
   if (p.kind === "finish") {
     if (opts.auto) return (console.log("Kept the branch (--auto)"), "3");
     const merge = p.base ? `1. Merge back to ${p.base} locally\n` : "";
-    return (await rl.question(`\nImplementation complete. What would you like to do?\n\n${merge}2. Push and create a Pull Request\n3. Keep the branch as-is (I'll handle it later)\n\nWhich option? `)).trim();
+    return (await ask(`\nImplementation complete. What would you like to do?\n\n${merge}2. Push and create a Pull Request\n3. Keep the branch as-is (I'll handle it later)\n\nWhich option? `)).trim();
   }
   if (opts.auto) {
     // One auto answer settles the design; a model that still asks would loop to the step cap.
@@ -75,8 +83,8 @@ const reply = async (p: Pending): Promise<string | boolean> => {
     console.log(p.kind === "question" ? `\n${plain(p.text)}\n> ${settings.autoAnswer}` : `Approved ${p.file} (--auto)`);
     return p.kind === "question" ? settings.autoAnswer : true;
   }
-  if (p.kind === "question") return rl.question(`\n${plain(p.text)}\n> `);
-  const a = (await rl.question(`\nReview ${p.file}. Type y to approve, or what to change: `)).trim();
+  if (p.kind === "question") return ask(`\n${plain(p.text)}\n> `);
+  const a = (await ask(`\nReview ${p.file}. Type y to approve, or what to change: `)).trim();
   return /^y(es)?$/i.test(a) || a || reply(p);
 };
 
