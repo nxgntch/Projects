@@ -35,7 +35,7 @@ Recovery stops at the planning files.
 
 1. Reuse the selected plan when resuming. New task: this skill's `bash scripts/init-session.sh "Task Name"`, then pin with the printed `PLAN_ID` (Restore step 2).
 2. Create only missing files, from [templates/task_plan.md](templates/task_plan.md), [templates/findings.md](templates/findings.md), [templates/progress.md](templates/progress.md); preserve existing work. They go in the selected task directory (project root in legacy mode); templates and scripts stay in this skill's folder.
-3. Git-ignored planning files (`.planning/<id>/`, or the root ones in legacy mode) vanish with a cloud container (`CLAUDE_CODE_REMOTE` set, or the session-start note says so; `git check-ignore -q <file>`): say so once and offer them in full in your final reply.
+3. Git-ignored planning files (`.planning/<id>/`, or the root ones in legacy mode) vanish with a cloud container (`CLAUDE_CODE_REMOTE` set, or the session-start note says so; `git check-ignore -q <file>`): say so once and offer them in full in your final reply. The plan folder's own `.gitignore` hides it from git, not from a check that walks the filesystem: if the repo's checks flag the planning files, tell the user rather than moving the files aside.
 
 | File | Holds | Update |
 | --- | --- | --- |
