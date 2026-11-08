@@ -468,10 +468,10 @@
     "semantic_hash": "35b93a69806c2accb9dcbff82c78dce7"
   },
   "docs/README.md": {
-    "mtime": 1793501077.0661798,
-    "seen": 1793501144.1775315,
-    "ast_hash": "e6fc5fb7680ae6993c465cd1da94fdd5",
-    "semantic_hash": "e6fc5fb7680ae6993c465cd1da94fdd5"
+    "mtime": 1794153284.468178,
+    "seen": 1794153317.1707993,
+    "ast_hash": "08b5bdea00fa2020d9f59e7707335af9",
+    "semantic_hash": "08b5bdea00fa2020d9f59e7707335af9"
   },
   "docs/settings.md": {
     "mtime": 1793938007.8112948,
@@ -490,12 +490,6 @@
     "seen": 1792387761.0210712,
     "ast_hash": "98e9033e93bf37d97586b5160a0826a4",
     "semantic_hash": "98e9033e93bf37d97586b5160a0826a4"
-  },
-  "docs/specs/2026-10-15-config-drift-remediation-design.md": {
-    "mtime": 1792168383.0710762,
-    "seen": 1792387761.0210726,
-    "ast_hash": "6cb1316750d92dc36d40a0052b6cc9ba",
-    "semantic_hash": "6cb1316750d92dc36d40a0052b6cc9ba"
   },
   "docs/specs/2026-10-15-langgraph-orchestrator-design.md": {
     "mtime": 1792074189.3062158,
@@ -1007,18 +1001,6 @@
     "ast_hash": "2a1baa03d8494249261e65bd5ba6dac9",
     "semantic_hash": "2a1baa03d8494249261e65bd5ba6dac9"
   },
-  "docs/specs/2026-10-24-audit-remediation-design.md": {
-    "mtime": 1792822318.7177358,
-    "seen": 1792823113.4304457,
-    "ast_hash": "81054a2e3231a20d01780213afe5f15e",
-    "semantic_hash": "81054a2e3231a20d01780213afe5f15e"
-  },
-  "docs/specs/2026-10-24-drift-prevention-design.md": {
-    "mtime": 1792825323.4034767,
-    "seen": 1792826213.4124544,
-    "ast_hash": "7ae08870e4e973589ddc727d335532cf",
-    "semantic_hash": "7ae08870e4e973589ddc727d335532cf"
-  },
   ".githooks/pre-commit": {
     "mtime": 1794111593.2782118,
     "seen": 1794113426.3118794,
@@ -1036,24 +1018,6 @@
     "seen": 1794113426.3120456,
     "ast_hash": "00b30d48bb00f26f25c43fffd83d6d05",
     "semantic_hash": "00b30d48bb00f26f25c43fffd83d6d05"
-  },
-  "docs/specs/2026-10-24-security-remediation-design.md": {
-    "mtime": 1792862799.2000687,
-    "seen": 1792863873.8999507,
-    "ast_hash": "ecc32923d8a7483c7ecba28920bda28a",
-    "semantic_hash": "ecc32923d8a7483c7ecba28920bda28a"
-  },
-  "docs/specs/2026-10-25-security-remediation-2-design.md": {
-    "mtime": 1792889063.783789,
-    "seen": 1792889931.2404628,
-    "ast_hash": "7e076a9bff39d05086c70de9f93e4a8f",
-    "semantic_hash": "7e076a9bff39d05086c70de9f93e4a8f"
-  },
-  "docs/specs/2026-10-25-security-remediation-3-design.md": {
-    "mtime": 1792891926.099908,
-    "seen": 1792905415.7615376,
-    "ast_hash": "504ff3f05fb18f42477e14b8ad6f50ff",
-    "semantic_hash": "504ff3f05fb18f42477e14b8ad6f50ff"
   },
   "evals/plans-flagged-task-asks/scaffold.sh": {
     "mtime": 1794111593.2822075,
