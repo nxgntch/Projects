@@ -7,7 +7,7 @@ Steps 2b and 2c of SKILL.md.
 To save the design system for retrieval across sessions, add `--persist` **and always pass `--output-dir` pointed at the project root** — without it, files are written relative to whatever directory the tool happens to run from:
 
 ```bash
-python3 scripts/search.py "<query>" --design-system --persist -p "Project Name" --output-dir "<project-root>"
+python3 -B scripts/search.py "<query>" --design-system --persist -p "Project Name" --output-dir "<project-root>"
 ```
 
 This creates:
@@ -30,7 +30,7 @@ Read an existing `MASTER.md` before deciding whether `--force` is justified. Nev
 Three optional 1-10 sliders that tune `--design-system` output without changing your query. Add any combination of them to the same command:
 
 ```bash
-python3 scripts/search.py "<query>" --design-system --variance <1-10> --motion <1-10> --density <1-10>
+python3 -B scripts/search.py "<query>" --design-system --variance <1-10> --motion <1-10> --density <1-10>
 ```
 
 | Dial | Low (1-3) | Mid (4-7) | High (8-10) |
@@ -45,5 +45,5 @@ python3 scripts/search.py "<query>" --design-system --variance <1-10> --motion <
 
 **Example:**
 ```bash
-python3 scripts/search.py "internal analytics dashboard" --design-system --variance 8 --motion 7 --density 8 -p "Ops Console"
+python3 -B scripts/search.py "internal analytics dashboard" --design-system --variance 8 --motion 7 --density 8 -p "Ops Console"
 ```

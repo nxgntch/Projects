@@ -93,7 +93,7 @@ if __name__ == "__main__":
     parser.add_argument("query", help="Search query")
     parser.add_argument("--domain", "-d", choices=list(CSV_CONFIG.keys()), help="Search domain")
     parser.add_argument("--stack", "-s", choices=AVAILABLE_STACKS, help=f"Stack-specific search. Available: {', '.join(AVAILABLE_STACKS)}")
-    parser.add_argument("--max-results", "-n", type=int, choices=range(1, 21), default=MAX_RESULTS,
+    parser.add_argument("--max-results", "-n", type=int, choices=range(1, 21), default=None,
                         metavar="1-20", help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     # Design system generation
@@ -122,6 +122,10 @@ if __name__ == "__main__":
 
     if args.domain and args.stack:
         parser.error("--domain can't be used with --stack")
+    ignored = [f for f, v in (("--domain", args.domain), ("--max-results", args.max_results)) if v is not None]
+    if args.design_system and ignored:
+        parser.error("%s can't be used with --design-system" % ", ".join(ignored))
+    args.max_results = args.max_results or MAX_RESULTS
 
     # Design system takes priority
     if args.design_system:
@@ -131,18 +135,21 @@ if __name__ == "__main__":
                 "run a separate --stack query for stack-specific guidelines",
                 file=sys.stderr,
             )
-        result = generate_design_system(
-            args.query,
-            args.project_name,
-            args.format or "ascii",
-            persist=args.persist,
-            page=args.page,
-            output_dir=args.output_dir,
-            variance=args.variance,
-            motion=args.motion,
-            density=args.density,
-            force=args.force,
-        )
+        try:
+            result = generate_design_system(
+                args.query,
+                args.project_name,
+                args.format or "ascii",
+                persist=args.persist,
+                page=args.page,
+                output_dir=args.output_dir,
+                variance=args.variance,
+                motion=args.motion,
+                density=args.density,
+                force=args.force,
+            )
+        except OSError as error:
+            sys.exit("error: could not save the design system: {}".format(error))
 
         if args.json:
             print(json_module.dumps(
@@ -162,6 +169,8 @@ if __name__ == "__main__":
                     print(f"✅ Design system persisted to {ds_dir}/")
                     for f in persistence.get("created_files", []):
                         print(f"   📄 {f}")
+                    if persistence.get("message"):
+                        print(f"⚠️  {persistence['message']}")
                     print("")
                     print(f"📖 Usage: When building a page, check {ds_dir}/pages/[page].md first.")
                     print("   If it exists, its rules override MASTER.md. Otherwise, use MASTER.md.")

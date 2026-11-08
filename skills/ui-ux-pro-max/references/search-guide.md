@@ -33,13 +33,13 @@ Domain is auto-detected from the query if `--domain` is omitted — but auto-det
 
 ```bash
 # Step 2: design system
-python3 scripts/search.py "AI search tool modern minimal" --design-system -p "AI Search"
+python3 -B scripts/search.py "AI search tool modern minimal" --design-system -p "AI Search"
 
 # Step 3: supplement
-python3 scripts/search.py "keyboard focus modal" --domain ux
+python3 -B scripts/search.py "keyboard focus modal" --domain ux
 
 # Step 4: stack guidelines
-python3 scripts/search.py "suspense streaming bundle" --stack nextjs
+python3 -B scripts/search.py "suspense streaming bundle" --stack nextjs
 ```
 
 Then synthesize the design system + detailed searches and implement.

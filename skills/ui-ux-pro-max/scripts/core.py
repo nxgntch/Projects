@@ -332,7 +332,7 @@ def _load_csv(filepath):
     """CSV rows, read once per process; a font row gets its specimen URL from its family."""
     if filepath not in _csv_cache:
         with open(filepath, 'r', encoding='utf-8') as f:
-            rows = list(csv.DictReader(f))
+            rows = list(csv.DictReader(f, restval=""))  # a short row reads as empty fields, not None
         for row in rows:
             if row.get("Family") and not row.get("Google Fonts URL"):
                 row["Google Fonts URL"] = "https://fonts.google.com/specimen/" + row["Family"].replace(" ", "+")
