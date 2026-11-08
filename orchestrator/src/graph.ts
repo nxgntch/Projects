@@ -220,13 +220,14 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         failure: output,
         friction: [...s.friction, tag(s.attempts ? "debug" : task.title === FIX ? "fix" : "implement", line)],
       });
-      const restore = async () => {
-        const pop = await deps.shell("git stash pop -q");
+      const restore = async (ref?: string) => {
+        const pop = await deps.shell(`git stash pop -q${ref ? ` ${quote(ref)}` : ""}`);
         if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`git stash pop\`, and resume: ${pop.output}`);
       };
       // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
-      // Only this run's: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
-      if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(`On ${s.branch}: ${STASH}`)) await restore();
+      // Only this run's, wherever it sits: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
+      const ours = task.red && (await deps.shell("git stash list --format=%gd%x09%s")).output.split("\n").find((l) => l.endsWith(`\tOn ${s.branch}: ${STASH}`));
+      if (ours) await restore(ours.split("\t")[0]);
       const r = await deps.shell(task.verify, seconds(planOf(s), task.verify));
       if (!r.ok) {
         // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
