@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # config/config.json is the one source: every generated file matches it, a hand edit is caught, a bad key fails loudly.
+# Also: lib.bash's copy_repo copy of a linked worktree mid-merge leaves the worktree alone and lists no other worktree.
 . "$(dirname "$0")/lib.bash"
 python3 -I scripts/sync-config.py --check
 # The repo's own settings pre-approve no repo attach and deny reading secret files.
@@ -131,10 +132,12 @@ git mv hooks/json.sh docs/json.sh; out=$(python3 -I scripts/sync-config.py --bum
 # GIT_DIR): a test's commit in a copy_repo copy leaves the worktree's branch and merge alone.
 R=$(mktemp -d "$TMP/XXXXXX"); mkdir "$R/tests" "$R/scripts" "$R/config" "$R/.githooks"
 cp "$ROOT/tests/lib.bash" "$R/tests/"; cp "$ROOT/scripts/sync-config.py" "$R/scripts/"; cp "$ROOT/config/config.json" "$R/config/"
-cp "$ROOT/.githooks/run-tests.sh" "$R/.githooks/"; printf '. "$(dirname "$0")/lib.bash"; copy_repo; git commit -qm copy --allow-empty\n' > "$R/tests/test-copy.sh"
+cp "$ROOT/.githooks/run-tests.sh" "$R/.githooks/"; printf '. "$(dirname "$0")/lib.bash"; copy_repo; git worktree list > "%s/worktrees.txt"; git commit -qm copy --allow-empty\n' "$R" > "$R/tests/test-copy.sh"
 ( cd "$R" && git init -q && git add -A && git commit -qm base && git branch side && git checkout -q side && git commit -qm side --allow-empty &&
   git checkout -q - && git worktree add -q -b wt "$R/wt" && cd "$R/wt" && git merge -q --no-ff --no-commit side && tip=$(git rev-parse HEAD) &&
   GIT_DIR=$(git rev-parse --absolute-git-dir) bash -c '. .githooks/run-tests.sh; run_tests hook action tests/test-copy.sh' >/dev/null 2>&1 &&
   [ "$(git rev-parse HEAD)" = "$tip" ] && git rev-parse -q --verify MERGE_HEAD >/dev/null ) ||
   fail "a commit in a copy_repo copy of a linked worktree moved its branch or ended its merge"
+# The copy is one checkout: it lists none of the real repo's worktrees (a git command there could act on them).
+[ "$(wc -l < "$R/worktrees.txt")" -eq 1 ] || fail "a copy_repo copy lists the real repo's worktrees: $(cat "$R/worktrees.txt")"
 echo PASS

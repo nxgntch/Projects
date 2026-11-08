@@ -35,6 +35,7 @@ copy_repo() {   # a fresh copy of the repo (no node_modules, plans, SDD workspac
     rm .git; cp -R "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)" .git
     cp "$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir)/HEAD" "$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir)/index" .git/
   fi
+  rm -rf .git/worktrees   # the real repo's linked worktrees are not this copy's
   git merge --quit   # committing a merge runs these tests mid-merge: a test's own commit must not finish that merge
 }
 default_of() { sed -n "s/^| \`$1\` |.*default \([^ ;,]*[^ ;,.]\).*/\1/p" "$ROOT/docs/settings.md"; }   # default_of PWF_REVIEW_DAYS
