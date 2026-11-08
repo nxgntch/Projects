@@ -134,6 +134,12 @@ test("stops when review keeps finding problems", async () => {
   expect(calls.filter((c) => c === "implement Address review findings")).toHaveLength(settings.maxReviewRounds);
 });
 
+test("a critical finding with empty text is not an approval", async () => {
+  const { toApprovedPlan, outcome } = setup({ review: async () => ({ findings: [{ severity: "critical", issue: "" }] }) });
+  await toApprovedPlan();
+  expect(await outcome()).toMatchObject({ outcome: "stopped" });
+});
+
 test("each brainstorm round gets the notes the previous round wrote", async () => {
   const seen: (string | null)[] = [];
   const { step } = setup({

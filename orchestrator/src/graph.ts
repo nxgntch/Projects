@@ -282,8 +282,9 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const review = await deps.review({ plan, base: s.base, reply: s.reply });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
       const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
-      const findings = review.findings.filter((f) => f.severity !== "minor").map((f) => f.issue).join("\n");
-      if (!findings) return { outcome: "done" as const, minor };
+      const serious = review.findings.filter((f) => f.severity !== "minor");
+      if (!serious.length) return { outcome: "done" as const, minor };
+      const findings = serious.map((f) => f.issue || "(the reviewer gave no text)").join("\n");
       const friction = [...s.friction, tag("review", `Review findings: ${findings}`)];
       if (s.reviewRounds >= settings.maxReviewRounds) return { outcome: "stopped" as const, failure: findings, friction, minor };
       // Findings become one more task, checked by every planned task's command.
