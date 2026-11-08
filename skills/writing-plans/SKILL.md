@@ -218,7 +218,7 @@ After writing the complete plan, check it against the spec with fresh eyes. This
 
 **5. Proportion:** If the plan is several times the spec's length or mostly code blocks, replace bodies with signatures, test names and assertions, then recheck each step is unambiguous.
 
-**6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code: it must fail with the message the plan expects, not exit silently (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line). A test that passes today: apply its named break, run it, see it fail, restore.
+**6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code and paste the failure line it printed under that step's `Expected:`: it must be the message the plan expects, not a silent exit (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line). A test that passes today: apply its named break, run it, see it fail, restore.
 
 Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
