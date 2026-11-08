@@ -914,7 +914,7 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         variance: Optional 1-10 DESIGN_VARIANCE dial (1=centered/minimal, 10=bold/asymmetric)
         motion: Optional 1-10 MOTION_INTENSITY dial, pulls a matching GSAP snippet from motion.csv
         density: Optional 1-10 VISUAL_DENSITY dial, overrides the spacing scale (1=spacious, 10=dense)
-        force: If True, overwrite an existing MASTER.md; otherwise an existing one is
+        force: If True, overwrite an existing MASTER.md (with page, only the page file); otherwise an existing one is
                kept and, unless a new page file is given, persistence is skipped (with a status message)
 
     Returns:
@@ -987,7 +987,7 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
         page: Optional page name for page-specific override file
         output_dir: Optional output directory (defaults to current working directory)
         page_query: Optional query string for intelligent page override generation
-        force: If True, overwrite an existing MASTER.md. If False (default) and
+        force: If True, overwrite an existing MASTER.md (with page, only the page file). If False (default) and
                MASTER.md already exists, it is kept so prior design decisions
                aren't silently discarded; only a new page file, if given, is written.
 
