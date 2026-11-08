@@ -17,7 +17,7 @@ out=$(cd "$T" && python3 "$S" "angular 17 signals forms" --stack angular --json)
 [ "$(printf '%s' "$out" | json '["count"]')" -gt 0 ] || fail "'angular 17 signals forms' found nothing"
 has "$out" "Use signals for state"
 # Every command a doc gives runs with -B, so following it leaves no __pycache__ in the skill folder.
-! grep -rn 'python3 scripts/' skills/ui-ux-pro-max --include='*.md' || fail "a doc above runs a script without -B"
+! grep -rnE '(python3?|py -3) +[^- ]' skills/ui-ux-pro-max --include='*.md' || fail "a doc above runs a script without -B"
 PYTHONIOENCODING=cp1252 python3 "$S" "saas dashboard" --design-system -p Demo >/dev/null 2>&1 || fail "a cp1252 stdout (Windows) broke the box-drawing output"
 
 (cd / && python3 "$S" "saas dashboard" --design-system --persist -p "Demo App" --output-dir "$T/my proj" >/dev/null) || fail "persist run from / with a space in --output-dir"
