@@ -1010,7 +1010,7 @@ test("a failed restore after the test-first check stops the run and names git st
 });
 
 test("a stash left by a stopped test-first check is restored before the check runs again", async () => {
-  let left = "On orchestrator/x: orchestrator test-first\n";
+  let left = "On orchestrator/add-dark-mode-base-sh: orchestrator test-first\n";
   const { gits, toApprovedPlan } = setup(
     { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
     async (c) => (c.startsWith("git stash list") ? { ok: true, output: ((o) => ((left = ""), o))(left) } : cleanRepo(c)),
@@ -1018,6 +1018,15 @@ test("a stash left by a stopped test-first check is restored before the check ru
   await toApprovedPlan();
   expect(gits.indexOf("git stash pop -q")).toBeGreaterThanOrEqual(0);
   expect(gits.indexOf("git stash pop -q")).toBeLessThan(gits.findIndex((c) => c.startsWith("git add")));
+});
+
+test("a test-first stash from another branch is left alone", async () => {
+  const { gits, toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) => (c.startsWith("git stash list") ? { ok: true, output: "On orchestrator/other-1234567: orchestrator test-first\n" } : cleanRepo(c)),
+  );
+  await toApprovedPlan();
+  expect(gits).not.toContain("git stash pop -q");
 });
 
 test("the test-first stash carries the name a resume looks for", async () => {

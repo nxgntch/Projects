@@ -225,7 +225,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`git stash pop\`, and resume: ${pop.output}`);
       };
       // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
-      if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(STASH)) await restore();
+      // Only this run's: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
+      if (task.red && (await deps.shell("git stash list -n 1 --format=%s")).output.includes(`On ${s.branch}: ${STASH}`)) await restore();
       const r = await deps.shell(task.verify, seconds(planOf(s), task.verify));
       if (!r.ok) {
         // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
