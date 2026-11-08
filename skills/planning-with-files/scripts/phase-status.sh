@@ -176,7 +176,7 @@ if ! rewrite "${PLAN_FILE}" "${TMP_FILE}"; then
     printf "[phase-status] Phase %s or its **Status:** line not found in %s.\n" "${PHASE_NUM}" "${PLAN_FILE}" >&2
     exit 1
 fi
-mv -f "${TMP_FILE}" "${PLAN_FILE}"
+mv -f "${TMP_FILE}" "${PLAN_FILE}" || { rm -f "${TMP_FILE}"; printf "[phase-status] could not write %s\n" "${PLAN_FILE}" >&2; exit 1; }
 
 printf "[phase-status] Phase %s -> %s in %s\n" "${PHASE_NUM}" "${NEW_STATUS}" "${PLAN_FILE}"
 exit 0
