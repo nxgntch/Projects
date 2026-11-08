@@ -42,9 +42,11 @@ if (opts.auto) console.error("--auto: the plan's check commands and the code the
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 // readline takes Ctrl+C from the terminal; pass it on so the run stops.
 rl.on("SIGINT", () => process.kill(process.pid, "SIGINT"));
-// Lines wait in the iterator's queue, so answers piped in before their question is asked are not dropped.
-const lines = rl[Symbol.asyncIterator]();
+// Piped answers wait in the iterator's queue, so one sent before its question is asked is not dropped. A terminal keeps
+// rl.question: it redraws the question while a person edits, and an Enter pressed while no question is shown answers nothing.
+const lines = process.stdin.isTTY ? null : rl[Symbol.asyncIterator]();
 const ask = async (q: string) => {
+  if (!lines) return rl.question(q);
   process.stdout.write(q);
   const line = await lines.next();
   if (line.done) throw new Error("input ended before an answer");

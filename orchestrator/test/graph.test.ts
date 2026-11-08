@@ -98,7 +98,7 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
 test("stops, never reviewing, when a task's check keeps failing", async () => {
   const { calls, toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
   expect(await toApprovedPlan()).toBeUndefined();
-  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: `"t1" failed \`check-1\` ${settings.maxAttempts} times; its last output:\n1 failed` });
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: `"t1" did not pass its check \`check-1\` in ${settings.maxAttempts} attempts; its last output:\n1 failed` });
   expect(calls.filter((c) => c === "debug")).toHaveLength(settings.maxAttempts - 1);
   expect(calls).not.toContain("review");
 });
@@ -1036,13 +1036,40 @@ test("this run's test-first stash under another run's is the one restored", asyn
   expect(gits.filter((c) => c.startsWith("git stash pop"))).toEqual(["git stash pop -q 'stash@{1}'"]);
 });
 
+test("a failed restore of this run's stash under another run's names that stash in the way out", async () => {
+  const { toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) =>
+      c.startsWith("git stash list") ? { ok: true, output: "stash@{0}\tOn orchestrator/other-1234567: orchestrator test-first\nstash@{1}\tOn orchestrator/add-dark-mode-base-sh: orchestrator test-first\n" }
+      : c.startsWith("git stash pop") ? { ok: false, output: "conflict" }
+      : cleanRepo(c),
+  );
+  await expect(toApprovedPlan()).rejects.toThrow("then `git stash pop 'stash@{1}'`, and resume");
+});
+
+test("this run's test-first stash is found above a stash list longer than the shell keeps", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "stashes-"));
+  // 150 other runs' stashes, then ours on top: the whole list outruns settings.outputChars, which keeps the oldest end.
+  execSync(
+    'git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init && git switch -q -c orchestrator/other-1234567 && for i in $(seq 150); do echo $i > f; git stash push -q -u -m "orchestrator test-first" -- f; done && git switch -q -c orchestrator/add-dark-mode-base-sh && echo x > f && git stash push -q -u -m "orchestrator test-first" -- f',
+    { cwd: repo, shell: "/bin/bash" },
+  );
+  const pops: string[] = [];
+  const { toApprovedPlan } = setup(
+    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+    async (c) => (c.startsWith("git stash list") ? shell(repo, c) : c.startsWith("git stash pop") ? (pops.push(c), { ok: true, output: "" }) : cleanRepo(c)),
+  );
+  await toApprovedPlan();
+  expect(pops[0]).toBe("git stash pop -q 'stash@{0}'");
+}, 30000);
+
 test("a test-first stash from another branch is left alone", async () => {
   const { gits, toApprovedPlan } = setup(
     { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
     async (c) => (c.startsWith("git stash list") ? { ok: true, output: "stash@{0}\tOn orchestrator/other-1234567: orchestrator test-first\n" } : cleanRepo(c)),
   );
   await toApprovedPlan();
-  expect(gits).not.toContain("git stash pop -q");
+  expect(gits.filter((c) => c.startsWith("git stash pop"))).toEqual([]);
 });
 
 test("the test-first stash carries the name a resume looks for", async () => {

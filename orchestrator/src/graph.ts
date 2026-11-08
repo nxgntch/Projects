@@ -221,12 +221,16 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         friction: [...s.friction, tag(s.attempts ? "debug" : task.title === FIX ? "fix" : "implement", line)],
       });
       const restore = async (ref?: string) => {
-        const pop = await deps.shell(`git stash pop -q${ref ? ` ${quote(ref)}` : ""}`);
-        if (!pop.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`git stash pop\`, and resume: ${pop.output}`);
+        // The ref, when ours sits under another run's stash: a bare `git stash pop` would take that one.
+        const pop = `git stash pop${ref ? ` ${quote(ref)}` : ""}`;
+        const r = await deps.shell(pop.replace("pop", "pop -q"));
+        if (!r.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`${pop}\`, and resume: ${r.output}`);
       };
       // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
       // Only this run's, wherever it sits: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
-      const ours = task.red && (await deps.shell("git stash list --format=%gd%x09%s")).output.split("\n").find((l) => l.endsWith(`\tOn ${s.branch}: ${STASH}`));
+      // Filtered by git, so a long list of other runs' stashes cannot push ours past the shell's output cap.
+      const subject = `On ${s.branch}: ${STASH}`;
+      const ours = task.red && (await deps.shell(`git stash list -F --grep-reflog=${quote(subject)} --format=%gd%x09%s`)).output.split("\n").find((l) => l.endsWith(`\t${subject}`));
       if (ours) await restore(ours.split("\t")[0]);
       const r = await deps.shell(task.verify, seconds(planOf(s), task.verify));
       if (!r.ok) {
@@ -306,7 +310,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       return { finished: `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}, checked out again.` };
     })
     // From verify after maxAttempts, the raw check output alone does not say which task or command failed.
-    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" failed \`${current(s).verify}\` ${s.attempts} times; its last output:\n${s.failure}` } : {}) }))
+    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" did not pass its check \`${current(s).verify}\` in ${s.attempts} attempts; its last output:\n${s.failure}` } : {}) }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
     .addNode("observe", async (s) => {
       if (!s.friction.length) return {};
