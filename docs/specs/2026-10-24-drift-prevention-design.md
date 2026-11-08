@@ -8,7 +8,7 @@
 
 **Tech Stack:** bash (3.2-compatible), Python 3.6+, GitHub Actions, Markdown.
 
-**Spec:** this file. The design was agreed in chat on 2026-10-24 (items 1-5 of the proposal; the graph check blocks, it does not warn). It lives in `docs/specs/` because `docs/plans/` is git-ignored and a cloud container is discarded (same reason as `2026-10-24-audit-remediation-design.md`).
+**Spec:** this file. The design was agreed in chat on 2026-10-24 (items 1-5 of the proposal; the graph check blocks, it does not warn). It lives in `docs/specs/` because `docs/plans/` is git-ignored and a cloud container is discarded.
 
 ## Global Constraints
 
