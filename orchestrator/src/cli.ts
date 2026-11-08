@@ -59,7 +59,8 @@ const hint = `--thread ${thread} --root ${quote(root)}${opts.model ? ` --model $
 console.log(`Thread ${thread}; stop any time and resume with ${hint}`);
 
 type Pending = { kind: "question"; text: string } | { kind: "approve"; file: string } | { kind: "finish"; branch: string; base: string };
-let autoAnswered = false;
+// Seeded from the saved answers, so a resumed --auto run still gives only one.
+let autoAnswered = !!opts.thread && (await graph.getState(config)).values.answers.some((a: { answer: string }) => a.answer === settings.autoAnswer);
 const reply = async (p: Pending): Promise<string | boolean> => {
   // finishing-a-development-branch's Step 4 menu; a detached start has no branch to merge back to, so no option 1.
   if (p.kind === "finish") {

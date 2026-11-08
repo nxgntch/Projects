@@ -150,6 +150,21 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
   expect(execSync("git branch --show-current", { cwd: root, encoding: "utf8" })).toMatch(/^orchestrator\//);
 }, 40000);
 
+test.concurrent("--auto gives one automatic answer per run, across resumes", async () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const first = await cli(["--root", root, "--auto", "x"], { env, timeout: 30000 });
+  expect(first.stderr).toContain("asked again in --auto");
+  const thread = /Thread (\S+);/.exec(first.stdout)![1]!;
+  const resumed = await cli(["--root", root, "--auto", "--thread", thread], { env, timeout: 30000 });
+  expect(resumed.status).toBe(1);
+  expect(resumed.stdout).not.toContain(`> ${settings.autoAnswer}`);
+}, 40000);
+
 test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
   const root = mkdtempSync(join(tmpdir(), "cli-"));
   execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
