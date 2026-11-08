@@ -25,7 +25,7 @@
 - Settings (environment variables)
 - lib.bash
 - DesignSystemGenerator
-- refresh-graph.py (merge and status)
+- refresh-graph.py (prepare, finish and status)
 - README.md
 - repo-map.py
 - docs/README.md (specs/plans index, historical specs, settings link)
@@ -38,11 +38,11 @@
 - Orchestrator Workers and Tools
 - task-observer skill
 - ui-ux-pro-max design system docs
-- test-drift.sh
+- test-drift.sh and test-config.sh
 - Orchestrator package.json
 - Orchestrator TypeScript Config
 - BM25 ranking
-- settings.json
+- settings.json hooks and pre-commit
 - task_plan.md, findings.md, progress.md planning files
 - inherit-legacy-style skill
 - requesting-code-review skill (code-reviewer.md)
@@ -50,7 +50,7 @@
 - Orchestrator (cli.ts)
 - task-observer skill (review.md)
 - subagent-driven-development skill (sdd-workspace)
-- settings.json
+- settings.json skill overrides
 - test-driven-development skill
 - subagent-driven-development skill
 - subagent-driven-development skill (dispatch.md)
@@ -58,14 +58,14 @@
 - planning-with-files skill
 - test-ui-ux.sh (tests)
 - Orchestrator (tools.ts)
-- refresh-graph.py
+- refresh-graph.py (community names)
 - executing-plans skill
 - test-driven-development skill (SKILL.md)
 - json.sh (hooks)
 - planning-with-files skill (check-complete.sh)
 - planning-with-files skill (init-session.sh)
 - terse skill
-- test-drift.sh
+- writing-plans skill (plans-dir)
 - writing-plans skill (SKILL.md)
 - enabledPlugins
 - contract.md
@@ -74,7 +74,7 @@
 - subagent-driven-development skill (task-reviewer-prompt.md)
 - review.md
 - Merge-review eval scaffolds
-- refresh-graph.py (scripts)
+- refresh-graph.py (path links)
 - ui-ux-pro-max skill
 - test-code-gate.sh
 - test-verify-gate.sh
@@ -91,9 +91,9 @@
 - source
 - README.md (evals)
 - planning-with-files skill (list-plans.sh)
-- dangling
-- lost_links
-- moved_names
+- refresh-graph.py (dangling links)
+- refresh-graph.py (lost links)
+- refresh-graph.py (moved names)
 
 ## God Nodes (most connected - your core abstractions)
 1. `ui-ux-pro-max upstream (Next Level Builder)` - 54 edges
@@ -197,7 +197,7 @@ Nodes (20): lib.bash script, exits(), fail(), get(), GIT_AUTHOR_EMAIL, GIT_AUTHO
 Cohesion: 0.10
 Nodes (6): _load_csv(), _load_product_keywords(), _load_rows_or_empty(), DesignSystemGenerator, _filter_anti_patterns_for_mode(), _resolve_dial()
 
-### Community 12 - "refresh-graph.py (merge and status)"
+### Community 12 - "refresh-graph.py (prepare, finish and status)"
 Cohesion: 0.13
 Nodes (15): clean(), extraction_prompt(), finish(), ignored(), load(), main(), missing_nodes(), name_lines() (+7 more)
 
@@ -249,7 +249,7 @@ Nodes (7): task-observer SKILL, references/acting.md (partly applied entries, wh
 Cohesion: 0.13
 Nodes (14): Design system options (persist and dials), Pro rules and pre-delivery checklist, Light/Dark mode contrast rules, Pre-Delivery Checklist (app UI), Touch target minimum (44pt iOS / 48dp Android), Quick Reference full rule set, Search guide, Search domains table (+6 more)
 
-### Community 25 - "test-drift.sh"
+### Community 25 - "test-drift.sh and test-config.sh"
 Cohesion: 0.16
 Nodes (9): MSYS, install-cursor.sh script, at_origin(), test-config.sh script, test-drift.sh script, skill_format(), skill_fx(), version() (+1 more)
 
@@ -265,7 +265,7 @@ Nodes (18): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, exa
 Cohesion: 0.13
 Nodes (5): BM25, _exact_row_identity(), _get_bm25(), _row_identities(), _suggest_identities()
 
-### Community 29 - "settings.json"
+### Community 29 - "settings.json hooks and pre-commit"
 Cohesion: 0.14
 Nodes (13): deniedMcpServers, hooks, SessionStart, permissions, deny, $schema, run_tests(), run-tests.sh script (+5 more)
 
@@ -293,7 +293,7 @@ Nodes (14): approve(), ask(), config, graph, Pending, reply(), rl, root (+6 more
 Cohesion: 0.20
 Nodes (10): Acting on observations, Observation file format, parked status with mandatory parked_until condition, Restatement check, Sibling check (siblings_checked), Skill review procedure, last-review-date.txt, Open observation set (+2 more)
 
-### Community 37 - "settings.json"
+### Community 37 - "settings.json skill overrides"
 Cohesion: 0.15
 Nodes (13): skillOverrides, anthropic-skills:built-in-browser, anthropic-skills:chrome-browser, anthropic-skills:computer-use, anthropic-skills:deep-research, anthropic-skills:docs, anthropic-skills:docx, anthropic-skills:google-workspace (+5 more)
 
@@ -325,7 +325,7 @@ Nodes (7): format_output(), ds(), dsj(), PYTHONDONTWRITEBYTECODE, refused(), tes
 Cohesion: 0.36
 Nodes (10): slug(), today(), hooksFolder(), initObservations(), inside(), makeTools(), observationFile(), real() (+2 more)
 
-### Community 45 - "refresh-graph.py"
+### Community 45 - "refresh-graph.py (community names)"
 Cohesion: 0.18
 Nodes (5): auto_names(), carry_names(), cluster_only(), name_communities(), note_freshness()
 
@@ -349,7 +349,7 @@ Nodes (8): advisory_report(), first_in_progress_phase(), gate_off(), ledger_line
 Cohesion: 0.38
 Nodes (9): apply_v3_mode(), copy_template(), create_files_in(), inherit_root_mode(), print_v3_mode_status(), init-session.sh script, short_uuid(), slugify() (+1 more)
 
-### Community 52 - "test-drift.sh"
+### Community 52 - "writing-plans skill (plans-dir)"
 Cohesion: 0.20
 Nodes (7): Writing Plans skill, Named source: each task names what it takes from it and the file (a baseline says it takes nothing), or the plan says why nothing applies, Rule: write down what the engineer can't decide (files, names, signatures, spec values, tests), Rule: a plan longer than the code has written the code; lines that decide nothing are the opposite failure, Scope check (separate plans per independent subsystem), Task right-sizing (smallest unit with its own test cycle and reviewer gate), test-plans-dir.sh script
 
@@ -385,7 +385,7 @@ Nodes (8): Pre-push review prompt (.githooks/review.md), Blocking finding: bug, 
 Cohesion: 0.32
 Nodes (6): requesting-review-before-merge case.yaml (schema 1.1, scaffold.sh), c(), scaffold.sh script, review-before-merge-unasked case.yaml (schema 1.1, scaffold.sh), c(), scaffold.sh script
 
-### Community 61 - "refresh-graph.py (scripts)"
+### Community 61 - "refresh-graph.py (path links)"
 Cohesion: 0.25
 Nodes (4): main_node(), path_links(), anchor(), spine_links()
 
