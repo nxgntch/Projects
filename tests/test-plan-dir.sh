@@ -103,6 +103,12 @@ has "$(sh "$PWF/plan-doctor.sh")" "re-approve"
 cd "$(mktemp -d "$TMP/XXXXXX")"
 PWF_PLAN_ROOT="$R" sh "$PWF/phase-status.sh" 1 complete
 grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md"
+# A write that fails (a full disk, a locked file) is an error, never a reported change: the plan and the folder stay as they were.
+mkdir "$TMP/nomv"; printf '#!/bin/sh\nexit 1\n' > "$TMP/nomv/mv"; chmod +x "$TMP/nomv/mv"
+if err=$(PATH="$TMP/nomv:$PATH" PWF_PLAN_ROOT="$R" sh "$PWF/phase-status.sh" 1 in_progress 2>&1); then fail "phase-status exited 0 after a failed write"; fi
+has "$err" "could not write"
+grep -q '^\*\*Status:\*\* complete' "$R/task_plan.md" || fail "a failed write changed the plan"
+[ -z "$(ls "$R"/task_plan.md.tmp.* 2>/dev/null)" ] || fail "a failed write left its temp file"
 # Each lock case waits out the lock timeout, so the three run side by side on copies of the plan: a lock left by a
 # dead phase-status run is taken over; a live owner's lock is not; another waiter mid-reclaim (.reclaim held) wins,
 # so this run must not also take the lock.

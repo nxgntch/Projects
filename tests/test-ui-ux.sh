@@ -50,6 +50,9 @@ P="$O/$DS/acme/pages/pricing.md"
 grep -q 'Pricing / Plans' "$P" && ! grep -q 'Dashboard / Data View' "$P" || fail "the pricing page got the product's page type: $(grep -i 'page type' "$P")"
 grep -qF "$DS/acme/pages/" "$O/$DS/acme/MASTER.md" || fail "MASTER.md names a pages folder that does not exist"
 grep -qF "$DS/acme/MASTER.md" "$P" || fail "the page file names a MASTER.md that does not exist"
+# --force on a page run overwrites only the page: MASTER.md keeps a team's edits.
+echo TEAMEDIT >> "$O/$DS/acme/MASTER.md"; ds -p Acme --page pricing --force
+grep -q TEAMEDIT "$O/$DS/acme/MASTER.md" || fail "--page --force overwrote MASTER.md"
 
 # --variance keeps the product's own style (the mid tier once emptied it), and every Decision_Rules value parses.
 dsj() { (cd "$T" && python3 "$S" "$@" --design-system --json); }
