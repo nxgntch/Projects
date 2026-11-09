@@ -51,7 +51,7 @@ if plan_mode_has "$PLAN_FILE" gate; then
     esac
     exit 0
 fi
-# Any host: block the stop once; stop_hook_active means we already did (loop guard).
+# Claude Code/Codex: block the stop once; stop_hook_active means we already did (loop guard; Cursor's is cursorLoopLimit).
 json_true stop_hook_active "$INPUT" && exit 0
 # Stall guard: block again only after a phase changed (added, removed or a new status) since
 # the last block, so notes and a new Next Step don't cost an extra turn each.
