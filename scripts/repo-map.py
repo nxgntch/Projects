@@ -104,7 +104,7 @@ def integrity(page, digests):
 
 def graph_nodes(g):
     """Each file's main node in the code graph (refresh-graph.py's choice), so map entries can open it."""
-    return {f: n for f, n in script("refresh-graph").file_mains(g["nodes"], g["links"]).items() if f}
+    return script("refresh-graph").file_mains(g["nodes"], g["links"])
 
 
 def orchestrator(cfg):

@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a3188ec6`
+- Built from commit: `22b5796d`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -538,7 +538,7 @@ Nodes (3): resolve_from_env(), resolve_open_plan(), resolve-plan-dir.sh script
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill`, `test-ui-ux.sh (tests)`, `Planning hooks (plan-inject, planning-env)`, `Session start hook and its tests`, `ui-ux-pro-max design system docs`, `ui-ux-pro-max skill (search.py)`, `ui-ux-pro-max skill (palette contrast)`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Task Plan Template` (e.g. with `analytics task plan template` and `Autonomous Task Plan Template`) actually correct?**
   _`Task Plan Template` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PWF_OBSERVE_CLONE`, `PWF_OBSERVE_REMOTE`, `PWF_OBSERVE_ROOT` to the rest of the system?**

@@ -41,8 +41,8 @@ copy_repo() {   # a fresh copy of the repo (no node_modules, plans, SDD workspac
 defaults() { sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' "$ROOT/docs/settings.md"; }   # "NAME default", one per setting
 default_of() { defaults | awk -v n="$1" '$1 == n { print $2 }'; }   # default_of PWF_REVIEW_DAYS
 # Claude Code transcript lines as the gates read them (hooks/json.sh): a Skill tool call, a slash command; and a gate's denial.
-skill_line() { printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"projects:%s"}}]}}\n' "$1"; }
-slash_line() { printf '{"type":"user","message":{"content":"<command-name>/projects:%s</command-name>"}}\n' "$1"; }
+skill_line() { printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"%s:%s"}}]}}\n' "$(get plugin.name)" "$1"; }
+slash_line() { printf '{"type":"user","message":{"content":"<command-name>/%s:%s</command-name>"}}\n' "$(get plugin.name)" "$1"; }
 deny='"permissionDecision":"deny"'
 phase_plan() { printf '### Phase 1\n**Status:** %s\n' "$1"; }   # a one-phase plan with that status
 plan_in() { local d; d=$(mktemp -d "$TMP/XXXXXX"); phase_plan "$1" > "$d/task_plan.md"; echo "$d"; }   # its folder

@@ -146,10 +146,11 @@ def main_degree(edges):
 
 
 def file_mains(nodes, edges):
-    """Each file's main node; repo-map.py opens map entries at it."""
+    """Each file's main node; repo-map.py opens map entries at it. A file-less node (a library import) has none."""
     by_file = {}
     for n in nodes:
-        by_file.setdefault(n.get("source_file"), []).append(n)
+        if n.get("source_file"):
+            by_file.setdefault(n["source_file"], []).append(n)
     deg = main_degree(edges)
     return {f: main_node(ns, f, deg) for f, ns in by_file.items()}
 

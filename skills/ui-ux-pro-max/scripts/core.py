@@ -316,7 +316,7 @@ class BM25:
 # single --design-system run; avoid re-reading + re-indexing the same file
 # repeatedly in one process.
 _csv_cache = {}   # filepath -> rows
-_bm25_cache = {}  # (path, fields, scorer version, variant) -> index
+_bm25_cache = {}  # (path, fields, variant) -> index
 
 
 def _load_csv(filepath):
@@ -332,7 +332,7 @@ def _load_csv(filepath):
 
 
 def _get_bm25(filepath, search_cols, data, cache_variant=""):
-    """Fitted index with cache identity covering fields and scorer version."""
+    """Fitted index, cached per file, search fields and variant."""
     key = (filepath, tuple(search_cols), cache_variant)
     if key in _bm25_cache:
         return _bm25_cache[key]
