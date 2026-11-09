@@ -451,6 +451,10 @@ echo 2020-01-01 > "$o/skill-observations/last-review-date.txt"
 printf -- '---\nid: 1\ntitle: x\nstatus: open\n---\n' > "$o/skill-observations/observation-log/0001-x.md"
 n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session-start.sh claude | python3 -I -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Offer the review." in c and "container is discarded" in c and "## Code graph" in c; print(len(c.replace("\r", "")))') || fail "the session-start budget did not measure the largest injection"
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
+# What a coding session loads under the contract on top of that (checks.budgets.codingLoad.skills, each SKILL.md): the
+# floor every code change pays, kept under one total so a skill growing is a decision.
+load=$n; for s in $(get checks.budgets.codingLoad.skills); do load=$((load + $(wc -c < "skills/$s/SKILL.md"))); done
+[ "$load" -le "$(get checks.budgets.codingLoad.chars)" ] || fail "a coding session loads $load chars (session start plus checks.budgets.codingLoad.skills), over checks.budgets.codingLoad.chars"
 # plan-inject.sh at its largest (a plan line twice the cap): the cap plus its fixed header and footer, a separate limit from the session-start total.
 cap=$(default_of PWF_INJECT_BYTES); N=$(mktemp -d "$TMP/XXXXXX")
 printf '# T\n## Goal\n%s\n### Phase 1\n**Status:** in_progress\n' "$(python3 -I -c "print('q' * $((cap * 2)))")" > "$N/task_plan.md"
