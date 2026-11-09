@@ -22,7 +22,7 @@ import io
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from core import search, CSV_CONFIG, DATA_DIR, _load_rows_or_empty
+from core import search, CSV_CONFIG, DATA_DIR, _load_rows_or_empty, _row_identities, _STYLE_IDENTITY_FIELDS, _LANDING_IDENTITY_FIELDS
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -280,43 +280,19 @@ def _button_outline_text_color(colors: dict) -> str:
     return colors.get("foreground") or primary
 
 
+def _identity_lookup(file: str, fields: tuple) -> dict:
+    """Each data row by every identity search matches it by (core's _row_identities), case-folded; a later row wins a shared one."""
+    return {identity.casefold(): row for row in _load_rows_or_empty(DATA_DIR / file) for identity in _row_identities(row, fields)}
+
+
 # ============ DESIGN SYSTEM GENERATOR ============
 class DesignSystemGenerator:
     """Generates design system recommendations from aggregated searches."""
 
     def __init__(self):
-        self.reasoning_data = self._load_reasoning()
-        self.style_data = self._load_styles()
-        self.style_lookup = self._build_style_lookup(self.style_data)
-        self.landing_lookup = self._load_landing_patterns()
-
-    def _load_reasoning(self) -> list:
-        """Load reasoning rules from CSV."""
-        return _load_rows_or_empty(DATA_DIR / REASONING_FILE)
-
-    def _load_styles(self) -> list:
-        return _load_rows_or_empty(DATA_DIR / CSV_CONFIG["style"]["file"])
-
-    def _load_landing_patterns(self) -> dict:
-        lookup = {}
-        for row in _load_rows_or_empty(DATA_DIR / CSV_CONFIG["landing"]["file"]):
-            identities = [row.get("Pattern ID", ""), row.get("Pattern Name", "")]
-            identities.extend(row.get("Aliases", "").split("|"))
-            for identity in identities:
-                if identity.strip():
-                    lookup[identity.strip().casefold()] = row
-        return lookup
-
-    @staticmethod
-    def _build_style_lookup(styles: list) -> dict:
-        lookup = {}
-        for style in styles:
-            keys = [style.get("Style ID", ""), style.get("Style Category", "")]
-            keys.extend(style.get("Aliases", "").split("|"))
-            for key in keys:
-                if key.strip():
-                    lookup[key.strip().casefold()] = style
-        return lookup
+        self.reasoning_data = _load_rows_or_empty(DATA_DIR / REASONING_FILE)
+        self.style_lookup = _identity_lookup(CSV_CONFIG["style"]["file"], _STYLE_IDENTITY_FIELDS)
+        self.landing_lookup = _identity_lookup(CSV_CONFIG["landing"]["file"], _LANDING_IDENTITY_FIELDS)
 
     def _resolve_style(self, reference: str) -> dict:
         style = self.style_lookup.get(str(reference or "").strip().casefold(), {})
@@ -550,9 +526,6 @@ class DesignSystemGenerator:
                 "on_destructive": best_color.get("On Destructive", ""),
                 "ring": best_color.get("Ring", ""),
                 "notes": best_color.get("Notes", ""),
-                # Legacy keys MASTER.md still reads
-                "cta": best_color.get("Accent", "#F97316"),
-                "on_cta": best_color.get("On Accent", ""),
             },
             "typography": {
                 "heading": best_typography.get("Heading Font", "Inter"),
@@ -1189,8 +1162,8 @@ def format_master_md(design_system: dict) -> str:
     lines.append("```css")
     lines.append("/* Primary Button */")
     lines.append(".btn-primary {")
-    lines.append(f"  background: {colors.get('cta', '#F97316')};")
-    lines.append(f"  color: {colors.get('on_cta') or 'white'};")
+    lines.append(f"  background: {colors.get('accent', '#F97316')};")
+    lines.append(f"  color: {colors.get('on_accent') or 'white'};")
     lines.append("  padding: 12px 24px;")
     lines.append("  border-radius: 8px;")
     lines.append("  font-weight: 600;")
