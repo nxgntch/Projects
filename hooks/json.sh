@@ -26,12 +26,20 @@ json_true() {
   [[ $2 =~ $re ]]
 }
 
+# input_sid: sets SID to $INPUT's session id, parsed once per hook run; fails when $INPUT names none.
+SID=
+input_sid() {
+  local re='"session_id"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'
+  [ -n "$SID" ] || { [[ $INPUT =~ $re ]] && SID=${BASH_REMATCH[1]}; }
+  [ -n "$SID" ]
+}
+
 # skill_gate_open <skill>: succeeds when a PreToolUse gate has nothing to ask: $INPUT names no session or transcript,
 # or the transcript shows <skill> loaded by a Skill call or its slash command (the contract's text naming it is not a
 # load). Otherwise sets SID and fails.
 skill_gate_open() {
-  local re='"session_id"[[:space:]]*:[[:space:]]*"([^"/\\]+)"' t
-  [[ $INPUT =~ $re ]] || return 0; SID=${BASH_REMATCH[1]}
+  local re t
+  input_sid || return 0
   re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
   grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<" "$t" 2>/dev/null
 }
@@ -39,8 +47,7 @@ skill_gate_open() {
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
 # so it reads no transcript (a long session's runs to tens of MB).
 gate_asked() {
-  local re='"session_id"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'
-  [[ $INPUT =~ $re ]] && [ -e "$HOOK_CACHE/$1/${BASH_REMATCH[1]}" ]
+  input_sid && [ -e "$HOOK_CACHE/$1/$SID" ]
 }
 
 # pass: prints the PreToolUse reply that lets the call through, and ends the hook.
