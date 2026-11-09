@@ -6,7 +6,10 @@ import { promisify } from "node:util";
 import { tool } from "langchain";
 import * as z from "zod";
 import { paths, repo, settings, skillPath } from "./config.ts";
-import { slug, today, type Observation } from "./graph.ts";
+import type { Observation } from "./graph.ts";
+
+export const today = () => new Date().toISOString().slice(0, 10);
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
 /** `p` with symlinks resolved in the deepest part of it that exists. */
 function real(p: string): string {

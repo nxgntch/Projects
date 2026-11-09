@@ -722,6 +722,7 @@ def _stack_query_requests_legacy(query, stack):
     if stack in LEGACY_ONLY_STACKS:
         return True
 
+    migration_intent = bool(re.search(r"\b(?:migrat\w*|upgrad\w*|replac\w*|instead|modern|current)\b", normalized))
     current_version = STACK_CURRENT_VERSIONS.get(stack)
     stack_name = _STACK_QUERY_NAMES.get(stack)
     if current_version is not None and stack_name is not None:
@@ -738,10 +739,6 @@ def _stack_query_requests_legacy(query, stack):
             requested_versions.extend(
                 (0, int(release)) for release in re.findall(r"\br(\d+)\b", normalized)
             )
-        migration_intent = bool(re.search(
-            r"\b(?:migrat\w*|upgrad\w*|replac\w*|instead|modern|current)\b",
-            normalized,
-        ))
         if requested_versions:
             if migration_intent and any(
                     requested >= current_version[:len(requested)]
@@ -751,7 +748,7 @@ def _stack_query_requests_legacy(query, stack):
                 requested < current_version[:len(requested)]
                 for requested in requested_versions
             )
-    if re.search(r"\b(?:migrat\w*|upgrad\w*|replac\w*|instead|modern|current)\b", normalized):
+    if migration_intent:
         return False
     return bool(re.search(r"\b(?:legacy|deprecated)\b", normalized))
 

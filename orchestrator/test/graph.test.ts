@@ -8,8 +8,8 @@ import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, parsePlugin, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
-import { allChecks, buildGraph, slug, today, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
-import { changes, hooksFolder, initObservations, inside, observationFile, oneLine, plain, quote, shell, shown, writeObservation } from "../src/tools.ts";
+import { allChecks, buildGraph, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
+import { changes, hooksFolder, initObservations, inside, observationFile, oneLine, plain, quote, shell, shown, slug, today, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
 type Shell = Deps["shell"];

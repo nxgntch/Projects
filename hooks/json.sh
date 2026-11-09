@@ -43,6 +43,9 @@ gate_asked() {
   [[ $INPUT =~ $re ]] && [ -e "$HOOK_CACHE/$1/${BASH_REMATCH[1]}" ]
 }
 
+# pass: prints the PreToolUse reply that lets the call through, and ends the hook.
+pass() { echo '{}'; exit 0; }
+
 # deny_tool <message>: prints the PreToolUse reply that denies the call, with <message> as the reason.
 deny_tool() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(escape_for_json "$1")"

@@ -6,7 +6,6 @@
 # every time, loaded or not. Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
-pass() { echo '{}'; exit 0; }
 
 re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
