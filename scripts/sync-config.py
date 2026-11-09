@@ -173,23 +173,8 @@ def render(cfg):
     return files
 
 
-def get(cfg, path):
-    value = cfg
-    for key in path.split("."):
-        if isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
-            found = [v[key] for v in value if key in v]
-            if not found:
-                return None
-            value = found
-        elif isinstance(value, dict) and key in value:
-            value = value[key]
-        else:
-            return None
-    return value
-
-
 def paths(value, path=""):
-    """Every path get() accepts: dict keys, and keys shared through a list of dicts."""
+    """Every dumped path with its value: dict keys, and keys shared through a list of dicts (the list of their values)."""
     if isinstance(value, dict):
         keys = value
     elif isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
@@ -198,8 +183,9 @@ def paths(value, path=""):
         return
     for key in keys:
         sub = path + "." + key if path else key
-        yield sub
-        for deeper in paths(value[key] if isinstance(value, dict) else [v[key] for v in value if key in v], sub):
+        child = value[key] if isinstance(value, dict) else [v[key] for v in value if key in v]
+        yield sub, child
+        for deeper in paths(child, sub):
             yield deeper
 
 
@@ -252,8 +238,8 @@ def bump(cfg):
 def main(argv):
     cfg = load()
     if argv == ["--dump"]:
-        for path in paths(cfg):
-            for line in lines(get(cfg, path)):
+        for path, value in paths(cfg):
+            for line in lines(value):
                 print(path + "\t" + line)
         return 0
     if argv == ["--bump"]:
