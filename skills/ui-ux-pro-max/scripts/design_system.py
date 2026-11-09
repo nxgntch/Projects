@@ -732,8 +732,7 @@ def format_ascii_box(design_system: dict) -> str:
         content = f"│     {swatch}{label + ':':18s} {hex_val:10s} ({css_var})"
         lines.append(ansi_ljust(content, BOX_WIDTH) + "│")
     if colors.get("notes"):
-        for line in wrap_text(f"Notes: {colors.get('notes', '')}", "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(f"Notes: {colors.get('notes', '')}")
 
     # Typography section
     lines.append(section_header("TYPOGRAPHY", BOX_WIDTH))
@@ -750,25 +749,21 @@ def format_ascii_box(design_system: dict) -> str:
     # Key Effects section
     if effects:
         lines.append(section_header("KEY EFFECTS", BOX_WIDTH))
-        for line in wrap_text(effects, "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(effects)
 
     # Motion section (GSAP skeleton, only if --motion dial was set)
     if motion_snippet:
         lines.append(section_header("MOTION", BOX_WIDTH))
         add_wrapped(f"{motion_snippet.get('Category', '')} ({motion_snippet.get('Intensity Tier', '')})", "│  ")
         add_wrapped(f"Trigger: {motion_snippet.get('Trigger', '')} | Duration: {motion_snippet.get('Duration', '')} | Easing: {motion_snippet.get('Easing', '')}")
-        for line in wrap_text(f"GSAP: {motion_snippet.get('GSAP Snippet', '')}", "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(f"GSAP: {motion_snippet.get('GSAP Snippet', '')}")
         if motion_snippet.get("Framework Notes"):
-            for line in wrap_text(f"Framework: {motion_snippet.get('Framework Notes', '')}", "│     ", BOX_WIDTH):
-                lines.append(line.ljust(BOX_WIDTH) + "│")
+            add_wrapped(f"Framework: {motion_snippet.get('Framework Notes', '')}")
 
     # Anti-patterns section
     if anti_patterns:
         lines.append(section_header("AVOID", BOX_WIDTH))
-        for line in wrap_text(anti_patterns, "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(anti_patterns)
 
     # Pre-Delivery Checklist section
     lines.append(section_header("PRE-DELIVERY CHECKLIST", BOX_WIDTH))
