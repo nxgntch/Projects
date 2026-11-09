@@ -1,0 +1,8 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "instructions": [
+    "AGENTS.md"
+  ],
+  "default_agent": "code",
+  "snapshot": false
+}
