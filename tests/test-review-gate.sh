@@ -19,8 +19,6 @@ cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line requesting-code-review >> "$T/s
 [ "$(merge s3 slash 7)" = "{}" ] || fail "the gate denied a merge after the slash command loaded the skill"
 [ "$(merge s2 reviewed 7)" = "{}" ] || fail "the gate denied a merge after requesting-code-review loaded"
 [ "$(echo '{}' | bash "$ROOT/hooks/review-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
-# The deny reply is valid JSON naming the skill; a Windows transcript path (\\ in JSON) is still read.
+# The deny reply is valid JSON naming the skill (a Windows transcript path: json.sh, covered in test-verify-gate.sh).
 has "$(merge s8 plain 9 | json '["hookSpecificOutput"]["permissionDecisionReason"]')" requesting-code-review
-cp "$T/reviewed.jsonl" "$T/"'win\path.jsonl'
-[ "$(merge s9 'win\\path' 7)" = "{}" ] || fail "a transcript path with an escaped backslash was not read"
 echo PASS

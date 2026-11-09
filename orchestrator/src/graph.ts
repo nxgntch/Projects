@@ -3,8 +3,7 @@ import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
-// A cycle (tools.ts imports graph.ts), safe because graph.ts calls tools.ts exports only at run time.
-import { inside, oneLine, quote } from "./tools.ts";
+import { inside, oneLine, quote, slug, today } from "./tools.ts";
 
 /** The file a design-system folder is named after. */
 const MASTER = "MASTER.md";
@@ -108,7 +107,6 @@ const planned = (plan: Plan) => [...new Set(plan.tasks.filter((t) => t.title !==
 export const allChecks = (plan: Plan) => planned(plan).map((v) => `(${v}\n)`).join(" && ");
 /** Every check run together (check-all, fix and repair tasks) gets commandTimeoutSeconds per check; any other command the default. */
 const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? settings.commandTimeoutSeconds * planned(plan).length : undefined);
-export const today = () => new Date().toISOString().slice(0, 10);
 /** A friction entry, prefixed with the step and the skills that step ran on. */
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
@@ -122,7 +120,6 @@ const need = <T>(value: T | null, what: string): T => {
   if (value === null) throw new Error(`This step needs ${what}, and this run has none: start a new run`);
   return value;
 };
-export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
 /**
  * The contract's workflow as a graph: brainstorm (asking one question at a time) -> approve spec -> plan ->

@@ -229,9 +229,7 @@ def carry_names(old_nodes, new_nodes):
     old = {}
     for n in old_nodes:
         old.setdefault(n["community"], (n.get("community_name"), set()))[1].add(n["id"])
-    uses = {}
-    for name, _ in old.values():
-        uses[name] = uses.get(name, 0) + 1
+    uses = Counter(name for name, _ in old.values())
     new = {}
     for n in new_nodes:
         new.setdefault(n["community"], set()).add(n["id"])
@@ -616,7 +614,7 @@ def main(argv):
             pass
         print('graphify is not installed (README.md, section Using it with graphify)', file=sys.stderr)
         return 2
-    if argv[:1] == ["prepare"] and len(argv) == 1:
+    if argv == ["prepare"]:
         return prepare()
     if argv == ["names"]:
         return cluster_only()

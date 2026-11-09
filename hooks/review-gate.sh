@@ -7,7 +7,6 @@
 # Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
-pass() { echo '{}'; exit 0; }
 
 skill_gate_open requesting-code-review && pass
 re='"(pullNumber|pull_number|number)"[[:space:]]*:[[:space:]]*"?([0-9]+)'; [[ $INPUT =~ $re ]] && PR=${BASH_REMATCH[2]} || PR=any

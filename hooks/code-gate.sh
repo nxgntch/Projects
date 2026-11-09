@@ -4,7 +4,6 @@
 # the same hooks.json but has no Skill tool, so there it asks once per session whatever was loaded. Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
-pass() { echo '{}'; exit 0; }
 
 re='"file_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
 case ${BASH_REMATCH[1]} in *.md|*.MD|*.mdx|*.markdown) pass ;; esac
