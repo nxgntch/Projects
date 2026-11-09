@@ -97,7 +97,7 @@ fi
 # Explicit status reports retain completion text. Automatic gate checks have
 # nothing to report on success; keep evaluating all gate guards before here.
 advisory_report() {
-    if [ "$COMPLETE" -eq "$TOTAL" ] && [ "$TOTAL" -gt 0 ]; then
+    if [ "$COMPLETE" -eq "$TOTAL" ]; then
         [ "$GATE" -eq 1 ] && return 0
         echo "[planning-with-files] ALL PHASES COMPLETE ($COMPLETE/$TOTAL). If the user has additional work, add new phases to task_plan.md before starting."
     else

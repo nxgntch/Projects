@@ -80,10 +80,6 @@ resolve_plan_file() {
     printf "%s\n" "${plan_file}"
 }
 
-compute_hash() {
-    plan_sha256 "$1" || { printf "ERROR: no sha256 utility available\n" >&2; return 1; }
-}
-
 target=""
 usage_error() {
     printf "Usage: %s [--target root|<plan-id>]\n" "$0" >&2
@@ -126,7 +122,7 @@ attestation_file="$(attestation_path "${plan_file}")"
 
 printf "Plan: %s\n" "${plan_file}"
 printf "Attestation: %s\n" "${attestation_file}"
-hash_val="$(compute_hash "${plan_file}")" || exit 1
+hash_val="$(plan_sha256 "${plan_file}")" || { printf "ERROR: no sha256 utility available\n" >&2; exit 1; }
 
 # Atomic rename: a concurrent verifier reads the old hash or the new
 # one, never a torn write.
