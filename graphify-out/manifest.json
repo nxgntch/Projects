@@ -30,10 +30,10 @@
     "semantic_hash": "7e17cca26db216dca6c2ec6028d792b5"
   },
   ".githooks/pre-push": {
-    "mtime": 1794183740.656595,
-    "seen": 1794183807.794638,
-    "ast_hash": "927b90991c310f011a7b5184bda6bb6b",
-    "semantic_hash": "927b90991c310f011a7b5184bda6bb6b"
+    "mtime": 1794184492.5578296,
+    "seen": 1794184530.0284111,
+    "ast_hash": "6d03ef9f1bb4a1810a5155b0d7e76a56",
+    "semantic_hash": "6d03ef9f1bb4a1810a5155b0d7e76a56"
   },
   "config/config.json": {
     "mtime": 1794183780.0302095,
@@ -942,10 +942,10 @@
     "semantic_hash": "594212fe4b193490fe727d428509388a"
   },
   "tests/test-pre-push.sh": {
-    "mtime": 1794183718.0830472,
-    "seen": 1794183807.7947803,
-    "ast_hash": "21fc935cbc419dae1f7bbc1e1992cd28",
-    "semantic_hash": "21fc935cbc419dae1f7bbc1e1992cd28"
+    "mtime": 1794184471.867259,
+    "seen": 1794184530.028939,
+    "ast_hash": "fd697f2735bec02c778fa35df53ec357",
+    "semantic_hash": "fd697f2735bec02c778fa35df53ec357"
   },
   "skills/task-observer/scripts/observe-env.sh": {
     "mtime": 1794111593.3302069,

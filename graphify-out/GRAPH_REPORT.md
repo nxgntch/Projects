@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `da33b600`
+- Built from commit: `f05c0deb`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -29,7 +29,7 @@
 - DesignSystemGenerator
 - Orchestrator config and graph tests
 - lib.bash
-- README.md
+- Session start and pre-push hooks
 - repo-map.py
 - settings.json hooks and pre-commit
 - Planning hooks (plan-inject, planning-env)
@@ -210,7 +210,7 @@ Nodes (19): cfg, parsePaths(), parsePlugin(), parseSettings(), Plugin, repo, Set
 Cohesion: 0.09
 Nodes (17): lib.bash script, exits(), fail(), get(), GIT_AUTHOR_EMAIL, GIT_AUTHOR_NAME, GIT_COMMITTER_EMAIL, GIT_COMMITTER_NAME (+9 more)
 
-### Community 16 - "README.md"
+### Community 16 - "Session start and pre-push hooks"
 Cohesion: 0.16
 Nodes (9): hooks/contract.md workflow contract, emit_json(), superpowers-session-start.sh script, sync_start(), test-refresh-graph.sh script, test-repo-map.sh script, PWF_OBSERVE_REMOTE, test-session-start.sh script (+1 more)
 
@@ -450,7 +450,7 @@ Nodes (4): devDependencies, @types/node, typescript, vitest
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill (design_system.py)`, `test-ui-ux.sh (tests)`, `README.md`, `Planning hooks (plan-inject, planning-env)`, `ui-ux-pro-max design system docs`, `ui-ux-pro-max skill`?**
+- **Why does `ui-ux-pro-max upstream (Next Level Builder)` connect `UI/UX search data (CSV)` to `ui-ux-pro-max skill (design_system.py)`, `test-ui-ux.sh (tests)`, `Session start and pre-push hooks`, `Planning hooks (plan-inject, planning-env)`, `ui-ux-pro-max design system docs`, `ui-ux-pro-max skill`?**
   _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Task Plan Template` (e.g. with `analytics task plan template` and `Autonomous Task Plan Template`) actually correct?**
   _`Task Plan Template` has 2 INFERRED edges - model-reasoned connections that need verification._
@@ -458,9 +458,9 @@ _Questions this graph is uniquely positioned to answer:_
   _125 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `systematic-debugging skill` be split into smaller, more focused modules?**
   _Cohesion score 0.05450733752620545 - nodes in this community are weakly interconnected._
-- **Why does `task-observer SKILL` connect `task-observer skill` to `task-observer skill (observe-env.sh)`, `observe-sync.sh`, `task-observer skill (review.md)`, `contract.md`, `Settings (environment variables)`, `README.md`, `Planning hooks (plan-inject, planning-env)`?**
+- **Why does `task-observer SKILL` connect `task-observer skill` to `task-observer skill (observe-env.sh)`, `observe-sync.sh`, `task-observer skill (review.md)`, `contract.md`, `Settings (environment variables)`, `Session start and pre-push hooks`, `Planning hooks (plan-inject, planning-env)`?**
   _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Should `Orchestrator (README.md)` be split into smaller, more focused modules?**
   _Cohesion score 0.05429864253393665 - nodes in this community are weakly interconnected._
-- **Why does `Secure Coding skill` connect `secure-coding skill` to `README.md`?**
+- **Why does `Secure Coding skill` connect `secure-coding skill` to `Session start and pre-push hooks`?**
   _High betweenness centrality (0.055) - this node is a cross-community bridge._
