@@ -453,7 +453,11 @@ n=$(PWF_OBSERVE_ROOT="$o" CLAUDE_CODE_REMOTE=true bash hooks/superpowers-session
 [ "$n" -le "$(get checks.budgets.sessionStartChars)" ] || fail "session-start injection is $n chars, over checks.budgets.sessionStartChars"
 # What a coding session loads under the contract on top of that (checks.budgets.codingLoad.skills, each SKILL.md): the
 # floor every code change pays, kept under one total so a skill growing is a decision.
-load=$n; for s in $(get checks.budgets.codingLoad.skills); do load=$((load + $(wc -c < "skills/$s/SKILL.md"))); done
+[ -n "$(get checks.budgets.codingLoad.skills)" ] || fail "checks.budgets.codingLoad.skills is missing or empty; the coding-load budget would silently stop"
+load=$n; for s in $(get checks.budgets.codingLoad.skills); do
+  [ -f "skills/$s/SKILL.md" ] || fail "checks.budgets.codingLoad names $s, which has no SKILL.md"
+  load=$((load + $(wc -c < "skills/$s/SKILL.md")))
+done
 [ "$load" -le "$(get checks.budgets.codingLoad.chars)" ] || fail "a coding session loads $load chars (session start plus checks.budgets.codingLoad.skills), over checks.budgets.codingLoad.chars"
 # plan-inject.sh at its largest (a plan line twice the cap): the cap plus its fixed header and footer, a separate limit from the session-start total.
 cap=$(default_of PWF_INJECT_BYTES); N=$(mktemp -d "$TMP/XXXXXX")
