@@ -7,11 +7,10 @@
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
 cp "$T/plain.jsonl" "$T/verified.jsonl"
-printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"projects:verification-before-completion"}}]}}' >> "$T/verified.jsonl"
-cp "$T/plain.jsonl" "$T/slash.jsonl"; printf '%s\n' '{"type":"user","message":{"content":"<command-name>/projects:verification-before-completion</command-name>"}}' >> "$T/slash.jsonl"
-gate() { bash "$ROOT/hooks/verify-gate.sh" claude; }
+skill_line verification-before-completion >> "$T/verified.jsonl"
+cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line verification-before-completion >> "$T/slash.jsonl"
+gate() { bash "$ROOT/hooks/verify-gate.sh"; }
 run() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"x"}}' "$1" "$T/$2.jsonl" "$3" | gate; }
-deny='"permissionDecision":"deny"'
 out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this command ran"
 [ "$(run s1 plain 'git push -u origin b')" = "{}" ] || fail "the gate denied twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.

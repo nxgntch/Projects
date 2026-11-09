@@ -178,7 +178,6 @@ done
 export XDG_CACHE_HOME="$T/cache"
 sk() { printf '{"session_id":"%s","transcript_path":"%s","tool_input":{"skill":"%s"}}' "$1" "$T/$1.jsonl" "$N:$2" | bash "$O" gate claude; }
 loaded() { printf '{"name":"Skill","input":{"skill":"%s"}}\n' "$N:$2" >> "$T/$1.jsonl"; }
-deny='"permissionDecision":"deny"'
 out=$(sk n1 other-thing); has "$out" "$deny"
 has "$(echo "$out" | json '["hookSpecificOutput"]["permissionDecisionReason"]')" 'load projects:task-observer'
 [ "$(sk n1 other-thing)" = '{}' ] || fail "the Skill gate asked twice in one session"
