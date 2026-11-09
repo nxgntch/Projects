@@ -27,7 +27,20 @@ else
 fi
 # The tests write only to their own temp dirs, so they run side by side; none installs packages (run npm ci in orchestrator/ yourself).
 . "$(dirname "$prompt")/run-tests.sh"
-run_tests pre-push push tests/*.sh || exit 1
+# checks.prePush.skipUnless: a test that runs only when the push changes a path it names; with no base to compare, every test runs.
+base=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)}
+mapfile -t tests < <(python3 -I - "$base" <<'PY'
+import glob, json, subprocess, sys
+skip = json.load(open("config/config.json")).get("checks", {}).get("prePush", {}).get("skipUnless", {})
+changed = subprocess.run(["git", "diff", "--name-only", sys.argv[1], "HEAD"], capture_output=True, text=True).stdout.split() if sys.argv[1] else None
+for t in sorted(glob.glob("tests/*.sh")):
+    if changed is None or t not in skip or any(f.startswith(p) for f in changed for p in skip[t]):
+        print(t)
+    else:
+        print("pre-push: skipped %s (the push changes nothing under %s)" % (t, ", ".join(skip[t])), file=sys.stderr)
+PY
+)
+run_tests pre-push push "${tests[@]}" || exit 1
 echo "pre-push: all checks passed."
 [ -n "$rf" ] || { echo "$skip"; exit 0; }
 wait "$rp" || {
