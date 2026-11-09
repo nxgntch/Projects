@@ -3,6 +3,8 @@
 # All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan.
 . "$(dirname "$0")/lib.bash"
 repo
+# A name with no letters or digits gets the slug "untitled"; a second one the next free number, as any clash does.
+( repo; init_plan '!!!'; init_plan '???'; d=$(date +%Y-%m-%d); [ -d "$PLANNING/$d-untitled" ] && [ -d "$PLANNING/$d-untitled-2" ] ) || fail "two unnamed plans did not get <date>-untitled and <date>-untitled-2"
 init_plan "Demo Task"
 [ ! -f task_plan.md ] && ls "$PLANNING"/*/task_plan.md >/dev/null || fail "a named plan must live only in $PLANNING/<slug>/, not at the root"
 bash "$ROOT/hooks/plan-inject.sh" | grep -q "ACTIVE PLAN"

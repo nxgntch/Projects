@@ -104,15 +104,6 @@ slugify() {
         | sed -e 's/-$//'
 }
 
-short_uuid() {
-    if command -v uuidgen >/dev/null 2>&1; then
-        uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '-' | cut -c1-8
-        return
-    fi
-    # Last-ditch: seconds timestamp as 8 hex chars
-    printf '%08x' "$(date +%s)" | cut -c1-8
-}
-
 # Apply v3 opt-in mode side effects to a plan directory.
 #   $1 = plan dir (absolute or relative); dotfiles live directly inside it.
 # No-op when MODE is empty (legacy path stays byte-equivalent to v2.43.0).
@@ -218,9 +209,8 @@ create_files_in() {
 
 if [ "$SLUG_MODE" -eq 1 ]; then
     SLUG="$(slugify "$PROJECT_NAME")"
-    if [ -z "$SLUG" ]; then
-        SLUG="untitled-$(short_uuid)"
-    fi
+    # A name with no letters or digits; the mkdir loop below numbers a clash.
+    [ -n "$SLUG" ] || SLUG=untitled
     BASE_ID="${DATE}-${SLUG}"
     PLAN_ID="$BASE_ID"
     PLAN_ROOT="${PROJECT_ROOT}/${PWF_PLANNING}"
@@ -241,14 +231,12 @@ if [ "$SLUG_MODE" -eq 1 ]; then
     PLAN_DIR="${PLAN_ROOT}/${PLAN_ID}"
 
     inherit_root_mode
-    echo "Initializing planning files for: ${PROJECT_NAME:-untitled} (template: $TEMPLATE)"
+    echo "Initializing planning files for: ${PROJECT_NAME} (template: $TEMPLATE)"
     echo "PLAN_ID=$PLAN_ID"
     create_files_in "$PLAN_DIR"
     # The task name becomes the plan title.
-    if [ -n "$PROJECT_NAME" ]; then
-        { printf '# Task Plan: %s\n' "$PROJECT_NAME"; tail -n +2 "$PLAN_DIR/task_plan.md"; } > "$PLAN_DIR/task_plan.md.tmp" &&
-            mv "$PLAN_DIR/task_plan.md.tmp" "$PLAN_DIR/task_plan.md"
-    fi
+    { printf '# Task Plan: %s\n' "$PROJECT_NAME"; tail -n +2 "$PLAN_DIR/task_plan.md"; } > "$PLAN_DIR/task_plan.md.tmp" &&
+        mv "$PLAN_DIR/task_plan.md.tmp" "$PLAN_DIR/task_plan.md"
     apply_v3_mode "$PLAN_DIR"
     echo ""
     echo "Pin this terminal to the plan for parallel sessions:"
