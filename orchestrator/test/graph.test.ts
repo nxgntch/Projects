@@ -1048,20 +1048,26 @@ test("a failed restore of this run's stash under another run's names that stash 
 });
 
 test("this run's test-first stash is found above a stash list longer than the shell keeps", async () => {
-  const repo = mkdtempSync(join(tmpdir(), "stashes-"));
-  // 150 other runs' stashes, then ours on top: the whole list outruns settings.outputChars, which keeps the oldest end.
-  execSync(
-    'git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init && git switch -q -c orchestrator/other-1234567 && for i in $(seq 150); do echo $i > f; git stash push -q -u -m "orchestrator test-first" -- f; done && git switch -q -c orchestrator/add-dark-mode-base-sh && echo x > f && git stash push -q -u -m "orchestrator test-first" -- f',
-    { cwd: repo, shell: "/bin/bash" },
-  );
-  const pops: string[] = [];
-  const { toApprovedPlan } = setup(
-    { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
-    async (c) => (c.startsWith("git stash list") ? shell(repo, c) : c.startsWith("git stash pop") ? (pops.push(c), { ok: true, output: "" }) : cleanRepo(c)),
-  );
-  await toApprovedPlan();
-  expect(pops[0]).toBe("git stash pop -q 'stash@{0}'");
-}, 30000);
+  // 8 other runs' stashes, then ours on top: under a 300-character cap the list outruns what shell keeps, the oldest end.
+  const saved = settings.outputChars;
+  settings.outputChars = 300;
+  try {
+    const repo = mkdtempSync(join(tmpdir(), "stashes-"));
+    execSync(
+      'git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init && git switch -q -c orchestrator/other-1234567 && for i in $(seq 8); do echo $i > f; git stash push -q -u -m "orchestrator test-first" -- f; done && git switch -q -c orchestrator/add-dark-mode-base-sh && echo x > f && git stash push -q -u -m "orchestrator test-first" -- f',
+      { cwd: repo, shell: "/bin/bash" },
+    );
+    const pops: string[] = [];
+    const { toApprovedPlan } = setup(
+      { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
+      async (c) => (c.startsWith("git stash list") ? shell(repo, c) : c.startsWith("git stash pop") ? (pops.push(c), { ok: true, output: "" }) : cleanRepo(c)),
+    );
+    await toApprovedPlan();
+    expect(pops[0]).toBe("git stash pop -q 'stash@{0}'");
+  } finally {
+    settings.outputChars = saved;
+  }
+});
 
 test("a test-first stash from another branch is left alone", async () => {
   const { gits, toApprovedPlan } = setup(
