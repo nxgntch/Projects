@@ -100,9 +100,8 @@ check(rg.name_lines(ln, {"1": "Old name", "2": "Other"}, [3, 4], {"1": "Old name
     'name used twice: "Other" on communities 2, 4'],
     "name_lines did not show a carried name whose members moved, and a name two communities share, placeholders included")
 
-check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"},
-                    {"id": "c", "source_file": "config/config.json", "_origin": "path"}], {"skills/s/SKILL.md"}) == ["a"],
-      "a node of a file graphify no longer reads was kept, or a path-made file node was dropped")
+check(rg.unscanned([{"id": "a", "source_file": "scripts/x.html"}, {"id": "b", "source_file": "skills/s/SKILL.md"}], {"skills/s/SKILL.md"}) == ["a"],
+      "a node of a file graphify no longer reads was kept")
 check(rg.auto_names([{"id": "x%d" % i, "community": 9, "source_file": "scripts/p.html"} for i in range(3)], [9], {"p.html"}) == {9: "p.html (scripts)"},
       "a taken file name was suffixed with itself instead of its folder")
 

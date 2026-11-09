@@ -124,16 +124,34 @@ def path_links(nodes, edges, texts, tracked):
             if pair in linked:
                 continue
             linked.add(pair)
-            links.append({"source": anchor(f), "target": anchor(t), "relation": "references", "confidence": "EXTRACTED",
-                          "confidence_score": 1.0, "source_file": f, "weight": 1.0, "_origin": "path"})
+            links.append(edge(anchor(f), anchor(t), "references", f, "path"))
     # A node graphify named after another file (a SKILL.md's entry for a reference it names) stands for that file.
     for n in nodes:
         t = next((t for t in tracked if os.path.basename(t) == n.get("label")), None) if names[n.get("label")] == 1 else None
         if t and t != n.get("source_file") and frozenset((n["id"], anchor(t))) not in linked:
             linked.add(frozenset((n["id"], anchor(t))))
-            links.append({"source": n["id"], "target": anchor(t), "relation": "references", "confidence": "EXTRACTED",
-                          "confidence_score": 1.0, "source_file": n.get("source_file"), "weight": 1.0, "_origin": "path"})
+            links.append(edge(n["id"], anchor(t), "references", n.get("source_file"), "path"))
     return made, links
+
+
+def edge(s, t, relation, f, origin):
+    """A link this script makes; _origin (path or spine) lets the next run drop and rebuild it."""
+    return {"source": s, "target": t, "relation": relation, "confidence": "EXTRACTED", "confidence_score": 1.0,
+            "source_file": f, "weight": 1.0, "_origin": origin}
+
+
+def main_degree(edges):
+    """The link counts that pick a main node: path links left out, since path_links adds them after the choice."""
+    return Counter(x for e in edges if e.get("_origin") != "path" for x in (e["source"], e["target"]))
+
+
+def file_mains(nodes, edges):
+    """Each file's main node; repo-map.py opens map entries at it."""
+    by_file = {}
+    for n in nodes:
+        by_file.setdefault(n.get("source_file"), []).append(n)
+    deg = main_degree(edges)
+    return {f: main_node(ns, f, deg) for f, ns in by_file.items()}
 
 
 def spine_links(nodes, edges):
@@ -144,8 +162,8 @@ def spine_links(nodes, edges):
     by_file = {}
     for n in nodes:
         by_file.setdefault(n["source_file"], []).append(n)
-    deg = Counter(x for e in edges if e.get("_origin") != "path" for x in (e["source"], e["target"]))  # path_links' choice
-    main = {f: main_node(ns, f, deg) for f, ns in by_file.items()}
+    deg = main_degree(edges)
+    main = file_mains(nodes, edges)
     near = {}
     for e in edges:
         near.setdefault(e["source"], set()).add(e["target"])
@@ -159,8 +177,7 @@ def spine_links(nodes, edges):
             linked.add(frozenset((s, t)))
             if relation == "part_of":
                 parts.add(frozenset((s, t)))
-            links.append({"source": s, "target": t, "relation": relation, "confidence": "EXTRACTED", "confidence_score": 1.0,
-                          "source_file": f, "weight": 1.0, "_origin": "spine"})
+            links.append(edge(s, t, relation, f, "spine"))
 
     for f in sorted(by_file):
         own = {n["id"]: n for n in by_file[f]}
@@ -228,9 +245,8 @@ def carry_names(old_nodes, new_nodes):
 
 
 def unscanned(nodes, scanned):
-    """IDs of nodes from files graphify no longer reads (ignored or deleted): their old nodes would stay frozen.
-    A path-made file node stays; path_links remakes one for each file a script still names."""
-    return [n["id"] for n in nodes if n.get("_origin") != "path" and n.get("source_file") not in scanned]
+    """IDs of nodes from files graphify no longer reads (ignored or deleted): their old nodes would stay frozen."""
+    return [n["id"] for n in nodes if n.get("source_file") not in scanned]
 
 
 def auto_names(nodes, communities, taken):
