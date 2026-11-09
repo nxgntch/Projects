@@ -195,10 +195,9 @@ def data(sync, cfg, graph):
     settings = [{"name": k, "does": v, "script": ""} for k, v in cfg["settings"]["hooks"].items()]
     settings += [{"name": k, "does": v["does"], "script": v["script"]} for k, v in cfg["settings"]["scripts"].items()]
     commit, date = git("log", "-1", "--format=%h %cs").split()
-    branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
     return {
         "plugin": {k: cfg["plugin"][k] for k in ("displayName", "version", "repo", "description")},
-        "built": {"commit": commit, "date": date, "branch": branch},
+        "built": {"commit": commit, "date": date},
         "counts": {"files": len(tracked)},
         "folders": folders,
         "workflow": [{"stage": s, "skill": k, "output": o} for s, k, o in table(text("hooks/contract.md"), "## Default workflow")],

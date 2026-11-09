@@ -12,8 +12,8 @@ done
 # The review runs on the pusher's own Claude Code login, so it needs no secret; without one, the tests are the gate.
 # Hooks off: a plugin's session-start plan or stop block would otherwise replace the review's reply and its VERDICT line.
 { read -r branch; read -r specs; } < <(python3 -I -c 'import json; c = json.load(open("config/config.json")); print(c["plugin"]["branch"]); print(c["paths"]["specs"])')
-rf=
-if ! command -v claude >/dev/null || ! BASE=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)} || git diff --quiet "$BASE" HEAD; then
+rf=; BASE=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)}
+if ! command -v claude >/dev/null || [ -z "$BASE" ] || git diff --quiet "$BASE" HEAD; then
   skip="pre-push: review skipped (needs Claude Code, origin/$branch and a change against it)."
 else
   # Docs naming a changed file (dated specs are records), so the review also checks a stale line outside the diff.
@@ -28,8 +28,7 @@ fi
 # The tests write only to their own temp dirs, so they run side by side; none installs packages (run npm ci in orchestrator/ yourself).
 . "$(dirname "$prompt")/run-tests.sh"
 # checks.prePush.skipUnless: a test that runs only when the push changes a path it names; with no base to compare, every test runs.
-base=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)}
-mapfile -t tests < <(python3 -I - "$base" <<'PY'
+mapfile -t tests < <(python3 -I - "$BASE" <<'PY'
 import glob, json, subprocess, sys
 skip = json.load(open("config/config.json")).get("checks", {}).get("prePush", {}).get("skipUnless", {})
 # --no-renames: a move out of a watched path lists its old path too. A failed diff counts as no base: every test runs.
