@@ -65,6 +65,23 @@ git rm -q tests/b.sh tests/w.sh; git commit -qm back
 rm "$TMP/bin/claude"; bare=; for d in ${PATH//:/ }; do [ -x "$d/claude" ] || bare+=${bare:+:}$d; done
 out=$(PATH=$bare bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed with no claude: $out"
 has "$out" "review skipped"
+# A test listed in checks.prePush.skipUnless runs only when the push changes a path it names (orchestrator: 28s of CPU).
+python3 -I - "$ROOT/config/config.json" <<'CFG'
+import json, sys
+real = json.load(open(sys.argv[1]))["checks"]["prePush"]["skipUnless"]
+assert "tests/test-orchestrator.sh" in real, "checks.prePush.skipUnless lost the orchestrator test"
+c = json.load(open("config/config.json")); c["checks"] = {"prePush": {"skipUnless": {"tests/o.sh": ["orchestrator/"]}}}
+json.dump(c, open("config/config.json", "w"))
+CFG
+echo 'echo orch-ran; exit 1' > tests/o.sh; git add -A; git commit -qm orch-test; git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD
+echo 'echo other' > tests/d.sh; git add -A; git commit -qm other
+out=$(PATH=$bare bash "$ROOT/.githooks/pre-push" 2>&1) || fail "a push that touches no orchestrator/ path still ran tests/o.sh: $out"
+has "$out" "skipped tests/o.sh"
+mkdir -p orchestrator; echo x > orchestrator/x; git add -A; git commit -qm orch
+exits 1 env PATH="$bare" bash "$ROOT/.githooks/pre-push"; has "$out" "orch-ran"
+# A move out of orchestrator/ counts too: git's rename detection would list only the new path.
+git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD; mkdir -p lib; git mv orchestrator/x lib/x; git commit -qm move
+exits 1 env PATH="$bare" bash "$ROOT/.githooks/pre-push"; has "$out" "orch-ran"
 echo x > untracked
 refuses bash "$ROOT/.githooks/pre-push"
 echo PASS
