@@ -97,6 +97,9 @@ done
 # A skill copied without its hooks/ says so.
 cp -r "$ROOT/skills/planning-with-files" "$TMP/lone"
 has "$(sh "$TMP/lone/scripts/plan-doctor.sh")" "hooks/ not found beside this skill"
+# With realpath and readlink failing, a trusted python still resolves paths, as the hooks' canonicalize does: no false alarm.
+mkdir "$TMP/failcanon"; for c in realpath readlink; do printf '#!/bin/sh\nexit 1\n' > "$TMP/failcanon/$c"; chmod +x "$TMP/failcanon/$c"; done
+out=$(PATH="$TMP/failcanon:$PATH" PWF_TRUSTED_PYTHON="$(command -v python3)" sh "$PWF/plan-doctor.sh"); lacks "$out" "nothing resolves"; has "$out" "canonicalizer: /"
 # A tampered autonomous plan is reported with the way out.
 repo "with space."
 init_plan --autonomous "Auto"
