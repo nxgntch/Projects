@@ -168,8 +168,6 @@ _STACK_QUERY_NAMES = {
 
 AVAILABLE_STACKS = list(STACK_CONFIG.keys())
 
-_INDEX_VERSION = 2
-
 # Search calibration uses evidence coverage first; raw BM25 floors are kept
 # domain-specific because corpora vary greatly in size and document length.
 # Values are intentionally conservative.
@@ -187,22 +185,15 @@ _NO_THRESHOLD = {"min_score": 0.0, "min_coverage": 0.0}
 _STYLE_IDENTITY_FIELDS = ("Style ID", "Style Category", "Aliases")
 _LANDING_IDENTITY_FIELDS = ("Pattern ID", "Pattern Name", "Aliases")
 _DOMAIN_QUERY_REWRITES = {
-    "color": {term: None for term in (
-        "color", "palette", "hex", "rgb", "token", "semantic",
-        "destructive", "muted", "foreground")},
     "landing": {"testimonial": "testimonials"},
-    "style": {"css": None, "implementation": None, "variable": None,
-              "checklist": None, "tailwind": None},
     "ux": {"ux": "accessibility", "usability": "accessibility",
            "wcag": "accessibility"},
     "google-fonts": {"typography": "font"},
-    "icons": {"lucide": None, "symbol": None, "glyph": None, "pictogram": None},
-    "gsap": {"gsap": "animation", "quickto": None, "scrolltrigger": "scroll",
-             "flip plugin": None, "splittext": None},
+    "gsap": {"gsap": "animation", "scrolltrigger": "scroll"},
     "react": {"nextjs": "react", "usecallback": "memoization",
               "useeffect": "effects"},
     "web": {"aria": "accessibility", "outline": "focus",
-            "semantic": None, "autocomplete": "input", "preconnect": None},
+            "autocomplete": "input"},
 }
 
 
@@ -325,7 +316,7 @@ class BM25:
 # single --design-system run; avoid re-reading + re-indexing the same file
 # repeatedly in one process.
 _csv_cache = {}   # filepath -> rows
-_bm25_cache = {}  # (path, fields, scorer version, variant) -> index
+_bm25_cache = {}  # (path, fields, variant) -> index
 
 
 def _load_csv(filepath):
@@ -341,8 +332,8 @@ def _load_csv(filepath):
 
 
 def _get_bm25(filepath, search_cols, data, cache_variant=""):
-    """Fitted index with cache identity covering fields and scorer version."""
-    key = (filepath, tuple(search_cols), _INDEX_VERSION, cache_variant)
+    """Fitted index, cached per file, search fields and variant."""
+    key = (filepath, tuple(search_cols), cache_variant)
     if key in _bm25_cache:
         return _bm25_cache[key]
 

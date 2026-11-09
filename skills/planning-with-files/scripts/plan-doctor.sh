@@ -32,11 +32,11 @@ info "uname: $(uname -s 2>/dev/null || echo unknown)"
 [ "${PLANNING_DISABLED:-}" = "1" ] && warn "PLANNING_DISABLED=1 is set — every hook exits immediately in this environment"
 
 # --- [1] canonicalizer probe -------------------------------------------------
-CANON="$(realpath . 2>/dev/null)" || CANON=""
-[ -z "${CANON}" ] && { CANON="$(readlink -f . 2>/dev/null)" || CANON=""; }
+# The hooks' own canonicalize: realpath, then readlink -f, then PWF_TRUSTED_PYTHON.
+CANON="$(canonicalize .)" || CANON=""
 case "${CANON}" in
     '')
-        warn "no realpath/readlink canonicalizer answered — nothing resolves; set PWF_TRUSTED_PYTHON=<absolute python3 path>"
+        warn "no canonicalizer answered (realpath, readlink -f or PWF_TRUSTED_PYTHON) — nothing resolves; set PWF_TRUSTED_PYTHON=<absolute python3 path>"
         ;;
     *\\*)
         info "canonicalizer emits Windows-style paths (${CANON}) — handled here; older planning-with-files resolved nothing on this machine"

@@ -732,8 +732,7 @@ def format_ascii_box(design_system: dict) -> str:
         content = f"│     {swatch}{label + ':':18s} {hex_val:10s} ({css_var})"
         lines.append(ansi_ljust(content, BOX_WIDTH) + "│")
     if colors.get("notes"):
-        for line in wrap_text(f"Notes: {colors.get('notes', '')}", "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(f"Notes: {colors.get('notes', '')}")
 
     # Typography section
     lines.append(section_header("TYPOGRAPHY", BOX_WIDTH))
@@ -750,25 +749,21 @@ def format_ascii_box(design_system: dict) -> str:
     # Key Effects section
     if effects:
         lines.append(section_header("KEY EFFECTS", BOX_WIDTH))
-        for line in wrap_text(effects, "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(effects)
 
     # Motion section (GSAP skeleton, only if --motion dial was set)
     if motion_snippet:
         lines.append(section_header("MOTION", BOX_WIDTH))
         add_wrapped(f"{motion_snippet.get('Category', '')} ({motion_snippet.get('Intensity Tier', '')})", "│  ")
         add_wrapped(f"Trigger: {motion_snippet.get('Trigger', '')} | Duration: {motion_snippet.get('Duration', '')} | Easing: {motion_snippet.get('Easing', '')}")
-        for line in wrap_text(f"GSAP: {motion_snippet.get('GSAP Snippet', '')}", "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(f"GSAP: {motion_snippet.get('GSAP Snippet', '')}")
         if motion_snippet.get("Framework Notes"):
-            for line in wrap_text(f"Framework: {motion_snippet.get('Framework Notes', '')}", "│     ", BOX_WIDTH):
-                lines.append(line.ljust(BOX_WIDTH) + "│")
+            add_wrapped(f"Framework: {motion_snippet.get('Framework Notes', '')}")
 
     # Anti-patterns section
     if anti_patterns:
         lines.append(section_header("AVOID", BOX_WIDTH))
-        for line in wrap_text(anti_patterns, "│     ", BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+        add_wrapped(anti_patterns)
 
     # Pre-Delivery Checklist section
     lines.append(section_header("PRE-DELIVERY CHECKLIST", BOX_WIDTH))
@@ -1391,44 +1386,15 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append("## Page-Specific Rules")
     lines.append("")
     
-    # Layout Overrides
-    lines.append("### Layout Overrides")
-    lines.append("")
-    layout = page_overrides.get("layout", {})
-    if layout:
-        for key, value in layout.items():
-            lines.append(f"- **{key}:** {value}")
-    else:
-        lines.append("- No overrides — use Master layout")
-    lines.append("")
-    
-    # Spacing Overrides
-    lines.append("### Spacing Overrides")
-    lines.append("")
-    spacing = page_overrides.get("spacing", {})
-    if spacing:
-        for key, value in spacing.items():
-            lines.append(f"- **{key}:** {value}")
-    else:
-        lines.append("- No overrides — use Master spacing")
-    lines.append("")
-    
-    # Typography Overrides
-    lines.append("### Typography Overrides")
-    lines.append("")
-    lines.append("- No overrides — use Master typography")
-    lines.append("")
-    
-    # Color Overrides
-    lines.append("### Color Overrides")
-    lines.append("")
-    colors = page_overrides.get("colors", {})
-    if colors:
-        for key, value in colors.items():
-            lines.append(f"- **{key}:** {value}")
-    else:
-        lines.append("- No overrides — use Master colors")
-    lines.append("")
+    for title, key, master in (("Layout", "layout", "layout"), ("Spacing", "spacing", "spacing"),
+                               ("Typography", None, "typography"), ("Color", "colors", "colors")):
+        lines.append(f"### {title} Overrides")
+        lines.append("")
+        values = page_overrides.get(key, {}) if key else {}
+        lines.extend(f"- **{k}:** {v}" for k, v in values.items())
+        if not values:
+            lines.append(f"- No overrides — use Master {master}")
+        lines.append("")
     
     # Component Overrides
     lines.append("### Component Overrides")
@@ -1446,12 +1412,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append("")
     lines.append("## Page-Specific Components")
     lines.append("")
-    unique_components = page_overrides.get("unique_components", [])
-    if unique_components:
-        for comp in unique_components:
-            lines.append(f"- {comp}")
-    else:
-        lines.append("- No unique components for this page")
+    lines.append("- No unique components for this page")
     lines.append("")
     
     # Recommendations
@@ -1459,10 +1420,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append("")
     lines.append("## Recommendations")
     lines.append("")
-    recommendations = page_overrides.get("recommendations", [])
-    if recommendations:
-        for rec in recommendations:
-            lines.append(f"- {rec}")
+    lines.extend(f"- {rec}" for rec in page_overrides.get("recommendations", []))
     lines.append("")
     
     return "\n".join(lines)

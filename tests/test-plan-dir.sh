@@ -3,6 +3,8 @@
 # All three hooks pick the same plan: a broken PLAN_ID or PWF_PLAN_ROOT selects none, a valid absolute pin its root plan.
 . "$(dirname "$0")/lib.bash"
 repo
+# A name with no letters or digits gets the slug "untitled"; a second one the next free number, as any clash does.
+( repo; init_plan '!!!'; init_plan '???'; d=$(date +%Y-%m-%d); [ -d "$PLANNING/$d-untitled" ] && [ -d "$PLANNING/$d-untitled-2" ] ) || fail "two unnamed plans did not get <date>-untitled and <date>-untitled-2"
 init_plan "Demo Task"
 [ ! -f task_plan.md ] && ls "$PLANNING"/*/task_plan.md >/dev/null || fail "a named plan must live only in $PLANNING/<slug>/, not at the root"
 bash "$ROOT/hooks/plan-inject.sh" | grep -q "ACTIVE PLAN"
@@ -95,6 +97,9 @@ done
 # A skill copied without its hooks/ says so.
 cp -r "$ROOT/skills/planning-with-files" "$TMP/lone"
 has "$(sh "$TMP/lone/scripts/plan-doctor.sh")" "hooks/ not found beside this skill"
+# With realpath and readlink failing, a trusted python still resolves paths, as the hooks' canonicalize does: no false alarm.
+mkdir "$TMP/failcanon"; for c in realpath readlink; do printf '#!/bin/sh\nexit 1\n' > "$TMP/failcanon/$c"; chmod +x "$TMP/failcanon/$c"; done
+out=$(PATH="$TMP/failcanon:$PATH" PWF_TRUSTED_PYTHON="$(command -v python3)" sh "$PWF/plan-doctor.sh"); lacks "$out" "nothing resolves"; has "$out" "canonicalizer: /"
 # A tampered autonomous plan is reported with the way out.
 repo "with space."
 init_plan --autonomous "Auto"

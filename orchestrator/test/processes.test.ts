@@ -17,6 +17,26 @@ vi.setConfig({ testTimeout: 30000 });
 
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 
+/** A git repo with one empty commit, which a run needs to start. */
+const gitRoot = () => {
+  const root = mkdtempSync(join(tmpdir(), "cli-"));
+  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
+  return root;
+};
+
+/** A folder with a stand-in claude: "full" answers each step by the --json-schema it is given, so a run finishes; "asks"
+ * always asks "Which pages?" and logs each call to <bin>/claude.calls. */
+const fakeClaude = (kind: "full" | "asks") => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: kind === "full" ? "ok" : "", structured_output: out, usage: {} });
+  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
+  const script = kind === "full"
+    ? `case "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`
+    : `echo call >> "$0.calls"\necho '${answer({ ...spec, question: "Which pages?", topic: null, spec: null })}'\n`;
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\n${script}`, { mode: 0o755 });
+  return bin;
+};
+
 /** Runs the cli as spawnSync would, without blocking the event loop that the concurrent tests share. */
 const cli = (args: string[], options: { env?: NodeJS.ProcessEnv; timeout?: number; input?: string } = {}) =>
   new Promise<{ status: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((done) => {
@@ -96,11 +116,8 @@ test("a claude-code step that hangs is stopped after stepTimeoutSeconds", async 
 }, 10000);
 
 test.concurrent("--auto stops a model that asks again after the auto answer, after two brainstorm calls", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
-  const bin = mkdtempSync(join(tmpdir(), "bin-"));
-  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
-  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const root = gitRoot();
+  const bin = fakeClaude("asks");
   const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
   expect(r.status).toBe(1);
   expect(String(r.stderr)).toContain("asked again in --auto");
@@ -132,17 +149,8 @@ const checkpointOf = (root: string, stdout: string) =>
   SqliteSaver.fromConnString(join(root, paths.planning, settings.checkpointFile)).getTuple({ configurable: { thread_id: String(stdout).match(/Thread (\S+);/)![1] } });
 
 test.concurrent("a finished run leaves no checkpoints behind", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
-  const bin = mkdtempSync(join(tmpdir(), "bin-"));
-  // Each step's answer, picked by the structured output its --json-schema asks for; implement has none.
-  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
-  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
-  writeFileSync(
-    join(bin, "claude"),
-    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
-    { mode: 0o755 },
-  );
+  const root = gitRoot();
+  const bin = fakeClaude("full");
   const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
   expect(r.status, String(r.stderr)).toBe(0);
   expect(await checkpointOf(root, String(r.stdout))).toBeUndefined();
@@ -151,11 +159,8 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
 }, 40000);
 
 test.concurrent("--auto gives one automatic answer per run, across resumes", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
-  const bin = mkdtempSync(join(tmpdir(), "bin-"));
-  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
-  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const root = gitRoot();
+  const bin = fakeClaude("asks");
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   const first = await cli(["--root", root, "--auto", "x"], { env, timeout: 30000 });
   expect(first.stderr).toContain("asked again in --auto");
@@ -166,32 +171,16 @@ test.concurrent("--auto gives one automatic answer per run, across resumes", asy
 }, 40000);
 
 test.concurrent("answers piped in before each question is asked are all used", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
-  const bin = mkdtempSync(join(tmpdir(), "bin-"));
-  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
-  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
-  writeFileSync(
-    join(bin, "claude"),
-    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
-    { mode: 0o755 },
-  );
+  const root = gitRoot();
+  const bin = fakeClaude("full");
   const r = await cli(["--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000, input: "y\ny\n3\n" });
   expect(r.status, r.stderr).toBe(0);
   expect(r.stdout).toContain("Done: every check passed");
 }, 40000);
 
 test.concurrent("on a terminal, an Enter pressed before a question is asked does not answer it", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
-  const bin = mkdtempSync(join(tmpdir(), "bin-"));
-  const answer = (out: unknown) => JSON.stringify({ is_error: false, stop_reason: "end_turn", result: "ok", structured_output: out, usage: {} });
-  const spec = { question: null, topic: "T", spec: "spec", notes: null, design: null };
-  writeFileSync(
-    join(bin, "claude"),
-    `#!/bin/sh\ncat >/dev/null\ncase "$*" in\n*'"findings"'*) echo '${answer({ findings: [] })}' ;;\n*'"tasks"'*) echo '${answer(validPlan)}' ;;\n*'"question"'*) echo '${answer(spec)}' ;;\n*) echo '${answer(undefined)}' ;;\nesac\n`,
-    { mode: 0o755 },
-  );
+  const root = gitRoot();
+  const bin = fakeClaude("full");
   // python's pty puts the cli on a real terminal (stdin.isTTY), as a person runs it.
   const child = spawn("python3", ["-c", "import pty, sys; pty.spawn(sys.argv[1:])", "node", new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "x"], {
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
@@ -213,11 +202,8 @@ test.concurrent("on a terminal, an Enter pressed before a question is asked does
 }, 30000);
 
 test.concurrent("an interactive run is not cut off by the --auto step cap: the person replying bounds it", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cli-"));
-  execSync("git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init", { cwd: root });
-  const bin = mkdtempSync(join(tmpdir(), "bin-"));
-  const asks = { is_error: false, stop_reason: "end_turn", result: "", structured_output: { question: "Which pages?", topic: null, spec: null, notes: null, design: null }, usage: {} };
-  writeFileSync(join(bin, "claude"), `#!/bin/sh\ncat >/dev/null\necho call >> "$0.calls"\necho '${JSON.stringify(asks)}'\n`, { mode: 0o755 });
+  const root = gitRoot();
+  const bin = fakeClaude("asks");
   const want = settings.recursionLimit / 2 + 10; // rounds past the point the cap would stop a --auto run
   const child = spawn("node", [new URL("../src/cli.ts", import.meta.url).pathname, "--root", root, "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
   let asked = 0, stderr = "";
@@ -272,6 +258,29 @@ test("a claude that exits without reading a long prompt rejects with its own mes
   try {
     const deps = modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false });
     for (let i = 0; i < 5; i++) await expect(deps.plan({ spec: "x".repeat(40000), feedback: null })).rejects.toThrow(/unknown option '--tools'/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}, 20000);
+
+test("a claude reply whose multibyte characters straddle a pipe read arrives whole", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  // The em dashes sit across byte 65536, where the pipe hands node its first chunk.
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/usr/bin/env python3
+import sys
+sys.stdin.read()
+pre = '{"is_error": false, "stop_reason": "end_turn", "result": "ok", "usage": {}, "structured_output": {"title": "T", "constraints": "", "tasks": [{"title": "t", "brief": "b", "verify": "true", "red": false}], "markdown": "'
+sys.stdout.write(pre + "a" * (65531 - len(pre.encode())) + "\u2014" * 20 + '"}}\\n')
+`,
+    { mode: 0o755 },
+  );
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    const plan = await modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }).plan({ spec: "s", feedback: null });
+    expect(plan.markdown).not.toContain("\uFFFD");
+    expect(plan.markdown.endsWith("\u2014".repeat(20))).toBe(true);
   } finally {
     vi.unstubAllEnvs();
   }

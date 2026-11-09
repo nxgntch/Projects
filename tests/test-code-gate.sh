@@ -5,11 +5,9 @@
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"add it"}}' > "$T/plain.jsonl"
-load() { printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"projects:%s"}}]}}\n' "$1"; }
-{ cat "$T/plain.jsonl"; load ponytail; } > "$T/ponytail.jsonl"
-{ cat "$T/ponytail.jsonl"; load test-driven-development; } > "$T/both.jsonl"
-edit() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"%s","tool_input":{"file_path":"%s"}}' "$1" "$T/$2.jsonl" "${4:-Edit}" "$3" | bash "$ROOT/hooks/code-gate.sh" claude; }
-deny='"permissionDecision":"deny"'
+{ cat "$T/plain.jsonl"; skill_line ponytail; } > "$T/ponytail.jsonl"
+{ cat "$T/ponytail.jsonl"; skill_line test-driven-development; } > "$T/both.jsonl"
+edit() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"%s","tool_input":{"file_path":"%s"}}' "$1" "$T/$2.jsonl" "${4:-Edit}" "$3" | bash "$ROOT/hooks/code-gate.sh"; }
 out=$(edit s1 plain src/app.py); has "$out" "$deny"; has "$out" projects:ponytail; has "$out" projects:test-driven-development
 [ "$(edit s1 plain src/app.py)" = "{}" ] || fail "the gate denied twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
@@ -28,5 +26,5 @@ has "$(CLAUDE_PROJECT_DIR=/proj edit s7 plain src/app.py)" "$deny"
 has "$(edit s10 plain /tmp/x.py)" "$deny"   # no project dir known: unchanged
 has "$(edit s3 ponytail src/app.py)" "$deny"
 [ "$(edit s4 both src/app.py)" = "{}" ] || fail "the gate denied an edit after both skills loaded"
-[ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh" claude)" = "{}" ] || fail "the gate denied a call with no session or transcript"
+[ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS

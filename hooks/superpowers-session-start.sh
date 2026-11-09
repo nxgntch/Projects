@@ -50,21 +50,7 @@ done
 
 . "$SCRIPT_DIR/json.sh"
 
-contract_escaped=$(escape_for_json "$contract_content")
-session_context="<EXTREMELY_IMPORTANT>\n${contract_escaped}\n</EXTREMELY_IMPORTANT>"
-
 # Through cat when there is one: on Windows + Git Bash the host can close stdout before printf
 # finishes, and printf's EPIPE then shows as a write error every session.
-emit_json() {
-  # shellcheck disable=SC2059 # every caller passes a literal format string
-  if command -v cat >/dev/null 2>&1; then printf "$@" | cat; else printf "$@"; fi
-}
-
-if [ "${1:-}" = "claude" ]; then
-  emit_json '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$session_context"
-  exit 0
-fi
-
-# Cursor workspace hooks expect additional_context
-emit_json '{\n  "additional_context": "%s"\n}\n' "$session_context"
-exit 0
+reply() { hook_context "${1:-cursor}" SessionStart "<EXTREMELY_IMPORTANT>"$'\n'"$contract_content"$'\n'"</EXTREMELY_IMPORTANT>"; }
+if command -v cat >/dev/null 2>&1; then reply "${1:-}" | cat; else reply "${1:-}"; fi

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # What the docs and configs point at still exists, the docs agree with config/config.json, and shipped changes bump the version.
 . "$(dirname "$0")/lib.bash"
-version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'; }
-v=$(version < .claude-plugin/plugin.json)
+v=$(json '["version"]' < .claude-plugin/plugin.json)
 # Read every config value first: a missing key stops the test here under set -e, never as an empty loop.
 NAME=$(get plugin.name)
 RUNS=$(get hooks.run)
@@ -38,13 +37,11 @@ for p in $(grep -rohE '\$\{?CLAUDE_PLUGIN_ROOT\}?/[A-Za-z0-9_./-]+' skills hooks
   [ -e "$p" ] || fail "\${CLAUDE_PLUGIN_ROOT}/$p is missing"
 done
 
-# Every hook script the config wires up, for any tool, exists.
-for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
-  [ -f "hooks/$s" ] || fail "hooks/$s is wired as a hook but missing"
-done
-# ...and README's Hooks list names it: no doc names a new script, so the pre-push review has none to check.
+# Every hook script the config wires up, for any tool, exists, and README's Hooks list names it: no doc names a new
+# script, so the pre-push review has none to check.
 HOOKS_LIST=$(sed -n '/^### Hooks$/,/^#/p' README.md | grep '^- `' || true)
 for s in $(echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep '\.sh$' | sort -u); do
+  [ -f "hooks/$s" ] || fail "hooks/$s is wired as a hook but missing"
   printf '%s\n' "$HOOKS_LIST" | grep -qF -- "- \`$s\`" || fail "hooks/$s is wired as a hook but README's Hooks list does not name it"
 done
 # ...and each mode a hook entry runs it in (observe.sh gate) is in that script's own line: a new mode of an existing script went undescribed once.
@@ -313,7 +310,7 @@ for n in $SETTINGS; do echo "$READ" | grep -qx "$n" || fail "$n is in config set
 while read -r n d; do
   used=$(grep -ohE "\\\$\{$n:-[^}]*\}" $SCRIPTS | grep -vF ":-}" | sort -u)  # `${N:-}` only tests for unset, it is no default
   [ "$used" = "\${$n:-$d}" ] || fail "config settings say $n defaults to $d; scripts fall back to: ${used:-nothing}"
-done < <(sed -n 's/^| `\([A-Z_]*\)` |.*default \([^ ;,]*[^ ;,.]\).*/\1 \2/p' docs/settings.md)
+done < <(defaults)
 # No script restates a setting's default beside its name; the ${NAME:-default} fallback above is the one copy.
 for n in $(sed -n 's/^| `\([A-Z_]*\)` |.*default .*/\1/p' docs/settings.md); do
   hit=$(grep -nw "$n" $SCRIPTS | grep -iw default || true)
@@ -494,7 +491,7 @@ done
 plugin_config() { python3 -I -c 'import json,sys; c = json.load(sys.stdin); c.pop("orchestrator", None); print(json.dumps(c, sort_keys=True))'; }
 if ! git diff --quiet "$base" -- $SHIPPED ':!config/config.json' ||
    [ "$(git show "$base:config/config.json" | plugin_config)" != "$(plugin_config < config/config.json)" ]; then
-  old=$(git show "$base:.claude-plugin/plugin.json" | version)
+  old=$(git show "$base:.claude-plugin/plugin.json" | json '["version"]')
   [ "$old" != "$v" ] && [ "$(printf '%s\n' "$old" "$v" | sort -V | tail -1)" = "$v" ] ||
     fail "shipped files changed since origin/$BRANCH; raise plugin.version above $old in config/config.json and run scripts/sync-config.py"
 fi

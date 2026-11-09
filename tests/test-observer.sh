@@ -178,7 +178,6 @@ done
 export XDG_CACHE_HOME="$T/cache"
 sk() { printf '{"session_id":"%s","transcript_path":"%s","tool_input":{"skill":"%s"}}' "$1" "$T/$1.jsonl" "$N:$2" | bash "$O" gate claude; }
 loaded() { printf '{"name":"Skill","input":{"skill":"%s"}}\n' "$N:$2" >> "$T/$1.jsonl"; }
-deny='"permissionDecision":"deny"'
 out=$(sk n1 other-thing); has "$out" "$deny"
 has "$(echo "$out" | json '["hookSpecificOutput"]["permissionDecisionReason"]')" 'load projects:task-observer'
 [ "$(sk n1 other-thing)" = '{}' ] || fail "the Skill gate asked twice in one session"
@@ -380,6 +379,8 @@ exits 0 bash "$S/new-observation.sh" y; has "$out" "0001-y.md"; has "$out" "NOTE
 # A status: that is empty once its # comment is stripped is refused like a missing one (S13).
 export PWF_OBSERVE_ROOT="$T/status root"; bash "$S/init-workspace.sh" >/dev/null
 exits 1 bash -c 'printf -- "---\nid: 0\nstatus: # note\nsiblings_checked: x\n---\n" | bash "$1" y -' _ "$S/new-observation.sh"; has "$out" "BODY REFUSED"
+# A quoted empty status: "" reads as empty too (the scan's fm_status strips the quotes), so it is refused as well.
+exits 1 bash -c 'printf -- "---\nid: 0\nstatus: \"\"\nsiblings_checked: x\n---\n" | bash "$1" y -' _ "$S/new-observation.sh"; has "$out" "no status: value"
 # Two open files share an id: resolve-observation.sh asks for the file name (T12).
 export PWF_OBSERVE_ROOT="$T/dup root"; bash "$S/init-workspace.sh" >/dev/null
 for x in a b; do printf -- '---\nid: 7\ntitle: t\nstatus: open\nskill: [x]\n---\n' > "$PWF_OBSERVE_ROOT/skill-observations/observation-log/0007-$x.md"; done

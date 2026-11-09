@@ -16,7 +16,6 @@ import json
 import re
 import subprocess
 import sys
-from collections import Counter
 from pathlib import Path
 
 # Loading sync-config.py must not leave a __pycache__ in the shipped scripts/ folder.
@@ -35,7 +34,7 @@ def page_graph(data):
     out = {"nodes": [keep(n, ("id", "label", "community", "community_name", "source_file", "source_location", "file_type"))
                      for n in data["nodes"]],
            "links": [keep(l, ("source", "target", "relation", "confidence", "source_file", "source_location"))
-                     for l in data.get("links", data.get("edges", []))],
+                     for l in data["links"]],
            "hyperedges": [keep(h, ("id", "label", "nodes")) for h in data.get("hyperedges", [])]}
     if data.get("built_at_commit"):
         out["built_at_commit"] = data["built_at_commit"]
@@ -105,12 +104,7 @@ def integrity(page, digests):
 
 def graph_nodes(g):
     """Each file's main node in the code graph (refresh-graph.py's choice), so map entries can open it."""
-    module = script("refresh-graph")
-    by_file = {}
-    for n in g["nodes"]:
-        by_file.setdefault(n.get("source_file"), []).append(n)
-    deg = Counter(x for e in g.get("links", []) if e.get("_origin") != "path" for x in (e["source"], e["target"]))
-    return {f: module.main_node(ns, f, deg) for f, ns in by_file.items() if f}
+    return script("refresh-graph").file_mains(g["nodes"], g["links"])
 
 
 def orchestrator(cfg):
@@ -195,10 +189,9 @@ def data(sync, cfg, graph):
     settings = [{"name": k, "does": v, "script": ""} for k, v in cfg["settings"]["hooks"].items()]
     settings += [{"name": k, "does": v["does"], "script": v["script"]} for k, v in cfg["settings"]["scripts"].items()]
     commit, date = git("log", "-1", "--format=%h %cs").split()
-    branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
     return {
         "plugin": {k: cfg["plugin"][k] for k in ("displayName", "version", "repo", "description")},
-        "built": {"commit": commit, "date": date, "branch": branch},
+        "built": {"commit": commit, "date": date},
         "counts": {"files": len(tracked)},
         "folders": folders,
         "workflow": [{"stage": s, "skill": k, "output": o} for s, k, o in table(text("hooks/contract.md"), "## Default workflow")],

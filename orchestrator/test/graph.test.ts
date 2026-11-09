@@ -24,6 +24,9 @@ function documentedName(folder: "specs" | "plans") {
 }
 const cleanRepo: Shell = async (c) => ({ ok: true, output: c === "git rev-parse HEAD" ? "base-sha\n" : c === "git symbolic-ref --quiet --short HEAD" ? "main\n" : c === "git branch --show-current" ? "orchestrator/add-dark-mode-base-sh\n" : "" });
 
+/** Runs git in a real repo at root, with a committer set, and returns its trimmed output. */
+const gitIn = (root: string) => (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+
 // Git commands go to `git` (logged in `gits`) so `calls` shows only the workflow's own steps and checks.
 function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
   const calls: string[] = [];
@@ -299,7 +302,7 @@ test("minor review findings end the run without a fix round and are kept for the
 
 test("the review's changes leave out the spec and plan the workflow saved", async () => {
   const root = mkdtempSync(join(tmpdir(), "changes-"));
-  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  const git = gitIn(root);
   git("init -q");
   git("commit -q --allow-empty -m base");
   const base = git("rev-parse HEAD");
@@ -328,7 +331,7 @@ test("the review's changes include new, untracked files", async () => {
 
 test("the review's changes end with a summary of every changed file, even when the diff is cut", async () => {
   const root = mkdtempSync(join(tmpdir(), "changes-"));
-  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  const git = gitIn(root);
   git("init -q");
   git("commit -q --allow-empty -m base");
   const base = git("rev-parse HEAD");
@@ -344,7 +347,7 @@ test("the review's changes end with a summary of every changed file, even when t
 
 test("a diff over outputChars but under diffChars reaches the reviewer whole", async () => {
   const root = mkdtempSync(join(tmpdir(), "changes-"));
-  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  const git = gitIn(root);
   git("init -q");
   git("commit -q --allow-empty -m base");
   const base = git("rev-parse HEAD");
@@ -372,7 +375,7 @@ test("friction keeps only the tail of a failed check; debug still gets all of it
 
 test("the summary names a long path in full, so the reviewer can open it", async () => {
   const root = mkdtempSync(join(tmpdir(), "changes-"));
-  const git = (c: string) => execSync(`git -c user.email=t@t -c user.name=t ${c}`, { cwd: root }).toString().trim();
+  const git = gitIn(root);
   git("init -q");
   git("commit -q --allow-empty -m base");
   const base = git("rev-parse HEAD");
