@@ -32,7 +32,9 @@ base=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)}
 mapfile -t tests < <(python3 -I - "$base" <<'PY'
 import glob, json, subprocess, sys
 skip = json.load(open("config/config.json")).get("checks", {}).get("prePush", {}).get("skipUnless", {})
-changed = subprocess.run(["git", "diff", "--name-only", sys.argv[1], "HEAD"], capture_output=True, text=True).stdout.split() if sys.argv[1] else None
+# --no-renames: a move out of a watched path lists its old path too. A failed diff counts as no base: every test runs.
+d = subprocess.run(["git", "diff", "-z", "--no-renames", "--name-only", sys.argv[1], "HEAD"], capture_output=True, text=True) if sys.argv[1] else None
+changed = [f for f in d.stdout.split("\0") if f] if d and d.returncode == 0 else None
 for t in sorted(glob.glob("tests/*.sh")):
     if changed is None or t not in skip or any(f.startswith(p) for f in changed for p in skip[t]):
         print(t)

@@ -79,6 +79,9 @@ out=$(PATH=$bare bash "$ROOT/.githooks/pre-push" 2>&1) || fail "a push that touc
 has "$out" "skipped tests/o.sh"
 mkdir -p orchestrator; echo x > orchestrator/x; git add -A; git commit -qm orch
 exits 1 env PATH="$bare" bash "$ROOT/.githooks/pre-push"; has "$out" "orch-ran"
+# A move out of orchestrator/ counts too: git's rename detection would list only the new path.
+git update-ref "refs/remotes/origin/$(get plugin.branch)" HEAD; mkdir -p lib; git mv orchestrator/x lib/x; git commit -qm move
+exits 1 env PATH="$bare" bash "$ROOT/.githooks/pre-push"; has "$out" "orch-ran"
 echo x > untracked
 refuses bash "$ROOT/.githooks/pre-push"
 echo PASS
