@@ -277,6 +277,29 @@ test("a claude that exits without reading a long prompt rejects with its own mes
   }
 }, 20000);
 
+test("a claude reply whose multibyte characters straddle a pipe read arrives whole", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  // The em dashes sit across byte 65536, where the pipe hands node its first chunk.
+  writeFileSync(
+    join(bin, "claude"),
+    `#!/usr/bin/env python3
+import sys
+sys.stdin.read()
+pre = '{"is_error": false, "stop_reason": "end_turn", "result": "ok", "usage": {}, "structured_output": {"title": "T", "constraints": "", "tasks": [{"title": "t", "brief": "b", "verify": "true", "red": false}], "markdown": "'
+sys.stdout.write(pre + "a" * (65531 - len(pre.encode())) + "\u2014" * 20 + '"}}\\n')
+`,
+    { mode: 0o755 },
+  );
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    const plan = await modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }).plan({ spec: "s", feedback: null });
+    expect(plan.markdown).not.toContain("\uFFFD");
+    expect(plan.markdown.endsWith("\u2014".repeat(20))).toBe(true);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}, 20000);
+
 test("a command killed by a signal has no exit code to report", async () => {
   const r = await shell(tmpdir(), "kill -9 $$");
   expect(r.ok).toBe(false);

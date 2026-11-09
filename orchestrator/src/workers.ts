@@ -86,6 +86,9 @@ function claudeCode(model: string, root: string): Ask {
       const limit = bound(child, settings.stepTimeoutSeconds);
       let out = "";
       let err = "";
+      // Decoded by the stream, so a character split across two pipe reads stays whole.
+      child.stdout.setEncoding("utf8");
+      child.stderr.setEncoding("utf8");
       child.stdout.on("data", (d) => (out += d));
       child.stderr.on("data", (d) => (err += d));
       child.on("error", fail);
