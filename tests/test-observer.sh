@@ -25,6 +25,11 @@ bash "$S/session-start-scan.sh" | grep -q 'parsed: 2' || fail "scan did not pars
 # The Skill hook reads the skill name from its JSON (spaced or not) and passes the lookup on.
 echo '{"tool_input":{"skill": "'"$N"':ponytail","args":"x"}}' | bash "$R/hooks/observe.sh" skill claude | grep -q "$N:ponytail: 1 open observations\\\\n0001-first-one.md" || fail "observe.sh skill lost the lookup"
 [ "$(echo '{"tool_input":{}}' | bash "$R/hooks/observe.sh" skill claude)" = '{}' ] || fail "observe.sh skill without a name"
+# It names at most 5 open observations and says how to list the rest, so a backlog adds no context to each Skill call.
+( export PWF_OBSERVE_ROOT="$T/many"; bash "$S/init-workspace.sh" >/dev/null
+  for i in 1 2 3 4 5 6 7 8; do printf -- '---\nid:\ntitle: t\nstatus: open\nskill: [many]\nsiblings_checked: "none"\n---\n' | bash "$S/new-observation.sh" "many-$i" - >/dev/null; done
+  out=$(echo '{"tool_input":{"skill":"many"}}' | bash "$R/hooks/observe.sh" skill claude)
+  has "$out" "many: 8 open observations"; has "$out" "0005-many-5.md"; lacks "$out" "0006-many-6.md"; has "$out" "and 3 more"; has "$out" "many lists them all" )
 # The scan prints one line per entry with the four fields session start reads; --full prints whole headers.
 export PWF_OBSERVE_ROOT="$T/scan root"; bash "$S/init-workspace.sh" >/dev/null
 L="$PWF_OBSERVE_ROOT/skill-observations/observation-log"
