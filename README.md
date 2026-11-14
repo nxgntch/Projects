@@ -174,10 +174,8 @@ install or run it. This repo commits its own graph (`graphify-out/`).
   post-merge and post-rewrite hooks into `core.hooksPath`, which here is the
   tracked `.githooks/` folder.
 - **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
-  the pre-push hook stops the push; refresh before you push, then republish the
-  repo map artifact once it merges: build it with `python3 scripts/repo-map.py <dir>`
-  and publish `<dir>/index.html` as a Claude artifact with `code-graph.html` and
-  `graph.json` as its files.
+  the pre-push hook stops the push; refresh before you push, then rebuild and
+  republish the repo map (top of this page) once it merges.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
 query the graph before searching files. writing-plans, systematic-debugging
@@ -329,6 +327,8 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - **Baseline:** `bash orchestrator/baseline/run.sh <out-dir>` runs three fixed
   sample tasks and reports tokens, time and whether hidden checks pass; see
   [`orchestrator/baseline/README.md`](orchestrator/baseline/README.md).
+  [`orchestrator/benchmark/README.md`](orchestrator/benchmark/README.md) times it
+  together with the hook and tooling tests.
 - **`--auto`:** runs unattended, e.g. on a schedule. It answers the first question
   with `orchestrator.autoAnswer` (a second one stops the run), approves the spec and plan, and declines every
   command a model asks to run mid-step. The plan's checks still run and decide,
@@ -350,6 +350,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `.githooks/` | `pre-commit`, `pre-push`, `review.md`, `run-tests.sh`: local commit and push gates; how they pick tests and when the review runs is in [`AGENTS.md`](AGENTS.md) |
 | `evals/` | Skill behaviour tests for `claude plugin eval`: a request per case and graders for which skill loads and how it answers; see [`evals/README.md`](evals/README.md) |
 | `.claude/` | `settings.json`: turns off plugins, skills and connectors this repo doesn't use (Slack, Notion, Figma, Linear, Asana, HubSpot and Atlassian, by URL in `deniedMcpServers`), for Claude Code sessions here; denies reading `.env` files, `~/.ssh` and `~/.aws`; two SessionStart hooks: one installs graphify (pinned in `versions`) in a cloud session that lacks it, one turns on the git hooks (`core.hooksPath .githooks`) unless a hooks path is already set |
+| `.kilo/` | Kilo Code project config: `kilo.json` loads root [`AGENTS.md`](AGENTS.md) as its instructions |
 | `.cursor/` | Cursor project config kept as thin as `.claude/`: `rules/agents.mdc` always applies and points at root [`AGENTS.md`](AGENTS.md) (`@AGENTS.md`, same idea as `CLAUDE.md`). Do not commit `hooks.json` or `skills/` here — those come from `scripts/install-cursor.sh` (`~/.cursor` or `--project`) |
 | `graphify-out/` | Knowledge graph of this repo built by graphify: `graph.json`, `GRAPH_REPORT.md`, `manifest.json` and `.graphify_labels.json` (community names); refresh with `scripts/refresh-graph.py` |
 | `docs/` | `specs/` from brainstorming, `plans/` from writing-plans, generated [`settings.md`](docs/settings.md); see [`docs/README.md`](docs/README.md) |

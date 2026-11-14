@@ -11,8 +11,6 @@ verbatim. If your harness cannot message a live subagent, dispatch a fresh
 implementer with the brief path, the report-file path, and the findings —
 the report file is the persistent memory either way.
 
-A finding still open after 3 rounds is stop 4 (projects:systematic-debugging): stop and discuss it.
-
 **Every round:** name the covering test files in the fix message. The
 implementer fixes, re-runs those tests, appends its fix report to the same
 report file, and returns the short contract. Before the re-review, confirm
@@ -34,10 +32,10 @@ Never fix findings yourself in the controller session — controller fixes
 pollute your context and skip review.
 
 **The breaker.** When round 3's re-review still leaves findings open, stop
-dispatching — more rounds won't converge. That is stop 4 (run-ledger.md):
-stop and discuss it with your human partner, bringing your adjudication of
-each open finding; you hold the plan and the cross-task context the reviewer
-lacks. Ledger what is decided in these forms (the final review's residuals
+dispatching — more rounds won't converge. That is stop 4 (run-ledger.md; a
+projects:systematic-debugging escalation): stop and discuss it with your
+human partner, bringing your adjudication of each open finding; you hold the
+plan and the cross-task context the reviewer lacks. Ledger what is decided in these forms (the final review's residuals
 use them too):
 
 - **The reviewer is wrong, or the point is contestable:** park it —

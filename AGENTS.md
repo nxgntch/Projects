@@ -10,7 +10,7 @@ While its tests run, the pre-push hook asks your local Claude Code to review the
 
 On Windows (Git Bash), test-cursor-hooks.sh, test-install-cursor.sh, test-ledger.sh, test-plan-dir.sh, test-plan-select.sh and test-sdd.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
 
-To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. The whole suite runs on Linux in under 2 minutes, and on Windows, where starting processes is slow, in several. While you work, run the tests for what you changed (the pre-commit hook picks them for each commit); the pre-push hook runs every test (bar a `skipUnless` test the push does not touch), so its output is the full-suite run before a push: don't run the whole suite by hand just before pushing.
+To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. The whole suite runs on Linux in under 2 minutes, and on Windows, where starting processes is slow, in several. While you work, run the tests for what you changed (the pre-commit hook picks them for each commit); the pre-push hook's run is the full-suite run before a push: don't run the whole suite by hand just before pushing.
 
 ## When you change X, also update Y
 

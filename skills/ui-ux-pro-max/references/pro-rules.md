@@ -89,7 +89,6 @@ Before delivering app UI code, verify every item below. Start with the process s
 - [ ] Gesture regions avoid nested/conflicting interactions (tap/drag/back-swipe conflicts)
 
 ### Light/Dark Mode
-- [ ] Primary text contrast >=4.5:1 in both light and dark mode
 - [ ] Normal primary and secondary text contrast >=4.5:1 in both light and dark mode
 - [ ] Dividers/borders and interaction states are distinguishable in both modes
 - [ ] Modal/drawer scrim is measured against the real background and preserves foreground legibility

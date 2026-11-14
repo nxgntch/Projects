@@ -12,18 +12,12 @@ with it: `writing-plans` and `planning-with-files` say so and offer to carry the
 files in the reply; `writing-plans` also offers, as a second choice, to commit the
 plan on the work branch.
 
-A spec records a decision on its date and is not updated afterwards. The
-current rules are [`AGENTS.md`](../AGENTS.md), [`hooks/contract.md`](../hooks/contract.md)
-and the skills. Dated files under `specs/` below are historical records: they may
-name old paths, repos, or plans that later changed; do not treat them as living
-docs.
+A spec records a decision on its date and is not updated afterwards, so it may
+name old paths, repos, or plans that later changed. The current rules are
+[`AGENTS.md`](../AGENTS.md), [`hooks/contract.md`](../hooks/contract.md) and the skills.
 
 Environment variables the hooks and planning scripts read:
 [`settings.md`](settings.md) (generated from `config/config.json`).
-
-Track phase progress for the active task in the planning-with-files
-files (`task_plan.md`, `findings.md`, `progress.md`) in
-`.planning/<id>/` — those remain the durable session memory.
 
 ## Historical specs
 

@@ -4,17 +4,13 @@ Use this file as the durable roadmap for the task. Create it before complex work
 
 ## Goal
 
-State the intended end result in one clear sentence.
-
-[One sentence describing the end state]
+[One sentence: the intended end result]
 
 Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
 ## Next Step
 
-Record the single action that should happen next. Update it whenever the active phase or immediate action changes.
-
-[The single next action. Update whenever phase status changes.]
+[The single next action. Update it whenever the active phase or immediate action changes.]
 
 ## Phases
 
@@ -85,10 +81,3 @@ Record each distinct error, the attempt number, and the resolution. Change the a
 | Error | Attempt | Resolution |
 |-------|---------|------------|
 |       | 1       |            |
-
-## Notes
-
-- Update phase status as work progresses: `pending` to `in_progress` to `complete`.
-- Re-read the goal and next step before major decisions.
-- Log errors promptly so failed approaches are not repeated.
-- Keep the plan as lean as the code: no optional phases for speculative work.

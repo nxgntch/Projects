@@ -12,15 +12,11 @@ Use this file as the durable roadmap for a long-running, autonomous, gated, or m
 
 ## Goal
 
-State the intended end result in one clear sentence.
-
-[One sentence describing the end state]
+[One sentence: the intended end result]
 
 ## Next Step
 
-Record the single action that should happen next. Update it whenever the active phase or immediate action changes.
-
-[The single next action. Update whenever phase status changes.]
+[The single next action. Update it whenever the active phase or immediate action changes.]
 
 Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
@@ -93,10 +89,3 @@ Record each distinct error, the attempt number, and the resolution. Change the a
 | Error | Attempt | Resolution |
 |-------|---------|------------|
 |       | 1       |            |
-
-## Notes
-
-- Update phase status as work progresses: `pending` to `in_progress` to `complete`.
-- Re-read the goal and next step before major decisions.
-- Log errors promptly so failed approaches are not repeated.
-- Keep plan edits serialized when multiple agents are active.
