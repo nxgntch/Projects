@@ -8,7 +8,9 @@ Use this file as the durable roadmap for a data analytics or exploration session
 
 ## Next Step
 
-[The single next analytical action. Update it whenever the active phase or immediate action changes.]
+Update this whenever the active phase or immediate action changes.
+
+[The single next analytical action]
 
 Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
@@ -73,7 +75,7 @@ Record analytical choices, including tests, filters, exclusions, and their ratio
 
 ## Errors Encountered
 
-Record each distinct error, the attempt number, and the resolution. Change the approach before retrying a failed action.
+Record each distinct error or blocker, the attempt number, and the resolution. Change the approach before retrying a failed action.
 
 | Error | Attempt | Resolution |
 |-------|---------|------------|

@@ -10,11 +10,13 @@ Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
 ## Next Step
 
-[The single next action. Update it whenever the active phase or immediate action changes.]
+Update this whenever the active phase or immediate action changes.
+
+[The single next action]
 
 ## Phases
 
-Break the task into three to seven verifiable phases. Prefer fewer phases when the goal is small. Use only `pending`, `in_progress`, or `complete` for each status.
+Break the task into three to seven verifiable phases. Prefer fewer phases when the goal is small, and add none for speculative work. Use only `pending`, `in_progress`, or `complete` for each status.
 
 ### Phase 1: Requirements & Discovery
 
@@ -76,7 +78,7 @@ Record significant choices and the reason for each one.
 
 ## Errors Encountered
 
-Record each distinct error, the attempt number, and the resolution. Change the approach before retrying a failed action.
+Record each distinct error or blocker, the attempt number, and the resolution. Change the approach before retrying a failed action.
 
 | Error | Attempt | Resolution |
 |-------|---------|------------|

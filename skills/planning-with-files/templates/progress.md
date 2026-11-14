@@ -1,6 +1,6 @@
 # Progress Log
 
-Use this file as the chronological record of work performed, files changed, validation results, and errors.
+Use this file as the chronological record of work performed, files changed, and validation results; errors go in `task_plan.md`.
 
 ## Session: [DATE]
 
@@ -11,8 +11,6 @@ Use this file as the chronological record of work performed, files changed, vali
 - Actions taken:
   -
 - Files created/modified:
-  -
-- Skipped (ponytail):
   -
 
 Use the same status values as `task_plan.md`: `pending`, `in_progress`, or `complete`. Add concrete actions and paths as the phase advances.

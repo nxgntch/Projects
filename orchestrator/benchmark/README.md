@@ -9,7 +9,7 @@ Runs the existing orchestrator baseline and tests as one timed benchmark; it cha
 3. **Repository tooling:** representative repository tests.
 4. **Full suite (optional):** every `tests/test-*.sh`, when `PROJECTS_BENCHMARK_FULL=1`.
 
-It needs what the tests need ([`AGENTS.md`](../../AGENTS.md)), `npm ci` in `orchestrator/` included. From the repository root:
+It needs what the tests need ([`AGENTS.md`](../../AGENTS.md)), and for the orchestrator track Node and `npm ci` in `orchestrator/`. From the repository root:
 
 ```bash
 bash orchestrator/benchmark/run.sh /tmp/projects-benchmark

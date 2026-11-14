@@ -16,7 +16,9 @@ Use this file as the durable roadmap for a long-running, autonomous, gated, or m
 
 ## Next Step
 
-[The single next action. Update it whenever the active phase or immediate action changes.]
+Update this whenever the active phase or immediate action changes.
+
+[The single next action]
 
 Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
@@ -84,7 +86,7 @@ Record significant choices and the reason for each one.
 
 ## Errors Encountered
 
-Record each distinct error, the attempt number, and the resolution. Change the approach before retrying a failed action.
+Record each distinct error or blocker, the attempt number, and the resolution. Change the approach before retrying a failed action.
 
 | Error | Attempt | Resolution |
 |-------|---------|------------|
