@@ -8,9 +8,7 @@
 Either skill uses a different location if the user asks for one.
 
 A cloud session's container is discarded when it ends, taking git-ignored plans
-with it: `writing-plans` and `planning-with-files` say so and offer to carry the
-files in the reply; `writing-plans` also offers, as a second choice, to commit the
-plan on the work branch.
+with it; `writing-plans` and `planning-with-files` say how they handle that.
 
 A spec records a decision on its date and is not updated afterwards, so it may
 name old paths, repos, or plans that later changed. The current rules are
