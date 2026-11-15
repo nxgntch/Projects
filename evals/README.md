@@ -4,7 +4,7 @@ Behaviour tests for the skills, run with `claude plugin eval`. Every skill has a
 
 | Tag | Meaning |
 | --- | --- |
-| `gate` | Passes today; run these locally before merging a skill change; a score below the threshold fails. Tag a case `gate` only after 10 runs (two batches) scoring 0.9 or more: a case that passes 7 runs in 10 clears one 5-run batch at 0.8 about half the time |
+| `gate` | Passes today; a score below the threshold fails. Tag a case `gate` only after 10 runs (two batches) scoring 0.9 or more: a case that passes 7 runs in 10 clears one 5-run batch at 0.8 about half the time |
 | `known-gap` | Fails today: the skill does not load (fix its description), or it loads but answers fall short of what it demands (fix its body); then move the case to `gate` |
 
 Run them locally (each run costs a few cents; the gate tag is `evals.tag` in `config/config.json`):

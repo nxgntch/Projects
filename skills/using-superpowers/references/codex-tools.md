@@ -54,9 +54,7 @@ two-thirds of all wait calls were short polls that timed out.
   bounded stretches: `wait_agent` with `timeout_ms` 300000-600000
   (5-10 minutes). After each stretch — wake or timeout — post one
   status line, run `list_agents`, and chase any child that finished
-  without reporting. Never stack polls shorter than five minutes; the
-  event subscription wakes a bounded stretch just as fast as a short
-  one.
+  without reporting. Never stack polls shorter than five minutes.
 - Completion mail cannot wake an idle controller (it is delivered
   without triggering a turn); covering that idle window is
   `wait_agent`'s only job. A stretch that times out with no activity

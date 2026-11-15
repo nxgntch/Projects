@@ -1,6 +1,6 @@
-# Findings & Decisions
+# Findings
 
-Use this file as the durable record of analytics data sources, hypotheses, query results, statistical evidence, and decisions.
+Use this file as the durable record of analytics data sources, hypotheses, query results, and statistical evidence. Decisions and errors go in `task_plan.md`.
 
 ## Data Sources
 
@@ -36,20 +36,6 @@ Record the test, p-value, effect size, and evidence-supported conclusion.
 |------|---------|-------------|------------|
 |      |         |             |            |
 
-## Technical Decisions
-
-Record analytical method choices and their rationale.
-
-| Decision | Rationale |
-|----------|-----------|
-|          |           |
-
-## Issues Encountered
-
-| Issue | Resolution |
-|-------|------------|
-|       |            |
-
 ## Resources
 
 List useful URLs, file paths, and documentation links.
@@ -61,7 +47,3 @@ List useful URLs, file paths, and documentation links.
 Convert relevant information from charts, dashboards, images, and browser results into concise text while the source is available.
 
 -
-
----
-
-*Update this file regularly during analysis so evidence and interpretations remain reproducible.*

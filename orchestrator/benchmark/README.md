@@ -1,38 +1,19 @@
 # Projects benchmark runner
 
-This directory holds a lightweight benchmark harness for the `nxgntch/Projects` repository. It does **not** change the plugin's shipped behaviour; it only runs existing baselines and tests in a structured way.
+Runs the existing orchestrator baseline and tests as one timed benchmark; it changes nothing the plugin ships.
 
-The harness is organised into four tracks, matching the plan:
+`run.sh` has four tracks:
 
-1. **Orchestrator execution** – reuse `orchestrator/baseline/run.sh` on the three sample tasks, three runs each, and summarise cost and correctness with the existing `summarize.py`.
-2. **Workflow hooks and skills** – run the focused hook/observer tests.
-3. **Repository tooling** – run representative repository tests and checks.
-4. **Full suite (optional)** – run every `tests/test-*.sh` as a heavier benchmark.
+1. **Orchestrator:** `orchestrator/baseline/run.sh` on its three samples, three runs each, summarised by its `summarize.py`. This spends your Claude plan: see [`../baseline/README.md`](../baseline/README.md).
+2. **Hooks and skills:** focused hook and observer tests.
+3. **Repository tooling:** representative repository tests.
+4. **Full suite (optional):** every `tests/test-*.sh`, when `PROJECTS_BENCHMARK_FULL=1`.
 
-## Requirements
-
-- A POSIX shell with `bash` (the same requirement as the rest of the repository).
-- Python 3.8+ for the orchestrator baseline scripts.
-- Node satisfying `orchestrator/package.json` engines, with `npm ci` already run in `orchestrator/`.
-
-## Usage
-
-From the repository root (`C:\nxgntch\Projects` in this environment):
+It needs what the tests need ([`AGENTS.md`](../../AGENTS.md)), and for the orchestrator track Node per `orchestrator/package.json` engines and `npm ci` in `orchestrator/`. From the repository root:
 
 ```bash
 bash orchestrator/benchmark/run.sh /tmp/projects-benchmark
+PROJECTS_BENCHMARK_FULL=1 bash orchestrator/benchmark/run.sh /tmp/projects-benchmark   # adds the full suite
 ```
 
-This will:
-
-- Run the orchestrator baseline on its three samples (nine runs total) and write logs under `/tmp/projects-benchmark/orchestrator/`.
-- Run focused hook/skill tests and a subset of repository tooling tests, printing per-case timings.
-- Print a high-level textual summary to stdout.
-
-To opt into a heavier run that executes **all** `tests/test-*.sh` as a "full suite" track, set `PROJECTS_BENCHMARK_FULL=1`:
-
-```bash
-PROJECTS_BENCHMARK_FULL=1 bash orchestrator/benchmark/run.sh /tmp/projects-benchmark
-```
-
-Results are currently textual; they reuse the existing baseline summary and test outputs. A future extension can add a JSON schema and machine-readable ledger without breaking this interface.
+Each case prints its status and seconds; the baseline writes its logs under `<out-dir>/orchestrator/`. Use an out-dir outside the repo so results are not committed.

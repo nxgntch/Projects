@@ -4,15 +4,13 @@ Use this file as the durable roadmap for a data analytics or exploration session
 
 ## Goal
 
-State the analytical question or intended deliverable in one clear sentence.
-
-[One sentence describing the analytical objective]
+[One sentence: the analytical question or intended deliverable]
 
 ## Next Step
 
-Record the single analytical action that should happen next. Update it whenever the active phase or immediate action changes.
+Update this whenever the active phase or immediate action changes.
 
-[The single next analytical action. Update whenever phase status changes.]
+[The single next analytical action]
 
 Plan file: [docs/plans/<file>.md from writing-plans, or none]
 
@@ -77,15 +75,8 @@ Record analytical choices, including tests, filters, exclusions, and their ratio
 
 ## Errors Encountered
 
-Record each distinct error, the attempt number, and the resolution. Change the approach before retrying a failed action.
+Record each distinct error or blocker, the attempt number, and the resolution. Change the approach before retrying a failed action.
 
 | Error | Attempt | Resolution |
 |-------|---------|------------|
 |       | 1       |            |
-
-## Notes
-
-- Update phase status as work progresses: `pending` to `in_progress` to `complete`.
-- Re-read the goal, next step, and current phase before major analytical decisions.
-- Log errors promptly so failed approaches are not repeated.
-- Record query results and visual evidence in findings.md.
