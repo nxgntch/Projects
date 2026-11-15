@@ -25,10 +25,11 @@ id_glob='skill-observations/observation-log/archive/.id-*'; id_dir="$root/skill-
 conflicts() { u=$(git -C "$1" diff --name-only --diff-filter=U 2>/dev/null | tr '\n' ' '); [ -z "$u" ] || warn "a pull left unmerged files in $1: $u; resolve them before the log syncs again"; }
 # Add a line once to one of the clone's own info files (never committed); git-path is relative to the clone, and info/ may be missing.
 info_add() { f=$(git -C "$clone" rev-parse --git-path "info/$1") || return 0; case $f in /*) ;; *) f="$clone/$f" ;; esac; mkdir -p "${f%/*}"; grep -qxF "$2" "$f" 2>/dev/null || echo "$2" >> "$f"; }
+# restore_ids: puts back the per-clone id files saved in $keep around a pull or commit, then forgets them; the folder may be
+# gone (git removes archive/ once its tracked id files are its last ones).
+restore_ids() { [ -n "${keep:-}" ] || return 0; mkdir -p "$id_dir" && cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; keep=; }
 # Both clones append to checkpoints.log, which a remote may track: keep both sides' lines on every merge. The path is the log root's,
 # relative to the clone ("?" stands for a space, which a pattern cannot hold).
-# restore_ids: puts back the per-clone id files saved in $keep around a pull or commit, then forgets them.
-restore_ids() { [ -n "${keep:-}" ] || return 0; [ ! -d "$id_dir" ] || cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; keep=; }
 rel=${root#"$clone"}; rel=${rel#/}; rel=${rel:+$rel/}; union="${rel// /?}skill-observations/checkpoints.log merge=union"
 case "$1" in
   start)
@@ -37,6 +38,7 @@ case "$1" in
       # The id counter is per-clone state a remote may still track: set it aside so an upstream change cannot conflict with it, put it back after.
       info_add attributes "$union"
       keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" checkout -q -- "$id_glob" 2>/dev/null
+      # The pull line keeps its own copy of restore_ids: its exact text is on checks.authorizedUpstream (config/config.json).
       err=$(git -C "$clone" pull -q --rebase --autostash origin "$(branch)" 2>&1) || { git -C "$clone" rebase --abort >/dev/null 2>&1; cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"; }
       restore_ids
       conflicts "$clone"

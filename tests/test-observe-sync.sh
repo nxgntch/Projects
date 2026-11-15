@@ -99,6 +99,11 @@ mv "$TMP/par.git" "$TMP/par-away.git"; out=$(PWF_OBSERVE_ROOT="$A" bash "$S" sta
 has "$out" "could not pull"; [ "$(cat "$A/$F")" = 5 ] || fail "a start that could not pull lost the clone's own .id-floor: $(cat "$A/$F")"
 PWF_OBSERVE_ROOT="$A" bash "$S" stop
 [ "$(cat "$A/$F")" = 5 ] || fail "stop lost the clone's own .id-floor: $(cat "$A/$F")"
+# A clone whose archive/ holds only a tracked .id-floor: stop's git rm leaves the folder empty and git removes it; the counter survives.
+git init -q --bare "$TMP/solo.git"; C="$TMP/solo"; git clone -q "$TMP/solo.git" "$C" 2>/dev/null
+mkdir -p "$C/${F%/*}"; echo 7 > "$C/$F"; git -C "$C" add -f "$F"; git -C "$C" commit -qm floor; git -C "$C" push -q origin HEAD
+echo x > "$C/${F%/archive/*}/0001-x.md"; PWF_OBSERVE_REMOTE="$TMP/solo.git" PWF_OBSERVE_ROOT="$C" bash "$S" stop
+[ "$(cat "$C/$F" 2>/dev/null)" = 7 ] || fail "stop lost the .id-floor of a clone whose archive/ held nothing else"
 ! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
 PWF_OBSERVE_ROOT="$B" bash "$S" start >/dev/null
 # Start sets aside only the id counter: an archive entry edited upstream, or moved back to active, arrives as the remote has it.
