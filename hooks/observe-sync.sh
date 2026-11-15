@@ -27,7 +27,7 @@ conflicts() { u=$(git -C "$1" diff --name-only --diff-filter=U 2>/dev/null | tr 
 info_add() { f=$(git -C "$clone" rev-parse --git-path "info/$1") || return 0; case $f in /*) ;; *) f="$clone/$f" ;; esac; mkdir -p "${f%/*}"; grep -qxF "$2" "$f" 2>/dev/null || echo "$2" >> "$f"; }
 # restore_ids: puts back the per-clone id files saved in $keep around a pull or commit, then forgets them; the folder may be
 # gone (git removes archive/ once its tracked id files are its last ones).
-restore_ids() { [ -n "${keep:-}" ] || return 0; mkdir -p "$id_dir" && cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; keep=; }
+restore_ids() { [ -n "${keep:-}" ] || return 0; [ -z "$(ls -A "$keep")" ] || { mkdir -p "$id_dir" && cp -R "$keep/." "$id_dir"; }; rm -rf "$keep"; keep=; }
 # Both clones append to checkpoints.log, which a remote may track: keep both sides' lines on every merge. The path is the log root's,
 # relative to the clone ("?" stands for a space, which a pattern cannot hold).
 rel=${root#"$clone"}; rel=${rel#/}; rel=${rel:+$rel/}; union="${rel// /?}skill-observations/checkpoints.log merge=union"
