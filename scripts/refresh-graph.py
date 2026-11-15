@@ -5,16 +5,19 @@ map shows"). It runs itself with graphify's interpreter:
   python3 scripts/refresh-graph.py prepare
       find changed files, re-read code, check the doc cache; when docs need a model re-read, write
       graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
-  python3 scripts/refresh-graph.py finish [--drop ID,ID]
+  python3 scripts/refresh-graph.py finish [--drop ID,ID] [--keep ID,ID]
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
-      removed) or a link was lost,
+      removed), a kept node's label uses a word its file lost since the last refresh (--keep names the ones it still
+      defines) or a link was lost,
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
-      community names, name regrouped ones by owner (auto_names) and build _site/ to publish
+      community names, name regrouped ones by owner (auto_names), build _site/ to publish and end with any naming asks
   python3 scripts/refresh-graph.py names
       after naming communities in graphify-out/.graphify_labels.json: re-cluster with them (graphify cluster-only)
+      and clear finish's naming asks
   python3 scripts/refresh-graph.py status
-      exit 1 listing each file the committed graph no longer covers; needs no graphify, so the tests run it
+      exit 1 listing each file the committed graph no longer covers, naming asks names has not cleared, and any name
+      two communities share; needs no graphify, so the tests run it
 
 The steps are graphify's own update flow (its skill's Steps 3-9 and update.md, as shipped in the
 installed package), checks included.
@@ -48,6 +51,21 @@ def missing_nodes(old_nodes, chunk_nodes, reread_files, dropped=()):
     """Old nodes of re-read files that no chunk defines and that are not named in dropped: the merge would delete them."""
     have = {n["id"] for n in chunk_nodes} | set(dropped)
     return [n for n in old_nodes if n.get("source_file") in reread_files and n["id"] not in have and n.get("_origin") != "path"]
+
+
+def lost_words(old_nodes, chunk_nodes, old_texts, new_texts, kept=()):
+    """Old nodes of re-read docs that a chunk keeps, not named in kept, whose label uses a word (4+ letters) the file had
+    at the last refresh and has lost since: the text they stood for may be gone. Returns (node, sorted words) pairs."""
+    words = lambda s: set(re.findall(r"[a-z0-9_]{4,}", s.lower()))
+    files = {n["id"]: n.get("source_file") for n in old_nodes}
+    out = []
+    for n in chunk_nodes:
+        f = files.get(n["id"])
+        if f in old_texts and n["id"] not in kept:
+            gone = sorted(words(n.get("label", "")) & words(old_texts[f]) - words(new_texts.get(f, "")))
+            if gone:
+                out.append((n, gone))
+    return out
 
 
 def unextracted(reread_docs, chunk_files):
@@ -312,6 +330,15 @@ def name_lines(nodes, carried, unnamed, labels, changed, moved=()):
     return lines
 
 
+def pending_names(asks):
+    """Record finish's naming asks (git-ignored) so status fails until refresh-graph.py names runs; none: clear it."""
+    p = OUT / ".graphify_names_pending"
+    if asks:
+        p.write_text("\n".join(asks) + "\n", encoding="utf-8")
+    elif p.exists():
+        p.unlink()
+
+
 def load(name):
     return json.loads((OUT / name).read_text(encoding="utf-8"))
 
@@ -436,6 +463,15 @@ def ignored(f, g):
     return fnmatch.fnmatch(f, g.lstrip("/"))
 
 
+def last_refresh():
+    """The commit that last changed graphify-out/manifest.json, or "" with no git or no history."""
+    try:
+        return subprocess.check_output(["git", "log", "-1", "--format=%H", "--", "graphify-out/manifest.json"], cwd=str(ROOT),
+                                       stderr=subprocess.DEVNULL).decode("utf-8").strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
 def status():
     """Exit 1 listing each file the committed graph no longer matches: changed or deleted since its manifest, or added
     since the commit that last refreshed it, of a kind graphify reads. 0 when current or no graph is committed."""
@@ -455,10 +491,7 @@ def status():
         elif hashlib.md5(p.read_bytes()).hexdigest() != e.get("ast_hash"):
             stale[f] = "changed"
     git = lambda *a: subprocess.check_output(["git"] + list(a), cwd=str(ROOT), stderr=subprocess.DEVNULL).decode("utf-8")
-    try:
-        since = git("log", "-1", "--format=%H", "--", "graphify-out/manifest.json").strip()
-    except (OSError, subprocess.CalledProcessError):  # no git or no history: only the manifest can be checked
-        since = ""
+    since = last_refresh()  # none: only the manifest can be checked
     kinds = {Path(f).suffix for f in manifest} - {""}
     added = git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", since, "HEAD").split("\0") if since else []
     for f in added:
@@ -467,13 +500,23 @@ def status():
             continue
         if p.suffix in kinds or (not p.suffix and p.read_bytes()[:2] == b"#!"):
             stale[f] = "added"
-    if not stale:
+    # Naming left from the last finish (README.md, section Using it with graphify, step 3) leaves the graph unfinished too.
+    labels = json.loads((OUT / ".graphify_labels.json").read_text(encoding="utf-8")) if (OUT / ".graphify_labels.json").exists() else {}
+    naming = ['name used twice: "%s" in graphify-out/.graphify_labels.json' % n for n, k in sorted(Counter(labels.values()).items()) if k > 1]
+    if (OUT / ".graphify_names_pending").exists():
+        naming.append("names pending: finish listed communities to name or confirm")
+    if not stale and not naming:
         print("graph: current")
         return 0
     for f in sorted(stale):
         print("stale: %s (%s)" % (f, stale[f]))
-    print("Refresh it: python3 scripts/refresh-graph.py prepare (README.md, section Using it with graphify). If prepare says no files changed, "
-          "add the listed files to .graphifyignore.")
+    if stale:
+        print("Refresh it: python3 scripts/refresh-graph.py prepare (README.md, section Using it with graphify). If prepare says no files changed, "
+              "add the listed files to .graphifyignore.")
+    for line in naming:
+        print(line)
+    if naming:
+        print("Name them in graphify-out/.graphify_labels.json, then run python3 scripts/refresh-graph.py names.")
     return 1
 
 
@@ -484,7 +527,7 @@ def tracked_files():
     return [f for f in listed if f and not f.startswith("graphify-out/") and (ROOT / f).is_file()]
 
 
-def finish(dropped=()):
+def finish(dropped=(), kept=()):
     if not (OUT / ".graphify_old.json").exists():
         print("nothing to finish: run refresh-graph.py prepare first", file=sys.stderr)
         return 2
@@ -507,6 +550,19 @@ def finish(dropped=()):
         sys.exit("%d existing node(s) are missing from the chunks. Add each one its file still defines from graph.json "
                  "to the chunk (source_file = the absolute path); name each one its file no longer has in "
                  "--drop ID,ID; then run finish again." % len(gone))
+    since, olds = last_refresh(), {}
+    for f in reread_docs if since else ():
+        try:
+            olds[f] = subprocess.check_output(["git", "show", "%s:%s" % (since, f)], cwd=str(ROOT), stderr=subprocess.DEVNULL).decode("utf-8")
+        except (subprocess.CalledProcessError, UnicodeDecodeError):  # new since the last refresh, or not text
+            pass
+    suspect = lost_words(old["nodes"], nodes, olds, {f: (ROOT / f).read_text(encoding="utf-8") for f in olds}, kept)
+    if suspect:
+        for n, w in suspect:
+            print("check: %s %s | %s (its file lost: %s)" % (n["source_file"], n["id"], n.get("label", ""), ", ".join(w)))
+        sys.exit("%d kept node(s) use a word their file no longer has (above). Leave out of the chunk each one its file no "
+                 "longer defines and name it in --drop ID,ID; for each one it still defines, fix a stale label in the chunk "
+                 "or name it in --keep ID,ID; then run finish again." % len(suspect))
     # Imported here, after the refusals above: they need no graphify and leave graph.json as it was.
     from graphify.build import build_from_json, build_merge
     from graphify.cache import save_semantic_cache
@@ -589,13 +645,14 @@ def finish(dropped=()):
     for line in asks:
         print(line)
     clean()
-    if asks:
-        print("Name or confirm those in graphify-out/.graphify_labels.json and run python3 scripts/refresh-graph.py names")
+    pending_names(asks)
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
     subprocess.check_call([sys.executable, str(ROOT / "scripts" / "repo-map.py"), "_site"], cwd=str(ROOT))
     print("Next: commit graphify-out/; publish _site/index.html as the repo map artifact, with its other files beside it.")
+    if asks:  # last, so a caller reading only the tail still sees it
+        print("First name or confirm the %d item(s) above in graphify-out/.graphify_labels.json and run python3 scripts/refresh-graph.py names" % len(asks))
     return 0
 
 
@@ -617,10 +674,12 @@ def main(argv):
     if argv == ["prepare"]:
         return prepare()
     if argv == ["names"]:
-        return cluster_only()
+        code = cluster_only()
+        pending_names([])
+        return code
     opts = dict(zip(argv[1::2], argv[2::2]))
-    if argv[:1] == ["finish"] and len(argv) % 2 == 1 and set(opts) <= {"--drop"}:
-        return finish([d for d in opts.get("--drop", "").split(",") if d])
+    if argv[:1] == ["finish"] and len(argv) % 2 == 1 and set(opts) <= {"--drop", "--keep"}:
+        return finish(*([d for d in opts.get(k, "").split(",") if d] for k in ("--drop", "--keep")))
     print(__doc__.strip(), file=sys.stderr)
     return 2
 
