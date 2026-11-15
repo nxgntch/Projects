@@ -95,7 +95,32 @@ echo 5 > "$A/$F"; echo 9 > "$B/$F"; git -C "$B" commit -q -am floor9; git -C "$B
 out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "unmerged"; lacks "$out" "could not pull"
 [ -z "$(git -C "$A" diff --name-only --diff-filter=U)" ] && ! grep -q '<<<<' "$A/$F" || fail "start left a conflict in .id-floor"
 [ "$(cat "$A/$F")" = 5 ] || fail "start lost the clone's own .id-floor: $(cat "$A/$F")"
+mv "$TMP/par.git" "$TMP/par-away.git"; out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); mv "$TMP/par-away.git" "$TMP/par.git"
+has "$out" "could not pull"; [ "$(cat "$A/$F")" = 5 ] || fail "a start that could not pull lost the clone's own .id-floor: $(cat "$A/$F")"
 PWF_OBSERVE_ROOT="$A" bash "$S" stop
+[ "$(cat "$A/$F")" = 5 ] || fail "stop lost the clone's own .id-floor: $(cat "$A/$F")"
+# A clone whose archive/ holds only a tracked .id-floor: stop's git rm leaves the folder empty and git removes it; the counter survives.
+git init -q --bare "$TMP/solo.git"; C="$TMP/solo"; git clone -q "$TMP/solo.git" "$C" 2>/dev/null
+mkdir -p "$C/${F%/*}"; echo 7 > "$C/$F"; git -C "$C" add -f "$F"; git -C "$C" commit -qm floor; git -C "$C" push -q origin HEAD
+echo x > "$C/${F%/archive/*}/0001-x.md"; PWF_OBSERVE_REMOTE="$TMP/solo.git" PWF_OBSERVE_ROOT="$C" bash "$S" stop
+[ "$(cat "$C/$F" 2>/dev/null)" = 7 ] || fail "stop lost the .id-floor of a clone whose archive/ held nothing else"
+# A remote that holds no log yet (a repo made with a README): starts clone and pull it, and make no log folders.
+git init -q --bare "$TMP/readme.git"; git clone -q "$TMP/readme.git" "$TMP/readme-src" 2>/dev/null; echo hi > "$TMP/readme-src/README"
+git -C "$TMP/readme-src" add README; git -C "$TMP/readme-src" commit -qm readme; git -C "$TMP/readme-src" push -q origin HEAD
+for i in 1 2; do PWF_OBSERVE_REMOTE="$TMP/readme.git" PWF_OBSERVE_ROOT="$TMP/readme" bash "$S" start >/dev/null; done
+[ ! -e "$TMP/readme/skill-observations" ] || fail "start made log folders in a remote that holds no log"
+# A stop that holds back a suspected secret still puts the clone's tracked .id-floor back.
+git init -q --bare "$TMP/key.git"; K="$TMP/key"; git clone -q "$TMP/key.git" "$K" 2>/dev/null
+mkdir -p "$K/${F%/*}"; echo 3 > "$K/$F"; git -C "$K" add -f "$F"; git -C "$K" commit -qm floor; git -C "$K" push -q origin HEAD
+echo "note ghp_$(printf 'k%.0s' $(seq 1 36))" > "$K/${F%/archive/*}/0002-key.md"
+out=$(PWF_OBSERVE_REMOTE="$TMP/key.git" PWF_OBSERVE_ROOT="$K" bash "$S" stop 2>&1); has "$out" "looks like it holds a secret"
+[ "$(cat "$K/$F" 2>/dev/null)" = 3 ] || fail "a stop that held back a secret lost the clone's .id-floor"
+# A start whose pull removes archive/ (another clone untracked .id-floor, its last file there) still keeps this clone's counter.
+git init -q --bare "$TMP/u.git"; U1="$TMP/u1"; U2="$TMP/u2"; git clone -q "$TMP/u.git" "$U1" 2>/dev/null
+mkdir -p "$U1/${F%/*}"; echo 4 > "$U1/$F"; git -C "$U1" add -f "$F"; git -C "$U1" commit -qm floor; git -C "$U1" push -q origin HEAD
+git clone -q "$TMP/u.git" "$U2"; echo x > "$U1/${F%/archive/*}/0003-u.md"; PWF_OBSERVE_REMOTE="$TMP/u.git" PWF_OBSERVE_ROOT="$U1" bash "$S" stop
+PWF_OBSERVE_REMOTE="$TMP/u.git" PWF_OBSERVE_ROOT="$U2" bash "$S" start >/dev/null
+[ "$(cat "$U2/$F" 2>/dev/null)" = 4 ] || fail "a start whose pull removed archive/ lost this clone's .id-floor"
 ! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
 PWF_OBSERVE_ROOT="$B" bash "$S" start >/dev/null
 # Start sets aside only the id counter: an archive entry edited upstream, or moved back to active, arrives as the remote has it.

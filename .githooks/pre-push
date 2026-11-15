@@ -5,7 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
 # git sends one line per pushed ref ("<local ref> <local sha> <remote ref> <remote sha>"); the checks run on HEAD, so any other commit is refused.
 # A remote sha already in HEAD's history is where the review starts: only the commits the remote lacks are reviewed.
-NEW=; [ -t 0 ] || while read -r _ sha rref rsha; do
+NEW= PUSHED=; [ -t 0 ] || while read -r _ sha rref rsha; do
   [ "${rsha:-0}" != 0000000000000000000000000000000000000000 ] || case $rref in refs/heads/*) NEW=${rref#refs/heads/} ;; esac
   [ "${rsha:-0}" = 0000000000000000000000000000000000000000 ] || ! git merge-base --is-ancestor "${rsha:-0}" HEAD 2>/dev/null || PUSHED=$rsha
   case "$(git rev-parse -q --verify "$sha^{commit}" 2>/dev/null || echo "$sha")" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
