@@ -16,7 +16,7 @@ if [ -f scripts/sync-config.py ]; then
   case $bumped in *"raised plugin.version"*)
     [ -z "$fresh" ] || { python3 -I scripts/refresh-graph.py prepare && python3 -I scripts/refresh-graph.py status >/dev/null &&
       git add graphify-out; } ||
-      echo "pre-commit: refresh the code graph by hand (python3 scripts/refresh-graph.py prepare)." ;;
+      echo "pre-commit: refresh the code graph by hand: python3 scripts/refresh-graph.py status names the step left." ;;
   esac
 fi
 # A runAllFor path (a trailing / is a folder) selects every test, a byPrefix folder its listed tests (code no test names by path); never tests stay for pre-push (the graph refresh needs a model).

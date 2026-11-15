@@ -561,8 +561,8 @@ def finish(dropped=(), kept=()):
         for n, w in suspect:
             print("check: %s %s | %s (its file lost: %s)" % (n["source_file"], n["id"], n.get("label", ""), ", ".join(w)))
         sys.exit("%d kept node(s) use a word their file no longer has (above). Leave out of the chunk each one its file no "
-                 "longer defines and name it in --drop ID,ID; name each one it still defines in --keep ID,ID; then run "
-                 "finish again." % len(suspect))
+                 "longer defines and name it in --drop ID,ID; for each one it still defines, fix a stale label in the chunk "
+                 "or name it in --keep ID,ID; then run finish again." % len(suspect))
     # Imported here, after the refusals above: they need no graphify and leave graph.json as it was.
     from graphify.build import build_from_json, build_merge
     from graphify.cache import save_semantic_cache

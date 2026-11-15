@@ -3,7 +3,7 @@
 # output of any test that fails, and refuses to run over uncommitted changes. Alongside the tests a stand-in claude reviews the commits
 # the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict or no VERDICT line stops the push; no claude, a failing one or no change skips the review; a failing test stops it.
 # Files under graphify-out/ are named in the review, not shown. The prompt lists the docs (dated specs aside) that name a changed file.
-# A push of new work on a branch the remote deleted after its last push reached origin/<plugin.branch> (its pull request merged) is refused.
+# New work on the last push of a branch the remote deleted (its pull request merged or closed, fetched or not) is refused unless rebuilt on origin/<plugin.branch>.
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
@@ -48,13 +48,17 @@ has "$out" "check out the branch you push"
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1)
 has "$out" "Base: $other"; lacks "$out" "also fine"
 printf '(delete) %s refs/heads/x %s\n' "$zero" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null
-# A branch whose last push is already in origin/<plugin.branch> and that the remote deleted (its pull request merged):
-# new work on its old history is refused, since moving it onto the default branch later needs a force-push.
-b=$(get plugin.branch); main=$(git rev-parse "origin/$b"); git update-ref refs/remotes/origin/y "$main"
-git update-ref "refs/remotes/origin/$b" "$(git commit-tree -p "$main" -m merge "$(git rev-parse "$main^{tree}")")"
+# New work on the last push of a branch the remote deleted (its pull request merged or closed) is refused, since moving
+# it onto the default branch later needs a force-push; the merge need not be fetched yet, as git push never fetches.
+b=$(get plugin.branch); main=$(git rev-parse "origin/$b"); git update-ref refs/remotes/origin/y HEAD~1
+out=$(printf 'refs/heads/y %s refs/heads/y %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "re-pushed a deleted branch's history before its merge was fetched: $out"
+has "$out" "git rebase --onto origin/$b $(git rev-parse HEAD~1)"
+git update-ref refs/remotes/origin/y "$main"
+merge=$(git commit-tree -p "$main" -m merge "$(git rev-parse "$main^{tree}")"); git update-ref "refs/remotes/origin/$b" "$merge"
 out=$(printf 'refs/heads/y %s refs/heads/y %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "re-pushed a merged branch's history: $out"
-has "$out" "git switch -C y origin/$b"
 printf 'refs/heads/z %s refs/heads/z %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "refused a branch never pushed before"
+git update-ref refs/remotes/origin/z "$merge"   # a stale tracking ref HEAD does not build on: a new branch reusing the name
+printf 'refs/heads/z %s refs/heads/z %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "refused a new branch reusing a deleted branch's name"
 git update-ref "refs/remotes/origin/$b" HEAD   # rebuilt on origin/<plugin.branch>, the merged branch goes
 printf 'refs/heads/y %s refs/heads/y %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "refused a merged branch rebuilt on origin/$b"
 git update-ref "refs/remotes/origin/$b" "$main"
