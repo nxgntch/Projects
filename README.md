@@ -162,7 +162,7 @@ install or run it. This repo commits its own graph (`graphify-out/`).
      `python3 scripts/refresh-graph.py names` (until then `status` fails); commit `graphify-out/`.
   4. With a conflict in `graphify-out/`, merge main, take its copy and refresh again.
 
-  `python3 scripts/refresh-graph.py status` lists stale files. Skip `graphify update .`
+  `python3 scripts/refresh-graph.py status` lists stale files and naming still waiting for `names`. Skip `graphify update .`
   here: it reads code only (docs and other files need graphify's own skill), yet marks
   changed docs current without re-reading them, so `refresh-graph.py status` stops
   listing them.
