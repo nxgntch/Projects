@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out, or a
-# re-read doc it gave no node, is caught before the merge (a node unless named in --drop), a link that disappeared counts as safe only when its node pair is still
+# re-read doc it gave no node, is caught before the merge (a node unless named in --drop), and so is a kept node whose label uses a word its
+# file lost since the last refresh (unless named in --keep); a link that disappeared counts as safe only when its node pair is still
 # linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives; name_lines shows each unnamed community's placeholder and
 # each carried name whose files changed or whose members moved (moved_names), and each name two communities share. path_links links code and config to the files they name
@@ -12,7 +13,8 @@
 # script says to install it. With graphify installed, spec_path() is its current extraction spec, and a
 # change that removes code and deletes a doc refreshes end to end on a copy, writing no graph.html or cost.json
 # (skipped while the committed graph still has docs awaiting a model re-read). status fails while a file the committed
-# graph covers changed or went away, or a graphed file was added since the last refresh; this test runs it on the repo.
+# graph covers changed or went away, a graphed file was added since the last refresh, finish's naming asks wait for names,
+# or two communities share a name; this test runs it on the repo.
 . "$(dirname "$0")/lib.bash"
 python3 -I -B - <<'PY'
 import importlib.util, sys
@@ -185,9 +187,12 @@ report = open("graphify-out/GRAPH_REPORT.md", encoding="utf-8").read()
 check("## Graph Freshness" in report and rg.note_freshness(report) == report,
       "graphify-out/GRAPH_REPORT.md lost its freshness note: run python3 scripts/refresh-graph.py names "
       "(a hand-run graphify cluster-only or update writes graphify's own note)")
+rg.pending_names(["needs a name: community 1"])
+check((rg.OUT / ".graphify_names_pending").exists(), "finish's naming asks left no record for status")
 ran, find, real = [], rg.importlib.util.find_spec, rg.cluster_only
 rg.importlib.util.find_spec, rg.cluster_only = (lambda name: object()), (lambda: ran.append(1) or 0)
 check(rg.main(["names"]) == 0 and ran == [1], "refresh-graph.py names does not run cluster_only")
+check(not (rg.OUT / ".graphify_names_pending").exists(), "refresh-graph.py names left the naming record, so status still fails")
 rg.importlib.util.find_spec, rg.cluster_only = find, real
 # finish refuses before it imports graphify (not installed here) or touches graph.json: a chunk that leaves out an old node.
 rg.OUT = Path(tempfile.mkdtemp())
@@ -210,6 +215,39 @@ except SystemExit as e:
 except ImportError as e:
     check(False, "finish imported graphify before refusing: %s" % e)
 check((rg.OUT / "graph.json").read_text() == "keep me", "a refused finish changed graph.json")
+# A kept node whose label uses a word its file had at the last refresh and has lost since may stand for deleted text.
+lw_old = [{"id": "p", "source_file": "docs/R.md", "label": "planning files in .planning/<id>/ (task_plan.md, progress.md)"},
+          {"id": "q", "source_file": "docs/R.md", "label": "Current rules live in AGENTS.md"}]
+lw_chunk = lw_old + [{"id": "new", "label": "progress tracking"}]
+lw_texts = ({"docs/R.md": "Track progress in task_plan.md under .planning/<id>/.\nThe current rules are AGENTS.md.\n"},
+            {"docs/R.md": "The current rules are AGENTS.md.\n"})
+got = [(n["id"], w) for n, w in rg.lost_words(lw_old, lw_chunk, *lw_texts)]
+check(got == [("p", ["planning", "progress", "task_plan"])],
+      "lost_words did not flag only the kept node whose words left its file (a paraphrase word or a new node is no sign): %r" % got)
+check(rg.lost_words(lw_old, lw_chunk, *lw_texts, kept=("p",)) == [], "lost_words flagged a node named in --keep")
+rg.ROOT = Path(tempfile.mkdtemp()); rg.OUT = Path(tempfile.mkdtemp())
+(rg.ROOT / "graphify-out").mkdir(); (rg.ROOT / "graphify-out" / "manifest.json").write_text("{}")
+(rg.ROOT / "README.md").write_text("Track progress in task_plan.md.\n")
+subprocess.check_call(["git", "init", "-q"], cwd=str(rg.ROOT)); subprocess.check_call(["git", "add", "-A"], cwd=str(rg.ROOT))
+subprocess.check_call(["git", "commit", "-qm", "graph"], cwd=str(rg.ROOT))
+(rg.ROOT / "README.md").write_text("Nothing here.\n")
+doc = str(rg.ROOT / "README.md")
+for n, data in {".graphify_old.json": {"nodes": [{"id": "p", "source_file": "README.md", "label": "task_plan progress"}], "links": []},
+                ".graphify_incremental.json": {},
+                ".graphify_chunk_01.json": {"nodes": [{"id": "p", "source_file": doc, "label": "task_plan progress"}], "edges": []}}.items():
+    (rg.OUT / n).write_text(json.dumps(data))
+(rg.OUT / ".graphify_uncached.txt").write_text(doc + "\n")
+for kept, want in (((), "--keep"), (("p",), None)):
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(err), contextlib.redirect_stderr(err):
+            rg.finish(kept=kept)
+        check(False, "finish went past its checks without graphify")
+    except SystemExit as e:
+        check(want is not None and want in str(e.code) and "task_plan" in err.getvalue(),
+              "finish did not stop on a kept node whose words left its file, or stopped on one named in --keep: %r %r" % (e.code, err.getvalue()))
+    except ImportError:
+        check(want is None, "finish passed a kept node whose words left its file")
 # A tracked non-ASCII path comes back as is (git quotes it as "caf\303\251.md" without -z) and gets a path link.
 rg.ROOT = Path(tempfile.mkdtemp())
 subprocess.check_call(["git", "init", "-q"], cwd=str(rg.ROOT))
@@ -260,6 +298,10 @@ EDIT
   echo '/docs/README.md' >> "$T/.graphifyignore"   # a graphed doc newly ignored leaves the graph in the same refresh
   (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
   [ -s "$T/_site/index.html" ] || fail "finish did not build the site"
+  if grep -q '^needs a name\|^check the name\|^name used twice' "$O"; then   # asks print last, and status waits for names
+    tail -n 1 "$O" | grep -q 'refresh-graph.py names' || fail "finish's naming asks are not its last line: $(tail -n 1 "$O")"
+    [ -e "$T/graphify-out/.graphify_names_pending" ] || fail "finish asked for names but left no record for status"
+  fi
   for f in graph.html cost.json; do [ ! -e "$T/graphify-out/$f" ] || fail "refresh wrote graphify-out/$f, which nothing reads"; done
   ! grep -q '_legacy_successor_guidance\|2026-10-14-central-config-design' "$T/graphify-out/graph.json" || fail "the removed function or the deleted doc is still in graph.json"
   (cd "$T" && python3 scripts/refresh-graph.py prepare) | grep -q 'No files changed' || fail "a second prepare saw changes again"
@@ -286,6 +328,11 @@ exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
 # A folder rule with a wildcard (rooted or not) covers new files under it, as graphify's own matcher does.
 printf '/w/*/g/\nk/*/\n' >> .graphifyignore; mkdir -p w/a/g x/k/b; echo n > w/a/g/n.md; echo n > x/k/b/n.md; git add -A; git commit -qm wild
 exits 0 python3 -I scripts/refresh-graph.py status; has "$out" "graph: current"
+# Names a finish asked for and that names has not cleared, or a name two communities share, keep the graph unfinished.
+echo 'needs a name: community 1' > graphify-out/.graphify_names_pending
+exits 1 python3 -I scripts/refresh-graph.py status; has "$out" "refresh-graph.py names"; rm graphify-out/.graphify_names_pending
+echo '{"1": "Same", "2": "Same", "3": "Other"}' > graphify-out/.graphify_labels.json
+exits 1 python3 -I scripts/refresh-graph.py status; has "$out" '"Same"'; lacks "$out" '"Other"'; rm graphify-out/.graphify_labels.json
 echo changed > docs/a.md; rm docs/gone.md; echo n > docs/new.md; echo n > "docs/café.md"; echo x > data.csv; echo x > LICENSE
 printf '#!/bin/sh\n' > tool2; echo x > docs/x.skip.md; mkdir -p docs/drafts sub; echo d > docs/drafts/d.md; echo n > sub/notes.md; mkdir -p top docs/top; echo t > top/t.md; echo t > docs/top/t.md; git add -A; git commit -qm work
 exits 1 python3 -I scripts/refresh-graph.py status

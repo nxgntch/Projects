@@ -155,10 +155,11 @@ install or run it. This repo commits its own graph (`graphify-out/`).
      it prints the path), give that to one agent (a smaller model such as Sonnet
      is enough; `finish` checks its output), then run
      `python3 scripts/refresh-graph.py finish`. It checks the extraction, links each
-     code or config file to the files it names, keeps community names and lists those
-     to name or re-check.
+     code or config file to the files it names, keeps community names and ends with those
+     to name or re-check. It stops on a kept node whose label uses a word its file lost:
+     leave it out of the chunk and pass `--drop ID`, or pass `--keep ID`.
   3. Name them in `graphify-out/.graphify_labels.json`, then run
-     `python3 scripts/refresh-graph.py names`; commit `graphify-out/`.
+     `python3 scripts/refresh-graph.py names` (until then `status` fails); commit `graphify-out/`.
   4. With a conflict in `graphify-out/`, merge main, take its copy and refresh again.
 
   `python3 scripts/refresh-graph.py status` lists stale files. Skip `graphify update .`
