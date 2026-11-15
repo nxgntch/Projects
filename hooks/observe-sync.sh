@@ -27,6 +27,8 @@ conflicts() { u=$(git -C "$1" diff --name-only --diff-filter=U 2>/dev/null | tr 
 info_add() { f=$(git -C "$clone" rev-parse --git-path "info/$1") || return 0; case $f in /*) ;; *) f="$clone/$f" ;; esac; mkdir -p "${f%/*}"; grep -qxF "$2" "$f" 2>/dev/null || echo "$2" >> "$f"; }
 # Both clones append to checkpoints.log, which a remote may track: keep both sides' lines on every merge. The path is the log root's,
 # relative to the clone ("?" stands for a space, which a pattern cannot hold).
+# restore_ids: puts back the per-clone id files saved in $keep around a pull or commit, then forgets them.
+restore_ids() { [ -n "${keep:-}" ] || return 0; [ ! -d "$id_dir" ] || cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; keep=; }
 rel=${root#"$clone"}; rel=${rel#/}; rel=${rel:+$rel/}; union="${rel// /?}skill-observations/checkpoints.log merge=union"
 case "$1" in
   start)
@@ -36,7 +38,7 @@ case "$1" in
       info_add attributes "$union"
       keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null; git -C "$root" checkout -q -- "$id_glob" 2>/dev/null
       err=$(git -C "$clone" pull -q --rebase --autostash origin "$(branch)" 2>&1) || { git -C "$clone" rebase --abort >/dev/null 2>&1; cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"; warn "could not pull $remote ($(echo "$err" | tail -1)); working from the local copy"; }
-      [ -d "$id_dir" ] && cp -R "$keep/." "$id_dir" 2>/dev/null; rm -rf "$keep"
+      restore_ids
       conflicts "$clone"
     else
       if [ -e "$clone" ] && [ -n "$(ls -A "$clone" 2>/dev/null)" ]; then
@@ -75,11 +77,11 @@ case "$1" in
     # Nothing that looks like a real key leaves the machine: hold the whole change back and say so.
     if [ -n "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] && git -C "$root" add -A -- "${spec[@]}" &&
        git -C "$root" diff --cached -U0 -- "${spec[@]}" | grep -E '^\+[^+]' | grep -qE "$SECRET_RE"; then   # added lines: removing an old key never blocks
-      git -C "$root" reset -q -- "${spec[@]}"; [ -z "$keep" ] || { cp -R "$keep/." "$id_dir"; rm -rf "$keep"; }
+      git -C "$root" reset -q -- "${spec[@]}"; restore_ids
       warn "a staged observation or plan looks like it holds a secret; nothing committed or pushed: remove it, and the next stop pushes"
     fi
     [ -z "$(git -C "$root" status --porcelain -- "${spec[@]}")" ] \
-      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; r=$?; [ -z "$keep" ] || { cp -R "$keep/." "$id_dir"; rm -rf "$keep"; }; [ "$r" = 0 ]; } || warn "could not commit in $root"
+      || { git -C "$root" add -A -- "${spec[@]}" && git -C "$root" commit -q -m "observations $(date -u +%F)" -- "${spec[@]}"; r=$?; restore_ids; [ "$r" = 0 ]; } || warn "could not commit in $root"
     # Commits already made (by hand, past the staging check) are scanned too before anything leaves.
     ! git -C "$root" log -p --format= --branches --not --remotes -- "${spec[@]}" | grep -E '^\+[^+]' | grep -qE "$SECRET_RE" ||
       warn "an unpushed commit holds what looks like a secret; nothing pushed: drop or rewrite that commit in $root"

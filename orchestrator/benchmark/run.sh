@@ -1,93 +1,36 @@
 #!/usr/bin/env bash
-# Benchmark runner for nxgntch/Projects.
-#
-# This script is designed to be a thin wrapper around existing baselines and
-# tests. It does not change how the plugin behaves; it only runs the existing
-# checks in a structured way and prints per-case timings.
-#
-# Usage (from the repository root):
-#   bash orchestrator/benchmark/run.sh <out-dir>
-#
-# Example:
-#   bash orchestrator/benchmark/run.sh /tmp/projects-benchmark
-#
-# Tracks:
-#   - orchestrator: runs orchestrator/baseline/run.sh on its samples.
-#   - hooks:       runs focused hook/observer tests.
-#   - tooling:     runs representative repository tooling tests.
-#   - suite:       (optional) runs all tests/test-*.sh when PROJECTS_BENCHMARK_FULL=1.
-
+# Benchmark runner for this repo: times the orchestrator baseline and the tests below; it changes nothing the plugin ships.
+#   bash orchestrator/benchmark/run.sh <out-dir> [--full]
+# Tracks: orchestrator (baseline/run.sh on its samples, logs in <out-dir>/orchestrator), hooks (hook and observer tests),
+# tooling (repository tooling tests); --full adds every tests/test-*.sh as the suite track.
 set -euo pipefail
-
+usage="usage: run.sh <out-dir> [--full]"
 here=$(cd "$(dirname "$0")" && pwd)
-orchestrator_dir="$here/.."
-repo_dir="$here/../.."
-
-out_dir=${1:?usage: run.sh <out-dir>}
+tests_dir="$here/../../tests"
+out_dir=${1:?$usage}
+[ -z "${2:-}" ] || [ "$2" = --full ] || { echo "$usage" >&2; exit 2; }
+hooks=(test-session-start.sh test-observer.sh test-drift.sh)
+tooling=(test-config.sh test-repo-map.sh test-refresh-graph.sh test-install-cursor.sh)
+# Before the baseline's nine model runs: a renamed test must not drop out of the benchmark unnoticed.
+for t in "${hooks[@]}" "${tooling[@]}"; do
+  [ -f "$tests_dir/$t" ] || { echo "run.sh: tests/$t no longer exists; update its track in this script." >&2; exit 1; }
+done
 mkdir -p "$out_dir"
 out_dir=$(cd "$out_dir" && pwd)
 
+# run_case <track> <case> <command...>: runs the command and prints its status and seconds.
 run_case() {
-  local track=$1; shift
-  local case=$1; shift
-  local start end status
-
+  local track=$1 case=$2 start status=ok; shift 2
   printf '== [%s] %s\n' "$track" "$case"
   start=$(date +%s)
-  if "$@"; then
-    status=ok
-  else
-    status=fail
-  fi
-  end=$(date +%s)
-  printf '   status=%s seconds=%s\n' "$status" "$((end - start))"
+  "$@" || status=fail
+  printf '   status=%s seconds=%s\n' "$status" "$(($(date +%s) - start))"
 }
 
-# 1. Orchestrator execution: reuse the existing baseline on its samples.
-#    This script already enforces a three-runs-per-sample pattern.
-if [ -x "$orchestrator_dir/baseline/run.sh" ]; then
-  run_case orchestrator baseline bash "$orchestrator_dir/baseline/run.sh" "$out_dir/orchestrator"
-else
-  printf '!! [orchestrator] baseline/run.sh is missing or not executable; skipping orchestrator track.\n' >&2
+run_case orchestrator baseline bash "$here/../baseline/run.sh" "$out_dir/orchestrator"
+for t in "${hooks[@]}"; do run_case hooks "$t" bash "$tests_dir/$t"; done
+for t in "${tooling[@]}"; do run_case tooling "$t" bash "$tests_dir/$t"; done
+if [ "${2:-}" = --full ]; then
+  for t in "$tests_dir"/test-*.sh; do run_case suite "${t##*/}" bash "$t"; done
 fi
-
-# 2. Workflow hooks and skills: focused tests.
-for t in \
-  "$repo_dir/tests/test-session-start.sh" \
-  "$repo_dir/tests/test-observer.sh" \
-  "$repo_dir/tests/test-drift.sh"
-do
-  if [ -x "$t" ]; then
-    run_case hooks "$(basename "$t")" bash "$t"
-  elif [ -f "$t" ]; then
-    printf '!! [hooks] %s exists but is not executable; skipping.\n' "$t" >&2
-  fi
-done
-
-# 3. Repository tooling: representative checks.
-for t in \
-  "$repo_dir/tests/test-config.sh" \
-  "$repo_dir/tests/test-repo-map.sh" \
-  "$repo_dir/tests/test-refresh-graph.sh" \
-  "$repo_dir/tests/test-install-cursor.sh"
-do
-  if [ -x "$t" ]; then
-    run_case tooling "$(basename "$t")" bash "$t"
-  elif [ -f "$t" ]; then
-    printf '!! [tooling] %s exists but is not executable; skipping.\n' "$t" >&2
-  fi
-done
-
-# 4. Optional full suite: all tests/test-*.sh, gated by PROJECTS_BENCHMARK_FULL.
-if [ "${PROJECTS_BENCHMARK_FULL:-0}" = "1" ]; then
-  for t in "$repo_dir/tests"/test-*.sh; do
-    [ -f "$t" ] || continue
-    if [ -x "$t" ]; then
-      run_case suite "$(basename "$t")" bash "$t"
-    else
-      printf '!! [suite] %s exists but is not executable; skipping.\n' "$t" >&2
-    fi
-  done
-fi
-
-printf '== benchmark complete; logs are under %s (or the directory you passed).\n' "$out_dir"
+printf '== benchmark complete; the baseline logs are in %s\n' "$out_dir/orchestrator"

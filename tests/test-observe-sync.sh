@@ -95,7 +95,10 @@ echo 5 > "$A/$F"; echo 9 > "$B/$F"; git -C "$B" commit -q -am floor9; git -C "$B
 out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); lacks "$out" "unmerged"; lacks "$out" "could not pull"
 [ -z "$(git -C "$A" diff --name-only --diff-filter=U)" ] && ! grep -q '<<<<' "$A/$F" || fail "start left a conflict in .id-floor"
 [ "$(cat "$A/$F")" = 5 ] || fail "start lost the clone's own .id-floor: $(cat "$A/$F")"
+mv "$TMP/par.git" "$TMP/par-away.git"; out=$(PWF_OBSERVE_ROOT="$A" bash "$S" start); mv "$TMP/par-away.git" "$TMP/par.git"
+has "$out" "could not pull"; [ "$(cat "$A/$F")" = 5 ] || fail "a start that could not pull lost the clone's own .id-floor: $(cat "$A/$F")"
 PWF_OBSERVE_ROOT="$A" bash "$S" stop
+[ "$(cat "$A/$F")" = 5 ] || fail "stop lost the clone's own .id-floor: $(cat "$A/$F")"
 ! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
 PWF_OBSERVE_ROOT="$B" bash "$S" start >/dev/null
 # Start sets aside only the id counter: an archive entry edited upstream, or moved back to active, arrives as the remote has it.
