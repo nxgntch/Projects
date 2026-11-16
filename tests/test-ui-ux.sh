@@ -5,11 +5,20 @@ export PYTHONDONTWRITEBYTECODE=1  # keep __pycache__ out of the shipped skill fo
 T=$TMP; S="$ROOT/skills/ui-ux-pro-max/scripts/search.py"; DS=$(get paths.designSystem); NAME=$(get plugin.name)
 
 (cd "$T" && python3 "$S" "modal focus" --domain ux -n 1) | grep -qF '**Source:** ux-guidelines.csv' || fail "domain search finds no ux-guidelines.csv result"
+[ "$(cd "$T" && python3 "$S" "modal focus" --domain ux -n 1 --json | json '["file"]')" = ux-guidelines.csv ] || fail "a domain search with --json prints no JSON result"
 # Every data file the scripts name ships, and a stack search reads one.
 for f in $(grep -ohE '"[A-Za-z/-]+\.csv"' skills/ui-ux-pro-max/scripts/*.py | tr -d '"' | sort -u); do
   [ -s "skills/ui-ux-pro-max/data/$f" ] || fail "data/$f is named in the scripts but missing or empty"
 done
 (cd "$T" && python3 "$S" "hooks" --stack react -n 1) | grep -q 'Found:\*\* [1-9]' || fail "--stack react finds no result"
+# Every column a data file carries, but its row number, is read by a script: one no script names is dead data that drifts unseen.
+python3 -I - <<'PY' || fail "a data column no script reads (above): drop it from the file"
+import csv, glob
+code = "".join(open(f, encoding="utf-8").read() for f in glob.glob("skills/ui-ux-pro-max/scripts/*.py"))
+dead = ["%s: %s" % (f, c) for f in sorted(glob.glob("skills/ui-ux-pro-max/data/**/*.csv", recursive=True))
+        for c in next(csv.reader(open(f, encoding="utf-8", newline=""))) if c != "No" and '"%s"' % c not in code]
+if dead: raise SystemExit("\n".join(dead))
+PY
 # A versioned stack query for a version the data has no legacy rows for falls back to the current rows.
 out=$(cd "$T" && python3 "$S" "react 18 useEffect cleanup" --stack react --json)
 has "$(printf '%s' "$out" | json '["results"][0]["Guideline"]')" "Clean up effects"
