@@ -121,6 +121,20 @@ mkdir -p "$U1/${F%/*}"; echo 4 > "$U1/$F"; git -C "$U1" add -f "$F"; git -C "$U1
 git clone -q "$TMP/u.git" "$U2"; echo x > "$U1/${F%/archive/*}/0003-u.md"; PWF_OBSERVE_REMOTE="$TMP/u.git" PWF_OBSERVE_ROOT="$U1" bash "$S" stop
 PWF_OBSERVE_REMOTE="$TMP/u.git" PWF_OBSERVE_ROOT="$U2" bash "$S" start >/dev/null
 [ "$(cat "$U2/$F" 2>/dev/null)" = 4 ] || fail "a start whose pull removed archive/ lost this clone's .id-floor"
+# A stop whose push is refused (another clone pushed first) while the remote still tracks .id-floor: the retry's pull keeps
+# this clone's counter, also when that pull stops on a conflict (both clones wrote 0005-r.md).
+race() {   # <name> <entry the first clone pushes>: a remote tracking .id-floor (1); a second clone holding 8 stops, its first push refused
+  git init -q --bare "$TMP/$1.git"; R1="$TMP/$1-1"; R2="$TMP/$1-2"; git clone -q "$TMP/$1.git" "$R1" 2>/dev/null
+  mkdir -p "$R1/${F%/*}"; echo 1 > "$R1/$F"; git -C "$R1" add -f "$F"; git -C "$R1" commit -qm floor; git -C "$R1" push -q origin HEAD
+  git clone -q "$TMP/$1.git" "$R2"; echo 8 > "$R2/$F"
+  echo x > "$R1/${F%/archive/*}/$2"; git -C "$R1" add -A; git -C "$R1" commit -qm r1; git -C "$R1" push -q origin HEAD
+  echo y > "$R2/${F%/archive/*}/0005-r.md"; out=$(PWF_OBSERVE_REMOTE="$TMP/$1.git" PWF_OBSERVE_ROOT="$R2" bash "$S" stop 2>&1)
+}
+race race 0004-r.md
+git -C "$TMP/race.git" cat-file -e "HEAD:${F%/archive/*}/0005-r.md" 2>/dev/null || fail "setup: the retried push did not land"
+[ "$(cat "$R2/$F" 2>/dev/null)" = 8 ] || fail "a stop whose push was retried after a pull lost the clone's .id-floor"
+race clash 0005-r.md; has "$out" "could not push"
+[ "$(cat "$R2/$F" 2>/dev/null)" = 8 ] || fail "a stop whose retry pull hit a conflict lost the clone's .id-floor"
 ! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
 PWF_OBSERVE_ROOT="$B" bash "$S" start >/dev/null
 # Start sets aside only the id counter: an archive entry edited upstream, or moved back to active, arrives as the remote has it.

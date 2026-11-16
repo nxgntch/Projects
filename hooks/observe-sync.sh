@@ -89,9 +89,11 @@ case "$1" in
       warn "an unpushed commit holds what looks like a secret; nothing pushed: drop or rewrite that commit in $root"
     b=$(branch)
     git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 && exit 0
+    # A remote that still tracks the id counter: the pull writes its copy over this clone's ignored one, and the commit replayed on it deletes the file. Set aside as at start.
+    keep=$(mktemp -d); cp -R "$id_dir"/.id-* "$keep" 2>/dev/null
     { git -C "$root" pull -q --rebase --autostash origin "$b" >/dev/null 2>&1 || { git -C "$root" rebase --abort >/dev/null 2>&1; false; }; } \
-      && { conflicts "$root"; true; } \
+      && { restore_ids; conflicts "$root"; true; } \
       && git -C "$root" push -q -u origin "HEAD:$b" >/dev/null 2>&1 \
-      || warn "could not push to $remote; the commit stays in $root" ;;
+      || { restore_ids; warn "could not push to $remote; the commit stays in $root"; } ;;
 esac
 exit 0
