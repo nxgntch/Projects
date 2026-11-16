@@ -450,10 +450,10 @@
     "semantic_hash": "a373e37bab701c02e786b55e1f9d661c"
   },
   "tests/test-ui-ux.sh": {
-    "mtime": 1794791940.9820967,
-    "seen": 1794792069.604167,
-    "ast_hash": "d1b8f3ed68e10773496b60759f352989",
-    "semantic_hash": "d1b8f3ed68e10773496b60759f352989"
+    "mtime": 1794810020.048392,
+    "seen": 1794810044.0620704,
+    "ast_hash": "1c16c9246a76e5eed86881f4e1ff94cf",
+    "semantic_hash": "1c16c9246a76e5eed86881f4e1ff94cf"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
@@ -882,10 +882,10 @@
     "semantic_hash": "d4932028efd726b78fc1ddb8e1ab5f55"
   },
   "tests/test-observe-sync.sh": {
-    "mtime": 1794791847.9796712,
-    "seen": 1794792069.604151,
-    "ast_hash": "cdfa63c0996f854815ee4c9f70b2d02d",
-    "semantic_hash": "cdfa63c0996f854815ee4c9f70b2d02d"
+    "mtime": 1794809984.533427,
+    "seen": 1794810044.0620532,
+    "ast_hash": "74ba832c8115a82c0612a44f98cbd175",
+    "semantic_hash": "74ba832c8115a82c0612a44f98cbd175"
   },
   "orchestrator/test/processes.test.ts": {
     "mtime": 1794688376.2283387,
@@ -924,10 +924,10 @@
     "semantic_hash": "57a66e8409a0f23bb1b1705ee2b869dd"
   },
   "hooks/observe-sync.sh": {
-    "mtime": 1794791868.8885605,
-    "seen": 1794792069.6040678,
-    "ast_hash": "7816010089f6c774526916b43f26296c",
-    "semantic_hash": "7816010089f6c774526916b43f26296c"
+    "mtime": 1794810003.8503964,
+    "seen": 1794810044.0619597,
+    "ast_hash": "37559ba4be9a79181a025f363dd2b978",
+    "semantic_hash": "37559ba4be9a79181a025f363dd2b978"
   },
   "skills/writing-plans/scripts/plans-dir": {
     "mtime": 1794688376.2380433,
