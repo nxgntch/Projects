@@ -8,23 +8,7 @@ Usage: python search.py "<query>" [--domain <domain>] [--max-results 3]
        python search.py "<query>" --design-system --persist [-p "Project Name"] --output-dir "<project-root>" [--page "dashboard"]
        python search.py "<query>" --design-system --variance 8 --motion 9 --density 7
 
-Domains: style, color, chart, landing, product, ux, typography, google-fonts, icons, gsap, react, web
-Stacks: react, nextjs, vue, svelte, astro, swiftui, react-native, flutter, nuxtjs, nuxt-ui,
-        html-tailwind, shadcn, jetpack-compose, threejs, angular, laravel, javafx, wpf,
-        winui, avalonia, uno, uwp
-
-Design dials (1-10, only with --design-system):
-  --variance   DESIGN_VARIANCE: 1=centered/minimal, 10=bold/asymmetric
-  --motion     MOTION_INTENSITY: 1=subtle, 10=complex; attaches a GSAP snippet from motion.csv
-  --density    VISUAL_DENSITY: 1=spacious, 10=dense/dashboard; overrides the spacing scale
-
-Persistence (Master + Overrides pattern):
-  --persist      Save design system to design-system/<project-slug>/MASTER.md
-  --output-dir   Directory the design-system/ folder is created under (defaults to cwd --
-                 always pass this explicitly, pointed at the project root)
-  --page         Also create a page-specific override file in design-system/<project-slug>/pages/
-  --force        Overwrite an existing MASTER.md, or with --page only the page file (without this, an existing MASTER.md is kept, so prior
-                 design decisions aren't lost: nothing is written, or with --page only a new page file)
+Domains, stacks and every option: python search.py --help
 """
 
 import argparse
@@ -175,17 +159,8 @@ if __name__ == "__main__":
                     print(f"📖 Usage: When building a page, check {ds_dir}/pages/[page].md first.")
                     print("   If it exists, its rules override MASTER.md. Otherwise, use MASTER.md.")
                 print("=" * 60)
-    # Stack search
-    elif args.stack:
-        result = search_stack(args.query, args.stack, args.max_results)
-        if args.json:
-            print(json_module.dumps(result, indent=2, ensure_ascii=False))
-        else:
-            print(format_output(result))
-    # Domain search
+    # Stack search, else domain search
     else:
-        result = search(args.query, args.domain, args.max_results)
-        if args.json:
-            print(json_module.dumps(result, indent=2, ensure_ascii=False))
-        else:
-            print(format_output(result))
+        result = (search_stack(args.query, args.stack, args.max_results) if args.stack
+                  else search(args.query, args.domain, args.max_results))
+        print(json_module.dumps(result, indent=2, ensure_ascii=False) if args.json else format_output(result))
