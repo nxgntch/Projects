@@ -11,8 +11,9 @@ for f in $(grep -ohE '"[A-Za-z/-]+\.csv"' skills/ui-ux-pro-max/scripts/*.py | tr
   [ -s "skills/ui-ux-pro-max/data/$f" ] || fail "data/$f is named in the scripts but missing or empty"
 done
 (cd "$T" && python3 "$S" "hooks" --stack react -n 1) | grep -q 'Found:\*\* [1-9]' || fail "--stack react finds no result"
-# Every column a data file carries, but its row number, is read by a script: one no script names is dead data that drifts unseen.
-python3 -I - <<'PY' || fail "a data column no script reads (above): drop it from the file"
+# Every column a data file carries, but its row number, is named by a script: one no script names is dead data that drifts unseen.
+# shortcut: a name any script uses passes for every file, so a dead column named like another file's live one is missed; compare each file with its own columns in core.py if one ever is.
+python3 -I - <<'PY' || fail "a data column no script names (above): drop it from the file"
 import csv, glob
 code = "".join(open(f, encoding="utf-8").read() for f in glob.glob("skills/ui-ux-pro-max/scripts/*.py"))
 dead = ["%s: %s" % (f, c) for f in sorted(glob.glob("skills/ui-ux-pro-max/data/**/*.csv", recursive=True))

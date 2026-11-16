@@ -135,6 +135,14 @@ git -C "$TMP/race.git" cat-file -e "HEAD:${F%/archive/*}/0005-r.md" 2>/dev/null 
 [ "$(cat "$R2/$F" 2>/dev/null)" = 8 ] || fail "a stop whose push was retried after a pull lost the clone's .id-floor"
 race clash 0005-r.md; has "$out" "could not push"
 [ "$(cat "$R2/$F" 2>/dev/null)" = 8 ] || fail "a stop whose retry pull hit a conflict lost the clone's .id-floor"
+# ... and when that pull rebases but leaves unmerged files (the log root is a folder in the clone; other.txt beside it changed on
+# both sides, so the autostash does not apply): the stop says so, and the counter is back before it ends.
+git init -q --bare "$TMP/um.git"; R1="$TMP/um-1"; R2="$TMP/um-2"; git clone -q "$TMP/um.git" "$R1" 2>/dev/null
+mkdir -p "$R1/log/${F%/*}"; echo 1 > "$R1/log/$F"; echo base > "$R1/other.txt"; git -C "$R1" add -f .; git -C "$R1" commit -qm floor; git -C "$R1" push -q origin HEAD
+git clone -q "$TMP/um.git" "$R2"; echo 8 > "$R2/log/$F"; echo mine > "$R2/other.txt"
+echo theirs > "$R1/other.txt"; git -C "$R1" commit -qam r1; git -C "$R1" push -q origin HEAD
+echo y > "$R2/log/${F%/archive/*}/0005-r.md"; out=$(PWF_OBSERVE_REMOTE="$TMP/um.git" PWF_OBSERVE_CLONE="$R2" PWF_OBSERVE_ROOT="$R2/log" bash "$S" stop 2>&1)
+has "$out" "unmerged"; [ "$(cat "$R2/log/$F" 2>/dev/null)" = 8 ] || fail "a stop whose retry pull left unmerged files lost the clone's .id-floor"
 ! git -C "$TMP/par.git" cat-file -e "HEAD:$F" 2>/dev/null || fail "the remote still tracks .id-floor after a stop"
 PWF_OBSERVE_ROOT="$B" bash "$S" start >/dev/null
 # Start sets aside only the id counter: an archive entry edited upstream, or moved back to active, arrives as the remote has it.
