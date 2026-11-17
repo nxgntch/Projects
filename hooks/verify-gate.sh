@@ -38,19 +38,14 @@ api_commit() {
 # project's repo when none was recorded) is the recorded hooks folder, or, where no hook was recorded, holds at least one.
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
-  local v=$1 f top was names d any= moved='(^|[[:space:];&|(])(cd|pushd|popd)([[:space:];&|)]|$)|(^|[^[:alnum:]_])(PWD|HOME)='
-  case $v in _Q_*) return 1 ;; esac   # a quoted value: unknown
+  local v=$1 f top was names d any=
+  # A quoted value is unknown. A value the shell expands (~, $PWD: a cd or export in the same call can move them) is not
+  # expanded here, so it names no recorded folder. shortcut: a ~ or $PWD value that does point at it is refused too.
+  case $v in _Q_*) return 1 ;; esac
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
     else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
-    # As the shell hands it to git: a leading ~ or $PWD expanded with the hook's own values (it runs in the session's
-    # folder), unless the call can move them first (cd, pushd, PWD= or HOME=); then the value stays unknown and is refused.
-    [[ $Q =~ $moved ]] || case $v in
-      '~'|'~/'*) v=$HOME${v#'~'} ;;
-      '$PWD'|'$PWD/'*) v=$PWD${v#'$PWD'} ;;
-      '${PWD}'|'${PWD}/'*) v=$PWD${v#'${PWD}'} ;;
-    esac
     case $v in /*) d=$v ;; *) d=$top/$v ;; esac
     if [ -n "$names" ]; then   # the recorded folder itself: a look-alike of stubs with the same names is no stronger
       [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$(cd "$was" 2>/dev/null && pwd -P)" ] && return 0
@@ -127,6 +122,7 @@ if [[ $INPUT =~ $re ]]; then
     unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
     valre='core\.hookspath[[:space:]]+([^[:space:]]+)'; redir='^[0-9]*[<>]'
     for s in "${segs[@]}"; do
+      s=" $s"; s=${s%%[[:space:]]#*}   # a shell comment is no part of the command
       shopt -s nocasematch; v=; w=
       if [[ $s =~ $gitcfg ]]; then
         if [[ $s =~ $rmcore ]]; then w=1

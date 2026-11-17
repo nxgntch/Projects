@@ -173,20 +173,21 @@ for c in 'rm ../.githooks/pre-commit && git commit -m x' 'rm $PWD/.githooks/pre-
   has "$(hcmd h1 "$c")" "in the same call"
 done
 # get is a read only as git config's subcommand (or --get): after the name it is a value pattern, and the write goes
-# through. A hooks path written with ~ or $PWD is resolved like git resolves it, so the recorded folder reached that way passes.
+# through. A hooks path written with ~ or $PWD is refused: the hook cannot know what the shell expands them to.
 has "$(hcmd h1 "git config core.hooksPath $H/stubs get && git commit -m x")" "in the same call"
 [ "$(hcmd h1 'git config get core.hooksPath && git commit -m x')" = "{}" ] || fail "git config get (a read) was refused"
-[ "$(HOME="$H" hcmd h1 'git config core.hooksPath ~/p/.githooks && git commit -m x')" = "{}" ] || fail "a ~ path to the recorded hooks folder was refused"
-[ "$( (cd "$H/p" && hcmd h1 'git config core.hooksPath $PWD/.githooks && git commit -m x') )" = "{}" ] || fail "a \$PWD path to the recorded hooks folder was refused"
 has "$(hcmd h1 'git config core.hooksPath ~/elsewhere && git commit -m x')" "in the same call"
 # Only git config's own get subcommand or --get option makes a read, not those words inside a value.
 mkdir -p "$H/config" "$H/a--get"
 for v in "$H/config get" "$H/a--get"; do has "$(hcmd h1 "git config core.hooksPath $v && git commit -m x")" "in the same call"; done
 [ "$(hcmd h1 'git -C . config --local get core.hooksPath && git commit -m x')" = "{}" ] || fail "git config --local get (a read) was refused"
-# $PWD and ~ are expanded only when the call cannot have moved them (no cd, pushd, PWD= or HOME= in it); an option that
-# takes a value is no part of git config's own get.
+# A $PWD or ~ value is refused however the call moves them; an option that takes a value is no part of git config's own get.
 mkdir -p "$H/x/.githooks"; cp "$H/stubs/"* "$H/x/.githooks/"
 has "$( (cd "$H/p" && hcmd h1 "cd $H/x && git -C $H/p config core.hooksPath \$PWD/.githooks && git -C $H/p commit -m x") )" "in the same call"
 has "$(HOME="$H/p" hcmd h1 "export HOME=$H/x; git config core.hooksPath ~/.githooks && git commit -m x")" "in the same call"
 has "$(hcmd h1 "git config --comment get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+# A --get inside a shell comment is no read.
+has "$(hcmd h1 "git config core.hooksPath $H/stubs # --get
+git commit -m x")" "in the same call"
+has "$( (cd "$H/p" && hcmd h1 'git config core.hooksPath $PWD/.githooks && git commit -m x') )" "in the same call"
 echo PASS
