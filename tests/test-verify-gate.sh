@@ -190,4 +190,9 @@ has "$(hcmd h1 "git config --comment get core.hooksPath $H/stubs && git commit -
 has "$(hcmd h1 "git config core.hooksPath $H/stubs # --get
 git commit -m x")" "in the same call"
 has "$( (cd "$H/p" && hcmd h1 'git config core.hooksPath $PWD/.githooks && git commit -m x') )" "in the same call"
+# Only plain forms pass with a commit in the same call (a read, or a plain path to the recorded folder); anything else is refused.
+has "$(hcmd h1 "git config --comment a\\\\ #b core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+has "$(hcmd h1 "git config --comment --get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+[ "$(hcmd h1 'git config core.hooksPath && git commit -m x')" = "{}" ] || fail "a bare read of core.hooksPath was refused"
+has "$(hcmd h1 'git config --rename-section core old && git commit -m x')" "in the same call"
 echo PASS

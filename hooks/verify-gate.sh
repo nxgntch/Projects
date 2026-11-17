@@ -109,26 +109,24 @@ if [[ $INPUT =~ $re ]]; then
     exit 0
   fi
   ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran."
-  # A git config that writes core.hooksPath, with a commit or push in the same call (the record below is compared before
-  # the call runs): refused unless it points at a folder holding the session's recorded hooks, or any hook when none
-  # were recorded, so turning the hooks on passes. An unset, a removed core section or a quoted value is refused; a
-  # read (--get, get) or a redirect is no write.
+  # A git config that touches core.hooksPath (or removes or renames a section), with a commit or push in the same call (the
+  # record below is compared before the call runs): only plain forms pass, a read (get, --get or the bare name, a
+  # redirect allowed) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
+  # recorded), so turning the hooks on passes. Anything else is refused, since a pattern cannot read shell reliably: an
+  # unset, an option with a value, a comment, an escape, a quoted, ~ or $PWD value.
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
-    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; rmcore='remove-section[[:space:]]+core([[:space:]]|$)'
-    # A read: get as git config's own subcommand (right after config and its options), or a --get option as a word of its
-    # own; after the name, get is a value pattern and the call writes.
-    getre="git${opt}[[:space:]]+config([[:space:]]+(--(local|global|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|all|type=[^[:space:]]+)|-z))*[[:space:]]+get([[:space:]]|$)|[[:space:]]--get(-all|-regexp)?([[:space:]=]|$)"   # options that take no value only
-    unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
-    valre='core\.hookspath[[:space:]]+([^[:space:]]+)'; redir='^[0-9]*[<>]'
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"
+    plain='--(local|global|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|all|type=[a-z-]+)|-z'
+    cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
+    readre="${cfgp}([[:space:]]+(--get(-all)?|get))?([[:space:]]+($plain))*[[:space:]]+core\.hookspath${redirs}"
+    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\.hookspath[[:space:]]+([^[:space:]\\\$~#'\"<>]+)${redirs}"
     for s in "${segs[@]}"; do
-      s=" $s"; s=${s%%[[:space:]]#*}   # a shell comment is no part of the command
       shopt -s nocasematch; v=; w=
-      if [[ $s =~ $gitcfg ]]; then
-        if [[ $s =~ $rmcore ]]; then w=1
-        elif [[ $s == *core.hookspath* && ! $s =~ $getre ]]; then
-          if [[ $s =~ $unsetre ]]; then w=1; elif [[ $s =~ $valre ]]; then v=${BASH_REMATCH[1]}; [[ $v =~ $redir ]] && v=; fi
-        fi
+      if [[ $s =~ $gitcfg && ( $s == *core.hookspath* || $s == *-section* ) ]]; then
+        if [[ $s =~ $readre ]]; then :
+        elif [[ $s =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}
+        else w=1; fi
       fi
       shopt -u nocasematch
       [ -z "$v" ] || hooks_hold "$v" || w=1
