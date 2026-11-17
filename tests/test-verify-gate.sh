@@ -64,11 +64,18 @@ cp "$T/cleared.jsonl" "$T/reloaded.jsonl"; skill_line verification-before-comple
 cp "$T/verified.jsonl" "$T/quoted.jsonl"; printf '%s\n' '{"type":"user","message":{"content":"grep found <command-name>/clear</command-name>"}}' >> "$T/quoted.jsonl"
 [ "$(run s32 quoted 'git commit -m x')" = "{}" ] || fail "text quoting the /clear tag counted as a clear"
 has "$(run s33 missing 'git commit -m x')" "$deny"   # no transcript file: asked once, as before
+# /reset and /new are the host's other names for /clear.
+for a in reset new; do
+  { cat "$T/verified.jsonl"; clear_line | sed "s|/clear<|/$a<|"; } > "$T/$a.jsonl"
+  has "$(run "s34$a" "$a" 'git commit -m x')" "$deny"
+done
 # Turning the hooks off in git's config skips them too, with or without a commit in the same command; setting or reading the path does not.
-for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x'; do
+for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x' \
+  'git config unset core.hooksPath' 'git config --unset --local core.hooksPath' 'git config unset --all core.hooksPath; git push' 'git config set --local core.hooksPath /dev/null'; do
   out=$(run s40 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"'; do
+for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"' \
+  'git config set core.hooksPath .githooks' 'git config unset core.pager' 'git -c core.hooksPath=.githooks commit-graph write' 'git -c core.hooksPath=x commit-tree HEAD^{tree}'; do
   [ "$(run s41 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
 done
 # A GitHub file tool commits through the API, where no git hook runs: asked like a commit, and refused every time when

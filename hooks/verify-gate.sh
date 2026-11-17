@@ -22,7 +22,7 @@ if [[ $INPUT =~ $re ]]; then
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
-  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag or value ('--no-verify', -c "core.hooksPath=…", "/dev/null"),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, a commit inside a heredoc fed
   # to a shell (`bash <<EOF`), and a hooks path set to any other folder with no hooks in it go unchecked; add them if one is ever used.
   # Quotes go across lines (a message spans them); then a continued line joins, and a newline ends a command like `;`.
@@ -33,9 +33,9 @@ if [[ $INPUT =~ $re ]]; then
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
-  hp="git${opt}[[:space:]]+-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)"   # on this commit or push only
+  hp="git${opt}[[:space:]]+-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
-  cfg="git${opt}[[:space:]]+config([[:space:]]+[^;&|]*)?[[:space:]](--unset(-all)?[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
+  cfg="git${opt}[[:space:]]+config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
   shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath or git config core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."

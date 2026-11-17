@@ -42,7 +42,7 @@ skill_gate_open() {
   local re t n
   input_sid || return 0
   re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
-  n=$(grep -nF '"content":"<command-name>/clear</command-name>' "$t" 2>/dev/null | tail -n 1); n=${n%%:*}
+  n=$(grep -nF -e '"content":"<command-name>/clear</command-name>' -e '"content":"<command-name>/reset</command-name>' -e '"content":"<command-name>/new</command-name>' "$t" 2>/dev/null | tail -n 1); n=${n%%:*}   # /reset and /new: the host's other names for /clear
   tail -n "+$(( ${n:-0} + 1 ))" "$t" 2>/dev/null | grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<"
 }
 
