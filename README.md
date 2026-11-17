@@ -360,7 +360,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 
 - `plan-inject.sh`: the open plan at session start.
 - `session-start.sh`: wraps `plan-inject.sh` for Cursor.
-- `superpowers-session-start.sh`: the contract, and a line naming a clone of this repo one folder down whose git hooks are off; a start after `/clear` also forgets what the gates asked that session, and they count only skills loaded since; every start removes gate and nudge marks older than 30 days.
+- `superpowers-session-start.sh`: the contract, and a line naming a clone of this repo one folder down whose git hooks are off; a start after `/clear` also forgets what the gates asked that session, and they count only skills loaded since; every start removes gate and nudge marks older than 30 days, and the first one records the session's git hooks for `verify-gate.sh`.
 - `post-tool-use.sh`: the progress reminder after edits.
 - `stop.sh`: the stop gate: a phase in progress, or 5+ edits and no plan.
 - `review-gate.sh`: refuses the first merge of a pull request made through a merge tool call (not `gh pr merge` in Bash) until requesting-code-review is loaded.
