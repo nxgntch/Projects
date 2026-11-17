@@ -14,7 +14,7 @@ skill_line verification-before-completion >> "$T/verified.jsonl"
 cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line verification-before-completion >> "$T/slash.jsonl"
 gate() { bash "$ROOT/hooks/verify-gate.sh"; }
 run() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"x"}}' "$1" "$T/$2.jsonl" "$3" | gate; }
-out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this command ran"
+out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this call ran"
 [ "$(run s1 plain 'git push -u origin b')" = "{}" ] || fail "the gate denied twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
 mkfifo "$T/fifo.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/fifo.jsonl" ) & w=$!
