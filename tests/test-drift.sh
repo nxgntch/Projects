@@ -358,7 +358,7 @@ for x in 'git status' 'run --nc x' 'sync-nc'; do ! printf '%s\n' "$x" | grep -qE
 HITS=$( { git grep -nIE '(\$HOME|\$\{HOME[^}]*\}|~)/\.(claude|agents|codex|cursor)/(skills|plugins)/|plugins/marketplaces/|github(usercontent)?\.com/(repos/)?('"$UPSTREAM"')/' \
             -- skills hooks scripts config .claude-plugin .codex-plugin .agents README.md AGENTS.md docs/README.md
           git grep -nIE "$NET" \
-            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' orchestrator/src orchestrator/baseline 'evals/*/scaffold.sh' |
+            -- $SCRIPTS .githooks .claude/settings.json 'scripts/*.html' orchestrator/src orchestrator/baseline 'orchestrator/benchmark/*.sh' 'evals/*/scaffold.sh' |
             grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|//)'; } || true)
 HITS=${HITS//\\\"/\"}   # a JSON-escaped \" in .claude/settings.json reads as the " its authorized line has
 while IFS= read -r hit; do
