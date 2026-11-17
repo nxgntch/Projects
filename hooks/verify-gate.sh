@@ -35,18 +35,19 @@ api_commit() {
 }
 
 # hooks_hold <value>: succeeds when the folder a core.hooksPath value names (relative to a recorded repo, or the
-# project's repo when none was recorded) holds every hook the session recorded there, and at least one hook.
+# project's repo when none was recorded) is the recorded hooks folder, or, where no hook was recorded, holds at least one.
+# shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
-  local v=$1 f top was names d have h ok any=
+  local v=$1 f top was names d any=
   case $v in _Q_*) return 1 ;; esac   # a quoted value: unknown
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
     else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
     case $v in /*) d=$v ;; *) d=$top/$v ;; esac
-    have=$(hook_files "$d"); [ -n "$have" ] || continue
-    ok=1; while IFS= read -r h; do [ -z "$h" ] || [[ $'\n'$have$'\n' == *$'\n'"$h"$'\n'* ]] || ok=; done <<< "$names"
-    [ -z "$ok" ] || return 0
+    if [ -n "$names" ]; then   # the recorded folder itself: a look-alike of stubs with the same names is no stronger
+      [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$(cd "$was" 2>/dev/null && pwd -P)" ] && return 0
+    else [ -z "$(hook_files "$d")" ] || return 0; fi
   done
   return 1
 }
@@ -149,7 +150,7 @@ if [[ $INPUT =~ $re ]]; then
       for s in "${segs[@]}"; do
         [[ $s =~ $re ]] || continue
         read -r -a words <<< "$s"
-        for x in "${words[@]}"; do x=${x#./}; x=${x#"$top"/}; [[ $x == "$rel" || $x == "$rel"/* ]] && { deny_tool "$ONE"; exit 0; }; done
+        for x in "${words[@]}"; do [[ $x == "$rel" || $x == "$rel"/* || $x == */"$rel" || $x == */"$rel"/* ]] && { deny_tool "$ONE"; exit 0; }; done   # the folder as whole path parts, reached any way
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"

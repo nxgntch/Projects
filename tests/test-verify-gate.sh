@@ -165,4 +165,11 @@ done
 git -C "$H/p" config --unset core.hooksPath; start "$H/p" h6; hooks_on; git -C "$H/p" config --unset core.hooksPath
 [ "$(hcmd h6 'git config core.hooksPath .githooks && git commit -m x')" = "{}" ] || fail "turning the hooks on and committing in one call was refused"
 hooks_on
+# Once hooks were recorded, only their own folder counts as holding them, not a look-alike; and a hook path reached another
+# way (a parent folder, $PWD, ~) is still the hooks folder.
+mkdir -p "$H/stubs"; printf '#!/bin/sh\nexit 0\n' > "$H/stubs/pre-commit"; cp "$H/stubs/pre-commit" "$H/stubs/pre-push"; chmod +x "$H/stubs/"*
+has "$(hcmd h1 "git config core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+for c in 'rm ../.githooks/pre-commit && git commit -m x' 'rm $PWD/.githooks/pre-commit; git commit -m x' 'rm ~/Projects/.githooks/pre-push && git push'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 echo PASS
