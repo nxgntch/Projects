@@ -44,6 +44,11 @@ hooks_hold() {
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
     else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
+    case $v in   # as the shell hands it to git: a leading ~ or $PWD expanded (the hook runs in the session's folder)
+      '~'|'~/'*) v=$HOME${v#'~'} ;;
+      '$PWD'|'$PWD/'*) v=$PWD${v#'$PWD'} ;;
+      '${PWD}'|'${PWD}/'*) v=$PWD${v#'${PWD}'} ;;
+    esac
     case $v in /*) d=$v ;; *) d=$top/$v ;; esac
     if [ -n "$names" ]; then   # the recorded folder itself: a look-alike of stubs with the same names is no stronger
       [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$(cd "$was" 2>/dev/null && pwd -P)" ] && return 0
@@ -114,7 +119,8 @@ if [[ $INPUT =~ $re ]]; then
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; rmcore='remove-section[[:space:]]+core([[:space:]]|$)'
-    getre='(--get(-all|-regexp)?|[[:space:]]get)([[:space:]]|$)'; unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
+    getre="config([[:space:]]+-[^[:space:]]+)*[[:space:]]+get([[:space:]]|$)|--get(-all|-regexp)?([[:space:]=]|$)"   # get as the subcommand only: after the name it is a value pattern
+    unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
     valre='core\.hookspath[[:space:]]+([^[:space:]]+)'; redir='^[0-9]*[<>]'
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=

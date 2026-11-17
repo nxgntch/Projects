@@ -172,4 +172,11 @@ has "$(hcmd h1 "git config core.hooksPath $H/stubs && git commit -m x")" "in the
 for c in 'rm ../.githooks/pre-commit && git commit -m x' 'rm $PWD/.githooks/pre-commit; git commit -m x' 'rm ~/Projects/.githooks/pre-push && git push'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# get is a read only as git config's subcommand (or --get): after the name it is a value pattern, and the write goes
+# through. A hooks path written with ~ or $PWD is resolved like git resolves it, so the recorded folder reached that way passes.
+has "$(hcmd h1 "git config core.hooksPath $H/stubs get && git commit -m x")" "in the same call"
+[ "$(hcmd h1 'git config get core.hooksPath && git commit -m x')" = "{}" ] || fail "git config get (a read) was refused"
+[ "$(HOME="$H" hcmd h1 'git config core.hooksPath ~/p/.githooks && git commit -m x')" = "{}" ] || fail "a ~ path to the recorded hooks folder was refused"
+[ "$( (cd "$H/p" && hcmd h1 'git config core.hooksPath $PWD/.githooks && git commit -m x') )" = "{}" ] || fail "a \$PWD path to the recorded hooks folder was refused"
+has "$(hcmd h1 'git config core.hooksPath ~/elsewhere && git commit -m x')" "in the same call"
 echo PASS
