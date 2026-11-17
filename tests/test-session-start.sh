@@ -43,6 +43,9 @@ old "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XD
 bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
 for f in pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the 40-day-old mark $f"; done
 [ -e "$XDG_CACHE_HOME/pwf-verify-gate/fresh" ] && [ -e "$XDG_CACHE_HOME/elsewhere/aged" ] || fail "a session start removed a fresh mark or a file that is not a mark"
+# An empty hook-record folder (its record aged out, or a session with no repo) does not stay behind.
+mkdir -p "$XDG_CACHE_HOME/pwf-hooks/gone"; bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
+[ ! -d "$XDG_CACHE_HOME/pwf-hooks/gone" ] || fail "a session start kept an empty hook-record folder"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
 git init -q --bare "$TMP/rem.git"; git clone -q "$TMP/rem.git" "$TMP/seed" 2>/dev/null; mkdir -p "$TMP/seed/skill-observations/observation-log"
 printf -- '---\nstatus: open\n---\n' > "$TMP/seed/skill-observations/observation-log/0001-s.md"

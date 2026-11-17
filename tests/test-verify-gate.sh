@@ -140,4 +140,14 @@ done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s66 verified 'gh api -X GET repos/O/r/contents/a.txt -f ref=main')" = "{}" ] || fail "a gh api GET with fields was refused as a write"
 has "$(CLAUDE_PROJECT_DIR="$P" run s64 plain 'gh api -X PUT repos/other/x/contents/a -f message=x')" "load projects:verification-before-completion"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s65 verified 'gh api -X PUT repos/other/x/contents/a -f message=x')" = "{}" ] || fail "a gh api write to another repo was refused"
+# gh fills {owner}/{repo} from the checkout itself; only the gh api call counts, not text around it; an env prefix is still that call.
+has "$(CLAUDE_PROJECT_DIR="$P" run s67 verified 'gh api -X PUT repos/{owner}/{repo}/contents/a.txt -f message=x')" "git hooks never run"
+has "$(CLAUDE_PROJECT_DIR="$P" run s68 verified 'GH_TOKEN=x gh api -X PUT repos/O/r/contents/a -f m=x')" "git hooks never run"
+for c in 'gh api repos/O/r/contents/a.txt | jq -f f.jq' 'gh api repos/O/r/git/refs/heads/main && curl -X POST x' 'echo \"gh api -X PUT repos/O/r/contents/a -f m=x\"'; do
+  [ "$(CLAUDE_PROJECT_DIR="$P" run s69 plain "$c")" = "{}" ] || fail "a gh api read, or text naming one, was asked about: $c"
+done
+# Hooks turned on after the session started (this repo's own SessionStart runs alongside the record) are protected from then on.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h4; hooks_on
+[ "$(hrun h4)" = "{}" ] || fail "a commit was refused after the hooks were turned on mid-session"
+git -C "$H/p" config --unset core.hooksPath; has "$(hrun h4)" "git hooks changed"; hooks_on
 echo PASS

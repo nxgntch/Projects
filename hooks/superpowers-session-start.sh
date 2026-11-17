@@ -43,6 +43,7 @@ input=; IFS= read -r -t 1 -d '' input || true
 . "$SCRIPT_DIR/json.sh"
 # Per-session marks of sessions long gone: a session whose mark goes this way is asked once more.
 find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" -type f -mtime +30 -delete 2>/dev/null || :
+find "$HOOK_CACHE/pwf-hooks" -mindepth 1 -type d -empty -delete 2>/dev/null || :   # a record folder its files left, or a session with no repo
 # A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
 INPUT=$input
 if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi

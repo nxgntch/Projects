@@ -5,7 +5,7 @@
 # second one goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
 # whatever was loaded. Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's
 # -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push in the same
-# call as a change to the hooks, a commit or push once the git hooks the session started with are weaker
+# call as a change to the hooks, a commit or push once the git hooks the session started with (or turned on since) are weaker
 # (superpowers-session-start.sh records them), and an API commit (a file tool, or a gh api write to the contents or git
 # endpoints or GraphQL's createCommitOnBranch naming the repo) to a repo the checkout pushes to when the checkout has a
 # hooks path (the API runs no git hook).
@@ -15,16 +15,18 @@ INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # api_commit <owner/repo>: a write that commits through the GitHub API, where no git hook runs, is refused when it goes
 # to a repo the checkout pushes to (any remote: a fork's upstream too) and the checkout has a hooks path. The checkout is
-# the project folder, or each repo one folder down when the session started in its parent.
+# the project folder, or each repo one folder down when the session started in its parent. gh fills {owner}/{repo} from
+# the checkout, so a slug holding them is the checkout's own repo.
 api_commit() {
-  local slug=$1 dir=${CLAUDE_PROJECT_DIR:-.} r url
+  local slug=$1 dir=${CLAUDE_PROJECT_DIR:-.} r url own=
+  case $slug in *'{owner}'*|*'{repo}'*) own=1 ;; esac
   if git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$dir"; else set -- "$dir"/*/; fi
   shopt -s nocasematch
   for r; do
     git -C "$r" config core.hooksPath >/dev/null 2>&1 || continue
     while read -r _ url _; do
       url=${url%/}; url=${url%.git}
-      [[ $slug == */* && $url == *[/:]"$slug" ]] || continue
+      [[ -n $own || ( $slug == */* && $url == *[/:]"$slug" ) ]] || continue
       deny_tool "[verification-before-completion] This commits to $slug through the GitHub API, so this checkout's git hooks never run on the change: make it in the checkout and commit and push it with git. If the owner wants the hooks skipped, they make the change themselves. Nothing was written."
       exit 0
     done < <(git -C "$r" remote -v 2>/dev/null)
@@ -46,14 +48,17 @@ if [[ $INPUT =~ $re ]]; then
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # shortcut: a createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input), is
   # asked once like a commit but never refused; other gh api writes (issues, pull requests) commit nothing and pass.
-  API=; SLUG=; re='(^|[^[:alnum:]_.-])gh[[:space:]]+api[[:space:]]'
+  # Only the gh api call itself counts (a command start, env assignments allowed before it, up to the next ; & | or line).
+  API=; SLUG=; nl=$'\n'
+  re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
   if [[ $CMD =~ $re ]]; then
+    G=${BASH_REMATCH[3]}
     re='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
     w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
     get='(-X|--method)[[:space:]=]*GET([[:space:]]|$)'   # fields with an explicit GET are query parameters: a read
-    if [[ $CMD =~ $re ]]; then SLUG=${BASH_REMATCH[1]}; [[ $CMD =~ $w && ! $CMD =~ $get ]] && API=1 || SLUG=
-    elif [[ $CMD == *createCommitOnBranch* ]]; then
-      API=1; re='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'; [[ $CMD =~ $re ]] && SLUG=${BASH_REMATCH[1]}
+    if [[ $G =~ $re ]]; then SLUG=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && API=1 || SLUG=
+    elif [[ $G == *createCommitOnBranch* ]]; then
+      API=1; re='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'; [[ $G =~ $re ]] && SLUG=${BASH_REMATCH[1]}
     fi
   fi
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
@@ -96,7 +101,8 @@ if [[ $INPUT =~ $re ]]; then
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
       [ -f "$f" ] || continue
       top=; was=; names=; { read -r top; read -r was; names=$(cat); } < "$f"
-      [ -n "$names" ] || continue
+      # Hooks turned on after the record (this repo's own SessionStart runs alongside it): record them from now on.
+      [ -n "$names" ] || { now=$(hooks_state "$top") && [ "$now" != "$was" ] && printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }
       # This call removes, moves or chmods a file under the hooks folder.
       IFS=';&|' read -r -a segs <<< "$Q"
       re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'
@@ -104,6 +110,7 @@ if [[ $INPUT =~ $re ]]; then
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
       while IFS= read -r h; do [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] || why="${why:+$why; }$h is gone or not executable"; done <<< "$names"
+      [ -n "$why" ] || { [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline
       [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
     done
   fi
