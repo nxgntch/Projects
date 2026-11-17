@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`).
 # Lives beside planning-with-files hooks; does not replace plan injection.
-# A start after /clear also removes that session's gate marks (hooks/json.sh gate_asked).
+# A start after /clear also removes that session's gate marks (hooks/json.sh gate_asked), and every start removes
+# gate and nudge marks older than 30 days.
 
 set -euo pipefail
 
@@ -40,6 +41,8 @@ sync_start() {
 }
 input=; IFS= read -r -t 1 -d '' input || true
 . "$SCRIPT_DIR/json.sh"
+# Per-session marks of sessions long gone: a session whose mark goes this way is asked once more.
+find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" -type f -mtime +30 -delete 2>/dev/null || :
 # A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
 if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then INPUT=$input; ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi
 observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
