@@ -2,7 +2,7 @@
 # Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`).
 # Lives beside planning-with-files hooks; does not replace plan injection.
 # A start after /clear also removes that session's gate marks (hooks/json.sh gate_asked), and every start removes
-# gate and nudge marks older than 30 days.
+# gate and nudge marks older than 30 days, and records the session's git hooks for verify-gate.sh.
 
 set -euo pipefail
 
@@ -42,9 +42,22 @@ sync_start() {
 input=; IFS= read -r -t 1 -d '' input || true
 . "$SCRIPT_DIR/json.sh"
 # Per-session marks of sessions long gone: a session whose mark goes this way is asked once more.
-find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" -type f -mtime +30 -delete 2>/dev/null || :
+find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" -type f -mtime +30 -delete 2>/dev/null || :
 # A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
-if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then INPUT=$input; ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi
+INPUT=$input
+if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi
+# The git hooks this session starts with, for the start folder if it is a repo, else each repo one folder down; written
+# once a session (a start after /clear or a compaction keeps the first), so verify-gate.sh refuses a commit or push once they are weaker.
+hooks_record() {
+  local base=${CURSOR_PROJECT_DIR:-.} d="$HOOK_CACHE/pwf-hooks/$SID" r top
+  [ ! -d "$d" ] && mkdir -p "$d" || return 0
+  if git -C "$base" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$base"; else set -- "$base"/*/; fi
+  for r; do
+    top=$(git -C "$r" rev-parse --show-toplevel 2>/dev/null) || continue
+    { printf '%s\n' "$top"; hooks_state "$top"; } > "$d/$(printf '%s' "$top" | cksum | cut -d' ' -f1)"
+  done
+}
+! input_sid || hooks_record 2>/dev/null || :
 observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 

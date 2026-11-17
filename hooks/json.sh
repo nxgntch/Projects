@@ -47,6 +47,16 @@ skill_gate_open() {
   tail -n "+$(( ${n:-0} + 1 ))" "$t" 2>/dev/null | grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<"
 }
 
+# hooks_state <repo>: prints the repo's hooks folder, then one line per executable hook in it (*.sample left out); fails
+# outside a repo. superpowers-session-start.sh records it once a session, and verify-gate.sh compares at each commit or push.
+hooks_state() {
+  local d f
+  d=$(git -C "$1" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || return 1
+  printf '%s\n' "$d"
+  for f in "$d"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s\n' "${f##*/}"; done
+  return 0
+}
+
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
 # so it reads no transcript (a long session's runs to tens of MB).
 gate_asked() {

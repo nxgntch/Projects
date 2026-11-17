@@ -4,7 +4,8 @@
 # first git commit, git push, pull request or file-tool write is denied with one line naming the skill; a second one goes
 # through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session whatever was loaded.
 # Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's -n,
-# -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, and a file-tool write to the
+# -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the git
+# hooks the session started with are weaker (superpowers-session-start.sh records them), and a file-tool write to the
 # repo of a checkout that has a hooks path (the API runs no git hook). Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
@@ -24,9 +25,10 @@ if [[ $INPUT =~ $re ]]; then
   shopt -s nocasematch; [[ -n $COMMIT || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
-  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag or value ('--no-verify', -c "core.hooksPath=…", "/dev/null"),
-  # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, a commit inside a heredoc fed
-  # to a shell (`bash <<EOF`), and a hooks path set to any other folder with no hooks in it go unchecked; add them if one is ever used.
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
+  # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
+  # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
+  # at the next commit or push by the session's recorded hooks, below.
   # Quotes go across lines (a message spans them); then a continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/}; done
@@ -44,6 +46,18 @@ if [[ $INPUT =~ $re ]]; then
     exit 0
   fi
   [ -n "$COMMIT" ] || pass
+  # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
+  # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
+  if input_sid; then
+    for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
+      [ -f "$f" ] || continue
+      top=; was=; names=; { read -r top; read -r was; names=$(cat); } < "$f"
+      [ -n "$names" ] && now=$(hooks_state "$top") || continue
+      why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
+      while IFS= read -r h; do [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] || why="${why:+$why; }$h is gone or not executable"; done <<< "$names"
+      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why): a commit or push now skips them. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
+    done
+  fi
 fi
 # A GitHub file tool commits through the API, where no git hook runs: refused every time when it writes to the repo this
 # checkout pushes to and the checkout has a hooks path; any other write is asked once, like a commit.

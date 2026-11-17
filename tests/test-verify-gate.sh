@@ -3,7 +3,8 @@
 # is denied once, naming the skill; any other command, a second try, or a session that loaded the skill by a Skill call
 # or its slash command goes through. A commit or push that skips the git hooks is denied every time, and so are a git config
 # that turns the hooks path off and a GitHub file-tool write to a hooked checkout's repo; heredoc bodies and quoted text
-# are data, a commit on a later line of a multi-line command counts, and only loads after the last /clear count.
+# are data, a commit on a later line of a multi-line command counts, only loads after the last typed /clear count, and a
+# commit is refused once the hooks the session started with are weaker.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
@@ -99,4 +100,22 @@ for t in push_files create_or_update_file delete_file; do out=$(api s51 verified
 git -C "$P" remote set-url origin git@github.com:O/r.git
 has "$(api s54 verified push_files)" "git hooks never run"   # an scp-style origin is the same repo
 [ "$(api s55 verified push_files o "$TMP/nowhere")" = "{}" ] || fail "outside a checkout, a GitHub file tool was refused as a hook bypass"
+# The hooks a session started with: a commit or push is refused once they are weaker (the owner chose this over a
+# pattern per way of turning them off). superpowers-session-start.sh records them once a session.
+H=$(mktemp -d "$TMP/XXXXXX"); git init -q "$H/p"
+hooks_on() { mkdir -p "$H/p/.githooks"; printf '#!/bin/sh\n' > "$H/p/.githooks/pre-commit"; printf '#!/bin/sh\n' > "$H/p/.githooks/pre-push"; chmod +x "$H/p/.githooks/"*; git -C "$H/p" config core.hooksPath .githooks; }
+start() { (cd "$1" && printf '{"session_id":"%s","source":"%s"}' "$2" "${3:-startup}" | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null); }
+hrun() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$1" "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/p" gate; }
+hooks_on; start "$H/p" h1
+[ "$(hrun h1)" = "{}" ] || fail "a commit was refused with the session's hooks in place"
+echo '# changed' >> "$H/p/.githooks/pre-push"; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused after a hook's content changed"
+for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
+  eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
+done
+# A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
+start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
+start "$H/p" h2 clear; has "$(hrun h2)" "git hooks changed"; hooks_on
+# Hooks that were off when the session started refuse nothing, and turning them on is no weakening.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h3; hooks_on
+[ "$(hrun h3)" = "{}" ] || fail "a commit was refused after the hooks were turned on"
 echo PASS
