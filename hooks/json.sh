@@ -36,12 +36,14 @@ input_sid() {
 
 # skill_gate_open <skill>: succeeds when a PreToolUse gate has nothing to ask: $INPUT names no session or transcript,
 # or the transcript shows <skill> loaded by a Skill call or its slash command (the contract's text naming it is not a
-# load). Otherwise sets SID and fails.
+# load). Otherwise sets SID and fails. Only lines after the transcript's last /clear count: a /clear empties the context
+# and can keep the session id and transcript, so a load before it is no longer in front of the model.
 skill_gate_open() {
-  local re t
+  local re t n
   input_sid || return 0
   re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
-  grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<" "$t" 2>/dev/null
+  n=$(grep -nF -e '"content":"<command-name>/clear</command-name>' -e '"content":"<command-name>/reset</command-name>' -e '"content":"<command-name>/new</command-name>' "$t" 2>/dev/null | tail -n 1); n=${n%%:*}   # /reset and /new: the host's other names for /clear
+  tail -n "+$(( ${n:-0} + 1 ))" "$t" 2>/dev/null | grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<"
 }
 
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,

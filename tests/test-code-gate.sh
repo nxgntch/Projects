@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# code-gate.sh: the first Write or Edit of a project file that is not Markdown, in a session that never loaded both ponytail and
+# code-gate.sh: the first Write, Edit or NotebookEdit of a project file that is not Markdown, in a session that never loaded both ponytail and
 # test-driven-development, is denied once, naming both; a Markdown file, a file outside the project, a second try, or a session that
 # loaded both goes through.
 . "$(dirname "$0")/lib.bash"
@@ -26,5 +26,11 @@ has "$(CLAUDE_PROJECT_DIR=/proj edit s7 plain src/app.py)" "$deny"
 has "$(edit s10 plain /tmp/x.py)" "$deny"   # no project dir known: unchanged
 has "$(edit s3 ponytail src/app.py)" "$deny"
 [ "$(edit s4 both src/app.py)" = "{}" ] || fail "the gate denied an edit after both skills loaded"
+# A notebook cell is code too: NotebookEdit names its file as notebook_path.
+nb() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"NotebookEdit","tool_input":{"notebook_path":"%s","new_source":"x"}}' "$1" "$T/$2.jsonl" "$3" | bash "$ROOT/hooks/code-gate.sh"; }
+has "$(nb s11 plain analysis.ipynb)" "$deny"
+[ "$(nb s12 both analysis.ipynb)" = "{}" ] || fail "the gate denied a notebook edit after both skills loaded"
+[ "$(CLAUDE_PROJECT_DIR=/proj nb s13 plain /tmp/scratch.ipynb)" = "{}" ] || fail "the gate asked about a notebook outside the project"
+get hooks.matcher | grep -qxF 'Write|Edit|NotebookEdit' || fail "no hook row sends NotebookEdit to code-gate.sh"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS

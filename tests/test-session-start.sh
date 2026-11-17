@@ -21,6 +21,28 @@ has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json 
 has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "README section \"Using it with graphify\""
 git -C "$W/p" config core.hooksPath .githooks
 lacks "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "git hooks are off"
+# A /clear start forgets what the gates asked this session (the context that held the answers is gone); a compact start,
+# other sessions and an input with no session id lose nothing.
+for g in pwf-verify-gate pwf-code-gate pwf-observer-gate pwf-review-gate; do mkdir -p "$XDG_CACHE_HOME/$g"; touch "$XDG_CACHE_HOME/$g/sc" "$XDG_CACHE_HOME/$g/other"; done
+echo '{"session_id":"sc","source":"compact"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+echo '{"source":"clear"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+[ -e "$XDG_CACHE_HOME/pwf-verify-gate/sc" ] || fail "a compact start, or a clear start with no session id, dropped a gate mark"
+echo '{"session_id":"sc","source":"clear"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+for g in pwf-verify-gate pwf-code-gate pwf-observer-gate pwf-review-gate; do
+  [ ! -e "$XDG_CACHE_HOME/$g/sc" ] || fail "a clear start kept the $g mark"
+  [ -e "$XDG_CACHE_HOME/$g/other" ] || fail "a clear start dropped another session's $g mark"
+done
+# A mark that cannot be removed (here: a folder in its place) costs the mark, not the contract.
+mkdir "$XDG_CACHE_HOME/pwf-code-gate/sd"
+has "$(echo '{"session_id":"sd","source":"clear"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude 2>/dev/null | json '["hookSpecificOutput"]["additionalContext"]')" "Default workflow"
+# Marks of sessions long gone do not pile up: a session start removes per-session marks older than 30 days, and nothing else.
+old() { python3 -I -c 'import os, sys, time; [os.utime(f, (time.time() - 40 * 86400,) * 2) for f in sys.argv[1:]]' "$@"; }
+mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/elsewhere"
+touch "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged" "$XDG_CACHE_HOME/pwf-verify-gate/fresh"
+old "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged"
+bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
+for f in pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the 40-day-old mark $f"; done
+[ -e "$XDG_CACHE_HOME/pwf-verify-gate/fresh" ] && [ -e "$XDG_CACHE_HOME/elsewhere/aged" ] || fail "a session start removed a fresh mark or a file that is not a mark"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
 git init -q --bare "$TMP/rem.git"; git clone -q "$TMP/rem.git" "$TMP/seed" 2>/dev/null; mkdir -p "$TMP/seed/skill-observations/observation-log"
 printf -- '---\nstatus: open\n---\n' > "$TMP/seed/skill-observations/observation-log/0001-s.md"
