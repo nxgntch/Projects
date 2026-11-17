@@ -38,13 +38,15 @@ api_commit() {
 # project's repo when none was recorded) is the recorded hooks folder, or, where no hook was recorded, holds at least one.
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
-  local v=$1 f top was names d any=
+  local v=$1 f top was names d any= moved='(^|[[:space:];&|(])(cd|pushd|popd)([[:space:];&|)]|$)|(^|[^[:alnum:]_])(PWD|HOME)='
   case $v in _Q_*) return 1 ;; esac   # a quoted value: unknown
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
     else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
-    case $v in   # as the shell hands it to git: a leading ~ or $PWD expanded (the hook runs in the session's folder)
+    # As the shell hands it to git: a leading ~ or $PWD expanded with the hook's own values (it runs in the session's
+    # folder), unless the call can move them first (cd, pushd, PWD= or HOME=); then the value stays unknown and is refused.
+    [[ $Q =~ $moved ]] || case $v in
       '~'|'~/'*) v=$HOME${v#'~'} ;;
       '$PWD'|'$PWD/'*) v=$PWD${v#'$PWD'} ;;
       '${PWD}'|'${PWD}/'*) v=$PWD${v#'${PWD}'} ;;
@@ -121,7 +123,7 @@ if [[ $INPUT =~ $re ]]; then
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; rmcore='remove-section[[:space:]]+core([[:space:]]|$)'
     # A read: get as git config's own subcommand (right after config and its options), or a --get option as a word of its
     # own; after the name, get is a value pattern and the call writes.
-    getre="git${opt}[[:space:]]+config([[:space:]]+-[^[:space:]]+)*[[:space:]]+get([[:space:]]|$)|[[:space:]]--get(-all|-regexp)?([[:space:]=]|$)"
+    getre="git${opt}[[:space:]]+config([[:space:]]+(--(local|global|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|all|type=[^[:space:]]+)|-z))*[[:space:]]+get([[:space:]]|$)|[[:space:]]--get(-all|-regexp)?([[:space:]=]|$)"   # options that take no value only
     unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
     valre='core\.hookspath[[:space:]]+([^[:space:]]+)'; redir='^[0-9]*[<>]'
     for s in "${segs[@]}"; do
