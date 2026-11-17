@@ -172,4 +172,34 @@ has "$(hcmd h1 "git config core.hooksPath $H/stubs && git commit -m x")" "in the
 for c in 'rm ../.githooks/pre-commit && git commit -m x' 'rm $PWD/.githooks/pre-commit; git commit -m x' 'rm ~/Projects/.githooks/pre-push && git push'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# get is a read only as git config's subcommand (or --get): after the name it is a value pattern, and the write goes
+# through. A hooks path written with ~ or $PWD is refused: the hook cannot know what the shell expands them to.
+has "$(hcmd h1 "git config core.hooksPath $H/stubs get && git commit -m x")" "in the same call"
+[ "$(hcmd h1 'git config get core.hooksPath && git commit -m x')" = "{}" ] || fail "git config get (a read) was refused"
+has "$(hcmd h1 'git config core.hooksPath ~/elsewhere && git commit -m x')" "in the same call"
+# Only git config's own get subcommand or --get option makes a read, not those words inside a value.
+mkdir -p "$H/config" "$H/a--get"
+for v in "$H/config get" "$H/a--get"; do has "$(hcmd h1 "git config core.hooksPath $v && git commit -m x")" "in the same call"; done
+[ "$(hcmd h1 'git -C . config --local get core.hooksPath && git commit -m x')" = "{}" ] || fail "git config --local get (a read) was refused"
+# A $PWD or ~ value is refused however the call moves them; an option that takes a value is no part of git config's own get.
+mkdir -p "$H/x/.githooks"; cp "$H/stubs/"* "$H/x/.githooks/"
+has "$( (cd "$H/p" && hcmd h1 "cd $H/x && git -C $H/p config core.hooksPath \$PWD/.githooks && git -C $H/p commit -m x") )" "in the same call"
+has "$(HOME="$H/p" hcmd h1 "export HOME=$H/x; git config core.hooksPath ~/.githooks && git commit -m x")" "in the same call"
+has "$(hcmd h1 "git config --comment get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+# A --get inside a shell comment is no read.
+has "$(hcmd h1 "git config core.hooksPath $H/stubs # --get
+git commit -m x")" "in the same call"
+has "$( (cd "$H/p" && hcmd h1 'git config core.hooksPath $PWD/.githooks && git commit -m x') )" "in the same call"
+# Only plain forms pass with a commit in the same call (a read, or a plain path to the recorded folder); anything else is refused.
+has "$(hcmd h1 "git config --comment a\\\\ #b core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+has "$(hcmd h1 "git config --comment --get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+[ "$(hcmd h1 'git config core.hooksPath && git commit -m x')" = "{}" ] || fail "a bare read of core.hooksPath was refused"
+has "$(hcmd h1 'git config --rename-section core old && git commit -m x')" "in the same call"
+# The value must be a plain path (letters, digits, . _ / + -): a backtick, glob or a quote partway through is rewritten by the
+# shell before git sees it, even when the literal text names the recorded folder.
+mkdir -p "$H/p/\`pwd\`"; ln -s .githooks "$H/p/a_Q_" 2>/dev/null || :
+for c in "git config core.hooksPath \`pwd\`/../.githooks && git commit -m x" "git config core.hooksPath a'b' && git commit -m x" 'git config core.hooksPath .githook? && git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+[ "$(hcmd h1 'git config --get-regexp my-section && git commit -m x')" = "{}" ] || fail "a read naming a -section key was refused"
 echo PASS
