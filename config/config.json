@@ -36,7 +36,7 @@
     "model": "claude-code:claude-sonnet-5-5",
     "python": "python3",
     "claudeCodeTools": { "read": ["Read", "Glob", "Grep"], "edit": ["Edit", "Write"] },
-    "secretEnv": "(^|_)(API_KEY|SECRET_KEY|PRIVATE_KEY|ACCESS_KEY|TOKEN|SECRET)$|PASSWORD$",
+    "secretEnv": "(^|_)(KEY|APIKEY|TOKEN|SECRET|CREDENTIALS?)$|_(PASS|PASSWD|PWD)$|PASSWORD$",
     "secretValue": "://[^/@:]+:[^/@]+@",
     "claudeCodeEnv": { "CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED": "false", "CLAUDE_MEM_FILE_READ_GATE_ENABLED": "false", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1" },
     "checkpointFile": "orchestrator.sqlite",
