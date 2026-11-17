@@ -179,4 +179,8 @@ has "$(hcmd h1 "git config core.hooksPath $H/stubs get && git commit -m x")" "in
 [ "$(HOME="$H" hcmd h1 'git config core.hooksPath ~/p/.githooks && git commit -m x')" = "{}" ] || fail "a ~ path to the recorded hooks folder was refused"
 [ "$( (cd "$H/p" && hcmd h1 'git config core.hooksPath $PWD/.githooks && git commit -m x') )" = "{}" ] || fail "a \$PWD path to the recorded hooks folder was refused"
 has "$(hcmd h1 'git config core.hooksPath ~/elsewhere && git commit -m x')" "in the same call"
+# Only git config's own get subcommand or --get option makes a read, not those words inside a value.
+mkdir -p "$H/config" "$H/a--get"
+for v in "$H/config get" "$H/a--get"; do has "$(hcmd h1 "git config core.hooksPath $v && git commit -m x")" "in the same call"; done
+[ "$(hcmd h1 'git -C . config --local get core.hooksPath && git commit -m x')" = "{}" ] || fail "git config --local get (a read) was refused"
 echo PASS

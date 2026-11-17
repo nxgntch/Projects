@@ -119,7 +119,9 @@ if [[ $INPUT =~ $re ]]; then
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; rmcore='remove-section[[:space:]]+core([[:space:]]|$)'
-    getre="config([[:space:]]+-[^[:space:]]+)*[[:space:]]+get([[:space:]]|$)|--get(-all|-regexp)?([[:space:]=]|$)"   # get as the subcommand only: after the name it is a value pattern
+    # A read: get as git config's own subcommand (right after config and its options), or a --get option as a word of its
+    # own; after the name, get is a value pattern and the call writes.
+    getre="git${opt}[[:space:]]+config([[:space:]]+-[^[:space:]]+)*[[:space:]]+get([[:space:]]|$)|[[:space:]]--get(-all|-regexp)?([[:space:]=]|$)"
     unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
     valre='core\.hookspath[[:space:]]+([^[:space:]]+)'; redir='^[0-9]*[<>]'
     for s in "${segs[@]}"; do
