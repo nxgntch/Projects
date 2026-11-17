@@ -15,8 +15,8 @@ PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 # A plan committed to git may be someone else's: it gets no reminders either.
 if [ -f "$PLAN_FILE" ] && plan_tracked "$PLAN_FILE"; then echo '{}'; exit 0; fi
 if [ -f "$PLAN_FILE" ]; then
-    # Match the edited file's name; without a file_path, the whole input.
-    FILE=''; [[ ${INPUT:-} =~ \"file_path\"\ *:\ *\"([^\"]*)\" ]] && FILE="${BASH_REMATCH[1]}"
+    # Match the edited file's name (a notebook's is notebook_path); without one, the whole input.
+    FILE=''; [[ ${INPUT:-} =~ \"(file_path|notebook_path)\"\ *:\ *\"([^\"]*)\" ]] && FILE="${BASH_REMATCH[2]}"
     if [ -n "$FILE" ]; then
         case "${FILE##*[/\\]}" in task_plan.md|progress.md|findings.md) echo '{}'; exit 0 ;; esac
     else

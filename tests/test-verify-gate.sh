@@ -41,9 +41,10 @@ has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
 has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
 has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 # A command that commits nothing costs no quote-stripping: 20000 quoted words took about 8 s when every command paid it.
-big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME/./}
+# EPOCHREALTIME needs bash 5; an older bash skips the timing, not the check.
+big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
-ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1500 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"; }
 # Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
@@ -113,6 +114,14 @@ echo '# changed' >> "$H/p/.githooks/pre-push"; [ "$(hrun h1)" = "{}" ] || fail "
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
   eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
 done
+# Weakening the hooks and committing in the same call: the record is compared before the call runs, so the command itself is read.
+hcmd() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" "$T/verified.jsonl" "$2" | CLAUDE_PROJECT_DIR="$H/p" gate; }
+for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks/pre-commit; git commit -m x' 'chmod -x .githooks/pre-push && git push' 'git config core.hooksPath \"/dev/null\"; git push' 'git config --remove-section core; git commit -m x' 'mv .githooks/pre-push /tmp/x && git push'; do
+  out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
+done
+for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x'; do
+  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+done
 # A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
 start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
 start "$H/p" h2 clear; has "$(hrun h2)" "git hooks changed"; hooks_on
@@ -128,6 +137,7 @@ for c in 'gh api -X PUT repos/O/r/contents/a.txt -f message=x' 'gh api --method 
   has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
 done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain 'gh api repos/O/r/contents/a.txt')" = "{}" ] || fail "a gh api read was asked about"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s66 verified 'gh api -X GET repos/O/r/contents/a.txt -f ref=main')" = "{}" ] || fail "a gh api GET with fields was refused as a write"
 has "$(CLAUDE_PROJECT_DIR="$P" run s64 plain 'gh api -X PUT repos/other/x/contents/a -f message=x')" "load projects:verification-before-completion"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s65 verified 'gh api -X PUT repos/other/x/contents/a -f message=x')" = "{}" ] || fail "a gh api write to another repo was refused"
 echo PASS

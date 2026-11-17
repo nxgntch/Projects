@@ -1,12 +1,14 @@
 #!/bin/bash
 # verification-before-completion: PreToolUse hook on Bash, on a pull request tool call and on a GitHub file tool
 # (push_files, create_or_update_file, delete_file). In a session that never loaded verification-before-completion, the
-# first git commit, git push, pull request or file-tool write is denied with one line naming the skill; a second one goes
-# through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session whatever was loaded.
-# Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's -n,
-# -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the git
-# hooks the session started with are weaker (superpowers-session-start.sh records them), and an API commit (a file tool,
-# or a gh api write) to a repo the checkout pushes to when the checkout has a hooks path (the API runs no git hook).
+# first git commit, git push, pull request, file-tool write or gh api commit is denied with one line naming the skill; a
+# second one goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
+# whatever was loaded. Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's
+# -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push in the same
+# call as a change to the hooks, a commit or push once the git hooks the session started with are weaker
+# (superpowers-session-start.sh records them), and an API commit (a file tool, or a gh api write to the contents or git
+# endpoints or GraphQL's createCommitOnBranch naming the repo) to a repo the checkout pushes to when the checkout has a
+# hooks path (the API runs no git hook).
 # Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
@@ -42,11 +44,14 @@ if [[ $INPUT =~ $re ]]; then
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
+  # shortcut: a createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input), is
+  # asked once like a commit but never refused; other gh api writes (issues, pull requests) commit nothing and pass.
   API=; SLUG=; re='(^|[^[:alnum:]_.-])gh[[:space:]]+api[[:space:]]'
   if [[ $CMD =~ $re ]]; then
     re='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
     w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
-    if [[ $CMD =~ $re ]]; then SLUG=${BASH_REMATCH[1]}; [[ $CMD =~ $w ]] && API=1 || SLUG=
+    get='(-X|--method)[[:space:]=]*GET([[:space:]]|$)'   # fields with an explicit GET are query parameters: a read
+    if [[ $CMD =~ $re ]]; then SLUG=${BASH_REMATCH[1]}; [[ $CMD =~ $w && ! $CMD =~ $get ]] && API=1 || SLUG=
     elif [[ $CMD == *createCommitOnBranch* ]]; then
       API=1; re='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'; [[ $CMD =~ $re ]] && SLUG=${BASH_REMATCH[1]}
     fi
@@ -58,10 +63,13 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
-  # at the next commit or push by the session's recorded hooks, below.
-  # Quotes go across lines (a message spans them); then a continued line joins, and a newline ends a command like `;`.
+  # by the session's recorded hooks below: in a later call, or in this one when it also edits core.hooksPath or removes,
+  # moves or chmods a file under the hooks folder. shortcut: other edits in the same call (a redirect over a hook, an
+  # edited .git/config) are caught only at the next call's commit or push.
+  # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
+  # continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
-  while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/}; done
+  while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
   Q=${Q//$'\\\n'/ }; Q=${Q//$'\n'/;}
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
   sub="git${opt}[[:space:]]+"
@@ -70,23 +78,33 @@ if [[ $INPUT =~ $re ]]; then
   hp="git${opt}[[:space:]]+-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="git${opt}[[:space:]]+config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
-  shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
+  # Any write of core.hooksPath (a value, quoted too; an unset; the whole core section removed), refused with a commit or push in the same call.
+  same="git${opt}[[:space:]]+config[^;&|]*(core\.hookspath[[:space:]]+[^;&|[:space:]]|unset[^;&|]*core\.hookspath|remove-section[[:space:]]+core([[:space:];&|)]|$))"
+  shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; [[ -n $COMMIT && $Q =~ $same ]] && chg=1; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath or git config core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi
+  ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran."
+  [ -z "${chg-}" ] || { deny_tool "$ONE"; exit 0; }
   [ -z "$SLUG" ] || api_commit "$SLUG"
   [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
   # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
+  # shortcut: every recorded repo is checked, not only the one committed to; narrow it if a session ever spans several.
   if [ -n "$COMMIT" ] && input_sid; then
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
       [ -f "$f" ] || continue
       top=; was=; names=; { read -r top; read -r was; names=$(cat); } < "$f"
-      [ -n "$names" ] && now=$(hooks_state "$top") || continue
+      [ -n "$names" ] || continue
+      # This call removes, moves or chmods a file under the hooks folder.
+      IFS=';&|' read -r -a segs <<< "$Q"
+      re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'
+      for s in "${segs[@]}"; do [[ $s =~ $re && $s == *"${was#"$top"/}"* ]] && { deny_tool "$ONE"; exit 0; }; done
+      now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
       while IFS= read -r h; do [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] || why="${why:+$why; }$h is gone or not executable"; done <<< "$names"
-      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why): a commit or push now skips them. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
+      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
     done
   fi
 fi
