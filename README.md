@@ -365,7 +365,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - `stop.sh`: the stop gate: a phase in progress, or 5+ edits and no plan.
 - `review-gate.sh`: refuses the first merge of a pull request made through a merge tool call (not `gh pr merge` in Bash) until requesting-code-review is loaded.
 - `verify-gate.sh`: refuses the first commit, push, pull request or GitHub file-tool write until verification-before-completion is loaded, and every time a commit or push that skips the git hooks, a `git config` that unsets the hooks path or points it at `/dev/null`, and a GitHub file-tool write to the repo of a checkout that has a hooks path.
-- `code-gate.sh`: refuses the first edit of a project file that is not Markdown until ponytail and test-driven-development are loaded.
+- `code-gate.sh`: refuses the first edit of a project file, a notebook cell included, that is not Markdown until ponytail and test-driven-development are loaded.
 - `observe.sh` (task-observer): the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded, and once a session at stop, a check that an observation the reply mentions was written.
 - `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret.
 
