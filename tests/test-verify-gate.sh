@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # verify-gate.sh: the first commit, push or pull request in a session that never loaded verification-before-completion
 # is denied once, naming the skill; any other command, a second try, or a session that loaded the skill by a Skill call
-# or its slash command goes through. A commit or push that skips the git hooks is denied every time; heredoc bodies
-# and quoted text are data, and a commit on a later line of a multi-line command counts.
+# or its slash command goes through. A commit or push that skips the git hooks is denied every time, and so are a git config
+# that turns the hooks path off and a GitHub file-tool write to a hooked checkout's repo; heredoc bodies and quoted text
+# are data, a commit on a later line of a multi-line command counts, and only loads after the last /clear count.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
@@ -63,4 +64,25 @@ cp "$T/cleared.jsonl" "$T/reloaded.jsonl"; skill_line verification-before-comple
 cp "$T/verified.jsonl" "$T/quoted.jsonl"; printf '%s\n' '{"type":"user","message":{"content":"grep found <command-name>/clear</command-name>"}}' >> "$T/quoted.jsonl"
 [ "$(run s32 quoted 'git commit -m x')" = "{}" ] || fail "text quoting the /clear tag counted as a clear"
 has "$(run s33 missing 'git commit -m x')" "$deny"   # no transcript file: asked once, as before
+# Turning the hooks off in git's config skips them too, with or without a commit in the same command; setting or reading the path does not.
+for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x'; do
+  out=$(run s40 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
+done
+for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"'; do
+  [ "$(run s41 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
+done
+# A GitHub file tool commits through the API, where no git hook runs: asked like a commit, and refused every time when
+# it writes to the repo of a checkout that has a hooks path.
+get hooks.matcher | grep -qF '(create_pull_request|push_files|create_or_update_file|delete_file)' || fail "no hook row sends the GitHub file tools to verify-gate.sh"
+P=$(mktemp -d "$TMP/XXXXXX"); git init -q "$P"; git -C "$P" remote add origin https://github.com/O/r.git
+api() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"mcp__github__%s","tool_input":{"owner":"%s","repo":"r","branch":"b"}}' "$1" "$T/$2.jsonl" "$3" "${4:-o}" | CLAUDE_PROJECT_DIR="${5:-$P}" gate; }
+has "$(api s50 plain push_files)" "load projects:verification-before-completion"
+[ "$(api s50 plain push_files)" = "{}" ] || fail "the gate asked twice about a GitHub file tool"
+git -C "$P" config core.hooksPath .githooks
+for t in push_files create_or_update_file delete_file; do out=$(api s51 verified "$t"); has "$out" "$deny"; has "$out" "git hooks never run"; done
+[ "$(api s52 verified push_files other)" = "{}" ] || fail "a write to another owner's repo was refused as a hook bypass"
+[ "$(api s53 verified create_pull_request)" = "{}" ] || fail "a pull request was refused as a hook bypass"
+git -C "$P" remote set-url origin git@github.com:O/r.git
+has "$(api s54 verified push_files)" "git hooks never run"   # an scp-style origin is the same repo
+[ "$(api s55 verified push_files o "$TMP/nowhere")" = "{}" ] || fail "outside a checkout, a GitHub file tool was refused as a hook bypass"
 echo PASS
