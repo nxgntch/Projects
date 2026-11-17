@@ -154,4 +154,15 @@ git -C "$H/p" config --unset core.hooksPath; has "$(hrun h4)" "git hooks changed
 git -C "$H/p" config --unset core.hooksPath; start "$H/p" h5; hooks_on
 out=$(hcmd h5 'rm .githooks/pre-commit && git commit -m x'); has "$out" "in the same call"; hooks_on
 has "$(CLAUDE_PROJECT_DIR="$P" run s70 verified 'gh api repos/O/r/contents/a.txt; gh api -X PUT repos/O/r/contents/a.txt -f message=x')" "git hooks never run"
+# The hooks folder counts only as a whole path part, and pointing core.hooksPath at a folder that holds the session's
+# hooks (or, before any were recorded, any hooks) turns them on, not off; a --get or a redirect is no write.
+for c in 'rm -rf .githooks-old; git commit -m x' 'rm src/my.githooks/x; git commit -m x' 'git config core.hooksPath .githooks && git commit -m x' 'git config --get core.hooksPath >/dev/null && git commit -m x' 'git config core.hooksPath 2>/dev/null && git commit -m x'; do
+  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+done
+for c in 'rm ./.githooks/pre-commit; git commit -m x' 'rm -r .githooks && git commit -m x' 'git config core.hooksPath .nohooks && git commit -m x'; do
+  out=$(hcmd h1 "$c"); has "$out" "in the same call"
+done
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h6; hooks_on; git -C "$H/p" config --unset core.hooksPath
+[ "$(hcmd h6 'git config core.hooksPath .githooks && git commit -m x')" = "{}" ] || fail "turning the hooks on and committing in one call was refused"
+hooks_on
 echo PASS

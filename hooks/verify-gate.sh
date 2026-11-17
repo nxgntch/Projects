@@ -5,7 +5,7 @@
 # second one goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
 # whatever was loaded. Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's
 # -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push in the same
-# call as a change to the hooks, a commit or push once the git hooks the session started with (or turned on since) are weaker
+# call as a change that weakens the hooks, a commit or push once the git hooks the session started with (or turned on since) are weaker
 # (superpowers-session-start.sh records them), and an API commit (a file tool, or a gh api write to the contents or git
 # endpoints or GraphQL's createCommitOnBranch naming the repo) to a repo the checkout pushes to when the checkout has a
 # hooks path (the API runs no git hook).
@@ -32,6 +32,23 @@ api_commit() {
     done < <(git -C "$r" remote -v 2>/dev/null)
   done
   shopt -u nocasematch
+}
+
+# hooks_hold <value>: succeeds when the folder a core.hooksPath value names (relative to a recorded repo, or the
+# project's repo when none was recorded) holds every hook the session recorded there, and at least one hook.
+hooks_hold() {
+  local v=$1 f top was names d have h ok any=
+  case $v in _Q_*) return 1 ;; esac   # a quoted value: unknown
+  input_sid || SID=
+  for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
+    if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
+    else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
+    case $v in /*) d=$v ;; *) d=$top/$v ;; esac
+    have=$(hook_files "$d"); [ -n "$have" ] || continue
+    ok=1; while IFS= read -r h; do [ -z "$h" ] || [[ $'\n'$have$'\n' == *$'\n'"$h"$'\n'* ]] || ok=; done <<< "$names"
+    [ -z "$ok" ] || return 0
+  done
+  return 1
 }
 
 re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
@@ -83,15 +100,34 @@ if [[ $INPUT =~ $re ]]; then
   hp="git${opt}[[:space:]]+-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="git${opt}[[:space:]]+config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
-  # Any write of core.hooksPath (a value, quoted too; an unset; the whole core section removed), refused with a commit or push in the same call.
-  same="git${opt}[[:space:]]+config[^;&|]*(core\.hookspath[[:space:]]+[^;&|[:space:]]|unset[^;&|]*core\.hookspath|remove-section[[:space:]]+core([[:space:];&|)]|$))"
-  shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; [[ -n $COMMIT && $Q =~ $same ]] && chg=1; shopt -u nocasematch
+  shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath or git config core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi
   ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran."
-  [ -z "${chg-}" ] || { deny_tool "$ONE"; exit 0; }
+  # A git config that writes core.hooksPath, with a commit or push in the same call (the record below is compared before
+  # the call runs): refused unless it points at a folder holding the session's recorded hooks, or any hook when none
+  # were recorded, so turning the hooks on passes. An unset, a removed core section or a quoted value is refused; a
+  # read (--get, get) or a redirect is no write.
+  if [ -n "$COMMIT" ]; then
+    IFS=';&|' read -r -a segs <<< "$Q"
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; rmcore='remove-section[[:space:]]+core([[:space:]]|$)'
+    getre='(--get(-all|-regexp)?|[[:space:]]get)([[:space:]]|$)'; unsetre='(--unset(-all)?|[[:space:]]unset)[[:space:]]'
+    valre='core\.hookspath[[:space:]]+([^[:space:]]+)'; redir='^[0-9]*[<>]'
+    for s in "${segs[@]}"; do
+      shopt -s nocasematch; v=; w=
+      if [[ $s =~ $gitcfg ]]; then
+        if [[ $s =~ $rmcore ]]; then w=1
+        elif [[ $s == *core.hookspath* && ! $s =~ $getre ]]; then
+          if [[ $s =~ $unsetre ]]; then w=1; elif [[ $s =~ $valre ]]; then v=${BASH_REMATCH[1]}; [[ $v =~ $redir ]] && v=; fi
+        fi
+      fi
+      shopt -u nocasematch
+      [ -z "$v" ] || hooks_hold "$v" || w=1
+      [ -z "$w" ] || { deny_tool "$ONE"; exit 0; }
+    done
+  fi
   while IFS= read -r s; do [ -z "$s" ] || api_commit "$s"; done <<< "$SLUGS"
   [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
@@ -109,8 +145,12 @@ if [[ $INPUT =~ $re ]]; then
       fi
       # This call removes, moves or chmods a file under the hooks folder.
       IFS=';&|' read -r -a segs <<< "$Q"
-      re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'
-      for s in "${segs[@]}"; do [[ $s =~ $re && $s == *"${was#"$top"/}"* ]] && { deny_tool "$ONE"; exit 0; }; done
+      re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'; rel=${was#"$top"/}
+      for s in "${segs[@]}"; do
+        [[ $s =~ $re ]] || continue
+        read -r -a words <<< "$s"
+        for x in "${words[@]}"; do x=${x#./}; x=${x#"$top"/}; [[ $x == "$rel" || $x == "$rel"/* ]] && { deny_tool "$ONE"; exit 0; }; done
+      done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
       while IFS= read -r h; do [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] || why="${why:+$why; }$h is gone or not executable"; done <<< "$names"

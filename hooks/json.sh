@@ -50,10 +50,14 @@ skill_gate_open() {
 # hooks_state <repo>: prints the repo's hooks folder, then one line per executable hook in it (*.sample left out); fails
 # outside a repo. superpowers-session-start.sh records it once a session, and verify-gate.sh compares at each commit or push.
 hooks_state() {
-  local d f
+  local d
   d=$(git -C "$1" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || return 1
-  printf '%s\n' "$d"
-  for f in "$d"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s\n' "${f##*/}"; done
+  printf '%s\n' "$d"; hook_files "$d"
+}
+# hook_files <folder>: one line per executable hook in the folder, *.sample left out.
+hook_files() {
+  local f
+  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s\n' "${f##*/}"; done
   return 0
 }
 
