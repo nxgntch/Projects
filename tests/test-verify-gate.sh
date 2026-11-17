@@ -55,4 +55,12 @@ done
 [ "$(run s26 verified 'git -c core.hooksPath=.githooks log; git commit -m x')" = "{}" ] || fail "a hooks path on another git command refused this commit"
 [ "$(run s27 verified 'git -c core.hooksPath=.githooks log --grep commit')" = "{}" ] || fail "a hooks path on git log was called a commit"
 [ "$(run s24 plain 'echo a\\ngit push')" = "{}" ] || fail "an escaped backslash before n was read as a newline"
+# A /clear empties the context: a load before it no longer counts, one after it does; text that only quotes the tag is no clear.
+cp "$T/verified.jsonl" "$T/cleared.jsonl"; clear_line >> "$T/cleared.jsonl"
+has "$(run s30 cleared 'git commit -m x')" "$deny"
+cp "$T/cleared.jsonl" "$T/reloaded.jsonl"; skill_line verification-before-completion >> "$T/reloaded.jsonl"
+[ "$(run s31 reloaded 'git commit -m x')" = "{}" ] || fail "the gate denied a commit after the skill loaded again past a /clear"
+cp "$T/verified.jsonl" "$T/quoted.jsonl"; printf '%s\n' '{"type":"user","message":{"content":"grep found <command-name>/clear</command-name>"}}' >> "$T/quoted.jsonl"
+[ "$(run s32 quoted 'git commit -m x')" = "{}" ] || fail "text quoting the /clear tag counted as a clear"
+has "$(run s33 missing 'git commit -m x')" "$deny"   # no transcript file: asked once, as before
 echo PASS

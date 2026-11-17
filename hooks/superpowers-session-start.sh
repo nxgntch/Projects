@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`).
 # Lives beside planning-with-files hooks; does not replace plan injection.
+# A start after /clear also removes that session's gate marks (hooks/json.sh gate_asked).
 
 set -euo pipefail
 
@@ -38,6 +39,9 @@ sync_start() {
   cat "$f"; rm -f "$f"
 }
 input=; IFS= read -r -t 1 -d '' input || true
+. "$SCRIPT_DIR/json.sh"
+# A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
+if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then INPUT=$input; ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi
 observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
@@ -47,8 +51,6 @@ for g in "${CURSOR_PROJECT_DIR:-.}"/*/.githooks/pre-push; do
   [ -f "$r/hooks/contract.md" ] && ! git -C "$r" config core.hooksPath >/dev/null 2>&1 &&
     contract_content="${contract_content}"$'\n'"[setup] $r: git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks; install graphify per its README section \"Using it with graphify\""
 done
-
-. "$SCRIPT_DIR/json.sh"
 
 # Through cat when there is one: on Windows + Git Bash the host can close stdout before printf
 # finishes, and printf's EPIPE then shows as a write error every session.
