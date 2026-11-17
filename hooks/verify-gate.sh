@@ -5,10 +5,30 @@
 # through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session whatever was loaded.
 # Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's -n,
 # -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the git
-# hooks the session started with are weaker (superpowers-session-start.sh records them), and a file-tool write to the
-# repo of a checkout that has a hooks path (the API runs no git hook). Always exits 0.
+# hooks the session started with are weaker (superpowers-session-start.sh records them), and an API commit (a file tool,
+# or a gh api write) to a repo the checkout pushes to when the checkout has a hooks path (the API runs no git hook).
+# Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
+
+# api_commit <owner/repo>: a write that commits through the GitHub API, where no git hook runs, is refused when it goes
+# to a repo the checkout pushes to (any remote: a fork's upstream too) and the checkout has a hooks path. The checkout is
+# the project folder, or each repo one folder down when the session started in its parent.
+api_commit() {
+  local slug=$1 dir=${CLAUDE_PROJECT_DIR:-.} r url
+  if git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$dir"; else set -- "$dir"/*/; fi
+  shopt -s nocasematch
+  for r; do
+    git -C "$r" config core.hooksPath >/dev/null 2>&1 || continue
+    while read -r _ url _; do
+      url=${url%/}; url=${url%.git}
+      [[ $slug == */* && $url == *[/:]"$slug" ]] || continue
+      deny_tool "[verification-before-completion] This commits to $slug through the GitHub API, so this checkout's git hooks never run on the change: make it in the checkout and commit and push it with git. If the owner wants the hooks skipped, they make the change themselves. Nothing was written."
+      exit 0
+    done < <(git -C "$r" remote -v 2>/dev/null)
+  done
+  shopt -u nocasematch
+}
 
 re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
@@ -21,8 +41,18 @@ if [[ $INPUT =~ $re ]]; then
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
-  # Nothing to check below without a commit, push or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
-  shopt -s nocasematch; [[ -n $COMMIT || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
+  # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
+  API=; SLUG=; re='(^|[^[:alnum:]_.-])gh[[:space:]]+api[[:space:]]'
+  if [[ $CMD =~ $re ]]; then
+    re='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
+    w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
+    if [[ $CMD =~ $re ]]; then SLUG=${BASH_REMATCH[1]}; [[ $CMD =~ $w ]] && API=1 || SLUG=
+    elif [[ $CMD == *createCommitOnBranch* ]]; then
+      API=1; re='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'; [[ $CMD =~ $re ]] && SLUG=${BASH_REMATCH[1]}
+    fi
+  fi
+  # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
+  shopt -s nocasematch; [[ -n $COMMIT$API || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
@@ -45,10 +75,11 @@ if [[ $INPUT =~ $re ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath or git config core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi
-  [ -n "$COMMIT" ] || pass
+  [ -z "$SLUG" ] || api_commit "$SLUG"
+  [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
   # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
-  if input_sid; then
+  if [ -n "$COMMIT" ] && input_sid; then
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
       [ -f "$f" ] || continue
       top=; was=; names=; { read -r top; read -r was; names=$(cat); } < "$f"
@@ -59,20 +90,11 @@ if [[ $INPUT =~ $re ]]; then
     done
   fi
 fi
-# A GitHub file tool commits through the API, where no git hook runs: refused every time when it writes to the repo this
-# checkout pushes to and the checkout has a hooks path; any other write is asked once, like a commit.
-# shortcut: a session opened outside the checkout is only asked once, as for a commit; look one folder down if that is ever needed.
+# A GitHub file tool commits through the API, where no git hook runs (api_commit); any other write is asked once, like a commit.
 re='"tool_name"[[:space:]]*:[[:space:]]*"mcp__[^"]*(push_files|create_or_update_file|delete_file)"'
 if [[ $INPUT =~ $re ]]; then
-  dir=${CLAUDE_PROJECT_DIR:-.}; slug=
-  for k in owner repo; do re="\"$k\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""; [[ $INPUT =~ $re ]] && slug="${slug:+$slug/}${BASH_REMATCH[1]}"; done
-  url=$(git -C "$dir" config --get remote.origin.url 2>/dev/null); url=${url%/}; url=${url%.git}
-  shopt -s nocasematch
-  if git -C "$dir" config core.hooksPath >/dev/null 2>&1 && [[ $slug == */* && $url == *[/:]"$slug" ]]; then
-    deny_tool "[verification-before-completion] This tool commits to $slug through the API, so this checkout's git hooks never run on the change: make it in the checkout and commit and push it with git. If the owner wants the hooks skipped, they make the change themselves. Nothing was written."
-    exit 0
-  fi
-  shopt -u nocasematch
+  slug=; for k in owner repo; do re="\"$k\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""; [[ $INPUT =~ $re ]] && slug="${slug:+$slug/}${BASH_REMATCH[1]}"; done
+  api_commit "$slug"
 fi
 gate_asked pwf-verify-gate || skill_gate_open verification-before-completion && pass
 gate_deny pwf-verify-gate "[verification-before-completion] A commit, push or pull request says the work is in a state: load projects:verification-before-completion first and run its gate (the full check, fresh, its output read). Committing work in progress on request, or already verified another way: say so and run it again. Nothing in this command ran: re-send all of it, not only the part that commits. Asked once per session."

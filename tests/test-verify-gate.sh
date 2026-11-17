@@ -4,7 +4,8 @@
 # or its slash command goes through. A commit or push that skips the git hooks is denied every time, and so are a git config
 # that turns the hooks path off and a GitHub file-tool write to a hooked checkout's repo; heredoc bodies and quoted text
 # are data, a commit on a later line of a multi-line command counts, only loads after the last typed /clear count, and a
-# commit is refused once the hooks the session started with are weaker.
+# commit is refused once the hooks the session started with are weaker; a GitHub file-tool or gh api write to a hooked
+# checkout's repo (any remote, one folder down) is refused, a gh api read is not asked.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
@@ -118,4 +119,15 @@ start "$H/p" h2 clear; has "$(hrun h2)" "git hooks changed"; hooks_on
 # Hooks that were off when the session started refuse nothing, and turning them on is no weakening.
 git -C "$H/p" config --unset core.hooksPath; start "$H/p" h3; hooks_on
 [ "$(hrun h3)" = "{}" ] || fail "a commit was refused after the hooks were turned on"
+# API commits: a remote other than origin (a fork's upstream), a checkout one folder below the session's folder, and
+# gh api writes (the contents or git endpoints, GraphQL's createCommitOnBranch) count; a gh api read does not.
+F=$(mktemp -d "$TMP/XXXXXX"); git init -q "$F"; git -C "$F" remote add origin https://github.com/me/r.git; git -C "$F" remote add upstream git@github.com:O/r.git; git -C "$F" config core.hooksPath .githooks
+has "$(api s60 verified push_files o "$F")" "git hooks never run"
+has "$(api s61 verified push_files o "${P%/*}")" "git hooks never run"
+for c in 'gh api -X PUT repos/O/r/contents/a.txt -f message=x' 'gh api --method DELETE repos/o/R/contents/a.txt' 'gh api repos/O/r/git/refs -f ref=refs/heads/x -f sha=1' 'gh api graphql -f query=\"mutation { createCommitOnBranch(input: {branch: {repositoryNameWithOwner: \\\"O/r\\\", branchName: \\\"b\\\"}}) { commit { oid } } }\"'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
+done
+[ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain 'gh api repos/O/r/contents/a.txt')" = "{}" ] || fail "a gh api read was asked about"
+has "$(CLAUDE_PROJECT_DIR="$P" run s64 plain 'gh api -X PUT repos/other/x/contents/a -f message=x')" "load projects:verification-before-completion"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s65 verified 'gh api -X PUT repos/other/x/contents/a -f message=x')" = "{}" ] || fail "a gh api write to another repo was refused"
 echo PASS
