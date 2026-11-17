@@ -49,18 +49,18 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: a createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input), is
   # asked once like a commit but never refused; other gh api writes (issues, pull requests) commit nothing and pass.
   # Only the gh api call itself counts (a command start, env assignments allowed before it, up to the next ; & | or line).
-  API=; SLUG=; nl=$'\n'
-  re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
-  if [[ $CMD =~ $re ]]; then
-    G=${BASH_REMATCH[3]}
-    re='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
-    w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
-    get='(-X|--method)[[:space:]=]*GET([[:space:]]|$)'   # fields with an explicit GET are query parameters: a read
-    if [[ $G =~ $re ]]; then SLUG=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && API=1 || SLUG=
-    elif [[ $G == *createCommitOnBranch* ]]; then
-      API=1; re='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'; [[ $G =~ $re ]] && SLUG=${BASH_REMATCH[1]}
+  API=; SLUGS=; nl=$'\n'; R=$CMD
+  call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
+  path='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
+  w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
+  get='(-X|--method)[[:space:]=]*GET([[:space:]]|$)'   # fields with an explicit GET are query parameters: a read
+  named='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'
+  while [[ $R =~ $call ]]; do   # each API call in the command, one after another
+    G=${BASH_REMATCH[3]}; R=${R#*"${BASH_REMATCH[0]}"}
+    if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && { API=1; SLUGS+=$s$nl; }
+    elif [[ $G == *createCommitOnBranch* ]]; then API=1; [[ $G =~ $named ]] && SLUGS+=${BASH_REMATCH[1]}$nl
     fi
-  fi
+  done
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
   shopt -s nocasematch; [[ -n $COMMIT$API || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
@@ -70,7 +70,7 @@ if [[ $INPUT =~ $re ]]; then
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
   # by the session's recorded hooks below: in a later call, or in this one when it also edits core.hooksPath or removes,
   # moves or chmods a file under the hooks folder. shortcut: other edits in the same call (a redirect over a hook, an
-  # edited .git/config) are caught only at the next call's commit or push.
+  # edited .git/config, a quoted hook path, a cd into the hooks folder first) are caught only at the next call's commit or push.
   # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
   # continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
@@ -92,7 +92,7 @@ if [[ $INPUT =~ $re ]]; then
   fi
   ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran."
   [ -z "${chg-}" ] || { deny_tool "$ONE"; exit 0; }
-  [ -z "$SLUG" ] || api_commit "$SLUG"
+  while IFS= read -r s; do [ -z "$s" ] || api_commit "$s"; done <<< "$SLUGS"
   [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
   # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
@@ -102,7 +102,11 @@ if [[ $INPUT =~ $re ]]; then
       [ -f "$f" ] || continue
       top=; was=; names=; { read -r top; read -r was; names=$(cat); } < "$f"
       # Hooks turned on after the record (this repo's own SessionStart runs alongside it): record them from now on.
-      [ -n "$names" ] || { now=$(hooks_state "$top") && [ "$now" != "$was" ] && printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }
+      if [ -z "$names" ]; then
+        now=$(hooks_state "$top") && [ "$now" != "$was" ] || continue
+        printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
+        [ -n "$names" ] || continue
+      fi
       # This call removes, moves or chmods a file under the hooks folder.
       IFS=';&|' read -r -a segs <<< "$Q"
       re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'

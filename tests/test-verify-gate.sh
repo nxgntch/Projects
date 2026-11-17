@@ -150,4 +150,8 @@ done
 git -C "$H/p" config --unset core.hooksPath; start "$H/p" h4; hooks_on
 [ "$(hrun h4)" = "{}" ] || fail "a commit was refused after the hooks were turned on mid-session"
 git -C "$H/p" config --unset core.hooksPath; has "$(hrun h4)" "git hooks changed"; hooks_on
+# The first commit after the hooks were turned on still reads its own call; every gh api call in a command counts, not only the first.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h5; hooks_on
+out=$(hcmd h5 'rm .githooks/pre-commit && git commit -m x'); has "$out" "in the same call"; hooks_on
+has "$(CLAUDE_PROJECT_DIR="$P" run s70 verified 'gh api repos/O/r/contents/a.txt; gh api -X PUT repos/O/r/contents/a.txt -f message=x')" "git hooks never run"
 echo PASS
