@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# code-gate.sh: the first Write, Edit or NotebookEdit of a project file that is not Markdown, in a session that never loaded both ponytail and
+# code-gate.sh: the first Write, Edit, NotebookEdit (not a Markdown cell) or Codex apply_patch of a project file that is not Markdown, in a session that never loaded both ponytail and
 # test-driven-development, is denied once, naming both; a Markdown file, a file outside the project, a second try, or a session that
 # loaded both goes through.
 . "$(dirname "$0")/lib.bash"
@@ -32,5 +32,14 @@ has "$(nb s11 plain analysis.ipynb)" "$deny"
 [ "$(nb s12 both analysis.ipynb)" = "{}" ] || fail "the gate denied a notebook edit after both skills loaded"
 [ "$(CLAUDE_PROJECT_DIR=/proj nb s13 plain /tmp/scratch.ipynb)" = "{}" ] || fail "the gate asked about a notebook outside the project"
 get hooks.matcher | grep -qxF 'Write|Edit|NotebookEdit' || fail "no hook row sends NotebookEdit to code-gate.sh"
+# A Markdown notebook cell is prose, as a Markdown file is.
+[ "$(printf '{"session_id":"s14","transcript_path":"%s","tool_name":"NotebookEdit","tool_input":{"notebook_path":"a.ipynb","cell_type":"markdown","new_source":"x"}}' "$T/plain.jsonl" | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate asked about a Markdown notebook cell"
+# Codex sends file edits as apply_patch (Edit and Write are its matcher aliases), the patch text in tool_input.command.
+patch() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"apply_patch","tool_input":{"command":"*** Begin Patch\\n%s*** End Patch"}}' "$1" "$T/plain.jsonl" "$2" | bash "$ROOT/hooks/code-gate.sh"; }
+has "$(patch s15 '*** Update File: src/app.py\n@@\n-a\n+b\n')" "$deny"
+[ "$(patch s16 '*** Update File: docs/x.md\n@@\n-a\n+b\n')" = "{}" ] || fail "the gate asked about a patch that changes only Markdown"
+has "$(patch s17 '*** Add File: notes.md\n+x\n*** Delete File: src/old.py\n')" "$deny"
+has "$(patch s18 '*** Update File: notes.md\n*** Move to: src/notes.py\n@@\n-a\n+b\n')" "$deny"
+[ "$(CLAUDE_PROJECT_DIR=/proj patch s19 '*** Add File: /tmp/scratch.py\n+x\n')" = "{}" ] || fail "the gate asked about a patch outside the project"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS

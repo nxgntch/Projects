@@ -65,6 +65,9 @@ for r in cfg["hooks"]:
     for event in re.findall(r"hookEventName\W+(\w+)", open("hooks/" + script).read()):
         assert event in {x["event"] for x in cfg["hooks"] if x["run"].split()[0] == script}, (r["run"], event)
 PY
+# A notebook edit counts toward the planning reminders like any other edit.
+python3 -I -c 'import json, sys; sys.exit(not any(r["run"].startswith("post-tool-use.sh") and "NotebookEdit" in r.get("matcher", "").split("|") for r in json.load(open("config/config.json"))["hooks"]))' ||
+  fail "the post-tool-use.sh hook row does not match NotebookEdit"
 [ -z "$(dead_keys)" ] || fail "config keys nothing reads: $(dead_keys)"
 copy_repo
 key=dormant   # kept out of quotes here: this file is itself a reader

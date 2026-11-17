@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.117",
+    "version": "1.15.118",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -17,7 +17,7 @@
   "hooks": [
     { "event": "SessionStart", "run": "plan-inject.sh", "cursorRun": "session-start.sh", "timeout": 5 },
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 60 },
-    { "event": "PostToolUse", "matcher": "Write|Edit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
+    { "event": "PostToolUse", "matcher": "Write|Edit|NotebookEdit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
     { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "mcp__.*(merge_pull_request|enable_pr_auto_merge)", "run": "review-gate.sh", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "Bash|mcp__.*(create_pull_request|push_files|create_or_update_file|delete_file)", "run": "verify-gate.sh", "timeout": 5 },
@@ -36,7 +36,7 @@
     "model": "claude-code:claude-sonnet-5-5",
     "python": "python3",
     "claudeCodeTools": { "read": ["Read", "Glob", "Grep"], "edit": ["Edit", "Write"] },
-    "secretEnv": "(^|_)(API_KEY|SECRET_KEY|PRIVATE_KEY|ACCESS_KEY|TOKEN|SECRET)$|PASSWORD$",
+    "secretEnv": "(^|_)(KEY|APIKEY|TOKEN|SECRET|CREDENTIALS?)$|_(PASS|PASSWD|PWD)$|PASSWORD$",
     "secretValue": "://[^/@:]+:[^/@]+@",
     "claudeCodeEnv": { "CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED": "false", "CLAUDE_MEM_FILE_READ_GATE_ENABLED": "false", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1" },
     "checkpointFile": "orchestrator.sqlite",

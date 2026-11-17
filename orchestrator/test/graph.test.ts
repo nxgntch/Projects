@@ -747,13 +747,16 @@ test("commands the orchestrator runs get no secret-looking variable, but keep PA
 });
 
 test("commands the orchestrator runs also lose passwords, secret and private keys, and URLs holding a password", async () => {
-  // Unprefixed names (Django's SECRET_KEY) go too; a name that only ends like one (NOTOKEN) stays.
-  const set = { PGPASSWORD: "pw-1", DJANGO_SECRET_KEY: "dj-2", DATABASE_URL: "postgres://u:pw-3@h/db", CACHE_URL: "redis://h:6379/0", SECRET_KEY: "bare-4", API_KEY: "bare-5", TOKEN: "bare-6", NOTOKEN: "keep-7" };
+  // Unprefixed names (Django's SECRET_KEY) and any *_KEY, *_PASS or *_PWD go too; a name that only ends like one
+  // (NOTOKEN) stays, and so does OLDPWD, the shell's own.
+  const set = { PGPASSWORD: "pw-1", DJANGO_SECRET_KEY: "dj-2", DATABASE_URL: "postgres://u:pw-3@h/db", CACHE_URL: "redis://h:6379/0", SECRET_KEY: "bare-4", API_KEY: "bare-5", TOKEN: "bare-6", NOTOKEN: "keep-7",
+    CACHE_KEY: "key-9", APIKEY: "key-10", CREDENTIALS: "cred-11", MYSQL_PWD: "pwd-12", DB_PASS: "pass-13", OLDPWD: "/old-8" };
   Object.assign(process.env, set);
   try {
-    const out = (await shell(mkdtempSync(join(tmpdir(), "env-")), "printenv PGPASSWORD DJANGO_SECRET_KEY DATABASE_URL CACHE_URL HOME SECRET_KEY API_KEY TOKEN NOTOKEN")).output;
-    for (const v of ["pw-1", "dj-2", "pw-3", "bare-4", "bare-5", "bare-6"]) expect(out).not.toContain(v);
+    const out = (await shell(mkdtempSync(join(tmpdir(), "env-")), "printenv PGPASSWORD DJANGO_SECRET_KEY DATABASE_URL CACHE_URL HOME SECRET_KEY API_KEY TOKEN NOTOKEN CACHE_KEY APIKEY CREDENTIALS MYSQL_PWD DB_PASS OLDPWD")).output;
+    for (const v of ["pw-1", "dj-2", "pw-3", "bare-4", "bare-5", "bare-6", "key-9", "key-10", "cred-11", "pwd-12", "pass-13"]) expect(out).not.toContain(v);
     expect(out).toContain("keep-7");
+    expect(out).toContain("/old-8");
     expect(out).toContain("redis://h:6379/0");
     expect(out).toContain(process.env.HOME!);
   } finally {

@@ -3,7 +3,9 @@
 # is denied once, naming the skill; any other command, a second try, or a session that loaded the skill by a Skill call
 # or its slash command goes through. A commit or push that skips the git hooks is denied every time, and so are a git config
 # that turns the hooks path off and a GitHub file-tool write to a hooked checkout's repo; heredoc bodies and quoted text
-# are data, a commit on a later line of a multi-line command counts, and only loads after the last /clear count.
+# are data, a commit on a later line of a multi-line command counts, only loads after the last typed /clear count, and a
+# commit is refused once the hooks the session started with are weaker; a GitHub file-tool or gh api write to a hooked
+# checkout's repo (any remote, one folder down) is refused, a gh api read is not asked.
 . "$(dirname "$0")/lib.bash"
 T=$(mktemp -d "$TMP/XXXXXX")
 printf '%s\n' '{"type":"user","message":{"content":"push it; the contract names verification-before-completion"}}' > "$T/plain.jsonl"
@@ -12,7 +14,7 @@ skill_line verification-before-completion >> "$T/verified.jsonl"
 cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line verification-before-completion >> "$T/slash.jsonl"
 gate() { bash "$ROOT/hooks/verify-gate.sh"; }
 run() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"x"}}' "$1" "$T/$2.jsonl" "$3" | gate; }
-out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this command ran"
+out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this call ran"
 [ "$(run s1 plain 'git push -u origin b')" = "{}" ] || fail "the gate denied twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
 mkfifo "$T/fifo.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/fifo.jsonl" ) & w=$!
@@ -38,6 +40,11 @@ has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
 [ "$(run s13 plain 'cat > f <<-EOF\n\tgit push\n\tEOF')" = "{}" ] || fail "the gate read a <<- heredoc body as a command"
 has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
 has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
+# A command that commits nothing costs no quote-stripping: 20000 quoted words took about 8 s when every command paid it.
+# EPOCHREALTIME needs bash 5; an older bash skips the timing, not the check.
+big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
+[ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"; }
 # Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
@@ -64,6 +71,9 @@ cp "$T/cleared.jsonl" "$T/reloaded.jsonl"; skill_line verification-before-comple
 cp "$T/verified.jsonl" "$T/quoted.jsonl"; printf '%s\n' '{"type":"user","message":{"content":"grep found <command-name>/clear</command-name>"}}' >> "$T/quoted.jsonl"
 [ "$(run s32 quoted 'git commit -m x')" = "{}" ] || fail "text quoting the /clear tag counted as a clear"
 has "$(run s33 missing 'git commit -m x')" "$deny"   # no transcript file: asked once, as before
+# A tool result that quotes the tag (a grep of a transcript) is no clear: only the typed command is.
+cp "$T/verified.jsonl" "$T/result.jsonl"; printf '%s\n' '{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"<command-name>/clear</command-name>"}]}}' >> "$T/result.jsonl"
+[ "$(run s35 result 'git commit -m x')" = "{}" ] || fail "a tool result quoting the /clear tag counted as a clear"
 # /reset and /new are the host's other names for /clear.
 for a in reset new; do
   { cat "$T/verified.jsonl"; clear_line | sed "s|/clear<|/$a<|"; } > "$T/$a.jsonl"
@@ -92,4 +102,56 @@ for t in push_files create_or_update_file delete_file; do out=$(api s51 verified
 git -C "$P" remote set-url origin git@github.com:O/r.git
 has "$(api s54 verified push_files)" "git hooks never run"   # an scp-style origin is the same repo
 [ "$(api s55 verified push_files o "$TMP/nowhere")" = "{}" ] || fail "outside a checkout, a GitHub file tool was refused as a hook bypass"
+# The hooks a session started with: a commit or push is refused once they are weaker (the owner chose this over a
+# pattern per way of turning them off). superpowers-session-start.sh records them once a session.
+H=$(mktemp -d "$TMP/XXXXXX"); git init -q "$H/p"
+hooks_on() { mkdir -p "$H/p/.githooks"; printf '#!/bin/sh\n' > "$H/p/.githooks/pre-commit"; printf '#!/bin/sh\n' > "$H/p/.githooks/pre-push"; chmod +x "$H/p/.githooks/"*; git -C "$H/p" config core.hooksPath .githooks; }
+start() { (cd "$1" && printf '{"session_id":"%s","source":"%s"}' "$2" "${3:-startup}" | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null); }
+hrun() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$1" "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/p" gate; }
+hooks_on; start "$H/p" h1
+[ "$(hrun h1)" = "{}" ] || fail "a commit was refused with the session's hooks in place"
+echo '# changed' >> "$H/p/.githooks/pre-push"; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused after a hook's content changed"
+for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
+  eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
+done
+# Weakening the hooks and committing in the same call: the record is compared before the call runs, so the command itself is read.
+hcmd() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" "$T/verified.jsonl" "$2" | CLAUDE_PROJECT_DIR="$H/p" gate; }
+for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks/pre-commit; git commit -m x' 'chmod -x .githooks/pre-push && git push' 'git config core.hooksPath \"/dev/null\"; git push' 'git config --remove-section core; git commit -m x' 'mv .githooks/pre-push /tmp/x && git push'; do
+  out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
+done
+for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x'; do
+  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+done
+# A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
+start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
+start "$H/p" h2 clear; has "$(hrun h2)" "git hooks changed"; hooks_on
+# Hooks that were off when the session started refuse nothing, and turning them on is no weakening.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h3; hooks_on
+[ "$(hrun h3)" = "{}" ] || fail "a commit was refused after the hooks were turned on"
+# API commits: a remote other than origin (a fork's upstream), a checkout one folder below the session's folder, and
+# gh api writes (the contents or git endpoints, GraphQL's createCommitOnBranch) count; a gh api read does not.
+F=$(mktemp -d "$TMP/XXXXXX"); git init -q "$F"; git -C "$F" remote add origin https://github.com/me/r.git; git -C "$F" remote add upstream git@github.com:O/r.git; git -C "$F" config core.hooksPath .githooks
+has "$(api s60 verified push_files o "$F")" "git hooks never run"
+has "$(api s61 verified push_files o "${P%/*}")" "git hooks never run"
+for c in 'gh api -X PUT repos/O/r/contents/a.txt -f message=x' 'gh api --method DELETE repos/o/R/contents/a.txt' 'gh api repos/O/r/git/refs -f ref=refs/heads/x -f sha=1' 'gh api graphql -f query=\"mutation { createCommitOnBranch(input: {branch: {repositoryNameWithOwner: \\\"O/r\\\", branchName: \\\"b\\\"}}) { commit { oid } } }\"'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
+done
+[ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain 'gh api repos/O/r/contents/a.txt')" = "{}" ] || fail "a gh api read was asked about"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s66 verified 'gh api -X GET repos/O/r/contents/a.txt -f ref=main')" = "{}" ] || fail "a gh api GET with fields was refused as a write"
+has "$(CLAUDE_PROJECT_DIR="$P" run s64 plain 'gh api -X PUT repos/other/x/contents/a -f message=x')" "load projects:verification-before-completion"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s65 verified 'gh api -X PUT repos/other/x/contents/a -f message=x')" = "{}" ] || fail "a gh api write to another repo was refused"
+# gh fills {owner}/{repo} from the checkout itself; only the gh api call counts, not text around it; an env prefix is still that call.
+has "$(CLAUDE_PROJECT_DIR="$P" run s67 verified 'gh api -X PUT repos/{owner}/{repo}/contents/a.txt -f message=x')" "git hooks never run"
+has "$(CLAUDE_PROJECT_DIR="$P" run s68 verified 'GH_TOKEN=x gh api -X PUT repos/O/r/contents/a -f m=x')" "git hooks never run"
+for c in 'gh api repos/O/r/contents/a.txt | jq -f f.jq' 'gh api repos/O/r/git/refs/heads/main && curl -X POST x' 'echo \"gh api -X PUT repos/O/r/contents/a -f m=x\"'; do
+  [ "$(CLAUDE_PROJECT_DIR="$P" run s69 plain "$c")" = "{}" ] || fail "a gh api read, or text naming one, was asked about: $c"
+done
+# Hooks turned on after the session started (this repo's own SessionStart runs alongside the record) are protected from then on.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h4; hooks_on
+[ "$(hrun h4)" = "{}" ] || fail "a commit was refused after the hooks were turned on mid-session"
+git -C "$H/p" config --unset core.hooksPath; has "$(hrun h4)" "git hooks changed"; hooks_on
+# The first commit after the hooks were turned on still reads its own call; every gh api call in a command counts, not only the first.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h5; hooks_on
+out=$(hcmd h5 'rm .githooks/pre-commit && git commit -m x'); has "$out" "in the same call"; hooks_on
+has "$(CLAUDE_PROJECT_DIR="$P" run s70 verified 'gh api repos/O/r/contents/a.txt; gh api -X PUT repos/O/r/contents/a.txt -f message=x')" "git hooks never run"
 echo PASS

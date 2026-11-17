@@ -15,6 +15,8 @@ PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude </dev/null | gre
 [ "$(echo '{"tool_input":{"file_path":"src/a.py"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"README.md","new_string":"see progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ]
 [ "$(echo '{"tool_input":{"file_path":"docs/old-progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ]
+# A notebook names its file notebook_path: a cell whose text mentions progress.md is still an edit to remind about.
+[ "$(echo '{"tool_input":{"notebook_path":"a.ipynb","new_source":"see progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)" != "{}" ] || fail "a notebook edit mentioning progress.md got no reminder"
 # A Windows path (backslashes, as JSON escapes them) to the plan file is still the plan file; to old-progress.md it is not.
 out=$(printf '%s\n' '{"tool_input":{"file_path":"C:\\Users\\me\\proj\\progress.md"}}' | PWF_REMIND_MINUTES=0 bash "$ROOT/hooks/post-tool-use.sh" claude)
 [ "$out" = "{}" ] || fail "edit to a Windows-path progress.md still reminds: $out"
