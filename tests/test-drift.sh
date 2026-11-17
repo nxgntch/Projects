@@ -51,6 +51,11 @@ while read -r s modes; do
     printf '%s\n' "$HOOKS_LIST" | grep -F -- "- \`$s\`" | grep -qiwF -- "$m" || fail "hooks/$s $m is wired but README's Hooks entry for $s does not mention $m"
   done
 done < <(printf '%s\n' "$RUNS" "$CURSOR_RUNS")
+# ...and a hook the Cursor installer leaves out (a config row with no cursorRun) is named in README's line saying so.
+ONLY=$(grep -F 'Claude Code and Codex only' README.md || true)
+for s in $(python3 -I -c 'import json; print(" ".join(sorted({r["run"].split()[0] for r in json.load(open("config/config.json"))["hooks"] if "cursorRun" not in r})))'); do
+  has "$ONLY" "\`$s\`"
+done
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
