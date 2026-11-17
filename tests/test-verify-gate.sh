@@ -64,6 +64,9 @@ cp "$T/cleared.jsonl" "$T/reloaded.jsonl"; skill_line verification-before-comple
 cp "$T/verified.jsonl" "$T/quoted.jsonl"; printf '%s\n' '{"type":"user","message":{"content":"grep found <command-name>/clear</command-name>"}}' >> "$T/quoted.jsonl"
 [ "$(run s32 quoted 'git commit -m x')" = "{}" ] || fail "text quoting the /clear tag counted as a clear"
 has "$(run s33 missing 'git commit -m x')" "$deny"   # no transcript file: asked once, as before
+# A tool result that quotes the tag (a grep of a transcript) is no clear: only the typed command is.
+cp "$T/verified.jsonl" "$T/result.jsonl"; printf '%s\n' '{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"<command-name>/clear</command-name>"}]}}' >> "$T/result.jsonl"
+[ "$(run s35 result 'git commit -m x')" = "{}" ] || fail "a tool result quoting the /clear tag counted as a clear"
 # /reset and /new are the host's other names for /clear.
 for a in reset new; do
   { cat "$T/verified.jsonl"; clear_line | sed "s|/clear<|/$a<|"; } > "$T/$a.jsonl"
