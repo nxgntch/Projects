@@ -41,7 +41,7 @@ hooks_hold() {
   local v=$1 f top was names d any=
   # A quoted value is unknown. A value the shell expands (~, $PWD: a cd or export in the same call can move them) is not
   # expanded here, so it names no recorded folder. shortcut: a ~ or $PWD value that does point at it is refused too.
-  case $v in _Q_*) return 1 ;; esac
+  case $v in *_Q_*) return 1 ;; esac   # a quote anywhere in it
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
@@ -113,17 +113,18 @@ if [[ $INPUT =~ $re ]]; then
   # record below is compared before the call runs): only plain forms pass, a read (get, --get or the bare name, a
   # redirect allowed) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
   # recorded), so turning the hooks on passes. Anything else is refused, since a pattern cannot read shell reliably: an
-  # unset, an option with a value, a comment, an escape, a quoted, ~ or $PWD value.
+  # unset, an option with a value, a comment, a value with anything but letters, digits and . _ / + - (a quote anywhere,
+  # an escape, a backtick, a glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
-    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)'
     plain='--(local|global|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|all|type=[a-z-]+)|-z'
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
     readre="${cfgp}([[:space:]]+(--get(-all)?|get))?([[:space:]]+($plain))*[[:space:]]+core\.hookspath${redirs}"
-    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\.hookspath[[:space:]]+([^[:space:]\\\$~#'\"<>]+)${redirs}"
+    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, escape, backtick, glob, ~ or $
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=
-      if [[ $s =~ $gitcfg && ( $s == *core.hookspath* || $s == *-section* ) ]]; then
+      if [[ $s =~ $gitcfg && ( $s == *core.hookspath* || $s =~ $section ) ]]; then
         if [[ $s =~ $readre ]]; then :
         elif [[ $s =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}
         else w=1; fi

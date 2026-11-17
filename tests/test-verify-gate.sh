@@ -195,4 +195,11 @@ has "$(hcmd h1 "git config --comment a\\\\ #b core.hooksPath $H/stubs && git com
 has "$(hcmd h1 "git config --comment --get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
 [ "$(hcmd h1 'git config core.hooksPath && git commit -m x')" = "{}" ] || fail "a bare read of core.hooksPath was refused"
 has "$(hcmd h1 'git config --rename-section core old && git commit -m x')" "in the same call"
+# The value must be a plain path (letters, digits, . _ / + -): a backtick, glob or a quote partway through is rewritten by the
+# shell before git sees it, even when the literal text names the recorded folder.
+mkdir -p "$H/p/\`pwd\`"; ln -s .githooks "$H/p/a_Q_" 2>/dev/null || :
+for c in "git config core.hooksPath \`pwd\`/../.githooks && git commit -m x" "git config core.hooksPath a'b' && git commit -m x" 'git config core.hooksPath .githook? && git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+[ "$(hcmd h1 'git config --get-regexp my-section && git commit -m x')" = "{}" ] || fail "a read naming a -section key was refused"
 echo PASS
