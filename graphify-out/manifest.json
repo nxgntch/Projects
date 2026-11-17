@@ -1068,16 +1068,16 @@
     "semantic_hash": "19d61ec7746e8029be4690570595670a"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1794937596.4570878,
-    "seen": 1794937625.5533056,
-    "ast_hash": "acdf0422b64173e22870760c5be8c698",
-    "semantic_hash": "acdf0422b64173e22870760c5be8c698"
+    "mtime": 1794937725.328413,
+    "seen": 1794937740.4469738,
+    "ast_hash": "6f8d3e971c522d1d4c1c7a319883d1eb",
+    "semantic_hash": "6f8d3e971c522d1d4c1c7a319883d1eb"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1794937577.3982718,
-    "seen": 1794937625.5534134,
-    "ast_hash": "678c2908932b4fafea4c04fa9744288e",
-    "semantic_hash": "678c2908932b4fafea4c04fa9744288e"
+    "mtime": 1794937695.3021445,
+    "seen": 1794937740.4470713,
+    "ast_hash": "1940b531c2a9bb424031a5341a791ee5",
+    "semantic_hash": "1940b531c2a9bb424031a5341a791ee5"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1794886638.1093757,
