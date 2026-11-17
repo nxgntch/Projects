@@ -38,6 +38,10 @@ has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
 [ "$(run s13 plain 'cat > f <<-EOF\n\tgit push\n\tEOF')" = "{}" ] || fail "the gate read a <<- heredoc body as a command"
 has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
 has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
+# A command that commits nothing costs no quote-stripping: 20000 quoted words took about 8 s when every command paid it.
+big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME/./}
+[ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
+ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1500 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"
 # Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"

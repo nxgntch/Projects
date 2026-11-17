@@ -20,6 +20,8 @@ if [[ $INPUT =~ $re ]]; then
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
+  # Nothing to check below without a commit, push or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
+  shopt -s nocasematch; [[ -n $COMMIT || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag or value ('--no-verify', -c "core.hooksPath=…", "/dev/null"),
