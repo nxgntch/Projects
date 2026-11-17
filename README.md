@@ -369,7 +369,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - `observe.sh` (task-observer): the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded, and once a session at stop, a check that an observation the reply mentions was written.
 - `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret.
 
-The gates (`review-gate.sh`, `verify-gate.sh`, `code-gate.sh` and `observe.sh`'s gate) run in Claude Code and Codex only: the Cursor installer leaves them out.
+The gates (`review-gate.sh`, `verify-gate.sh`, `code-gate.sh` and `observe.sh`'s gate) run in Claude Code and Codex only: the Cursor installer leaves them out. Codex's hook docs name no Skill tool, so there each gate asks once whatever was loaded, and `observe.sh`'s gate and per-skill lookup never fire; `code-gate.sh` reads the files a Codex `apply_patch` names. Cursor's hook tool names include no Skill tool either, so the per-skill lookup does not run there.
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
 together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves; one opened in the parent folder says when they're off).
