@@ -20,6 +20,8 @@ if [[ $INPUT =~ $re ]]; then
     args=${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
     PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
   elif [[ $CMD =~ $api ]]; then PR="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}"
+    w='(-X|--method)[[:space:]=]*(PUT|POST)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
+    [[ $CMD =~ $w && ! $CMD =~ (-X|--method)[[:space:]=]*GET ]] || pass   # a read of the merge state
   else pass; fi
   skill_gate_open requesting-code-review && pass
 else

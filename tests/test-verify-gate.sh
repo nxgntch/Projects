@@ -232,6 +232,7 @@ in8() { printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","to
 has "$(in8 "git -C $H/p commit -m x")" "git hooks changed"
 has "$(in8 "git commit -m x")" "git hooks changed"
 has "$(in8 "git -C $H/b commit -m x; git -C $H/p push")" "git hooks changed"
+has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git -C \\$D commit -m x"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"   # a -C the pattern cannot read: every repo counts
 hooks_on
 # Any HTTP client naming a hooked repo's contents or git API commits through it, unless it is a plain curl read; a
 # createCommitOnBranch with no repo in sight (a branch id, a query file) counts as one to the checkout's repo.

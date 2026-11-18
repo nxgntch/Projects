@@ -7,8 +7,9 @@
 # -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push in the same
 # call as a change that weakens the hooks, a commit or push once the git hooks the session started with (or turned on since) are weaker
 # (superpowers-session-start.sh records them), and an API commit (a file tool, or a gh api write to the contents or git
-# endpoints or GraphQL's createCommitOnBranch naming the repo) to a repo the checkout pushes to when the checkout has a
-# hooks path (the API runs no git hook).
+# endpoints or GraphQL's createCommitOnBranch, or another client naming those endpoints other than a plain curl read;
+# a createCommitOnBranch with no repo in sight counts as the checkout's own) to a repo the checkout pushes to when the
+# checkout has a hooks path (the API runs no git hook).
 # Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
@@ -67,8 +68,8 @@ if [[ $INPUT =~ $re ]]; then
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
-  # shortcut: a createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input), is
-  # asked once like a commit but never refused; other gh api writes (issues, pull requests) commit nothing and pass.
+  # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
+  # one to the checkout's own repo (no repo in sight); other gh api writes (issues, pull requests) commit nothing and pass.
   # Only the gh api call itself counts (a command start, env assignments allowed before it, up to the next ; & | or line).
   API=; SLUGS=; nl=$'\n'; R=$CMD
   call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
@@ -164,7 +165,9 @@ if [[ $INPUT =~ $re ]]; then
     target=; re="(^|[;&|])[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
     k=0; IFS=';&|' read -r -a segs <<< "$Q"; for s in "${segs[@]}"; do [[ $s =~ git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([[:space:]]|$) ]] && k=$((k + 1)); done
     if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];&|])(cd|pushd|popd)([[:space:];&|]|$) && ! $Q =~ (--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE) ]]; then   # one commit or push, no cd
-      if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}; else d=$(project_dir); d=${d:-.}; fi
+      if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}
+      elif [[ $Q =~ [[:space:]]-C([[:space:]]|$) ]]; then d=/nonexistent   # a -C this pattern cannot read: target unknown
+      else d=$(project_dir); d=${d:-.}; fi
       target=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)
     fi
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
