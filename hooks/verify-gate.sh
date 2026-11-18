@@ -117,10 +117,12 @@ if [[ $INPUT =~ $re ]]; then
   # an escape, a backtick, a glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
-    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)'
-    plain='--(local|global|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|all|type=[a-z-]+)|-z'
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section[[:space:]]+core([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # core's section, or an editor
+    # Value-less options and read actions as git config -h (2.43) lists them.
+    plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
+    reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
-    readre="${cfgp}([[:space:]]+(--get(-all)?|get))?([[:space:]]+($plain))*[[:space:]]+core\.hookspath${redirs}"
+    readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
     setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, escape, backtick, glob, ~ or $
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=

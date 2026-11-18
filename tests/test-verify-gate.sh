@@ -202,4 +202,12 @@ for c in "git config core.hooksPath \`pwd\`/../.githooks && git commit -m x" "gi
   has "$(hcmd h1 "$c")" "in the same call"
 done
 [ "$(hcmd h1 'git config --get-regexp my-section && git commit -m x')" = "{}" ] || fail "a read naming a -section key was refused"
+# git config's own reads and value-less options (git config -h, 2.43) pass next to a commit; only core's section, an edit
+# or another config file is refused.
+for c in 'git config --get-regexp core.hooksPath && git commit -m x' 'git config --list --show-origin && git commit -m x' 'git config --path --get core.hooksPath && git commit -m x' 'git config --rename-section alias foo && git commit -m x' 'git config --remove-section alias && git commit -m x'; do
+  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+done
+for c in 'git config --remove-section core && git commit -m x' 'git config --rename-section core old && git commit -m x' 'git config -e && git commit -m x' 'git config --file x core.hooksPath /tmp && git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 echo PASS
