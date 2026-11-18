@@ -36,9 +36,9 @@ input_sid() {
 
 # skill_gate_open <skill>: succeeds when a PreToolUse gate has nothing to ask: $INPUT names no session or transcript,
 # or the transcript shows <skill> loaded by a Skill call or its slash command (the contract's text naming it is not a
-# load). Otherwise sets SID and fails. Only lines after the transcript's last /clear count: a /clear empties the context
-# and can keep the session id and transcript, so a load before it is no longer in front of the model. Only the typed
-# command counts (a user message's text), not a tool result that quotes the tag.
+# load). Otherwise sets SID and fails. Only lines after the later of the transcript's last typed /clear (a user message's
+# text, not a tool result quoting the tag) and the length a clear or compact start recorded (pwf-cut/<sid>) count: either
+# empties or condenses the context while keeping the session id and transcript.
 skill_gate_open() {
   local re t n c
   input_sid || return 0

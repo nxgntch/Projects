@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`).
 # Lives beside planning-with-files hooks; does not replace plan injection.
-# A start after /clear also removes that session's gate marks (hooks/json.sh gate_asked), and every start removes
-# gate and nudge marks older than 30 days, and records the session's git hooks for verify-gate.sh.
+# A start after /clear or a compaction removes that session's gate marks (hooks/json.sh gate_asked), no-plan nudge marks
+# and observer stop ask, and records the transcript's length (pwf-cut) for skill_gate_open; every start removes those
+# records and marks older than 30 days, and the first one records the session's git hooks for verify-gate.sh.
 
 set -euo pipefail
 
