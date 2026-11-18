@@ -39,8 +39,8 @@ api_commit() {
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
   local v=$1 f top was names d any=
-  # A quoted value is unknown. A value the shell expands (~, $PWD: a cd or export in the same call can move them) is not
-  # expanded here, so it names no recorded folder. shortcut: a ~ or $PWD value that does point at it is refused too.
+  # setre admits only letters, digits and . _ / + -, so this sees plain paths (a ~ or $PWD value never gets here: the hook
+  # cannot know what the shell expands it to); a _Q_ in one is a quoted part.
   case $v in *_Q_*) return 1 ;; esac   # a quote anywhere in it
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
