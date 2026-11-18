@@ -52,7 +52,8 @@ skill_gate_open() {
 # outside a repo. superpowers-session-start.sh records it once a session, and verify-gate.sh compares at each commit or push.
 hooks_state() {
   local d
-  d=$(git -C "$1" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || return 1
+  d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1   # relative to $1 unless absolute (git >= 2.5)
+  case $d in /*) ;; *) d=${1%/}/$d ;; esac
   printf '%s\n' "$d"; hook_files "$d"
 }
 # hook_files <folder>: one line per executable hook in the folder, *.sample left out.

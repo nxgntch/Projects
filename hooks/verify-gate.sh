@@ -15,12 +15,12 @@ INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # api_commit <owner/repo>: a write that commits through the GitHub API, where no git hook runs, is refused when it goes
 # to a repo the checkout pushes to (any remote: a fork's upstream too) and the checkout has a hooks path. The checkout is
-# the project folder, or each repo one folder down when the session started in its parent. gh fills {owner}/{repo} from
+# the project folder's repo and each repo one folder down (a session started in a parent, or in a dotfiles home). gh fills {owner}/{repo} from
 # the checkout, so a slug holding them is the checkout's own repo.
 api_commit() {
   local slug=$1 dir=${CLAUDE_PROJECT_DIR:-.} r url own=
   case $slug in *'{owner}'*|*'{repo}'*) own=1 ;; esac
-  if git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$dir"; else set -- "$dir"/*/; fi
+  set -- "$dir" "$dir"/*/.git; set -- "${@%/.git}"   # the project folder's repo, and every repo one folder down
   shopt -s nocasematch
   for r; do
     git -C "$r" config core.hooksPath >/dev/null 2>&1 || continue

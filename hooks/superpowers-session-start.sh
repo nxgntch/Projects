@@ -56,12 +56,12 @@ reset_asks() {
   [[ $input =~ $re ]] && mkdir -p "$HOOK_CACHE/pwf-cut" && wc -l < "${BASH_REMATCH[1]//\\\\/\\}" > "$HOOK_CACHE/pwf-cut/$SID"
 }
 if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]]; then ! input_sid || reset_asks 2>/dev/null || :; fi
-# The git hooks this session starts with, for the start folder if it is a repo, else each repo one folder down; written
+# The git hooks this session starts with, for the start folder's repo and each repo one folder down; written
 # once a session (a start after /clear or a compaction keeps the first), so verify-gate.sh refuses a commit or push once they are weaker.
 hooks_record() {
   local base=${CURSOR_PROJECT_DIR:-.} d="$HOOK_CACHE/pwf-hooks/$SID" r top
   [ ! -d "$d" ] && mkdir -p "$d" || return 0
-  if git -C "$base" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$base"; else set -- "$base"/*/; fi
+  set -- "$base" "$base"/*/.git; set -- "${@%/.git}"   # the start folder's repo, and every repo one folder down
   for r; do
     top=$(git -C "$r" rev-parse --show-toplevel 2>/dev/null) || continue
     { printf '%s\n' "$top"; hooks_state "$top"; } > "$d/$(printf '%s' "$top" | cksum | cut -d' ' -f1)"

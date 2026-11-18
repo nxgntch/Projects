@@ -216,4 +216,10 @@ printf '{"session_id":"k1","source":"compact","transcript_path":"%s"}' "$T/compa
 has "$(run k1 compacted 'git commit -m x')" "$deny"
 skill_line verification-before-completion >> "$T/compacted.jsonl"
 [ "$(run k1 compacted 'git commit -m x')" = "{}" ] || fail "a load after the compaction did not count"
+# A start folder that is itself a repo (a dotfiles home) still records the repos one folder down.
+git init -q "$H"; start "$H" h7; git -C "$H/p" config --unset core.hooksPath
+has "$(printf '{"session_id":"h7","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git -C %s commit -m x"}}' "$T/verified.jsonl" "$H/p" | CLAUDE_PROJECT_DIR="$H" gate)" "git hooks changed"
+hooks_on; rm -rf "$H/.git"
+# hooks_state prints an absolute hooks folder without git 2.31's --path-format, whatever folder it runs from.
+[ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$H/p" | head -n 1)" = "$H/p/.githooks" ] || fail "hooks_state printed a relative or wrong hooks folder"
 echo PASS
