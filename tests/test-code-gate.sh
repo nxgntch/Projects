@@ -45,5 +45,11 @@ has "$(patch s18 '*** Update File: notes.md\n*** Move to: src/notes.py\n@@\n-a\n
 cw() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"apply_patch",%s"tool_input":{"command":"*** Begin Patch\\n*** Add File: /tmp/scratch.py\\n+x\\n*** End Patch"}}' "$1" "$T/plain.jsonl" "$2" | bash "$ROOT/hooks/code-gate.sh"; }
 [ "$(cw s20 '"cwd":"/proj",')" = "{}" ] || fail "the gate asked about a file outside the cwd it was given"
 has "$(cw s21 '')" "$deny"
+# An existing cell edited without cell_type: the notebook (Jupyter's layout) says what the cell is.
+printf '{\n "cells": [\n  {\n   "cell_type": "markdown",\n   "id": "x1",\n   "metadata": {},\n   "source": []\n  },\n  {\n   "cell_type": "code",\n   "execution_count": null,\n   "id": "c1",\n   "source": []\n  }\n ]\n}\n' > "$T/n.ipynb"
+cell() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"NotebookEdit","tool_input":{"notebook_path":"%s","cell_id":"%s","new_source":"x"}}' "$1" "$T/plain.jsonl" "$2" "$3" | bash "$ROOT/hooks/code-gate.sh"; }
+[ "$(cell s30 "$T/n.ipynb" x1)" = "{}" ] || fail "the gate asked about an existing Markdown cell"
+has "$(cell s31 "$T/n.ipynb" c1)" "$deny"
+has "$(cell s32 "$T/none.ipynb" x1)" "$deny"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS

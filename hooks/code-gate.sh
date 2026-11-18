@@ -14,8 +14,16 @@ else
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   files=$(unescape_json "${BASH_REMATCH[1]}" | sed -nE 's/^\*\*\* (Add File|Update File|Delete File|Move to): //p')
 fi
-# A Markdown notebook cell is prose. shortcut: an existing Markdown cell edited without cell_type is still asked; read the notebook if that ever matters.
+# A Markdown notebook cell is prose: by its cell_type, or for an existing cell (cell_id only) by the notebook's own entry.
+# shortcut: the notebook is read in Jupyter's layout ("cell_type" on its own line before the cell's "id"); another layout is asked.
 re='"cell_type"[[:space:]]*:[[:space:]]*"markdown"'; [[ $INPUT =~ $re ]] && pass
+re='"cell_id"[[:space:]]*:[[:space:]]*"([^"\\]*)"'
+if [[ $INPUT =~ $re ]] && [[ $files == *.ipynb ]]; then
+  t=$(awk -v id="${BASH_REMATCH[1]}" '
+    /"cell_type"[[:space:]]*:/ { c = $0; sub(/.*"cell_type"[[:space:]]*:[[:space:]]*"/, "", c); sub(/".*/, "", c) }
+    /"id"[[:space:]]*:/ { i = $0; sub(/.*"id"[[:space:]]*:[[:space:]]*"/, "", i); sub(/".*/, "", i); if (i == id) { print c; exit } }' "$files" 2>/dev/null)
+  [ "$t" != markdown ] || pass
+fi
 # Markdown is never asked, nor a file outside the project (a scratch or temp file): no change to the code this workflow governs.
 # shortcut: a Windows path (C:\...) is always treated as inside the project, as before; compare drive paths if one is ever asked about.
 dir=$(project_dir); code=
