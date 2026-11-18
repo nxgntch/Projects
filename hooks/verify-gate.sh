@@ -206,7 +206,7 @@ if [[ $INPUT =~ $re ]]; then
         [ "$had" = "$cur" ] && chg=1 || why="${why:+$why; }$hn changed and the $act does not record it"
       done <<< "$names"
       [ -n "$why" ] || { [ -n "$chg" ] || [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline (not a content change: it passes only while recorded)
-      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
+      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; to accept the change on purpose (a hooks folder switched, git-lfs hooks replaced), start a new session, which records the hooks afresh (/clear keeps the record); if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
     done
   fi
 fi
