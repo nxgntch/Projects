@@ -179,11 +179,16 @@ if [[ $INPUT =~ $re ]]; then
       fi
       # This call removes, moves or chmods a file under the hooks folder.
       IFS=';&|' read -r -a segs <<< "$Q"
-      re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'; rel=${was#"$top"/}
-      for s in "${segs[@]}"; do
-        [[ $s =~ $re ]] || continue
-        read -r -a words <<< "$s"
-        for x in "${words[@]}"; do [[ $x == "$rel" || $x == "$rel"/* || $x == */"$rel" || $x == */"$rel"/* ]] && { deny_tool "$ONE"; exit 0; }; done   # the folder as whole path parts, reached any way
+      # A command naming the hooks folder (whole path parts, quotes dropped, however it is reached) passes only as a read:
+      # git add/diff/status/log/show (or the commit or push itself: a message is data; a git config, which the allow-list
+      # above judges), cat, ls, head, tail or grep with no
+      # redirect. shortcut: a ; inside a quoted message splits it, so such a message naming the folder is refused too. A write, a cd into it or anything else is refused.
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|diff|status|log|show|commit|push|config)|cat|ls|head|tail|grep)([[:space:]]|$)'
+      IFS=$';&|\n' read -r -d '' -a hsegs <<< "${CMD//[\"\']/}" || :
+      for s in "${hsegs[@]}"; do
+        read -r -a words <<< "$s"; hit=
+        for x in "${words[@]}"; do x=${x##*[<>]}; [[ $x == "$rel" || $x == "$rel"/* || $x == */"$rel" || $x == */"$rel"/* ]] && hit=1; done
+        [ -z "$hit" ] || { [[ $s =~ $okre && $s != *[\<\>]* ]] || { deny_tool "$ONE"; exit 0; }; }
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"

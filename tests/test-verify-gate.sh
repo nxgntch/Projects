@@ -240,4 +240,12 @@ done
 printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
 has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"
+# With a commit or push in the call, a command naming the hooks folder passes only as a read (git add/diff/status/log/show,
+# cat, ls, head, tail, grep, no redirect): a redirect over a hook, a quoted path or a cd into the folder is refused.
+for c in 'echo > .githooks/pre-commit; git commit -m x' 'rm \".githooks/pre-commit\"; git commit -m x' 'cd .githooks && rm pre-commit && cd .. && git commit -m x' 'printf x >.githooks/pre-push; git push'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+for c in 'git add .githooks/pre-commit && git commit -m x' 'git diff .githooks && git commit -m x' 'cat .githooks/pre-push; git push'; do
+  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+done
 echo PASS
