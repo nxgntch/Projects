@@ -7,20 +7,22 @@
 # -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push in the same
 # call as a change that weakens the hooks, a commit or push once the git hooks the session started with (or turned on since) are weaker
 # (superpowers-session-start.sh records them), and an API commit (a file tool, or a gh api write to the contents or git
-# endpoints or GraphQL's createCommitOnBranch naming the repo) to a repo the checkout pushes to when the checkout has a
-# hooks path (the API runs no git hook).
+# endpoints or GraphQL's createCommitOnBranch, or another client naming those endpoints other than a plain curl read;
+# a createCommitOnBranch with no repo in sight counts as the checkout's own) to a repo the checkout pushes to when the
+# checkout has a hooks path (the API runs no git hook).
 # Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # api_commit <owner/repo>: a write that commits through the GitHub API, where no git hook runs, is refused when it goes
 # to a repo the checkout pushes to (any remote: a fork's upstream too) and the checkout has a hooks path. The checkout is
-# the project folder, or each repo one folder down when the session started in its parent. gh fills {owner}/{repo} from
+# the project folder's repo and each repo one folder down (a session started in a parent, or in a dotfiles home). gh fills {owner}/{repo} from
 # the checkout, so a slug holding them is the checkout's own repo.
 api_commit() {
-  local slug=$1 dir=${CLAUDE_PROJECT_DIR:-.} r url own=
+  local slug=$1 dir r url own=
+  dir=$(project_dir); dir=${dir:-.}
   case $slug in *'{owner}'*|*'{repo}'*) own=1 ;; esac
-  if git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$dir"; else set -- "$dir"/*/; fi
+  set -- "$dir" "$dir"/*/.git; set -- "${@%/.git}"   # the project folder's repo, and every repo one folder down
   shopt -s nocasematch
   for r; do
     git -C "$r" config core.hooksPath >/dev/null 2>&1 || continue
@@ -39,13 +41,13 @@ api_commit() {
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
   local v=$1 f top was names d any=
-  # A quoted value is unknown. A value the shell expands (~, $PWD: a cd or export in the same call can move them) is not
-  # expanded here, so it names no recorded folder. shortcut: a ~ or $PWD value that does point at it is refused too.
+  # setre admits only letters, digits and . _ / + -, so this sees plain paths (a ~ or $PWD value never gets here: the hook
+  # cannot know what the shell expands it to); a _Q_ in one is a quoted part.
   case $v in *_Q_*) return 1 ;; esac   # a quote anywhere in it
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
-    else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
+    else [ -z "$any" ] || continue; d=$(project_dir); top=$(git -C "${d:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
     case $v in /*) d=$v ;; *) d=$top/$v ;; esac
     if [ -n "$names" ]; then   # the recorded folder itself: a look-alike of stubs with the same names is no stronger
       [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$(cd "$was" 2>/dev/null && pwd -P)" ] && return 0
@@ -66,8 +68,8 @@ if [[ $INPUT =~ $re ]]; then
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
-  # shortcut: a createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input), is
-  # asked once like a commit but never refused; other gh api writes (issues, pull requests) commit nothing and pass.
+  # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
+  # one to the checkout's own repo (no repo in sight); other gh api writes (issues, pull requests) commit nothing and pass.
   # Only the gh api call itself counts (a command start, env assignments allowed before it, up to the next ; & | or line).
   API=; SLUGS=; nl=$'\n'; R=$CMD
   call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
@@ -78,8 +80,26 @@ if [[ $INPUT =~ $re ]]; then
   while [[ $R =~ $call ]]; do   # each API call in the command, one after another
     G=${BASH_REMATCH[3]}; R=${R#*"${BASH_REMATCH[0]}"}
     if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && { API=1; SLUGS+=$s$nl; }
-    elif [[ $G == *createCommitOnBranch* ]]; then API=1; [[ $G =~ $named ]] && SLUGS+=${BASH_REMATCH[1]}$nl
+    else
+      # A query read from a file (-F query=@f, --input f) counts by the file's text.
+      q=$G; re='(query=@|--input[[:space:]]+)([[:alnum:]._/+-]+)'
+      if [[ $G =~ $re ]]; then f=${BASH_REMATCH[2]}; case $f in /*) ;; *) d=$(project_dir); f=${d:-.}/$f ;; esac; q="$G $(cat "$f" 2>/dev/null)"; fi
+      if [[ $q == *createCommitOnBranch* ]]; then
+        API=1; [[ $q =~ $named ]] && SLUGS+=${BASH_REMATCH[1]}$nl || SLUGS+='{owner}/{repo}'$nl   # no repo in sight: the checkout's own
+      fi
     fi
+  done
+  # Any other client naming a repo's contents or git API endpoint commits through it, unless the call is a plain curl
+  # read. shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
+  U=${CMD//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
+  # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
+  readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
+  IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
+  for s in "${usegs[@]}"; do
+    [[ $s =~ ^[[:space:]]*(echo|printf|grep|rg|git|gh[[:space:]]+pr)([[:space:]]|$) ]] && continue   # text naming the URL, not a call to it
+    [[ $s =~ $url ]] || continue
+    s2=${BASH_REMATCH[1]}; [[ $s =~ $readc ]] && continue
+    API=1; SLUGS+=$s2$nl
   done
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
   shopt -s nocasematch; [[ -n $COMMIT$API || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
@@ -88,9 +108,9 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
-  # by the session's recorded hooks below: in a later call, or in this one when it also edits core.hooksPath or removes,
-  # moves or chmods a file under the hooks folder. shortcut: other edits in the same call (a redirect over a hook, an
-  # edited .git/config, a quoted hook path, a cd into the hooks folder first) are caught only at the next call's commit or push.
+  # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
+  # command other than a plain read on the hooks folder (see the record loop). shortcut: a hooks path reached through a
+  # variable or a glob, or changed by git itself (checkout, restore, stash pop), is seen only at the next call's commit or push.
   # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
   # continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
@@ -117,10 +137,12 @@ if [[ $INPUT =~ $re ]]; then
   # an escape, a backtick, a glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
-    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)'
-    plain='--(local|global|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|all|type=[a-z-]+)|-z'
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
+    # Value-less options and read actions as git config -h (2.43) lists them.
+    plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
+    reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
-    readre="${cfgp}([[:space:]]+(--get(-all)?|get))?([[:space:]]+($plain))*[[:space:]]+core\.hookspath${redirs}"
+    readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
     setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, escape, backtick, glob, ~ or $
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=
@@ -138,7 +160,8 @@ if [[ $INPUT =~ $re ]]; then
   [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
   # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
-  # shortcut: every recorded repo is checked, not only the one committed to; narrow it if a session ever spans several.
+  # Every recorded repo is checked, not only the one committed to: the shell's folder carries over between calls and a
+  # command can hide its target (sh -c, eval), so no pattern can name it safely.
   if [ -n "$COMMIT" ] && input_sid; then
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
       [ -f "$f" ] || continue
@@ -149,19 +172,33 @@ if [[ $INPUT =~ $re ]]; then
         printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
         [ -n "$names" ] || continue
       fi
-      # This call removes, moves or chmods a file under the hooks folder.
-      IFS=';&|' read -r -a segs <<< "$Q"
-      re='(^|[[:space:](])(rm|mv|chmod|unlink)[[:space:]]'; rel=${was#"$top"/}
-      for s in "${segs[@]}"; do
-        [[ $s =~ $re ]] || continue
-        read -r -a words <<< "$s"
-        for x in "${words[@]}"; do [[ $x == "$rel" || $x == "$rel"/* || $x == */"$rel" || $x == */"$rel"/* ]] && { deny_tool "$ONE"; exit 0; }; done   # the folder as whole path parts, reached any way
+      # A command naming the hooks folder (whole path parts, quotes dropped) passes only as a read:
+      # git add or status (diff, log and show can write through --output), the commit or push itself (a message is data),
+      # a git config (judged by the allow-list above), gh pr create, cat, ls, head, tail or grep, with no redirect or
+      # command substitution. A write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message
+      # splits it, so such a message naming the folder is refused too; a path that never names the folder (cd .git && rm
+      # hooks/x, a variable, a glob) is caught only at the next call, by the hook's recorded content.
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
+      IFS=$';&|\n' read -r -d '' -a hsegs <<< "${CMD//[\"\']/}" || :
+      for s in "${hsegs[@]}"; do
+        read -r -a words <<< "$s"; hit=; wr=
+        for x in "${words[@]}"; do x=${x##*[<>]}; y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; done   # a --opt=<hooks path> writes there
+        [ -z "$hit" ] || { [ -z "$wr" ] && [[ $s =~ $okre && $s != *[\<\>\`]* && $s != *'$('* ]] || { deny_tool "$ONE"; exit 0; }; }   # no redirect or command substitution
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
-      while IFS= read -r h; do [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] || why="${why:+$why; }$h is gone or not executable"; done <<< "$names"
+      # Each recorded hook keeps its name, its executable bit and its content: an edited hook would run on the very commit
+      # or push that carries it (the pre-push hook is the review), so any change waits for a new session, which records afresh.
+      while IFS= read -r h; do
+        [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] && continue
+        hn=${h%% *}
+        if [ "$hn" = "$h" ]; then   # a record from before hashes were kept: the name is enough
+          printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }' || why="${why:+$why; }$hn is gone or not executable"
+        elif printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }'; then why="${why:+$why; }$hn changed"
+        else why="${why:+$why; }$hn is gone or not executable"; fi
+      done <<< "$names"
       [ -n "$why" ] || { [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline
-      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
+      [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; to accept the change on purpose (a hooks folder switched, git-lfs hooks replaced), start a new session, which records the hooks afresh (/clear keeps the record); if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
     done
   fi
 fi

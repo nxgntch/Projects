@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.120",
+    "version": "1.15.121",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -19,7 +19,7 @@
     { "event": "SessionStart", "run": "superpowers-session-start.sh claude", "cursorRun": "superpowers-session-start.sh", "timeout": 60 },
     { "event": "PostToolUse", "matcher": "Write|Edit|NotebookEdit", "run": "post-tool-use.sh claude", "cursorRun": "post-tool-use.sh", "timeout": 5 },
     { "event": "PostToolUse", "matcher": "Skill", "run": "observe.sh skill claude", "cursorRun": "observe.sh skill", "timeout": 5 },
-    { "event": "PreToolUse", "matcher": "mcp__.*(merge_pull_request|enable_pr_auto_merge)", "run": "review-gate.sh", "timeout": 5 },
+    { "event": "PreToolUse", "matcher": "Bash|mcp__.*(merge_pull_request|enable_pr_auto_merge)", "run": "review-gate.sh", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "Bash|mcp__.*(create_pull_request|push_files|create_or_update_file|delete_file)", "run": "verify-gate.sh", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "Write|Edit|NotebookEdit", "run": "code-gate.sh", "timeout": 5 },
     { "event": "PreToolUse", "matcher": "Skill", "run": "observe.sh gate", "timeout": 5 },

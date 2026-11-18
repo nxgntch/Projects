@@ -110,7 +110,9 @@ start() { (cd "$1" && printf '{"session_id":"%s","source":"%s"}' "$2" "${3:-star
 hrun() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$1" "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/p" gate; }
 hooks_on; start "$H/p" h1
 [ "$(hrun h1)" = "{}" ] || fail "a commit was refused with the session's hooks in place"
-echo '# changed' >> "$H/p/.githooks/pre-push"; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused after a hook's content changed"
+echo 'echo changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"   # a content change the commit does not record
+git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"   # staged too: the edited hook would run on its own commit or push
+git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
   eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
 done
@@ -120,7 +122,7 @@ for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks
   out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
 done
 for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x'; do
-  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 # A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
 start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
@@ -157,7 +159,7 @@ has "$(CLAUDE_PROJECT_DIR="$P" run s70 verified 'gh api repos/O/r/contents/a.txt
 # The hooks folder counts only as a whole path part, and pointing core.hooksPath at a folder that holds the session's
 # hooks (or, before any were recorded, any hooks) turns them on, not off; a --get or a redirect is no write.
 for c in 'rm -rf .githooks-old; git commit -m x' 'rm src/my.githooks/x; git commit -m x' 'git config core.hooksPath .githooks && git commit -m x' 'git config --get core.hooksPath >/dev/null && git commit -m x' 'git config core.hooksPath 2>/dev/null && git commit -m x'; do
-  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 for c in 'rm ./.githooks/pre-commit; git commit -m x' 'rm -r .githooks && git commit -m x' 'git config core.hooksPath .nohooks && git commit -m x'; do
   out=$(hcmd h1 "$c"); has "$out" "in the same call"
@@ -202,4 +204,72 @@ for c in "git config core.hooksPath \`pwd\`/../.githooks && git commit -m x" "gi
   has "$(hcmd h1 "$c")" "in the same call"
 done
 [ "$(hcmd h1 'git config --get-regexp my-section && git commit -m x')" = "{}" ] || fail "a read naming a -section key was refused"
+# git config's own reads and value-less options (git config -h, 2.43) pass next to a commit; any section command, an
+# edit or another config file is refused.
+for c in 'git config --get-regexp core.hooksPath && git commit -m x' 'git config --list --show-origin && git commit -m x' 'git config --path --get core.hooksPath && git commit -m x'; do
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
+done
+for c in 'git config --remove-section \"core\" && git commit -m x' 'git config --rename-section evil core && git commit -m x' 'git config --rename-section alias foo && git commit -m x' 'git config --remove-section core && git commit -m x' 'git config --rename-section core old && git commit -m x' 'git config -e && git commit -m x' 'git config --file x core.hooksPath /tmp && git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+# A compaction, like /clear, cuts the transcript: the session-start hook records its length, and loads before it no longer count.
+cp "$T/verified.jsonl" "$T/compacted.jsonl"
+printf '{"session_id":"k1","source":"compact","transcript_path":"%s"}' "$T/compacted.jsonl" | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+has "$(run k1 compacted 'git commit -m x')" "$deny"
+skill_line verification-before-completion >> "$T/compacted.jsonl"
+[ "$(run k1 compacted 'git commit -m x')" = "{}" ] || fail "a load after the compaction did not count"
+# A start folder that is itself a repo (a dotfiles home) still records the repos one folder down.
+git init -q "$H"; start "$H" h7; git -C "$H/p" config --unset core.hooksPath
+has "$(printf '{"session_id":"h7","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git -C %s commit -m x"}}' "$T/verified.jsonl" "$H/p" | CLAUDE_PROJECT_DIR="$H" gate)" "git hooks changed"
+hooks_on; rm -rf "$H/.git"
+# hooks_state prints an absolute hooks folder without git 2.31's --path-format, whatever folder it runs from.
+[ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$H/p" | head -n 1)" = "$H/p/.githooks" ] || fail "hooks_state printed a relative or wrong hooks folder"
+# Every recorded repo is checked on each commit: the shell's folder and a hidden target (sh -c) cannot be known.
+git init -q "$H/b"; mkdir -p "$H/b/.githooks"; cp "$H/p/.githooks/"* "$H/b/.githooks/"; git -C "$H/b" config core.hooksPath .githooks
+start "$H" h8; git -C "$H/p" config --unset core.hooksPath
+in8() { printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$T/verified.jsonl" "$1" | CLAUDE_PROJECT_DIR="$H" gate; }
+has "$(in8 "git -C $H/b commit -m x; sh -c 'git -C $H/p push'")" "git hooks changed"
+hooks_on
+# Any HTTP client naming a hooked repo's contents or git API commits through it, unless it is a plain curl read; a
+# createCommitOnBranch with no repo in sight (a branch id, a query file) counts as one to the checkout's repo.
+for c in 'curl -X PUT https://api.github.com/repos/O/r/contents/a.txt -d @b.json' 'python3 post.py https://api.github.com/repos/O/r/git/refs' 'gh api graphql -f query=\"mutation { createCommitOnBranch(input: {branch: {id: \\\"B1\\\"}}) { commit { oid } } }\"'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s80 verified "$c")" "git hooks never run"
+done
+[ "$(CLAUDE_PROJECT_DIR="$P" run s81 plain 'curl -s https://api.github.com/repos/O/r/contents/a.txt')" = "{}" ] || fail "a plain curl read was asked about"
+printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
+has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"
+# With a commit or push in the call, a command naming the hooks folder passes only as a read (git add/status, the commit
+# itself, git config, gh pr create, cat, ls, head, tail, grep, no redirect; diff, log and show can write via --output): a redirect over a hook, a quoted path or a cd into the folder is refused.
+for c in 'echo > .githooks/pre-commit; git commit -m x' 'rm \".githooks/pre-commit\"; git commit -m x' 'cd .githooks && rm pre-commit && cd .. && git commit -m x' 'printf x >.githooks/pre-push; git push'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+for c in 'git add .githooks/pre-commit && git commit -m x' 'git status .githooks && git commit -m x' 'cat .githooks/pre-push; git push'; do
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
+done
+has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')" "in the same call"   # a read command with a redirect
+# A hook emptied or turned into a no-op is weaker, and a push is refused too.
+printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-commit"; has "$(hrun h1)" "git hooks changed"
+printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks; has "$(hcmd h1 'git push')" "git hooks changed"
+git -C "$H/p" rm -q -r --cached .githooks; hooks_on
+# A command substitution in a command naming the hooks folder is refused, however the segment starts.
+for c in 'git add $(rm -f .githooks/pre-commit) .; git commit -m x' 'git commit -m \"$(rm -f .githooks/pre-commit)\"' 'git add `rm .githooks/pre-push` .; git push'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+[ "$(hcmd h1 'gh pr create --title \"fix .githooks/pre-push\"')" = "{}" ] || fail "a pull request naming the hooks folder was refused"
+# A cd in a subshell hides the target: every repo counts.
+git -C "$H/p" config --unset core.hooksPath
+has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"(cd /x && git commit -m x)"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"
+hooks_on
+# Any change to a hook's content is refused, staged or not, until a new session records the hooks afresh.
+printf '#!/bin/sh\n# off\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
+printf '#!/bin/sh\necho checked\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
+git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
+# A hooks path as an option's value is still the hooks folder; the API URL in a message or a grep is no API call.
+has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s90 verified 'grep -r api.github.com/repos/O/r/contents/ docs')" = "{}" ] || fail "a grep naming the API URL was refused"
+has "$(hcmd h1 'git diff --output .githooks/pre-commit && git commit -m x')" "in the same call"   # diff, log and show can write through an option
+# A Windows drive path (C:/hooks, what Git Bash's git prints for one) is absolute too.
+W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/r"; git -C "$W/r" config core.hooksPath 'C:/hooks'
+[ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$W/r" | head -n 1)" = "C:/hooks" ] || fail "hooks_state made a drive path relative"
 echo PASS

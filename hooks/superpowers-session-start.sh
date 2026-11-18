@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Inject the workflow contract at session start (Cursor, or Claude Code/Codex with `claude`).
 # Lives beside planning-with-files hooks; does not replace plan injection.
-# A start after /clear also removes that session's gate marks (hooks/json.sh gate_asked), and every start removes
-# gate and nudge marks older than 30 days, and records the session's git hooks for verify-gate.sh.
+# A start after /clear or a compaction removes that session's gate marks (hooks/json.sh gate_asked), no-plan nudge marks
+# and observer stop ask, and records the transcript's length (pwf-cut) for skill_gate_open; every start removes those
+# records and marks older than 30 days, and the first one records the session's git hooks for verify-gate.sh.
 
 set -euo pipefail
 
@@ -42,17 +43,26 @@ sync_start() {
 input=; IFS= read -r -t 1 -d '' input || true
 . "$SCRIPT_DIR/json.sh"
 # Per-session marks of sessions long gone: a session whose mark goes this way is asked once more.
-find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" -type f -mtime +30 -delete 2>/dev/null || :
+find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" "$HOOK_CACHE/pwf-cut" -type f -mtime +30 -delete 2>/dev/null || :
 find "$HOOK_CACHE/pwf-hooks" -mindepth 1 -type d -empty -delete 2>/dev/null || :   # a record folder its files left, or a session with no repo
 # A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
 INPUT=$input
-if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi
-# The git hooks this session starts with, for the start folder if it is a repo, else each repo one folder down; written
+# A /clear or a compaction empties or condenses the context: what the gates and reminders asked this session no longer
+# holds, and a skill loaded before it is no longer in front of the model (pwf-cut: the transcript's length now, which
+# skill_gate_open reads past).
+reset_asks() {
+  local re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"' a="$HOOK_CACHE/pwf-observe/stop-asked"
+  rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" "$HOOK_CACHE/pwf-nudge/$SID" "$HOOK_CACHE/pwf-nudge/$SID.asked"
+  [ ! -f "$a" ] || { grep -vxF "$SID" "$a" > "$a.new"; mv "$a.new" "$a"; }
+  [[ $input =~ $re ]] && mkdir -p "$HOOK_CACHE/pwf-cut" && wc -l < "${BASH_REMATCH[1]//\\\\/\\}" > "$HOOK_CACHE/pwf-cut/$SID"
+}
+if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]]; then ! input_sid || reset_asks 2>/dev/null || :; fi
+# The git hooks this session starts with, for the start folder's repo and each repo one folder down; written
 # once a session (a start after /clear or a compaction keeps the first), so verify-gate.sh refuses a commit or push once they are weaker.
 hooks_record() {
-  local base=${CURSOR_PROJECT_DIR:-.} d="$HOOK_CACHE/pwf-hooks/$SID" r top
+  local base d="$HOOK_CACHE/pwf-hooks/$SID" r top; base=$(project_dir); base=${base:-.}
   [ ! -d "$d" ] && mkdir -p "$d" || return 0
-  if git -C "$base" rev-parse --show-toplevel >/dev/null 2>&1; then set -- "$base"; else set -- "$base"/*/; fi
+  set -- "$base" "$base"/*/.git; set -- "${@%/.git}"   # the start folder's repo, and every repo one folder down
   for r; do
     top=$(git -C "$r" rev-parse --show-toplevel 2>/dev/null) || continue
     { printf '%s\n' "$top"; hooks_state "$top"; } > "$d/$(printf '%s' "$top" | cksum | cut -d' ' -f1)"

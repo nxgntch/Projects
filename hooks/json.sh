@@ -36,14 +36,15 @@ input_sid() {
 
 # skill_gate_open <skill>: succeeds when a PreToolUse gate has nothing to ask: $INPUT names no session or transcript,
 # or the transcript shows <skill> loaded by a Skill call or its slash command (the contract's text naming it is not a
-# load). Otherwise sets SID and fails. Only lines after the transcript's last /clear count: a /clear empties the context
-# and can keep the session id and transcript, so a load before it is no longer in front of the model. Only the typed
-# command counts (a user message's text), not a tool result that quotes the tag.
+# load). Otherwise sets SID and fails. Only lines after the later of the transcript's last typed /clear (a user message's
+# text, not a tool result quoting the tag) and the length a clear or compact start recorded (pwf-cut/<sid>) count: either
+# empties or condenses the context while keeping the session id and transcript.
 skill_gate_open() {
-  local re t n
+  local re t n c
   input_sid || return 0
   re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
   n=$(grep -nF -e '"role":"user","content":"<command-name>/clear</command-name>' -e '"role":"user","content":"<command-name>/reset</command-name>' -e '"role":"user","content":"<command-name>/new</command-name>' "$t" 2>/dev/null | tail -n 1); n=${n%%:*}   # /reset and /new: the host's other names for /clear
+  c=$(cat "$HOOK_CACHE/pwf-cut/$SID" 2>/dev/null); [ "${c:-0}" -le "${n:-0}" ] 2>/dev/null || n=$c   # a later clear or compact start
   tail -n "+$(( ${n:-0} + 1 ))" "$t" 2>/dev/null | grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<"
 }
 
@@ -51,14 +52,23 @@ skill_gate_open() {
 # outside a repo. superpowers-session-start.sh records it once a session, and verify-gate.sh compares at each commit or push.
 hooks_state() {
   local d
-  d=$(git -C "$1" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || return 1
+  d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1   # relative to $1 unless absolute (git >= 2.5)
+  case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${1%/}/$d ;; esac   # a Windows drive path is absolute too
   printf '%s\n' "$d"; hook_files "$d"
 }
-# hook_files <folder>: one line per executable hook in the folder, *.sample left out.
+# hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.
 hook_files() {
   local f
-  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s\n' "${f##*/}"; done
+  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s %s\n' "${f##*/}" "$(git hash-object --no-filters "$f" 2>/dev/null)"; done
   return 0
+}
+
+# project_dir: prints the project folder: CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the "cwd" $INPUT carries
+# (Codex sends one with every hook call), else nothing.
+project_dir() {
+  local re='"cwd"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
+  if [ -n "${CLAUDE_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-}}" ]; then printf '%s\n' "${CLAUDE_PROJECT_DIR:-$CURSOR_PROJECT_DIR}"
+  elif [[ $INPUT =~ $re ]]; then printf '%s\n' "${BASH_REMATCH[1]//\\\\/\\}"; fi
 }
 
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
