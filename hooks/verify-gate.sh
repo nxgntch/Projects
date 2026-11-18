@@ -36,16 +36,6 @@ api_commit() {
   shopt -u nocasematch
 }
 
-# mask_quoted <text>: prints <text> with each quoted part unquoted and the ; & | and newlines in it turned into _, so a
-# quoted URL's query keeps its &. Left to right: an unquoted part is never read again.
-mask_quoted() {
-  local s=$1 out= m v re="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
-  while [[ $s =~ $re ]]; do
-    m=${BASH_REMATCH[0]}; v=${m:1:${#m}-2}; out+=${s%%"$m"*}${v//[;&|$'\n']/_}; s=${s#*"$m"}
-  done
-  printf '%s' "$out$s"
-}
-
 # hooks_hold <value>: succeeds when the folder a core.hooksPath value names (relative to a recorded repo, or the
 # project's repo when none was recorded) is the recorded hooks folder, or, where no hook was recorded, holds at least one.
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
@@ -101,10 +91,12 @@ if [[ $INPUT =~ $re ]]; then
     fi
   done
   # Any other client naming a repo's contents or git API endpoint commits through it, unless the call is a plain curl
-  # read. Two views of the command are checked, a write in either counting: quotes dropped (a stray quote, such as an
-  # apostrophe in a comment, cannot join commands) and quoted parts masked (a quoted URL's & cannot split one).
-  # shortcut: a curl read with a header holding spaces (an auth header), or beside a stray quote, counts as a write; use gh api for reads.
-  U=${CMD//[\"\']/}; [[ $CMD == *api.github.com/repos/* ]] && U+=$'\n'$(mask_quoted "$CMD"); url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
+  # read. Quotes are dropped, after a quoted word naming the API has its & turned into _ so a query cannot cut the URL in
+  # two; no quotes are paired across words, so a stray one (an apostrophe in a comment) joins nothing.
+  # shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
+  U=$CMD; ure="\"[^\"[:space:]]*api\\.github\\.com/repos/[^\"[:space:]]*&[^\"[:space:]]*\"|'[^'[:space:]]*api\\.github\\.com/repos/[^'[:space:]]*&[^'[:space:]]*'"
+  while [[ $U =~ $ure ]]; do m=${BASH_REMATCH[0]}; U=${U//"$m"/${m//&/_}}; done   # each pass removes an &, so it ends
+  U=${U//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
   # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
   readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
