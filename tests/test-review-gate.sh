@@ -40,10 +40,9 @@ has "$(bashcall b9 plain 'GH_REPO=o/r gh pr merge 7')" "$deny"
 has "$(bashcall b12 plain 'gh api repos/o/r/pulls/9/merge -X PUT')" "$deny"   # flags after the path
 has "$(bashcall b13 plain 'gh api repos/o/r/pulls/8/merge -f merge_method=squash')" "$deny"
 [ "$(bashcall b14 plain 'gh pr mergeX 7')" = "{}" ] || fail "gh pr mergeX was read as a merge"
-# Quoted text is no command (a message naming a merge); gh's own options may come before api; a merge after an
-# apostrophe inside a message is still one.
-[ "$(bashcall b15 plain 'git commit -m \"x; gh pr merge 7\"')" = "{}" ] || fail "a commit message naming gh pr merge was asked about"
+# gh's own options may come before api; a merge after an apostrophe (in a message or a heredoc) is still one.
 has "$(bashcall b16 plain 'gh --hostname github.com api -X PUT repos/o/r/pulls/7/merge')" "$deny"
 has "$(bashcall b17 plain 'gh -X PUT api repos/o/r/pulls/8/merge')" "$deny"
 has "$(bashcall b18 plain "git commit -m \\\"it's; fine\\\"; gh pr merge 7; echo 'ok'")" "$deny"
+has "$(bashcall b19 plain "git commit -F - <<'EOF'\\nDon't merge yet\\nEOF\\ngh pr merge 7 --squash --subject 'x'")" "$deny"   # an apostrophe in a heredoc body
 echo PASS

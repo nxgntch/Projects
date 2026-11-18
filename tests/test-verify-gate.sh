@@ -244,6 +244,10 @@ for c in 'gh --hostname github.com api -X PUT repos/O/r/contents/a.txt -f messag
   has "$(CLAUDE_PROJECT_DIR="$P" run s86 verified "$c")" "git hooks never run"
 done
 has "$(run s87 plain 'gh -R o/r pr create -t x -b y')" "load projects:verification-before-completion"
+# A stray quote (an apostrophe in a comment, an escaped quote) does not hide a write after it.
+for c in "echo ok # don't\\ncurl -X PUT https://api.github.com/repos/O/r/contents/a -d 'x'" "echo don\\\\'t; curl -X PUT https://api.github.com/repos/O/r/contents/a -d 'x'"; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s88 verified "$c")" "git hooks never run"
+done
 printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
 has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"

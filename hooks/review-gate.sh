@@ -1,8 +1,8 @@
 #!/bin/bash
 # requesting-code-review: PreToolUse hook on a merge or auto-merge tool call, and on Bash for gh pr merge or a gh api
-# write to pulls/<n>/merge (from Bash, gh pr merge is tracked by its number only, and quoted text such as a commit
-# message is no command). In a session that never loaded requesting-code-review, the first merge of each pull request
-# (by owner, repo and number) is denied with one line naming the skill; a second call goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks
+# write to pulls/<n>/merge (from Bash, gh pr merge is tracked by its number only). In a session that never loaded
+# requesting-code-review, the first merge of each pull request (by owner, repo and number) is denied with one line
+# naming the skill; a second call goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks
 # once per pull request whatever was loaded. The pre-push review checks a diff, not the work against its requirements,
 # so it does not stand in.
 # Always exits 0.
@@ -13,7 +13,9 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   # A merge from Bash: gh pr merge [<n>] (not --help), or gh api writing to repos/<o>/<r>/pulls/<n>/merge.
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
-  CMD=$(unescape_json "${BASH_REMATCH[1]}"); [[ $CMD == *merge* ]] || pass; CMD=$(mask_quoted "$CMD")
+  # shortcut: quoted text naming gh pr merge after a ; & | or line start (a commit message) is asked about once; quotes
+  # are not paired here, since a stray one (an apostrophe in a heredoc or comment) would hide a real merge.
+  CMD=$(unescape_json "${BASH_REMATCH[1]}")
   nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
   api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]][^;&|${nl}]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
   if [[ $CMD =~ $re ]]; then
