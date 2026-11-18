@@ -248,4 +248,5 @@ done
 for c in 'git add .githooks/pre-commit && git commit -m x' 'git diff .githooks && git commit -m x' 'cat .githooks/pre-push; git push'; do
   [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
 done
+has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')" "in the same call"   # a read command with a redirect
 echo PASS
