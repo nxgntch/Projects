@@ -20,6 +20,9 @@ unescape_json() {
   printf '%s' "${s//$p/$b}"
 }
 
+# GH_OPTS: gh's own options before its subcommand (gh -R o/r pr merge, gh --hostname h api, gh -X PUT api).
+GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
+
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).
 json_true() {
   local re="\"$1\"[[:space:]]*:[[:space:]]*true"

@@ -236,6 +236,22 @@ for c in 'curl -X PUT https://api.github.com/repos/O/r/contents/a.txt -d @b.json
   has "$(CLAUDE_PROJECT_DIR="$P" run s80 verified "$c")" "git hooks never run"
 done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s81 plain 'curl -s https://api.github.com/repos/O/r/contents/a.txt')" = "{}" ] || fail "a plain curl read was asked about"
+# A quoted URL keeps its query's & (the write after it still counts, a read of it is still a read); gh's own options may
+# come before api or pr create.
+has "$(CLAUDE_PROJECT_DIR="$P" run s84 verified 'curl \"https://api.github.com/repos/O/r/contents/a?x=1&y=2\" -X PUT -d @b.json')" "git hooks never run"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s85 plain 'curl -s \"https://api.github.com/repos/O/r/contents/a?ref=x&b=y\"')" = "{}" ] || fail "a plain curl read of a URL with a query was asked about"
+for c in 'gh --hostname github.com api -X PUT repos/O/r/contents/a.txt -f message=x' 'gh -X PUT api repos/O/r/contents/a.txt -f message=x'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s86 verified "$c")" "git hooks never run"
+done
+has "$(run s87 plain 'gh -R o/r pr create -t x -b y')" "load projects:verification-before-completion"
+# A stray quote (an apostrophe in a comment, an escaped quote) does not hide a write after it.
+for c in "echo ok # don't\\ncurl -X PUT https://api.github.com/repos/O/r/contents/a -d 'x'" "echo don\\\\'t; curl -X PUT https://api.github.com/repos/O/r/contents/a -d 'x'" 'echo \"$(cd x; curl -X PUT https://api.github.com/repos/O/r/contents/a -d @b.json)\"' 'echo \\\"; curl -X PUT https://api.github.com/repos/O/r/contents/a -d @b.json; echo \"done\"'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s88 verified "$c")" "git hooks never run"
+done
+# A command naming the API costs no quote pairing: 20000 quoted words beside the URL took about 7 s with it.
+s=${EPOCHREALTIME-}; s=${s/./}
+[ "$(CLAUDE_PROJECT_DIR="$P" run s89 verified "echo https://api.github.com/repos/O/r/contents/a$big")" = "{}" ] || fail "the gate refused an echo naming the API"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long command naming the API"; }
 printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
 has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"

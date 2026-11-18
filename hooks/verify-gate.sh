@@ -65,20 +65,21 @@ if [[ $INPUT =~ $re ]]; then
     { print }
     match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
-  re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
+  re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
   # one to the checkout's own repo (no repo in sight); other gh api writes (issues, pull requests) commit nothing and pass.
-  # Only the gh api call itself counts (a command start, env assignments allowed before it, up to the next ; & | or line).
+  # Only the gh api call itself counts (a command start, env assignments and gh's own options allowed before api, up to
+  # the next ; & | or line).
   API=; SLUGS=; nl=$'\n'; R=$CMD
-  call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
+  call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
   path='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
   w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
   get='(-X|--method)[[:space:]=]*GET([[:space:]]|$)'   # fields with an explicit GET are query parameters: a read
   named='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'
   while [[ $R =~ $call ]]; do   # each API call in the command, one after another
-    G=${BASH_REMATCH[3]}; R=${R#*"${BASH_REMATCH[0]}"}
+    G=${BASH_REMATCH[0]}; R=${R#*"${BASH_REMATCH[0]}"}   # the whole call: a method or field may come before api
     if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && { API=1; SLUGS+=$s$nl; }
     else
       # A query read from a file (-F query=@f, --input f) counts by the file's text.
@@ -90,8 +91,12 @@ if [[ $INPUT =~ $re ]]; then
     fi
   done
   # Any other client naming a repo's contents or git API endpoint commits through it, unless the call is a plain curl
-  # read. shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
-  U=${CMD//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
+  # read. Quotes are dropped, after a quoted word naming the API has its & turned into _ so a query cannot cut the URL in
+  # two; no quotes are paired across words, so a stray one (an apostrophe in a comment) joins nothing.
+  # shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
+  U=$CMD; ure="\"[^\"[:space:]]*api\\.github\\.com/repos/[^\"[:space:]]*&[^\"[:space:]]*\"|'[^'[:space:]]*api\\.github\\.com/repos/[^'[:space:]]*&[^'[:space:]]*'"
+  while [[ $U =~ $ure ]]; do m=${BASH_REMATCH[0]}; U=${U//"$m"/${m//&/_}}; done   # each pass removes an &, so it ends
+  U=${U//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
   # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
   readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
