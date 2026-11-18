@@ -140,11 +140,19 @@ if [[ $INPUT =~ $re ]]; then
   [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
   # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
-  # shortcut: every recorded repo is checked, not only the one committed to; narrow it if a session ever spans several.
+  # Only the repo the call commits to is checked, when the call names it plainly (git -C <dir>, or the project folder,
+  # with no cd); otherwise every recorded repo.
   if [ -n "$COMMIT" ] && input_sid; then
+    target=; re="(^|;)[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
+    k=0; IFS=';&|' read -r -a segs <<< "$Q"; for s in "${segs[@]}"; do [[ $s =~ git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([[:space:]]|$) ]] && k=$((k + 1)); done
+    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];])(cd|pushd|popd)([[:space:];]|$) ]]; then   # one commit or push, no cd
+      if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}; else d=${CLAUDE_PROJECT_DIR:-.}; fi
+      target=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)
+    fi
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
       [ -f "$f" ] || continue
       top=; was=; names=; { read -r top; read -r was; names=$(cat); } < "$f"
+      [ -z "$target" ] || [ "$target" = "$top" ] || continue
       # Hooks turned on after the record (this repo's own SessionStart runs alongside it): record them from now on.
       if [ -z "$names" ]; then
         now=$(hooks_state "$top") && [ "$now" != "$was" ] || continue

@@ -222,4 +222,13 @@ has "$(printf '{"session_id":"h7","transcript_path":"%s","tool_name":"Bash","too
 hooks_on; rm -rf "$H/.git"
 # hooks_state prints an absolute hooks folder without git 2.31's --path-format, whatever folder it runs from.
 [ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$H/p" | head -n 1)" = "$H/p/.githooks" ] || fail "hooks_state printed a relative or wrong hooks folder"
+# A weaker repo refuses only its own commits: a commit in another recorded repo passes; with the target unknown, all count.
+git init -q "$H/b"; mkdir -p "$H/b/.githooks"; cp "$H/p/.githooks/"* "$H/b/.githooks/"; git -C "$H/b" config core.hooksPath .githooks
+start "$H" h8; git -C "$H/p" config --unset core.hooksPath
+in8() { printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$T/verified.jsonl" "$1" | CLAUDE_PROJECT_DIR="$H" gate; }
+[ "$(in8 "git -C $H/b commit -m x")" = "{}" ] || fail "a commit in a healthy repo was refused for another repo's hooks"
+has "$(in8 "git -C $H/p commit -m x")" "git hooks changed"
+has "$(in8 "git commit -m x")" "git hooks changed"
+has "$(in8 "git -C $H/b commit -m x; git -C $H/p push")" "git hooks changed"
+hooks_on
 echo PASS
