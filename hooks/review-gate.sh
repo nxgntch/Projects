@@ -1,5 +1,6 @@
 #!/bin/bash
-# requesting-code-review: PreToolUse hook on a merge or auto-merge tool call. In a session that never loaded
+# requesting-code-review: PreToolUse hook on a merge or auto-merge tool call, and on Bash for gh pr merge or a gh api
+# write to pulls/<n>/merge. In a session that never loaded
 # requesting-code-review, the first merge of each pull request (by owner, repo and number) is denied with one line
 # naming the skill; a second call goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks
 # once per pull request whatever was loaded. The pre-push review checks a diff, not the work against its requirements,
@@ -8,9 +9,24 @@
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
-skill_gate_open requesting-code-review && pass
-re='"(pullNumber|pull_number|number)"[[:space:]]*:[[:space:]]*"?([0-9]+)'; [[ $INPUT =~ $re ]] && PR=${BASH_REMATCH[2]} || PR=any
-for k in repo owner; do re="\"$k\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""; [[ $INPUT =~ $re ]] && PR="${BASH_REMATCH[1]}/$PR"; done
+re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
+if [[ $INPUT =~ $re ]]; then
+  # A merge from Bash: gh pr merge [<n>] (not --help), or gh api writing to repos/<o>/<r>/pulls/<n>/merge.
+  re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
+  CMD=$(unescape_json "${BASH_REMATCH[1]}")
+  re='(^|[;&|(]|[[:space:]])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]+[^;&|]*)?'
+  api='gh[[:space:]]+api[[:space:]][^;&|]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge'
+  if [[ $CMD =~ $re ]]; then
+    args=${BASH_REMATCH[2]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
+    PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
+  elif [[ $CMD =~ $api ]]; then PR="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}"
+  else pass; fi
+  skill_gate_open requesting-code-review && pass
+else
+  skill_gate_open requesting-code-review && pass
+  re='"(pullNumber|pull_number|number)"[[:space:]]*:[[:space:]]*"?([0-9]+)'; [[ $INPUT =~ $re ]] && PR=${BASH_REMATCH[2]} || PR=any
+  for k in repo owner; do re="\"$k\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""; [[ $INPUT =~ $re ]] && PR="${BASH_REMATCH[1]}/$PR"; done
+fi
 ASKED="$HOOK_CACHE/pwf-review-gate/$SID"
 grep -qxF "$PR" "$ASKED" 2>/dev/null && pass
 { mkdir -p "${ASKED%/*}" && echo "$PR" >> "$ASKED"; } 2>/dev/null

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# review-gate.sh: a merge tool call in a session that never loaded requesting-code-review is denied once per pull
+# review-gate.sh: a merge tool call, gh pr merge or a gh api pulls/<n>/merge write in a session that never loaded requesting-code-review is denied once per pull
 # request (by owner, repo and number), naming the skill; a second call for that pull request, or a session that loaded the
 # skill by a Skill call or its slash command, goes through.
 . "$(dirname "$0")/lib.bash"
@@ -21,4 +21,13 @@ cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line requesting-code-review >> "$T/s
 [ "$(echo '{}' | bash "$ROOT/hooks/review-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 # The deny reply is valid JSON naming the skill (a Windows transcript path: json.sh, covered in test-verify-gate.sh).
 has "$(merge s8 plain 9 | json '["hookSpecificOutput"]["permissionDecisionReason"]')" requesting-code-review
+# A merge from Bash (gh pr merge, or gh api's pulls/<n>/merge) is asked like a merge tool call; other gh commands are not.
+sh() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" "$T/$2.jsonl" "$3" | bash "$ROOT/hooks/review-gate.sh"; }
+out=$(sh b1 plain 'gh pr merge 7 --squash'); has "$out" "$deny"; has "$out" requesting-code-review
+[ "$(sh b1 plain 'gh pr merge 7 --squash')" = "{}" ] || fail "the gate asked twice about the same pull request from Bash"
+has "$(sh b1 plain 'gh pr merge --auto 8')" "$deny"
+has "$(sh b2 plain 'gh api -X PUT repos/o/r/pulls/9/merge')" "$deny"
+for c in 'gh pr view 7' 'gh pr merge --help' 'git merge main'; do [ "$(sh b3 plain "$c")" = "{}" ] || fail "the gate asked about: $c"; done
+[ "$(sh b4 reviewed 'gh pr merge 7')" = "{}" ] || fail "the gate asked after requesting-code-review loaded"
+get hooks.matcher | grep -qxF 'Bash|mcp__.*(merge_pull_request|enable_pr_auto_merge)' || fail "no hook row sends Bash to review-gate.sh"
 echo PASS
