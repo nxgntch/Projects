@@ -244,7 +244,7 @@ has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.grap
 for c in 'echo > .githooks/pre-commit; git commit -m x' 'rm \".githooks/pre-commit\"; git commit -m x' 'cd .githooks && rm pre-commit && cd .. && git commit -m x' 'printf x >.githooks/pre-push; git push'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
-for c in 'git add .githooks/pre-commit && git commit -m x' 'git diff .githooks && git commit -m x' 'cat .githooks/pre-push; git push'; do
+for c in 'git add .githooks/pre-commit && git commit -m x' 'git status .githooks && git commit -m x' 'cat .githooks/pre-push; git push'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')" "in the same call"   # a read command with a redirect
@@ -268,4 +268,5 @@ git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 # A hooks path as an option's value is still the hooks folder; the API URL in a message or a grep is no API call.
 has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s90 verified 'grep -r api.github.com/repos/O/r/contents/ docs')" = "{}" ] || fail "a grep naming the API URL was refused"
+has "$(hcmd h1 'git diff --output .githooks/pre-commit && git commit -m x')" "in the same call"   # diff, log and show can write through an option
 echo PASS

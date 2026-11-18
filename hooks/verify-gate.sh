@@ -173,10 +173,11 @@ if [[ $INPUT =~ $re ]]; then
         [ -n "$names" ] || continue
       fi
       # A command naming the hooks folder (whole path parts, quotes dropped, however it is reached) passes only as a read:
-      # git add/diff/status/log/show (or the commit or push itself: a message is data; a git config, which the allow-list
-      # above judges), cat, ls, head, tail or grep with no
-      # redirect. shortcut: a ; inside a quoted message splits it, so such a message naming the folder is refused too. A write, a cd into it or anything else is refused.
-      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|diff|status|log|show|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
+      # git add or status (diff, log and show can write through --output), the commit or push itself (a message is data),
+      # a git config (judged by the allow-list above), gh pr create, cat, ls, head, tail or grep, with no redirect or
+      # command substitution. A write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message
+      # splits it, so such a message naming the folder is refused too.
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "${CMD//[\"\']/}" || :
       for s in "${hsegs[@]}"; do
         read -r -a words <<< "$s"; hit=; wr=

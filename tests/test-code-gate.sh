@@ -53,5 +53,8 @@ has "$(cell s31 "$T/n.ipynb" c1)" "$deny"
 has "$(cell s32 "$T/none.ipynb" x1)" "$deny"
 # An insert or a replace that sends cell_type code is code, whatever cell_id it names.
 has "$(printf '{"session_id":"s33","transcript_path":"%s","tool_name":"NotebookEdit","tool_input":{"notebook_path":"%s","cell_id":"x1","cell_type":"code","edit_mode":"insert","new_source":"x"}}' "$T/plain.jsonl" "$T/n.ipynb" | bash "$ROOT/hooks/code-gate.sh")" "$deny"
+# A layout with "id" before "cell_type": a code cell after a Markdown cell is asked, not given the Markdown cell's type.
+printf '{\n "cells": [\n  {\n   "id": "m1",\n   "cell_type": "markdown"\n  },\n  {\n   "id": "k1",\n   "cell_type": "code"\n  }\n ]\n}\n' > "$T/o.ipynb"
+has "$(cell s34 "$T/o.ipynb" k1)" "$deny"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS

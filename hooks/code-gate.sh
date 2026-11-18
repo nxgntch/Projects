@@ -21,6 +21,7 @@ re='"cell_id"[[:space:]]*:[[:space:]]*"([^"\\]*)"'
 ct='"cell_type"[[:space:]]*:'
 if [[ ! $INPUT =~ $ct ]] && [[ $files == *.ipynb ]] && [[ $INPUT =~ $re ]]; then   # only with no cell_type: an insert names its neighbour
   t=$(awk -v id="${BASH_REMATCH[1]}" '
+    /^[[:space:]]*}/ { c = "" }   # a cell ended: its type does not carry to the next
     /"cell_type"[[:space:]]*:/ { c = $0; sub(/.*"cell_type"[[:space:]]*:[[:space:]]*"/, "", c); sub(/".*/, "", c) }
     /"id"[[:space:]]*:/ { i = $0; sub(/.*"id"[[:space:]]*:[[:space:]]*"/, "", i); sub(/".*/, "", i); if (i == id) { print c; exit } }' "$files" 2>/dev/null)
   [ "$t" != markdown ] || pass
