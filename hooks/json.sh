@@ -20,6 +20,19 @@ unescape_json() {
   printf '%s' "${s//$p/$b}"
 }
 
+# mask_quoted <text>: prints <text> with each quoted part unquoted and the ; & | and newlines in it turned into _, so a
+# quoted message or URL neither ends a command nor starts one. Left to right: an unquoted part is never read again.
+mask_quoted() {
+  local s=$1 out= m v re="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
+  while [[ $s =~ $re ]]; do
+    m=${BASH_REMATCH[0]}; v=${m:1:${#m}-2}; out+=${s%%"$m"*}${v//[;&|$'\n']/_}; s=${s#*"$m"}
+  done
+  printf '%s' "$out$s"
+}
+
+# GH_OPTS: gh's own options before its subcommand (gh -R o/r pr merge, gh --hostname h api, gh -X PUT api).
+GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
+
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).
 json_true() {
   local re="\"$1\"[[:space:]]*:[[:space:]]*true"

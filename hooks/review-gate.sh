@@ -1,8 +1,8 @@
 #!/bin/bash
 # requesting-code-review: PreToolUse hook on a merge or auto-merge tool call, and on Bash for gh pr merge or a gh api
-# write to pulls/<n>/merge (from Bash, gh pr merge is tracked by its number only). In a session that never loaded
-# requesting-code-review, the first merge of each pull request (by owner, repo and number) is denied with one line
-# naming the skill; a second call goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks
+# write to pulls/<n>/merge (from Bash, gh pr merge is tracked by its number only, and quoted text such as a commit
+# message is no command). In a session that never loaded requesting-code-review, the first merge of each pull request
+# (by owner, repo and number) is denied with one line naming the skill; a second call goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks
 # once per pull request whatever was loaded. The pre-push review checks a diff, not the work against its requirements,
 # so it does not stand in.
 # Always exits 0.
@@ -13,13 +13,13 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   # A merge from Bash: gh pr merge [<n>] (not --help), or gh api writing to repos/<o>/<r>/pulls/<n>/merge.
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
-  CMD=$(unescape_json "${BASH_REMATCH[1]}")
-  nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
-  api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]][^;&|${nl}]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
+  CMD=$(unescape_json "${BASH_REMATCH[1]}"); [[ $CMD == *merge* ]] || pass; CMD=$(mask_quoted "$CMD")
+  nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
+  api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]][^;&|${nl}]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
   if [[ $CMD =~ $re ]]; then
     args=${BASH_REMATCH[${#BASH_REMATCH[@]}-3]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
     PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
-  elif [[ $CMD =~ $api ]]; then PR="${BASH_REMATCH[3]}/${BASH_REMATCH[4]}/${BASH_REMATCH[5]}"; m=${BASH_REMATCH[0]}; G=${CMD#*"$m"}; G=" $m${G%%[;&|$nl]*}"   # the whole API call, flags after the path too
+  elif [[ $CMD =~ $api ]]; then n=${#BASH_REMATCH[@]}; PR="${BASH_REMATCH[n-3]}/${BASH_REMATCH[n-2]}/${BASH_REMATCH[n-1]}"; m=${BASH_REMATCH[0]}; G=${CMD#*"$m"}; G=" $m${G%%[;&|$nl]*}"   # the whole API call, flags after the path too
     w='(-X|--method)[[:space:]=]*(PUT|POST)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
     [[ $G =~ $w && ! $G =~ (-X|--method)[[:space:]=]*GET ]] || pass   # a read of the merge state (only this API call counts)
   else pass; fi
