@@ -37,4 +37,7 @@ has "$(bashcall b8 plain 'git fetch\ngh pr merge 7')" "$deny"   # on a later lin
 has "$(bashcall b9 plain 'GH_REPO=o/r gh pr merge 7')" "$deny"
 [ "$(bashcall b10 plain 'echo gh api -X PUT repos/o/r/pulls/9/merge')" = "{}" ] || fail "text naming a merge path was asked about"
 [ "$(bashcall b11 plain 'gh api repos/o/r/pulls/9/merge; curl -X POST x')" = "{}" ] || fail "another command's method made a gh api read a merge"
+has "$(bashcall b12 plain 'gh api repos/o/r/pulls/9/merge -X PUT')" "$deny"   # flags after the path
+has "$(bashcall b13 plain 'gh api repos/o/r/pulls/8/merge -f merge_method=squash')" "$deny"
+[ "$(bashcall b14 plain 'gh pr mergeX 7')" = "{}" ] || fail "gh pr mergeX was read as a merge"
 echo PASS

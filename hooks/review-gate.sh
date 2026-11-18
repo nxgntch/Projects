@@ -14,12 +14,12 @@ if [[ $INPUT =~ $re ]]; then
   # A merge from Bash: gh pr merge [<n>] (not --help), or gh api writing to repos/<o>/<r>/pulls/<n>/merge.
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   CMD=$(unescape_json "${BASH_REMATCH[1]}")
-  nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pr[[:space:]]+merge([[:space:]]+[^;&|${nl}]*)?"
+  nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
   api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]][^;&|]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
   if [[ $CMD =~ $re ]]; then
-    args=${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
+    args=${BASH_REMATCH[${#BASH_REMATCH[@]}-3]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
     PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
-  elif [[ $CMD =~ $api ]]; then PR="${BASH_REMATCH[3]}/${BASH_REMATCH[4]}/${BASH_REMATCH[5]}"; G=" ${BASH_REMATCH[0]}"
+  elif [[ $CMD =~ $api ]]; then PR="${BASH_REMATCH[3]}/${BASH_REMATCH[4]}/${BASH_REMATCH[5]}"; m=${BASH_REMATCH[0]}; G=${CMD#*"$m"}; G=" $m${G%%[;&|$nl]*}"   # the whole API call, flags after the path too
     w='(-X|--method)[[:space:]=]*(PUT|POST)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
     [[ $G =~ $w && ! $G =~ (-X|--method)[[:space:]=]*GET ]] || pass   # a read of the merge state (only this API call counts)
   else pass; fi
