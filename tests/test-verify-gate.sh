@@ -269,4 +269,7 @@ git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s90 verified 'grep -r api.github.com/repos/O/r/contents/ docs')" = "{}" ] || fail "a grep naming the API URL was refused"
 has "$(hcmd h1 'git diff --output .githooks/pre-commit && git commit -m x')" "in the same call"   # diff, log and show can write through an option
+# A Windows drive path (C:/hooks, what Git Bash's git prints for one) is absolute too.
+W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/r"; git -C "$W/r" config core.hooksPath 'C:/hooks'
+[ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$W/r" | head -n 1)" = "C:/hooks" ] || fail "hooks_state made a drive path relative"
 echo PASS

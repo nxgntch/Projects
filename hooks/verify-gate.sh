@@ -172,11 +172,12 @@ if [[ $INPUT =~ $re ]]; then
         printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
         [ -n "$names" ] || continue
       fi
-      # A command naming the hooks folder (whole path parts, quotes dropped, however it is reached) passes only as a read:
+      # A command naming the hooks folder (whole path parts, quotes dropped) passes only as a read:
       # git add or status (diff, log and show can write through --output), the commit or push itself (a message is data),
       # a git config (judged by the allow-list above), gh pr create, cat, ls, head, tail or grep, with no redirect or
       # command substitution. A write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message
-      # splits it, so such a message naming the folder is refused too.
+      # splits it, so such a message naming the folder is refused too; a path that never names the folder (cd .git && rm
+      # hooks/x, a variable, a glob) is caught only at the next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "${CMD//[\"\']/}" || :
       for s in "${hsegs[@]}"; do

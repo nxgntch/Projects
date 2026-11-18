@@ -15,7 +15,7 @@ if [[ $INPUT =~ $re ]]; then
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   CMD=$(unescape_json "${BASH_REMATCH[1]}")
   nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
-  api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]][^;&|]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
+  api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+api[[:space:]][^;&|${nl}]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
   if [[ $CMD =~ $re ]]; then
     args=${BASH_REMATCH[${#BASH_REMATCH[@]}-3]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
     PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
