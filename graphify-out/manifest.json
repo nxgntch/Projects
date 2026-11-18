@@ -48,10 +48,10 @@
     "semantic_hash": "39b7b2e89ce071fb7f1e27dafa1b03bd"
   },
   "hooks/json.sh": {
-    "mtime": 1794984648.2365835,
-    "seen": 1794984919.4105525,
-    "ast_hash": "6e4afc8f8ebd945685d26c72950fc7ed",
-    "semantic_hash": "6e4afc8f8ebd945685d26c72950fc7ed"
+    "mtime": 1794986333.271044,
+    "seen": 1794986374.4794858,
+    "ast_hash": "bcaac4ef3006bd70200767d630a6c965",
+    "semantic_hash": "bcaac4ef3006bd70200767d630a6c965"
   },
   "hooks/observe.sh": {
     "mtime": 1794886638.1440942,
@@ -1068,16 +1068,16 @@
     "semantic_hash": "19d61ec7746e8029be4690570595670a"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1794986109.2014914,
-    "seen": 1794986154.9784336,
-    "ast_hash": "5383decef4a2ea1331be6223a209e7ac",
-    "semantic_hash": "5383decef4a2ea1331be6223a209e7ac"
+    "mtime": 1794986333.2705114,
+    "seen": 1794986374.4795003,
+    "ast_hash": "cd5bc714aaa72de9f14c5bc2f940ddef",
+    "semantic_hash": "cd5bc714aaa72de9f14c5bc2f940ddef"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1794986109.201835,
-    "seen": 1794986154.978737,
-    "ast_hash": "e54c9a93b0e3c9f366e12979ae0eb07a",
-    "semantic_hash": "e54c9a93b0e3c9f366e12979ae0eb07a"
+    "mtime": 1794986333.2719038,
+    "seen": 1794986374.4796016,
+    "ast_hash": "74db8ef37971a187732a1c039d90bbe2",
+    "semantic_hash": "74db8ef37971a187732a1c039d90bbe2"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1794886638.1093757,
