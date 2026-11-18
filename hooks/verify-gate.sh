@@ -110,7 +110,7 @@ if [[ $INPUT =~ $re ]]; then
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
   # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
   # command other than a plain read on the hooks folder (see the record loop). shortcut: a hooks path reached through a
-  # variable or a glob is seen only at the next call's commit or push.
+  # variable or a glob, or changed by git itself (checkout, restore, stash pop), is seen only at the next call's commit or push.
   # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
   # continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
@@ -160,16 +160,13 @@ if [[ $INPUT =~ $re ]]; then
   [ -n "$COMMIT$API" ] || pass
   # The git hooks this session started with (superpowers-session-start.sh records them): weaker now, and a commit or
   # push would skip them however they were turned off (a quoted value, an edited .git/config, a deleted hook file).
-  # Only the repo the call commits to is checked, when the call names it plainly (git -C <dir>, or the project folder,
-  # with no cd); otherwise every recorded repo.
+  # Only the repo the call commits to is checked when the call names it by an absolute path (git -C /path, one commit
+  # or push, no cd); otherwise every recorded repo, since the shell's folder carries over from earlier calls.
   if [ -n "$COMMIT" ] && input_sid; then
-    target=; re="(^|[;&|])[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
+    target=; re="(^|[;&|(])[[:space:]]*git[[:space:]]+-C[[:space:]]+(/[[:alnum:]._/+-]*)[[:space:]]+(commit|push)([[:space:];]|$)"
     k=0; IFS=';&|' read -r -a segs <<< "$Q"; for s in "${segs[@]}"; do [[ $s =~ git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([[:space:]]|$) ]] && k=$((k + 1)); done
-    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];&|(])(cd|pushd|popd)([[:space:];&|)]|$) && ! $Q =~ (--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE) ]]; then   # one commit or push, no cd
-      if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}
-      elif [[ $Q =~ [[:space:]]-C([[:space:]]|$) ]]; then d=/nonexistent   # a -C this pattern cannot read: target unknown
-      else d=$(project_dir); d=${d:-.}; fi
-      target=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)
+    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];&|(])(cd|pushd|popd)([[:space:];&|)]|$) && ! $Q =~ (--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE) && $Q =~ $re ]]; then
+      target=$(git -C "${BASH_REMATCH[2]}" rev-parse --show-toplevel 2>/dev/null)
     fi
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do
       [ -f "$f" ] || continue
@@ -194,24 +191,17 @@ if [[ $INPUT =~ $re ]]; then
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
-      # Each recorded hook: the same name and content, or a content change this call records (a commit: the index holds it;
-      # a push alone: HEAD does), so an edited hook passes only as part of a reviewed change; an emptied one never does.
-      inc=; act=push; chg=; [[ $Q =~ git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+commit([[:space:];&|]|$) ]] && inc=1 && act=commit
+      # Each recorded hook keeps its name, its executable bit and its content: an edited hook would run on the very commit
+      # or push that carries it (the pre-push hook is the review), so any change waits for a new session, which records afresh.
       while IFS= read -r h; do
         [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] && continue
-        hn=${h%% *}; cur=$(printf '%s\n' "$now" | sed -n "s/^$hn \([0-9a-f]*\)$/\1/p")
-        [ -n "$cur" ] || { why="${why:+$why; }$hn is gone or not executable"; continue; }
-        [ "$hn" != "$h" ] || continue   # a record from before hashes were kept: the name is enough
-        hp=${was#"$top"/}/$hn
-        if [ -n "$inc" ]; then had=$(git -C "$top" ls-files -s -- "$hp" 2>/dev/null | cut -d' ' -f2)
-        else had=$(git -C "$top" rev-parse -q --verify "HEAD:$hp" 2>/dev/null); fi
-        # An emptied or no-op hook (nothing but a shebang, comments, blank lines, exit 0, : or true) is weaker even when
-        # recorded: the push would run it in place of the review it replaces.
-        if [ -f "$was/$hn" ] && [ -z "$(sed -e '1{/^#!/d;}' -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' -e '/^[[:space:]]*\(exit 0\|exit\|:\|true\)[[:space:]]*$/d' "$was/$hn")" ]; then
-          why="${why:+$why; }$hn does nothing now"
-        else [ "$had" = "$cur" ] && chg=1 || why="${why:+$why; }$hn changed and the $act does not record it"; fi
+        hn=${h%% *}
+        if [ "$hn" = "$h" ]; then   # a record from before hashes were kept: the name is enough
+          printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }' || why="${why:+$why; }$hn is gone or not executable"
+        elif printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }'; then why="${why:+$why; }$hn changed"
+        else why="${why:+$why; }$hn is gone or not executable"; fi
       done <<< "$names"
-      [ -n "$why" ] || { [ -n "$chg" ] || [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline (not a content change: it passes only while recorded)
+      [ -n "$why" ] || { [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline
       [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; to accept the change on purpose (a hooks folder switched, git-lfs hooks replaced), start a new session, which records the hooks afresh (/clear keeps the record); if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
     done
   fi

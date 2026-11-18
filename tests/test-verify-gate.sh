@@ -111,7 +111,7 @@ hrun() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","t
 hooks_on; start "$H/p" h1
 [ "$(hrun h1)" = "{}" ] || fail "a commit was refused with the session's hooks in place"
 echo 'echo changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"   # a content change the commit does not record
-git -C "$H/p" add .githooks/pre-push; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused though it records the hook's change"
+git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"   # staged too: the edited hook would run on its own commit or push
 git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
   eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
@@ -229,6 +229,7 @@ git init -q "$H/b"; mkdir -p "$H/b/.githooks"; cp "$H/p/.githooks/"* "$H/b/.gith
 start "$H" h8; git -C "$H/p" config --unset core.hooksPath
 in8() { printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$T/verified.jsonl" "$1" | CLAUDE_PROJECT_DIR="$H" gate; }
 [ "$(in8 "git -C $H/b commit -m x")" = "{}" ] || fail "a commit in a healthy repo was refused for another repo's hooks"
+has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"   # the shell's folder is unknown: every repo counts
 has "$(in8 "git -C $H/p commit -m x")" "git hooks changed"
 has "$(in8 "git commit -m x")" "git hooks changed"
 has "$(in8 "git -C $H/b commit -m x; git -C $H/p push")" "git hooks changed"
@@ -268,7 +269,7 @@ hooks_on
 # An emptied or no-op hook (only a shebang, comments, exit 0, : or true) is refused even when the commit records it; a
 # real staged edit passes.
 printf '#!/bin/sh\n# off\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
-printf '#!/bin/sh\necho checked\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; [ "$(hrun h1)" = "{}" ] || fail "a staged real hook edit was refused"
+printf '#!/bin/sh\necho checked\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
 git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 # A hooks path as an option's value is still the hooks folder; the API URL in a message or a grep is no API call.
 has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
