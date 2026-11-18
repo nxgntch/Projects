@@ -1038,16 +1038,16 @@
     "semantic_hash": "66a96519295e165f9987369fbb7879d9"
   },
   "hooks/review-gate.sh": {
-    "mtime": 1794986705.6111293,
-    "seen": 1794986720.7109878,
-    "ast_hash": "c34e81814f5b6cee4f05e0af119cdcef",
-    "semantic_hash": "c34e81814f5b6cee4f05e0af119cdcef"
+    "mtime": 1794986863.2126527,
+    "seen": 1794986877.7531917,
+    "ast_hash": "442cc07e520c418e14b8e507a4eb4f1b",
+    "semantic_hash": "442cc07e520c418e14b8e507a4eb4f1b"
   },
   "tests/test-review-gate.sh": {
-    "mtime": 1794986653.6288154,
-    "seen": 1794986720.7110946,
-    "ast_hash": "9d8d1bd8c39401bdfc77593dad113307",
-    "semantic_hash": "9d8d1bd8c39401bdfc77593dad113307"
+    "mtime": 1794986816.6891341,
+    "seen": 1794986877.7532964,
+    "ast_hash": "7fb060c8cfcc265d715beae2030cb6dd",
+    "semantic_hash": "7fb060c8cfcc265d715beae2030cb6dd"
   },
   "evals/plans-flagged-task-asks/case.yaml": {
     "mtime": 1793044985.9511914,
