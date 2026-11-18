@@ -30,4 +30,5 @@ has "$(sh b2 plain 'gh api -X PUT repos/o/r/pulls/9/merge')" "$deny"
 for c in 'gh pr view 7' 'gh pr merge --help' 'git merge main'; do [ "$(sh b3 plain "$c")" = "{}" ] || fail "the gate asked about: $c"; done
 [ "$(sh b4 reviewed 'gh pr merge 7')" = "{}" ] || fail "the gate asked after requesting-code-review loaded"
 get hooks.matcher | grep -qxF 'Bash|mcp__.*(merge_pull_request|enable_pr_auto_merge)' || fail "no hook row sends Bash to review-gate.sh"
+has "$(sh b5 plain 'gh -R o/r pr merge 7')" "$deny"   # gh's own options before pr
 echo PASS

@@ -255,4 +255,9 @@ has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')
 printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-commit"; has "$(hrun h1)" "git hooks changed"
 printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks; has "$(hcmd h1 'git push')" "git hooks changed"
 git -C "$H/p" rm -q -r --cached .githooks; hooks_on
+# A command substitution in a command naming the hooks folder is refused, however the segment starts.
+for c in 'git add $(rm -f .githooks/pre-commit) .; git commit -m x' 'git commit -m \"$(rm -f .githooks/pre-commit)\"' 'git add `rm .githooks/pre-push` .; git push'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+[ "$(hcmd h1 'gh pr create --title \"fix .githooks/pre-push\"')" = "{}" ] || fail "a pull request naming the hooks folder was refused"
 echo PASS

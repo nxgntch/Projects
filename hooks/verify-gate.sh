@@ -106,9 +106,9 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
-  # by the session's recorded hooks below: in a later call, or in this one when it also edits core.hooksPath or removes,
-  # moves or chmods a file under the hooks folder. shortcut: other edits in the same call (a redirect over a hook, an
-  # edited .git/config, a quoted hook path, a cd into the hooks folder first) are caught only at the next call's commit or push.
+  # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
+  # command other than a plain read on the hooks folder (see the record loop). shortcut: a hooks path reached through a
+  # variable or a glob is seen only at the next call's commit or push.
   # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
   # continued line joins, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
@@ -161,9 +161,9 @@ if [[ $INPUT =~ $re ]]; then
   # Only the repo the call commits to is checked, when the call names it plainly (git -C <dir>, or the project folder,
   # with no cd); otherwise every recorded repo.
   if [ -n "$COMMIT" ] && input_sid; then
-    target=; re="(^|;)[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
+    target=; re="(^|[;&|])[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
     k=0; IFS=';&|' read -r -a segs <<< "$Q"; for s in "${segs[@]}"; do [[ $s =~ git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([[:space:]]|$) ]] && k=$((k + 1)); done
-    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];])(cd|pushd|popd)([[:space:];]|$) ]]; then   # one commit or push, no cd
+    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];&|])(cd|pushd|popd)([[:space:];&|]|$) && ! $Q =~ (--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE) ]]; then   # one commit or push, no cd
       if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}; else d=$(project_dir); d=${d:-.}; fi
       target=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)
     fi
@@ -177,23 +177,21 @@ if [[ $INPUT =~ $re ]]; then
         printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
         [ -n "$names" ] || continue
       fi
-      # This call removes, moves or chmods a file under the hooks folder.
-      IFS=';&|' read -r -a segs <<< "$Q"
       # A command naming the hooks folder (whole path parts, quotes dropped, however it is reached) passes only as a read:
       # git add/diff/status/log/show (or the commit or push itself: a message is data; a git config, which the allow-list
       # above judges), cat, ls, head, tail or grep with no
       # redirect. shortcut: a ; inside a quoted message splits it, so such a message naming the folder is refused too. A write, a cd into it or anything else is refused.
-      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|diff|status|log|show|commit|push|config)|cat|ls|head|tail|grep)([[:space:]]|$)'
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|diff|status|log|show|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "${CMD//[\"\']/}" || :
       for s in "${hsegs[@]}"; do
         read -r -a words <<< "$s"; hit=
         for x in "${words[@]}"; do x=${x##*[<>]}; [[ $x == "$rel" || $x == "$rel"/* || $x == */"$rel" || $x == */"$rel"/* ]] && hit=1; done
-        [ -z "$hit" ] || { [[ $s =~ $okre && $s != *[\<\>]* ]] || { deny_tool "$ONE"; exit 0; }; }
+        [ -z "$hit" ] || { [[ $s =~ $okre && $s != *[\<\>\`]* && $s != *'$('* ]] || { deny_tool "$ONE"; exit 0; }; }   # no redirect or command substitution
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
       # Each recorded hook: the same name and content, or a content change this call records (a commit: the index holds it;
-      # a push alone: HEAD does), so an edited hook still reaches review; an emptied or no-op hook does not pass.
+      # a push alone: HEAD does), so an edited hook, an emptied one included, passes only as part of a reviewed change.
       inc=; act=push; chg=; [[ $Q =~ git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+commit([[:space:];&|]|$) ]] && inc=1 && act=commit
       while IFS= read -r h; do
         [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] && continue
