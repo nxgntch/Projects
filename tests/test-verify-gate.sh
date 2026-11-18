@@ -110,7 +110,9 @@ start() { (cd "$1" && printf '{"session_id":"%s","source":"%s"}' "$2" "${3:-star
 hrun() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$1" "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/p" gate; }
 hooks_on; start "$H/p" h1
 [ "$(hrun h1)" = "{}" ] || fail "a commit was refused with the session's hooks in place"
-echo '# changed' >> "$H/p/.githooks/pre-push"; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused after a hook's content changed"
+echo '# changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"   # a content change the commit does not record
+git -C "$H/p" add .githooks/pre-push; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused though it records the hook's change"
+git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
   eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
 done
@@ -120,7 +122,7 @@ for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks
   out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
 done
 for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x'; do
-  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 # A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
 start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
@@ -157,7 +159,7 @@ has "$(CLAUDE_PROJECT_DIR="$P" run s70 verified 'gh api repos/O/r/contents/a.txt
 # The hooks folder counts only as a whole path part, and pointing core.hooksPath at a folder that holds the session's
 # hooks (or, before any were recorded, any hooks) turns them on, not off; a --get or a redirect is no write.
 for c in 'rm -rf .githooks-old; git commit -m x' 'rm src/my.githooks/x; git commit -m x' 'git config core.hooksPath .githooks && git commit -m x' 'git config --get core.hooksPath >/dev/null && git commit -m x' 'git config core.hooksPath 2>/dev/null && git commit -m x'; do
-  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 for c in 'rm ./.githooks/pre-commit; git commit -m x' 'rm -r .githooks && git commit -m x' 'git config core.hooksPath .nohooks && git commit -m x'; do
   out=$(hcmd h1 "$c"); has "$out" "in the same call"
@@ -205,7 +207,7 @@ done
 # git config's own reads and value-less options (git config -h, 2.43) pass next to a commit; only core's section, an edit
 # or another config file is refused.
 for c in 'git config --get-regexp core.hooksPath && git commit -m x' 'git config --list --show-origin && git commit -m x' 'git config --path --get core.hooksPath && git commit -m x' 'git config --rename-section alias foo && git commit -m x' 'git config --remove-section alias && git commit -m x'; do
-  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 for c in 'git config --remove-section core && git commit -m x' 'git config --rename-section core old && git commit -m x' 'git config -e && git commit -m x' 'git config --file x core.hooksPath /tmp && git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
@@ -246,7 +248,11 @@ for c in 'echo > .githooks/pre-commit; git commit -m x' 'rm \".githooks/pre-comm
   has "$(hcmd h1 "$c")" "in the same call"
 done
 for c in 'git add .githooks/pre-commit && git commit -m x' 'git diff .githooks && git commit -m x' 'cat .githooks/pre-push; git push'; do
-  [ "$(hcmd h1 "$c")" = "{}" ] || fail "the gate called this a same-call hook change: $c"
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')" "in the same call"   # a read command with a redirect
+# A hook emptied or turned into a no-op is weaker however it was done; a push needs the change in HEAD.
+printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-commit"; has "$(hrun h1)" "git hooks changed"
+printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks; has "$(hcmd h1 'git push')" "git hooks changed"
+git -C "$H/p" rm -q -r --cached .githooks; hooks_on
 echo PASS

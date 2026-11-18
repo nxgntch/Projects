@@ -192,8 +192,20 @@ if [[ $INPUT =~ $re ]]; then
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
-      while IFS= read -r h; do [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] || why="${why:+$why; }$h is gone or not executable"; done <<< "$names"
-      [ -n "$why" ] || { [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline
+      # Each recorded hook: the same name and content, or a content change this call records (a commit: the index holds it;
+      # a push alone: HEAD does), so an edited hook still reaches review; an emptied or no-op hook does not pass.
+      inc=; act=push; chg=; [[ $Q =~ git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+commit([[:space:];&|]|$) ]] && inc=1 && act=commit
+      while IFS= read -r h; do
+        [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] && continue
+        hn=${h%% *}; cur=$(printf '%s\n' "$now" | sed -n "s/^$hn \([0-9a-f]*\)$/\1/p")
+        [ -n "$cur" ] || { why="${why:+$why; }$hn is gone or not executable"; continue; }
+        [ "$hn" != "$h" ] || continue   # a record from before hashes were kept: the name is enough
+        hp=${was#"$top"/}/$hn
+        if [ -n "$inc" ]; then had=$(git -C "$top" ls-files -s -- "$hp" 2>/dev/null | cut -d' ' -f2)
+        else had=$(git -C "$top" rev-parse -q --verify "HEAD:$hp" 2>/dev/null); fi
+        [ "$had" = "$cur" ] && chg=1 || why="${why:+$why; }$hn changed and the $act does not record it"
+      done <<< "$names"
+      [ -n "$why" ] || { [ -n "$chg" ] || [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline (not a content change: it passes only while recorded)
       [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }
     done
   fi

@@ -56,10 +56,10 @@ hooks_state() {
   case $d in /*) ;; *) d=${1%/}/$d ;; esac
   printf '%s\n' "$d"; hook_files "$d"
 }
-# hook_files <folder>: one line per executable hook in the folder, *.sample left out.
+# hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.
 hook_files() {
   local f
-  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s\n' "${f##*/}"; done
+  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s %s\n' "${f##*/}" "$(git hash-object "$f" 2>/dev/null)"; done
   return 0
 }
 
