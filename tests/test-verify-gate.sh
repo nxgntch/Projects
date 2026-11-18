@@ -231,4 +231,13 @@ has "$(in8 "git -C $H/p commit -m x")" "git hooks changed"
 has "$(in8 "git commit -m x")" "git hooks changed"
 has "$(in8 "git -C $H/b commit -m x; git -C $H/p push")" "git hooks changed"
 hooks_on
+# Any HTTP client naming a hooked repo's contents or git API commits through it, unless it is a plain curl read; a
+# createCommitOnBranch with no repo in sight (a branch id, a query file) counts as one to the checkout's repo.
+for c in 'curl -X PUT https://api.github.com/repos/O/r/contents/a.txt -d @b.json' 'python3 post.py https://api.github.com/repos/O/r/git/refs' 'gh api graphql -f query=\"mutation { createCommitOnBranch(input: {branch: {id: \\\"B1\\\"}}) { commit { oid } } }\"'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s80 verified "$c")" "git hooks never run"
+done
+[ "$(CLAUDE_PROJECT_DIR="$P" run s81 plain 'curl -s https://api.github.com/repos/O/r/contents/a.txt')" = "{}" ] || fail "a plain curl read was asked about"
+printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
+has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"
 echo PASS

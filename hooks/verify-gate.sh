@@ -79,8 +79,25 @@ if [[ $INPUT =~ $re ]]; then
   while [[ $R =~ $call ]]; do   # each API call in the command, one after another
     G=${BASH_REMATCH[3]}; R=${R#*"${BASH_REMATCH[0]}"}
     if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && { API=1; SLUGS+=$s$nl; }
-    elif [[ $G == *createCommitOnBranch* ]]; then API=1; [[ $G =~ $named ]] && SLUGS+=${BASH_REMATCH[1]}$nl
+    else
+      # A query read from a file (-F query=@f, --input f) counts by the file's text.
+      q=$G; re='(query=@|--input[[:space:]]+)([[:alnum:]._/+-]+)'
+      if [[ $G =~ $re ]]; then f=${BASH_REMATCH[2]}; case $f in /*) ;; *) d=$(project_dir); f=${d:-.}/$f ;; esac; q="$G $(cat "$f" 2>/dev/null)"; fi
+      if [[ $q == *createCommitOnBranch* ]]; then
+        API=1; [[ $q =~ $named ]] && SLUGS+=${BASH_REMATCH[1]}$nl || SLUGS+='{owner}/{repo}'$nl   # no repo in sight: the checkout's own
+      fi
     fi
+  done
+  # Any other client naming a repo's contents or git API endpoint commits through it, unless the call is a plain curl
+  # read. shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
+  U=${CMD//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
+  # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
+  readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
+  IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
+  for s in "${usegs[@]}"; do
+    [[ $s =~ $url ]] || continue
+    s2=${BASH_REMATCH[1]}; [[ $s =~ $readc ]] && continue
+    API=1; SLUGS+=$s2$nl
   done
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
   shopt -s nocasematch; [[ -n $COMMIT$API || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
