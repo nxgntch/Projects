@@ -22,16 +22,16 @@ cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line requesting-code-review >> "$T/s
 # The deny reply is valid JSON naming the skill (a Windows transcript path: json.sh, covered in test-verify-gate.sh).
 has "$(merge s8 plain 9 | json '["hookSpecificOutput"]["permissionDecisionReason"]')" requesting-code-review
 # A merge from Bash (gh pr merge, or gh api's pulls/<n>/merge) is asked like a merge tool call; other gh commands are not.
-sh() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" "$T/$2.jsonl" "$3" | bash "$ROOT/hooks/review-gate.sh"; }
-out=$(sh b1 plain 'gh pr merge 7 --squash'); has "$out" "$deny"; has "$out" requesting-code-review
-[ "$(sh b1 plain 'gh pr merge 7 --squash')" = "{}" ] || fail "the gate asked twice about the same pull request from Bash"
-has "$(sh b1 plain 'gh pr merge --auto 8')" "$deny"
-has "$(sh b2 plain 'gh api -X PUT repos/o/r/pulls/9/merge')" "$deny"
-for c in 'gh pr view 7' 'gh pr merge --help' 'git merge main'; do [ "$(sh b3 plain "$c")" = "{}" ] || fail "the gate asked about: $c"; done
-[ "$(sh b4 reviewed 'gh pr merge 7')" = "{}" ] || fail "the gate asked after requesting-code-review loaded"
+bashcall() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" "$T/$2.jsonl" "$3" | bash "$ROOT/hooks/review-gate.sh"; }
+out=$(bashcall b1 plain 'gh pr merge 7 --squash'); has "$out" "$deny"; has "$out" requesting-code-review
+[ "$(bashcall b1 plain 'gh pr merge 7 --squash')" = "{}" ] || fail "the gate asked twice about the same pull request from Bash"
+has "$(bashcall b1 plain 'gh pr merge --auto 8')" "$deny"
+has "$(bashcall b2 plain 'gh api -X PUT repos/o/r/pulls/9/merge')" "$deny"
+for c in 'gh pr view 7' 'gh pr merge --help' 'git merge main'; do [ "$(bashcall b3 plain "$c")" = "{}" ] || fail "the gate asked about: $c"; done
+[ "$(bashcall b4 reviewed 'gh pr merge 7')" = "{}" ] || fail "the gate asked after requesting-code-review loaded"
 get hooks.matcher | grep -qxF 'Bash|mcp__.*(merge_pull_request|enable_pr_auto_merge)' || fail "no hook row sends Bash to review-gate.sh"
-has "$(sh b5 plain 'gh -R o/r pr merge 7')" "$deny"   # gh's own options before pr
-[ "$(sh b6 plain 'gh api repos/o/r/pulls/9/merge')" = "{}" ] || fail "a read of a pull request's merge state was asked about"
-[ "$(sh b7 plain 'echo gh pr merge 7')" = "{}" ] || fail "text naming gh pr merge was asked about"
-has "$(sh b8 plain 'git fetch\ngh pr merge 7')" "$deny"   # on a later line of the command
+has "$(bashcall b5 plain 'gh -R o/r pr merge 7')" "$deny"   # gh's own options before pr
+[ "$(bashcall b6 plain 'gh api repos/o/r/pulls/9/merge')" = "{}" ] || fail "a read of a pull request's merge state was asked about"
+[ "$(bashcall b7 plain 'echo gh pr merge 7')" = "{}" ] || fail "text naming gh pr merge was asked about"
+has "$(bashcall b8 plain 'git fetch\ngh pr merge 7')" "$deny"   # on a later line of the command
 echo PASS

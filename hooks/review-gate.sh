@@ -1,6 +1,6 @@
 #!/bin/bash
 # requesting-code-review: PreToolUse hook on a merge or auto-merge tool call, and on Bash for gh pr merge or a gh api
-# write to pulls/<n>/merge. In a session that never loaded
+# write to pulls/<n>/merge (from Bash, gh pr merge is tracked by its number only). In a session that never loaded
 # requesting-code-review, the first merge of each pull request (by owner, repo and number) is denied with one line
 # naming the skill; a second call goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks
 # once per pull request whatever was loaded. The pre-push review checks a diff, not the work against its requirements,

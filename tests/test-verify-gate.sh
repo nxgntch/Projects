@@ -224,16 +224,11 @@ has "$(printf '{"session_id":"h7","transcript_path":"%s","tool_name":"Bash","too
 hooks_on; rm -rf "$H/.git"
 # hooks_state prints an absolute hooks folder without git 2.31's --path-format, whatever folder it runs from.
 [ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$H/p" | head -n 1)" = "$H/p/.githooks" ] || fail "hooks_state printed a relative or wrong hooks folder"
-# A weaker repo refuses only its own commits: a commit in another recorded repo passes; with the target unknown, all count.
+# Every recorded repo is checked on each commit: the shell's folder and a hidden target (sh -c) cannot be known.
 git init -q "$H/b"; mkdir -p "$H/b/.githooks"; cp "$H/p/.githooks/"* "$H/b/.githooks/"; git -C "$H/b" config core.hooksPath .githooks
 start "$H" h8; git -C "$H/p" config --unset core.hooksPath
 in8() { printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "$T/verified.jsonl" "$1" | CLAUDE_PROJECT_DIR="$H" gate; }
-[ "$(in8 "git -C $H/b commit -m x")" = "{}" ] || fail "a commit in a healthy repo was refused for another repo's hooks"
-has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"   # the shell's folder is unknown: every repo counts
-has "$(in8 "git -C $H/p commit -m x")" "git hooks changed"
-has "$(in8 "git commit -m x")" "git hooks changed"
-has "$(in8 "git -C $H/b commit -m x; git -C $H/p push")" "git hooks changed"
-has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git -C \\$D commit -m x"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"   # a -C the pattern cannot read: every repo counts
+has "$(in8 "git -C $H/b commit -m x; sh -c 'git -C $H/p push'")" "git hooks changed"
 hooks_on
 # Any HTTP client naming a hooked repo's contents or git API commits through it, unless it is a plain curl read; a
 # createCommitOnBranch with no repo in sight (a branch id, a query file) counts as one to the checkout's repo.
@@ -253,7 +248,7 @@ for c in 'git add .githooks/pre-commit && git commit -m x' 'git diff .githooks &
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')" "in the same call"   # a read command with a redirect
-# A hook emptied or turned into a no-op is weaker; a push needs a hook change in HEAD.
+# A hook emptied or turned into a no-op is weaker, and a push is refused too.
 printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-commit"; has "$(hrun h1)" "git hooks changed"
 printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks; has "$(hcmd h1 'git push')" "git hooks changed"
 git -C "$H/p" rm -q -r --cached .githooks; hooks_on
@@ -266,8 +261,7 @@ done
 git -C "$H/p" config --unset core.hooksPath
 has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"(cd /x && git commit -m x)"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"
 hooks_on
-# An emptied or no-op hook (only a shebang, comments, exit 0, : or true) is refused even when the commit records it; a
-# real staged edit passes.
+# Any change to a hook's content is refused, staged or not, until a new session records the hooks afresh.
 printf '#!/bin/sh\n# off\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
 printf '#!/bin/sh\necho checked\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
 git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
