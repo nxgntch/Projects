@@ -236,6 +236,14 @@ for c in 'curl -X PUT https://api.github.com/repos/O/r/contents/a.txt -d @b.json
   has "$(CLAUDE_PROJECT_DIR="$P" run s80 verified "$c")" "git hooks never run"
 done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s81 plain 'curl -s https://api.github.com/repos/O/r/contents/a.txt')" = "{}" ] || fail "a plain curl read was asked about"
+# A quoted URL keeps its query's & (the write after it still counts, a read of it is still a read); gh's own options may
+# come before api or pr create.
+has "$(CLAUDE_PROJECT_DIR="$P" run s84 verified 'curl \"https://api.github.com/repos/O/r/contents/a?x=1&y=2\" -X PUT -d @b.json')" "git hooks never run"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s85 plain 'curl -s \"https://api.github.com/repos/O/r/contents/a?ref=x&b=y\"')" = "{}" ] || fail "a plain curl read of a URL with a query was asked about"
+for c in 'gh --hostname github.com api -X PUT repos/O/r/contents/a.txt -f message=x' 'gh -X PUT api repos/O/r/contents/a.txt -f message=x'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s86 verified "$c")" "git hooks never run"
+done
+has "$(run s87 plain 'gh -R o/r pr create -t x -b y')" "load projects:verification-before-completion"
 printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
 has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"
