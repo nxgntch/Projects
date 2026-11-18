@@ -59,7 +59,7 @@ hooks_state() {
 # hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.
 hook_files() {
   local f
-  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s %s\n' "${f##*/}" "$(git hash-object "$f" 2>/dev/null)"; done
+  for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s %s\n' "${f##*/}" "$(git hash-object --no-filters "$f" 2>/dev/null)"; done
   return 0
 }
 

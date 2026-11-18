@@ -96,7 +96,7 @@ if [[ $INPUT =~ $re ]]; then
   readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
   for s in "${usegs[@]}"; do
-    [[ $s =~ ^[[:space:]]*(echo|printf|grep|rg|git)([[:space:]]|$) ]] && continue   # text naming the URL, not a call to it
+    [[ $s =~ ^[[:space:]]*(echo|printf|grep|rg|git|gh[[:space:]]+pr)([[:space:]]|$) ]] && continue   # text naming the URL, not a call to it
     [[ $s =~ $url ]] || continue
     s2=${BASH_REMATCH[1]}; [[ $s =~ $readc ]] && continue
     API=1; SLUGS+=$s2$nl
@@ -137,7 +137,7 @@ if [[ $INPUT =~ $re ]]; then
   # an escape, a backtick, a glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
-    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section[[:space:]]+core([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # core's section, or an editor
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
     # Value-less options and read actions as git config -h (2.43) lists them.
     plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
     reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'
