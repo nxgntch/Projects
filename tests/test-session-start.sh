@@ -21,12 +21,12 @@ has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json 
 has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "README section \"Using it with graphify\""
 git -C "$W/p" config core.hooksPath .githooks
 lacks "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "git hooks are off"
-# A /clear start forgets what the gates asked this session (the context that held the answers is gone); a compact start,
-# other sessions and an input with no session id lose nothing.
+# A /clear or compact start forgets what the gates asked this session (the context that held the answers is gone or
+# condensed); a plain start, other sessions and an input with no session id lose nothing.
 for g in pwf-verify-gate pwf-code-gate pwf-observer-gate pwf-review-gate; do mkdir -p "$XDG_CACHE_HOME/$g"; touch "$XDG_CACHE_HOME/$g/sc" "$XDG_CACHE_HOME/$g/other"; done
-echo '{"session_id":"sc","source":"compact"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+echo '{"session_id":"sc","source":"startup"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
 echo '{"source":"clear"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
-[ -e "$XDG_CACHE_HOME/pwf-verify-gate/sc" ] || fail "a compact start, or a clear start with no session id, dropped a gate mark"
+[ -e "$XDG_CACHE_HOME/pwf-verify-gate/sc" ] || fail "a plain start, or a clear start with no session id, dropped a gate mark"
 echo '{"session_id":"sc","source":"clear"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
 for g in pwf-verify-gate pwf-code-gate pwf-observer-gate pwf-review-gate; do
   [ ! -e "$XDG_CACHE_HOME/$g/sc" ] || fail "a clear start kept the $g mark"
@@ -46,6 +46,11 @@ for f in pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$X
 # An empty hook-record folder (its record aged out, or a session with no repo) does not stay behind.
 mkdir -p "$XDG_CACHE_HOME/pwf-hooks/gone"; bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
 [ ! -d "$XDG_CACHE_HOME/pwf-hooks/gone" ] || fail "a session start kept an empty hook-record folder"
+# A clear or compact start also resets the session's no-plan nudge and observer stop ask, so they can ask again.
+mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/pwf-observe"; touch "$XDG_CACHE_HOME/pwf-nudge/nz" "$XDG_CACHE_HOME/pwf-nudge/nz.asked"; printf 'other\nnz\n' > "$XDG_CACHE_HOME/pwf-observe/stop-asked"
+echo '{"session_id":"nz","source":"compact"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+[ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz" ] && [ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz.asked" ] || fail "a compact start kept the no-plan nudge marks"
+[ "$(cat "$XDG_CACHE_HOME/pwf-observe/stop-asked")" = other ] || fail "a compact start kept the observer stop ask"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
 git init -q --bare "$TMP/rem.git"; git clone -q "$TMP/rem.git" "$TMP/seed" 2>/dev/null; mkdir -p "$TMP/seed/skill-observations/observation-log"
 printf -- '---\nstatus: open\n---\n' > "$TMP/seed/skill-observations/observation-log/0001-s.md"

@@ -40,10 +40,11 @@ input_sid() {
 # and can keep the session id and transcript, so a load before it is no longer in front of the model. Only the typed
 # command counts (a user message's text), not a tool result that quotes the tag.
 skill_gate_open() {
-  local re t n
+  local re t n c
   input_sid || return 0
   re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
   n=$(grep -nF -e '"role":"user","content":"<command-name>/clear</command-name>' -e '"role":"user","content":"<command-name>/reset</command-name>' -e '"role":"user","content":"<command-name>/new</command-name>' "$t" 2>/dev/null | tail -n 1); n=${n%%:*}   # /reset and /new: the host's other names for /clear
+  c=$(cat "$HOOK_CACHE/pwf-cut/$SID" 2>/dev/null); [ "${c:-0}" -le "${n:-0}" ] 2>/dev/null || n=$c   # a later clear or compact start
   tail -n "+$(( ${n:-0} + 1 ))" "$t" 2>/dev/null | grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<"
 }
 

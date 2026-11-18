@@ -210,4 +210,10 @@ done
 for c in 'git config --remove-section core && git commit -m x' 'git config --rename-section core old && git commit -m x' 'git config -e && git commit -m x' 'git config --file x core.hooksPath /tmp && git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A compaction, like /clear, cuts the transcript: the session-start hook records its length, and loads before it no longer count.
+cp "$T/verified.jsonl" "$T/compacted.jsonl"
+printf '{"session_id":"k1","source":"compact","transcript_path":"%s"}' "$T/compacted.jsonl" | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
+has "$(run k1 compacted 'git commit -m x')" "$deny"
+skill_line verification-before-completion >> "$T/compacted.jsonl"
+[ "$(run k1 compacted 'git commit -m x')" = "{}" ] || fail "a load after the compaction did not count"
 echo PASS

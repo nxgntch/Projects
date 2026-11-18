@@ -42,11 +42,20 @@ sync_start() {
 input=; IFS= read -r -t 1 -d '' input || true
 . "$SCRIPT_DIR/json.sh"
 # Per-session marks of sessions long gone: a session whose mark goes this way is asked once more.
-find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" -type f -mtime +30 -delete 2>/dev/null || :
+find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" "$HOOK_CACHE/pwf-cut" -type f -mtime +30 -delete 2>/dev/null || :
 find "$HOOK_CACHE/pwf-hooks" -mindepth 1 -type d -empty -delete 2>/dev/null || :   # a record folder its files left, or a session with no repo
 # A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
 INPUT=$input
-if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"clear\" ]]; then ! input_sid || rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" 2>/dev/null || :; fi
+# A /clear or a compaction empties or condenses the context: what the gates and reminders asked this session no longer
+# holds, and a skill loaded before it is no longer in front of the model (pwf-cut: the transcript's length now, which
+# skill_gate_open reads past).
+reset_asks() {
+  local re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"' a="$HOOK_CACHE/pwf-observe/stop-asked"
+  rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" "$HOOK_CACHE/pwf-nudge/$SID" "$HOOK_CACHE/pwf-nudge/$SID.asked"
+  [ ! -f "$a" ] || { grep -vxF "$SID" "$a" > "$a.new"; mv "$a.new" "$a"; }
+  [[ $input =~ $re ]] && mkdir -p "$HOOK_CACHE/pwf-cut" && wc -l < "${BASH_REMATCH[1]//\\\\/\\}" > "$HOOK_CACHE/pwf-cut/$SID"
+}
+if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]]; then ! input_sid || reset_asks 2>/dev/null || :; fi
 # The git hooks this session starts with, for the start folder if it is a repo, else each repo one folder down; written
 # once a session (a start after /clear or a compaction keeps the first), so verify-gate.sh refuses a commit or push once they are weaker.
 hooks_record() {
