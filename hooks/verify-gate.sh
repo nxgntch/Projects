@@ -96,6 +96,7 @@ if [[ $INPUT =~ $re ]]; then
   readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
   for s in "${usegs[@]}"; do
+    [[ $s =~ ^[[:space:]]*(echo|printf|grep|rg|git)([[:space:]]|$) ]] && continue   # text naming the URL, not a call to it
     [[ $s =~ $url ]] || continue
     s2=${BASH_REMATCH[1]}; [[ $s =~ $readc ]] && continue
     API=1; SLUGS+=$s2$nl
@@ -164,7 +165,7 @@ if [[ $INPUT =~ $re ]]; then
   if [ -n "$COMMIT" ] && input_sid; then
     target=; re="(^|[;&|])[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
     k=0; IFS=';&|' read -r -a segs <<< "$Q"; for s in "${segs[@]}"; do [[ $s =~ git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([[:space:]]|$) ]] && k=$((k + 1)); done
-    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];&|])(cd|pushd|popd)([[:space:];&|]|$) && ! $Q =~ (--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE) ]]; then   # one commit or push, no cd
+    if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];&|(])(cd|pushd|popd)([[:space:];&|)]|$) && ! $Q =~ (--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE) ]]; then   # one commit or push, no cd
       if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}
       elif [[ $Q =~ [[:space:]]-C([[:space:]]|$) ]]; then d=/nonexistent   # a -C this pattern cannot read: target unknown
       else d=$(project_dir); d=${d:-.}; fi
@@ -187,14 +188,14 @@ if [[ $INPUT =~ $re ]]; then
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|diff|status|log|show|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "${CMD//[\"\']/}" || :
       for s in "${hsegs[@]}"; do
-        read -r -a words <<< "$s"; hit=
-        for x in "${words[@]}"; do x=${x##*[<>]}; [[ $x == "$rel" || $x == "$rel"/* || $x == */"$rel" || $x == */"$rel"/* ]] && hit=1; done
-        [ -z "$hit" ] || { [[ $s =~ $okre && $s != *[\<\>\`]* && $s != *'$('* ]] || { deny_tool "$ONE"; exit 0; }; }   # no redirect or command substitution
+        read -r -a words <<< "$s"; hit=; wr=
+        for x in "${words[@]}"; do x=${x##*[<>]}; y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; done   # a --opt=<hooks path> writes there
+        [ -z "$hit" ] || { [ -z "$wr" ] && [[ $s =~ $okre && $s != *[\<\>\`]* && $s != *'$('* ]] || { deny_tool "$ONE"; exit 0; }; }   # no redirect or command substitution
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
       # Each recorded hook: the same name and content, or a content change this call records (a commit: the index holds it;
-      # a push alone: HEAD does), so an edited hook, an emptied one included, passes only as part of a reviewed change.
+      # a push alone: HEAD does), so an edited hook passes only as part of a reviewed change; an emptied one never does.
       inc=; act=push; chg=; [[ $Q =~ git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+commit([[:space:];&|]|$) ]] && inc=1 && act=commit
       while IFS= read -r h; do
         [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] && continue
@@ -204,7 +205,11 @@ if [[ $INPUT =~ $re ]]; then
         hp=${was#"$top"/}/$hn
         if [ -n "$inc" ]; then had=$(git -C "$top" ls-files -s -- "$hp" 2>/dev/null | cut -d' ' -f2)
         else had=$(git -C "$top" rev-parse -q --verify "HEAD:$hp" 2>/dev/null); fi
-        [ "$had" = "$cur" ] && chg=1 || why="${why:+$why; }$hn changed and the $act does not record it"
+        # An emptied or no-op hook (nothing but a shebang, comments, blank lines, exit 0, : or true) is weaker even when
+        # recorded: the push would run it in place of the review it replaces.
+        if [ -f "$was/$hn" ] && [ -z "$(sed -e '1{/^#!/d;}' -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' -e '/^[[:space:]]*\(exit 0\|exit\|:\|true\)[[:space:]]*$/d' "$was/$hn")" ]; then
+          why="${why:+$why; }$hn does nothing now"
+        else [ "$had" = "$cur" ] && chg=1 || why="${why:+$why; }$hn changed and the $act does not record it"; fi
       done <<< "$names"
       [ -n "$why" ] || { [ -n "$chg" ] || [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline (not a content change: it passes only while recorded)
       [ -z "$why" ] || { deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; to accept the change on purpose (a hooks folder switched, git-lfs hooks replaced), start a new session, which records the hooks afresh (/clear keeps the record); if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0; }

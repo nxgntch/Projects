@@ -110,7 +110,7 @@ start() { (cd "$1" && printf '{"session_id":"%s","source":"%s"}' "$2" "${3:-star
 hrun() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$1" "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/p" gate; }
 hooks_on; start "$H/p" h1
 [ "$(hrun h1)" = "{}" ] || fail "a commit was refused with the session's hooks in place"
-echo '# changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"   # a content change the commit does not record
+echo 'echo changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"   # a content change the commit does not record
 git -C "$H/p" add .githooks/pre-push; [ "$(hrun h1)" = "{}" ] || fail "a commit was refused though it records the hook's change"
 git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
@@ -252,7 +252,7 @@ for c in 'git add .githooks/pre-commit && git commit -m x' 'git diff .githooks &
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 has "$(hcmd h1 'cat .githooks/pre-push > .githooks/pre-commit; git commit -m x')" "in the same call"   # a read command with a redirect
-# A hook emptied or turned into a no-op is weaker however it was done; a push needs the change in HEAD.
+# A hook emptied or turned into a no-op is weaker; a push needs a hook change in HEAD.
 printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-commit"; has "$(hrun h1)" "git hooks changed"
 printf '#!/bin/sh\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks; has "$(hcmd h1 'git push')" "git hooks changed"
 git -C "$H/p" rm -q -r --cached .githooks; hooks_on
@@ -261,4 +261,16 @@ for c in 'git add $(rm -f .githooks/pre-commit) .; git commit -m x' 'git commit 
   has "$(hcmd h1 "$c")" "in the same call"
 done
 [ "$(hcmd h1 'gh pr create --title \"fix .githooks/pre-push\"')" = "{}" ] || fail "a pull request naming the hooks folder was refused"
+# A cd in a subshell hides the target: every repo counts.
+git -C "$H/p" config --unset core.hooksPath
+has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"(cd /x && git commit -m x)"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"
+hooks_on
+# An emptied or no-op hook (only a shebang, comments, exit 0, : or true) is refused even when the commit records it; a
+# real staged edit passes.
+printf '#!/bin/sh\n# off\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
+printf '#!/bin/sh\necho checked\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; [ "$(hrun h1)" = "{}" ] || fail "a staged real hook edit was refused"
+git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
+# A hooks path as an option's value is still the hooks folder; the API URL in a message or a grep is no API call.
+has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
+[ "$(CLAUDE_PROJECT_DIR="$P" run s90 verified 'grep -r api.github.com/repos/O/r/contents/ docs')" = "{}" ] || fail "a grep naming the API URL was refused"
 echo PASS

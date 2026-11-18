@@ -51,5 +51,7 @@ cell() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Notebook
 [ "$(cell s30 "$T/n.ipynb" x1)" = "{}" ] || fail "the gate asked about an existing Markdown cell"
 has "$(cell s31 "$T/n.ipynb" c1)" "$deny"
 has "$(cell s32 "$T/none.ipynb" x1)" "$deny"
+# An insert or a replace that sends cell_type code is code, whatever cell_id it names.
+has "$(printf '{"session_id":"s33","transcript_path":"%s","tool_name":"NotebookEdit","tool_input":{"notebook_path":"%s","cell_id":"x1","cell_type":"code","edit_mode":"insert","new_source":"x"}}' "$T/plain.jsonl" "$T/n.ipynb" | bash "$ROOT/hooks/code-gate.sh")" "$deny"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS

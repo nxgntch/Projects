@@ -14,7 +14,7 @@ if [[ $INPUT =~ $re ]]; then
   # A merge from Bash: gh pr merge [<n>] (not --help), or gh api writing to repos/<o>/<r>/pulls/<n>/merge.
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   CMD=$(unescape_json "${BASH_REMATCH[1]}")
-  re='(^|[;&|(]|[[:space:]])gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pr[[:space:]]+merge([[:space:]]+[^;&|]*)?'
+  re='(^|[;&|(])[[:space:]]*gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pr[[:space:]]+merge([[:space:]]+[^;&|]*)?'
   api='gh[[:space:]]+api[[:space:]][^;&|]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge'
   if [[ $CMD =~ $re ]]; then
     args=${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
