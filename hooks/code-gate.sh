@@ -18,7 +18,7 @@ fi
 re='"cell_type"[[:space:]]*:[[:space:]]*"markdown"'; [[ $INPUT =~ $re ]] && pass
 # Markdown is never asked, nor a file outside the project (a scratch or temp file): no change to the code this workflow governs.
 # shortcut: a Windows path (C:\...) is always treated as inside the project, as before; compare drive paths if one is ever asked about.
-dir=${CLAUDE_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-}}; code=
+dir=$(project_dir); code=
 while IFS= read -r f; do
   case $f in ''|*.md|*.MD|*.mdx|*.markdown) continue ;; esac
   [ -n "$dir" ] && case $f in /*) case $f in "${dir%/}"|"${dir%/}"/*) ;; *) continue ;; esac ;; esac

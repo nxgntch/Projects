@@ -59,7 +59,7 @@ if [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]]; then 
 # The git hooks this session starts with, for the start folder's repo and each repo one folder down; written
 # once a session (a start after /clear or a compaction keeps the first), so verify-gate.sh refuses a commit or push once they are weaker.
 hooks_record() {
-  local base=${CURSOR_PROJECT_DIR:-.} d="$HOOK_CACHE/pwf-hooks/$SID" r top
+  local base d="$HOOK_CACHE/pwf-hooks/$SID" r top; base=$(project_dir); base=${base:-.}
   [ ! -d "$d" ] && mkdir -p "$d" || return 0
   set -- "$base" "$base"/*/.git; set -- "${@%/.git}"   # the start folder's repo, and every repo one folder down
   for r; do

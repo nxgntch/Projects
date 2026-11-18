@@ -18,7 +18,8 @@ INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 # the project folder's repo and each repo one folder down (a session started in a parent, or in a dotfiles home). gh fills {owner}/{repo} from
 # the checkout, so a slug holding them is the checkout's own repo.
 api_commit() {
-  local slug=$1 dir=${CLAUDE_PROJECT_DIR:-.} r url own=
+  local slug=$1 dir r url own=
+  dir=$(project_dir); dir=${dir:-.}
   case $slug in *'{owner}'*|*'{repo}'*) own=1 ;; esac
   set -- "$dir" "$dir"/*/.git; set -- "${@%/.git}"   # the project folder's repo, and every repo one folder down
   shopt -s nocasematch
@@ -45,7 +46,7 @@ hooks_hold() {
   input_sid || SID=
   for f in "$HOOK_CACHE/pwf-hooks/$SID"/* ''; do
     if [ -n "$f" ]; then [ -f "$f" ] || continue; { read -r top; read -r was; names=$(cat); } < "$f"; any=1
-    else [ -z "$any" ] || continue; top=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
+    else [ -z "$any" ] || continue; d=$(project_dir); top=$(git -C "${d:-.}" rev-parse --show-toplevel 2>/dev/null) || return 1; names=; fi
     case $v in /*) d=$v ;; *) d=$top/$v ;; esac
     if [ -n "$names" ]; then   # the recorded folder itself: a look-alike of stubs with the same names is no stronger
       [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$(cd "$was" 2>/dev/null && pwd -P)" ] && return 0
@@ -146,7 +147,7 @@ if [[ $INPUT =~ $re ]]; then
     target=; re="(^|;)[[:space:]]*git[[:space:]]+-C[[:space:]]+([[:alnum:]._/+-]+)[[:space:]]+(commit|push)([[:space:];]|$)"
     k=0; IFS=';&|' read -r -a segs <<< "$Q"; for s in "${segs[@]}"; do [[ $s =~ git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)([[:space:]]|$) ]] && k=$((k + 1)); done
     if [ "$k" = 1 ] && [[ ! $Q =~ (^|[[:space:];])(cd|pushd|popd)([[:space:];]|$) ]]; then   # one commit or push, no cd
-      if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}; else d=${CLAUDE_PROJECT_DIR:-.}; fi
+      if [[ $Q =~ $re ]]; then d=${BASH_REMATCH[2]}; else d=$(project_dir); d=${d:-.}; fi
       target=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)
     fi
     for f in "$HOOK_CACHE/pwf-hooks/$SID"/*; do

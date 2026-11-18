@@ -63,6 +63,14 @@ hook_files() {
   return 0
 }
 
+# project_dir: prints the project folder: CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the "cwd" $INPUT carries
+# (Codex sends one with every hook call), else nothing.
+project_dir() {
+  local re='"cwd"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
+  if [ -n "${CLAUDE_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-}}" ]; then printf '%s\n' "${CLAUDE_PROJECT_DIR:-$CURSOR_PROJECT_DIR}"
+  elif [[ $INPUT =~ $re ]]; then printf '%s\n' "${BASH_REMATCH[1]//\\\\/\\}"; fi
+}
+
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
 # so it reads no transcript (a long session's runs to tens of MB).
 gate_asked() {

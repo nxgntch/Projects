@@ -41,5 +41,9 @@ has "$(patch s15 '*** Update File: src/app.py\n@@\n-a\n+b\n')" "$deny"
 has "$(patch s17 '*** Add File: notes.md\n+x\n*** Delete File: src/old.py\n')" "$deny"
 has "$(patch s18 '*** Update File: notes.md\n*** Move to: src/notes.py\n@@\n-a\n+b\n')" "$deny"
 [ "$(CLAUDE_PROJECT_DIR=/proj patch s19 '*** Add File: /tmp/scratch.py\n+x\n')" = "{}" ] || fail "the gate asked about a patch outside the project"
+# Codex sends the session folder as cwd; with no project folder set, it is the project.
+cw() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"apply_patch",%s"tool_input":{"command":"*** Begin Patch\\n*** Add File: /tmp/scratch.py\\n+x\\n*** End Patch"}}' "$1" "$T/plain.jsonl" "$2" | bash "$ROOT/hooks/code-gate.sh"; }
+[ "$(cw s20 '"cwd":"/proj",')" = "{}" ] || fail "the gate asked about a file outside the cwd it was given"
+has "$(cw s21 '')" "$deny"
 [ "$(echo '{}' | bash "$ROOT/hooks/code-gate.sh")" = "{}" ] || fail "the gate denied a call with no session or transcript"
 echo PASS
