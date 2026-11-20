@@ -7,26 +7,25 @@
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
 /* Layout: a Swiss documentation grid. A sticky index column (filter + sections with live entry counts) beside one reading column; hairline rules, no shadows, mono for every name a person would type.
-   Style, palette and type from the adobe plugin's ui-ux-pro-max design system for developer docs: Minimalism & Swiss Style, JetBrains Mono / IBM Plex Sans, slate with an endpoint green. */
+   Style and type from the adobe plugin's ui-ux-pro-max design system for developer docs: Minimalism & Swiss Style, JetBrains Mono / IBM Plex Sans; palette from the overview (atlas.html): bone, moss ink and rust. */
 :root {
-  --bg: rgb(248 250 252); --surface: rgb(255 255 255); --ink: rgb(15 23 42); --muted: rgb(71 85 105); --rule: rgb(226 232 240); --rule-strong: rgb(203 213 225);
-  --accent: rgb(21 128 61); --accent-soft: rgb(220 252 231); --code: rgb(241 245 249);
+  --bg: rgb(246 247 243); --surface: rgb(252 252 249); --ink: rgb(20 23 18); --muted: rgb(88 96 82); --rule: rgb(214 218 207); --rule-strong: rgb(189 195 180);
+  --accent: rgb(169 73 42); --accent-soft: rgb(242 226 217); --code: rgb(236 238 230);
   --f-head: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: rgb(2 6 23); --surface: rgb(11 17 32); --ink: rgb(248 250 252); --muted: rgb(148 163 184); --rule: rgb(30 41 59); --rule-strong: rgb(51 65 85);
-  --accent: rgb(34 197 94); --accent-soft: rgb(5 46 22); --code: rgb(17 24 39); color-scheme: dark } }
+  --bg: rgb(14 17 13); --surface: rgb(22 26 20); --ink: rgb(236 238 231); --muted: rgb(154 163 146); --rule: rgb(39 44 36); --rule-strong: rgb(60 68 54);
+  --accent: rgb(217 121 79); --accent-soft: rgb(51 30 21); --code: rgb(24 28 22); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: rgb(2 6 23); --surface: rgb(11 17 32); --ink: rgb(248 250 252); --muted: rgb(148 163 184); --rule: rgb(30 41 59); --rule-strong: rgb(51 65 85);
-  --accent: rgb(34 197 94); --accent-soft: rgb(5 46 22); --code: rgb(17 24 39); color-scheme: dark }
+  --bg: rgb(14 17 13); --surface: rgb(22 26 20); --ink: rgb(236 238 231); --muted: rgb(154 163 146); --rule: rgb(39 44 36); --rule-strong: rgb(60 68 54);
+  --accent: rgb(217 121 79); --accent-soft: rgb(51 30 21); --code: rgb(24 28 22); color-scheme: dark }
 
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 h1, h2, h3 { font-family: var(--f-head); text-wrap: balance; margin: 0; line-height: 1.15; }
-h1 { font-size: clamp(34px, 6vw, 60px); font-weight: 700; letter-spacing: -0.04em; }
-h1 span { color: var(--muted); font-weight: 400; }
+h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; }
 h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 h3 { font-size: 14px; font-weight: 700; }
 p { margin: 0; max-width: 68ch; }
@@ -53,11 +52,12 @@ nav a.off { opacity: 0.35; }
 main { padding-block: 40px; display: grid; gap: 40px; min-width: 0; }
 .hero { display: grid; gap: 18px; padding-bottom: 8px; }
 .hero .lead { font-size: 17px; }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); margin: 8px 0 0; }
-.stats div { padding: 12px 16px 0 0; display: grid; gap: 2px; }
-.stats dt { order: 2; font-size: 13px; color: var(--muted); }
-.stats dd { margin: 0; font: 700 clamp(20px, 5vw, 28px)/1.1 var(--f-head); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+/* The title strip, laid out like the code graph's header: title, then the counts inline. */
+.strip { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-block: 14px; }
+.stats { margin: 0; font: 400 13px var(--f-head); color: var(--muted); }
+.stats b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .go { justify-self: start; font: 500 14px var(--f-head); text-decoration: none; padding: 9px 14px; border: 1px solid var(--accent); border-radius: 6px; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
 .go:hover { background: var(--accent-soft); }
 
 section { min-width: 0; scroll-margin-top: 24px; }
@@ -122,19 +122,26 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
   aside { max-height: none; overflow: visible; padding-block: 10px; gap: 8px; border-bottom: 1px solid var(--rule); }
   aside .label, .search kbd { display: none; }
+  aside .search { order: 1; }
+  .links { justify-content: flex-end; }
   nav ol { display: flex; overflow-x: auto; border-left: 0; gap: 4px; scrollbar-width: thin; }
   nav a { white-space: nowrap; padding: 6px 10px; margin: 0; border-left: 0; border-bottom: 2px solid transparent; gap: 6px; }
   nav a.on { border-bottom-color: var(--accent); }
   main { padding-block: 24px; gap: 32px; }
-  section { scroll-margin-top: 110px; }
+  section { scroll-margin-top: 170px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } .sh::after { transition: transform 0.2s; } }
 </style>
 </head><body>
 
+<header class="strip">
+  <h1 id="title"></h1>
+  <p class="stats" id="stats"></p>
+</header>
 <div class="shell">
 <aside>
   <span class="label">Repo map</span>
+  <div class="links"><a class="go" href="./">&larr; Main page</a><a class="go" href="code-graph.html">Code graph &rarr;</a></div>
   <div class="search"><input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings"><kbd>/</kbd></div>
   <nav aria-label="Sections"><ol>
     <li><a href="#folders">Folders <span class="n"></span></a></li>
@@ -151,11 +158,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
 
 <main>
 <header class="hero">
-  <span class="label" id="eyebrow"></span>
-  <h1 id="title"></h1>
   <p class="lead" id="lead"></p>
-  <dl class="stats" id="stats"></dl>
-  <a class="go" href="code-graph.html">Open the code graph &rarr;</a>
 </header>
 
 <p class="lead" id="none" hidden>Nothing on the map matches that filter.</p>
@@ -257,11 +260,10 @@ const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*(
 const nodeLink = (id, label) => id ? `<a href="code-graph.html#${encodeURIComponent(id)}">${label}</a>` : label;
 const p = D.plugin;
 
-$("eyebrow").textContent = `${p.repo} · v${p.version} · ${D.built.commit}`;
-$("title").innerHTML = `${esc(p.displayName)} <span>repo map</span>`;
+$("title").textContent = `${p.displayName} detailed map`;
 $("lead").textContent = p.description;
 $("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
-  .map(([n, label]) => `<div><dt>${label}</dt><dd>${esc(n)}</dd></div>`).join("");
+  .map(([n, label]) => `<b>${esc(n)}</b> ${label}`).join(" · ");
 
 // Every element with class "f" is one filterable entry; the filter matches its whole text, collapsed details included.
 $("folderList").innerHTML = D.folders.map((f) => `<div class="bar f"><span class="name">${f.paths.map(esc).join(", ")}</span><span class="n">${f.files} files · ${Math.round(f.files / D.counts.files * 100)}%</span>
@@ -287,7 +289,7 @@ $("promptRows").innerHTML = Object.entries(D.orchestrator.prompts).map(([step, f
 $("testRows").innerHTML = D.tests.map((t) => `<tr class="f"><td class="key"><code>${nodeLink(t.node, esc(t.name))}</code></td><td>${md(t.about)}</td></tr>`).join("");
 $("ruleRows").innerHTML = D.rules.map((r) => `<tr class="f"><td>${md(r.change)}</td><td>${md(r.update)}</td><td>${md(r.checked)}</td></tr>`).join("");
 $("settingRows").innerHTML = D.settings.map((s) => `<tr class="f"><td class="key"><code>${esc(s.name)}</code></td><td>${md(s.does)}${s.script ? ` <span class="lead">(read by <code>${esc(s.script)}</code>)</span>` : ""}</td></tr>`).join("");
-$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} at ${esc(D.built.commit)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; rebuild it to bring it up to date.`;
+$("footer").innerHTML = `Built by <code>scripts/repo-map.py</code> from ${esc(p.repo)} v${esc(p.version)} at ${esc(D.built.commit)} (${esc(D.built.date)}). Nothing on this page is typed in by hand; rebuild it to bring it up to date.`;
 
 // Filter every section at once: hide entries that miss, hide sections left empty, and show the hit count beside each section.
 const sections = [...document.querySelectorAll("main section")];

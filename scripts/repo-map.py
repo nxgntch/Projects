@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Build the repo map site from this repo's own sources.
 
-  python3 scripts/repo-map.py <dir>    write <dir>/index.html (the map), <dir>/code-graph.html and <dir>/graph.json
+  python3 scripts/repo-map.py <dir>    write <dir>/index.html (the overview), <dir>/map.html and its <dir>/map.json, <dir>/code-graph.html and <dir>/graph.json
 
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
 orchestrator/src/graph.ts. Nothing is typed into the page, so rebuilding it is all it takes to
-bring it up to date. The code graph page loads graph.json, graphify-out/graph.json trimmed to the fields it reads. The site
-is published as a Claude artifact: index.html, with code-graph.html and graph.json as its files;
+bring it up to date. The code graph page loads graph.json, graphify-out/graph.json trimmed to the fields it reads; the
+overview (atlas.html) loads map.json and graph.json. The site is published as a Claude artifact: index.html, with
+map.html, map.json, code-graph.html and graph.json as its files;
 tests/test-repo-map.sh checks the build still covers the whole repo.
 """
 import html
@@ -22,6 +23,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "repo-map.html"
+# The overview page, the site's index.html; it reads map.json and graph.json when it loads.
+ATLAS = Path(__file__).resolve().parent / "atlas.html"
 # The code graph page, copied beside the map.
 CODE_GRAPH = Path(__file__).resolve().parent / "code-graph.html"
 # The code graph page's data, published as graph.json beside it.
@@ -29,7 +32,7 @@ GRAPH = ROOT / "graphify-out" / "graph.json"
 
 
 def page_graph(data):
-    """graph.json with only the fields code-graph.html reads, so the published copy loads lighter."""
+    """graph.json with only the fields code-graph.html and the overview (atlas.html) read, so the published copy loads lighter."""
     keep = lambda d, keys: {k: d[k] for k in keys if k in d}
     out = {"nodes": [keep(n, ("id", "label", "community", "community_name", "source_file", "source_location", "file_type"))
                      for n in data["nodes"]],
@@ -217,12 +220,17 @@ def main(argv):
     graph = json.loads(GRAPH.read_text(encoding="utf-8"))
     d = data(sync, cfg, graph)
     page = TEMPLATE.read_text(encoding="utf-8")
-    page = page.replace("{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"]))
+    page = page.replace("{{TITLE}}", html.escape("%s Detailed Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
-    (out / "index.html").write_text(integrity(page, cfg["integrity"]), encoding="utf-8")
+    (out / "map.html").write_text(integrity(page, cfg["integrity"]), encoding="utf-8")
+    (out / "map.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    (out / "index.html").write_text(ATLAS.read_text(encoding="utf-8").replace(
+        "{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"])), encoding="utf-8")
     (out / "code-graph.html").write_text(integrity(CODE_GRAPH.read_text(encoding="utf-8").replace(
-        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])), cfg["integrity"]), encoding="utf-8")
+        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])).replace("{{BUILT}}", html.escape(
+        "%s v%s at %s (%s)" % (d["plugin"]["repo"], d["plugin"]["version"], d["built"]["commit"], d["built"]["date"]))),
+        cfg["integrity"]), encoding="utf-8")
     (out / "graph.json").write_text(json.dumps(page_graph(graph), ensure_ascii=False,
                                                separators=(",", ":")), encoding="utf-8")
     return 0

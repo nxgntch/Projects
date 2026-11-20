@@ -2,24 +2,178 @@
 # The repo map site is built from the repo's own sources: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in the map's data, each arrow out of a step with several exits carries its
 # graph.ts "// map:" label (a real arrow, settings filled in), no placeholder is left unfilled, and repo-map.py <dir>
-# writes the map, the code graph (one canvas page with Explain, Affected and Path) and its graph.json as standards-mode
-# pages that link each other by relative paths.
+# writes the overview (index.html, drawn at load from map.json and graph.json, no CDN script), the detailed map
+# (map.html, its data also as map.json), the code graph (one canvas page with Explain, Affected and Path) and its
+# graph.json as standards-mode pages that link each other by relative paths.
 # The site is published as a Claude artifact, so no built copy is committed and no Stop hook asks for a republish.
 . "$(dirname "$0")/lib.bash"
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
-for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
+for f in index.html map.html map.json code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
+# The overview reads the map's and the graph's data when it loads, so a rebuild is all it needs; it loads no CDN script.
+for want in 'fetch("map.json")' 'fetch("graph.json")' 'href="map.html"' 'href="code-graph.html"' "<title>$(get plugin.displayName) Repo Map</title>"; do
+  grep -qF "$want" "$site/index.html" || fail "the overview lost $want"
+done
+! grep -qE '<script[^>]* src=' "$site/index.html" || fail "the overview loads a script from elsewhere"
+# The detailed map's sticky side bar (a bar along the top on phones) and the code graph's header stay in view at every
+# width; each links the main page (./) and the other page. The side bar runs buttons, filter, sections on desktop; on
+# phones (max-width: 900px) the filter moves below the section tabs, so the rows run buttons, tabs, filter.
+python3 -I - "$site" <<'PY' || fail "the detailed map's side bar or the code graph's header lacks the main-page and other-page links, or the side bar's rows are out of order"
+import os, re, sys
+page = lambda f: open(os.path.join(sys.argv[1], f), encoding="utf-8").read()
+part = lambda f, tag: re.search(r"<%s\b.*?</%s>" % (tag, tag), page(f), re.S).group(0)
+side, head = part("map.html", "aside"), part("code-graph.html", "header")
+links = all(w in side for w in ('href="./"', 'href="code-graph.html"')) and all(w in head for w in ('href="./"', 'href="map.html"'))
+rows = [side.find(w) for w in ('class="links"', 'class="search"', "<nav")]
+phone = re.search(r"@media \(max-width: 900px\) \{.*?\n\}", page("map.html"), re.S)
+sticky = re.search(r"^aside \{[^}]*position: sticky", page("map.html"), re.M)
+sys.exit(not (links and min(rows) >= 0 and rows == sorted(rows) and sticky and phone and "aside .search { order: 1; }" in phone.group(0)))
+PY
+# The detailed map opens, like the code graph, with a strip holding its title and counts, above the side bar and sections;
+# the strip's class is its own, so its rule styles nothing else (a skill card's name row once shared "top").
+python3 -I - "$site/map.html" "$(get plugin.displayName)" <<'PY' || fail "the detailed map's tab title is not '<name> Detailed Map', its title and counts are not in a strip above the side bar, or the strip's class is used elsewhere"
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+top = re.search(r'<header class="([\w-]+)">.*?</header>', page, re.S)
+shared = top and len(re.findall(r'class="[^"]*\b%s\b' % re.escape(top.group(1)), page)) != 1
+sys.exit(not ("<title>%s Detailed Map</title>" % sys.argv[2] in page and top and not shared and 'id="title"' in top.group(0)
+              and 'id="stats"' in top.group(0) and top.start() < page.find('<div class="shell">')))
+PY
+# The code graph's matches close on a tap outside the search and come back on a tap in it (even one that keeps focus),
+# on focus, or on typing; a tap on a match (inside the search) leaves them open so the pick lands.
+node - "$site/code-graph.html" <<'JS' || fail "the code graph's matches do not close on a tap outside the search, or do not come back on focus and typing"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+const hits = { hidden: false }, q = { on: {}, addEventListener(t, f) { this.on[t] = f; } }, on = {};
+const document = { addEventListener(t, f) { (on[t] = on[t] || []).push(f); } }, $ = s => ({ '#hits': hits, '#q': q })[s];
+eval(page.match(/^document\.addEventListener\('pointerdown'.*$/m)[0] + page.match(/^for \(const ev of \['focus', 'input'\]\).*$/m)[0]);
+const tap = inside => on.pointerdown.forEach(f => f({ target: { closest: s => (inside && s === '.find' ? {} : null) } }));
+const seen = [];
+tap(true); seen.push(hits.hidden === false);
+tap(false); seen.push(hits.hidden === true);
+q.on.focus(); seen.push(hits.hidden === false);
+tap(false); q.on.input(); seen.push(hits.hidden === false);
+tap(false); tap(true); seen.push(hits.hidden === false);
+process.exit(seen.every(Boolean) ? 0 : 1);
+JS
+# The code graph ends, like the detailed map, with a footer naming the repo, version and commit the site was built from.
+python3 -I - "$site/code-graph.html" "$(get plugin.repo)" "v$(get plugin.version)" "$(git log -1 --format=%h)" <<'PY' || fail "the code graph has no footer naming the repo, version and commit it was built from"
+import re, sys
+foot = re.search(r"<footer\b.*?</footer>", open(sys.argv[1], encoding="utf-8").read(), re.S)
+sys.exit(not (foot and all(v in foot.group(0) for v in sys.argv[2:])))
+PY
+# The code graph's search sits under its buttons in the header, so it stays in view, and names itself for screen readers.
+python3 -I - "$site/code-graph.html" <<'PY' || fail "the code graph's search is not in its header after the buttons, or has no accessible name"
+import re, sys
+head = re.search(r"<header\b.*?</header>", open(sys.argv[1], encoding="utf-8").read(), re.S).group(0)
+box = re.search(r'<input id="q"[^>]*>', head)
+sys.exit(not (box and head.find("<nav") < box.start() and 'aria-label="' in box.group(0) and 'id="hits"' in head))
+PY
+# The overview's numbered frame and markers never sit under its text: clearSpot finds the point nearest the wanted one
+# where a box clears every text zone and stays inside the hero, keeps a point that is already clear, and returns null
+# when nothing fits (the hero then shrinks its peaks, or leaves the frame out).
+node - "$site/index.html" <<'JS' || fail "the overview places its numbered frame without clearing the hero's text"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+eval(page.match(/function clearSpot[\s\S]*?\n}\n/)[0] + page.match(/function boxClear[\s\S]*?\n}\n/)[0] + "globalThis.clearSpot = clearSpot; globalThis.boxClear = boxClear;");
+const [x, y] = clearSpot(200, 100, 50, [[150, 0, 400, 120]], 400, 400);
+const moved = (y - 50 >= 120 || x + 50 <= 150) && x - 50 >= 0 && x + 50 <= 400 && y + 50 <= 400 && Math.hypot(x - 200, y - 100) <= 80;
+const kept = clearSpot(300, 300, 50, [[0, 0, 100, 100]], 400, 400).join() === "300,300";
+const none = clearSpot(50, 50, 300, [[0, 0, 400, 400]], 400, 400) === null;
+// boxClear, which places the markers too: a box must stay inside the hero and clear every zone; touching is fine.
+const marks = [boxClear([10, 10, 60, 30], [[100, 0, 200, 50]], 300, 200), !boxClear([-5, 10, 40, 30], [], 300, 200),
+  !boxClear([280, 10, 330, 30], [], 300, 200), !boxClear([90, 10, 140, 30], [[100, 0, 200, 50]], 300, 200),
+  boxClear([50, 10, 100, 30], [[100, 0, 200, 50]], 300, 200)];
+process.exit(moved && kept && none && marks.every(Boolean) ? 0 : 1);
+JS
+# textZones measures the hero's text from the text block's unshifted spot: a block shifted 40px up by the scroll fade
+# (its rect 40px above its offsets) gives the same zones, and a hidden element (no offsetParent) gives none.
+node - "$site/index.html" <<'JS' || fail "the overview measures its hero text with the scroll fade's shift, or counts hidden text"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+eval(page.match(/function textZones[\s\S]*?\n}\n/)[0] + "globalThis.textZones = textZones;");
+const el = (top, shown = true) => ({ offsetParent: shown ? {} : null, getBoundingClientRect: () => ({ left: 16, top, right: 200, bottom: top + 40 }) });
+const block = shift => ({ offsetLeft: 16, offsetTop: 20, parentElement: { offsetLeft: 0, offsetTop: 0 },
+  getBoundingClientRect: () => ({ left: 16, top: 20 + shift }), querySelectorAll: () => [el(60 + shift), el(0, false)] });
+const want = JSON.stringify([[0, 48, 216, 112]]);
+process.exit(JSON.stringify(textZones(block(0))) === want && JSON.stringify(textZones(block(-40))) === want ? 0 : 1);
+JS
+# The terrain is never left blank: run the page's own terrain() in a stand-in browser, resize mid-way through the opening
+# animation, then let the web fonts finish loading; the canvas must be painted after its last clear. The frame it then
+# draws sits where space was cleared for it: clear of a key panel just right of that space, and no marker on it.
+node - "$site/index.html" <<'JS' || fail "the overview's terrain is left blank after a resize during its opening animation and a late font load, or its frame is not drawn where space was cleared for it"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+const grab = n => page.match(new RegExp("function " + n + "[\\s\\S]*?\\n}\\n"))[0];
+let paints = 0, resize, fontsLoaded;
+const frames = [], timers = [], reduce = false;
+const ctx = new Proxy({}, { get: (t, k) => k === "fillRect" ? () => paints++ : k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
+const canvas = { set width(v) { paints = 0; }, set height(v) {}, getContext: () => ctx };
+const wrap = { offsetLeft: 16, offsetTop: 20, parentElement: { offsetLeft: 0, offsetTop: 0 }, getBoundingClientRect: () => ({ left: 16, top: 20 }),
+  querySelectorAll: () => [{ offsetParent: {}, getBoundingClientRect: () => ({ left: 16, top: 20, right: 300, bottom: 60 }) },
+    { offsetParent: {}, getBoundingClientRect: () => ({ left: 712, top: 300, right: 960, bottom: 440 }) }] };
+const hero = { clientWidth: 1200, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0 }), querySelector: () => wrap, addEventListener() {} };
+const nodes = { "#top": hero, "#terrain": canvas, "#overlay": { innerHTML: "" }, "#tip": { style: {} }, "#ring": { style: {} } }, $ = s => nodes[s];
+const devicePixelRatio = 1, requestAnimationFrame = f => frames.push(f), cancelAnimationFrame = () => { frames.length = 0; };
+const setTimeout = f => timers.push(f), clearTimeout = () => {}, getComputedStyle = () => ({ getPropertyValue: () => "rgb(1 2 3)" });
+const matchMedia = () => ({ addEventListener() {} }), MutationObserver = class { observe() {} }, ResizeObserver = class { constructor(f) { resize = f; } observe() {} };
+const document = { documentElement: {}, fonts: { ready: new Promise(r => { fontsLoaded = r; }) } };
+eval([/^const GA = .*$/m, /^const hash = .*$/m, /^const pad = .*$/m, /^const esc = .*$/m].map(r => page.match(r)[0]).join("\n") + "\n"
+  + ["density", "isoline", "peak", "textZones", "boxClear", "clearSpot", "terrain"].map(grab).join("") + "globalThis.run = terrain;");
+const comms = Array.from({ length: 8 }, (_, i) => ({ id: i, name: "c" + i, nodes: Array.from({ length: 12 - i }, (_, k) => ({ id: i + "-" + k, label: "n" })) }));
+run({ links: [] }, comms);
+frames.shift()(performance.now() + 300);
+hero.clientWidth = 1000; resize(); timers.shift()();
+fontsLoaded();
+document.fonts.ready.then(() => new Promise(r => setImmediate(r))).then(() => {
+  const html = nodes["#overlay"].innerHTML, f = html.match(/class="frame[^"]*" style="left:([-\d.]+)px;top:([-\d.]+)px;width:([\d.]+)px;height:([\d.]+)px"/);
+  const frame = f && [+f[1], +f[2], +f[1] + +f[3], +f[2] + +f[4]];
+  const marks = [...html.matchAll(/class="mk" style="left:([-\d.]+)px;top:([-\d.]+)px"/g)].map(m => [+m[1] - 14, +m[2] - 14, +m[1] + 50, +m[2] + 14]);
+  const placed = frame && boxClear(frame, textZones(wrap), 1000, 800) && marks.every(b => boxClear(b, [frame], 1000, 800));
+  process.exit(paints > 0 && placed ? 0 : 1);
+});
+JS
+# The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
+# prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less
+# motion, or a browser without scroll timelines, sees the whole page at rest.
+python3 -I - "$site/index.html" <<'PY' || fail "the overview's scroll fades are missing or sit outside the reduced-motion and @supports guard"
+import re, sys
+css = open(sys.argv[1], encoding="utf-8").read().split("</style>", 1)[0]
+start = css.find("@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {")
+depth, end = 0, -1
+for i in range(max(start, 0), len(css)):
+    depth += {"{": 1, "}": -1}.get(css[i], 0)
+    if start >= 0 and depth == 0 and css[i] == "}":
+        end = i
+        break
+uses = [m.start() for m in re.finditer(r"animation-timeline:|@keyframes", css)]
+sys.exit(not (start >= 0 and end > start and uses and all(start < u < end for u in uses)))
+PY
+# The overview draws the graph's density as contour lines: a lone peak of 1 on a 5x5 grid of 10px cells crosses level
+# 0.25 three quarters of the way to each neighbour (4 cells, one segment each), and one point's density keeps its mass,
+# peaks on its own cell and spreads 9 cells (three box blurs of radius 3), no further; a wide screen's grid has a peak.
+node - "$site/index.html" <<'JS' || fail "the overview's contour lines do not cross where the density meets the level"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+eval(page.match(/function isoline[\s\S]*?\n}\n/)[0] + page.match(/function density[\s\S]*?\n}\n/)[0] + page.match(/function peak[\s\S]*?\n}\n/)[0]
+  + "globalThis.isoline = isoline; globalThis.density = density; globalThis.peak = peak;");
+const g = new Float32Array(25); g[12] = 1;
+const segs = isoline(g, 5, 5, 0.25, 10), ends = segs.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]);
+const ring = segs.length === 4 && ends.every(([x, y]) => (x === 20 && Math.abs(y - 20) === 7.5) || (y === 20 && Math.abs(x - 20) === 7.5));
+const d = density([{ x: 200, y: 120 }], 41, 25, 10, 3), sum = d.reduce((a, b) => a + b, 0);
+const lone = d.indexOf(Math.max(...d)) === 12 * 41 + 20 && Math.abs(sum - 1) < 1e-6 && d[12 * 41 + 29] > 0 && d[12 * 41 + 30] === 0;
+// A 2560px-wide hero's grid has about 145k cells: the peak must not come from spreading them into Math.max, which
+// overflows the call stack (Chrome) or the argument limit (65,536 in Safari).
+const big = new Float32Array(641 * 226); big[99999] = 3;
+let high; try { high = peak(big) === 3; } catch (e) { high = false; }
+process.exit(ring && lone && high ? 0 : 1);
+JS
 refuses python3 -I scripts/repo-map.py --build
 # Copied graphify commands quote node names for the shell, so a crafted label stays one word.
 shq=$(grep -m1 '^const shq' "$site/code-graph.html") || fail "the code graph quotes no copied command"
 node -e "$shq; process.exit(shq(\"a'b \$(x)\") === \"'a'\\\\''b \$(x)'\" ? 0 : 1)" || fail "shq does not quote for the shell"
 ! grep -qE 'graphify (explain|affected|path) "\$\{' "$site/code-graph.html" || fail "a copied graphify command puts a node name in double quotes"
 # The CDN scripts carry config's integrity hashes, so a changed file on the CDN does not run.
-grep -qF "$(get integrity.mermaid)" "$site/index.html" || fail "the map's mermaid script has no integrity hash"
+grep -qF "$(get integrity.mermaid)" "$site/map.html" || fail "the map's mermaid script has no integrity hash"
 grep -qF "$(get integrity.vis-network)" "$site/code-graph.html" || fail "the code graph's vis-network script has no integrity hash"
-! grep -qF "{{INTEGRITY:" "$site/index.html" "$site/code-graph.html" || fail "an integrity placeholder was left unfilled"
+! grep -qF "{{INTEGRITY:" "$site/index.html" "$site/map.html" "$site/code-graph.html" || fail "an integrity placeholder was left unfilled"
 # Every map section folds; the orchestrator diagram names each step in words and sits in a section open on load,
 # since the artifact viewer draws diagrams on load and cannot measure one inside a closed section.
-python3 -I - "$site/index.html" <<'PY'
+python3 -I - "$site/map.html" <<'PY'
 import re, sys
 page = open(sys.argv[1], encoding="utf-8").read()
 sections = re.findall(r"<section\b.*?</section>", page, re.S)
@@ -43,18 +197,17 @@ ok = ({n["id"] for n in site["nodes"]} == {n["id"] for n in full["nodes"]} and l
       and os.path.getsize(sys.argv[1]) < 0.85 * os.path.getsize("graphify-out/graph.json"))
 sys.exit(not ok)
 PY
-[ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html " ] || fail "repo-map.py writes a page beyond the map and the one code graph"
+[ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html map.html map.json " ] || fail "repo-map.py writes a page beyond the overview, the map and the one code graph"
 vis=$(get versions.vis-network) || fail "versions has no vis-network pin"
 for want in "vis-network@$vis" "<title>$(get plugin.displayName) Code Graph</title>" 'data-tab="explain"' 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
   grep -qF "$want" "$site/code-graph.html" || fail "the code graph lost $want"
 done
-for f in index.html code-graph.html; do
+for f in index.html map.html code-graph.html; do
   [ "$(head -c 15 "$site/$f")" = '<!doctype html>' ] || fail "$f has no doctype, so browsers render it in quirks mode"
   grep -q 'name="viewport"' "$site/$f" || fail "$f has no viewport meta"
   ! grep -qE '\{\{[A-Z_]+\}\}|claude\.ai/artifact' "$site/$f" || fail "$f has a placeholder or a claude.ai link"
 done
-grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not link the code graph beside it"
-grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
+grep -qF 'href="code-graph.html"' "$site/map.html" || fail "the map does not link the code graph beside it"
 grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
 grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
 # The trail anchors a file on the node named after it, else graphify's own node for the file (main_node's rule), and
@@ -94,13 +247,15 @@ for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
   ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
 done
 ! grep -q 'stop-hook' .claude/settings.json || fail "a Stop hook still asks for a republish"
-python3 -I - "$site/index.html" <<'PY'
+python3 -I - "$site/map.html" "$site/map.json" <<'PY'
 import glob, json, os, re, subprocess, sys
 page = open(sys.argv[1], encoding="utf-8").read()
 fails = []
 if re.search(r"\{\{[A-Z_]+\}\}", page):
     fails.append("a template placeholder was left unfilled")
 d = json.loads(re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+if json.load(open(sys.argv[2], encoding="utf-8")) != d:
+    fails.append("map.json is not the data the detailed map shows")
 def same(what, got, want):
     if set(got) != set(want):
         fails.append("%s: map has %s, repo has %s" % (what, sorted(set(got) - set(want)), sorted(set(want) - set(got))))
