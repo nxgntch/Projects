@@ -260,9 +260,9 @@ const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*(
 const nodeLink = (id, label) => id ? `<a href="code-graph.html#${encodeURIComponent(id)}">${label}</a>` : label;
 const p = D.plugin;
 
-$("title").textContent = `${p.displayName} detailed map`;
+$("title").textContent = `${p.displayName} Detailed Map`;
 $("lead").textContent = p.description;
-$("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
+$("stats").innerHTML = [[D.counts.files, "tracked"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
   .map(([n, label]) => `<b>${esc(n)}</b> ${label}`).join(" · ");
 
 // Every element with class "f" is one filterable entry; the filter matches its whole text, collapsed details included.
