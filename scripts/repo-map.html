@@ -123,6 +123,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
   aside { max-height: none; overflow: visible; padding-block: 10px; gap: 8px; border-bottom: 1px solid var(--rule); }
   aside .label, .search kbd { display: none; }
+  aside .search { order: 1; }
   nav ol { display: flex; overflow-x: auto; border-left: 0; gap: 4px; scrollbar-width: thin; }
   nav a { white-space: nowrap; padding: 6px 10px; margin: 0; border-left: 0; border-bottom: 2px solid transparent; gap: 6px; }
   nav a.on { border-bottom-color: var(--accent); }
@@ -137,6 +138,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
 <aside>
   <span class="label">Repo map</span>
   <div class="links"><a class="go" href="./">&larr; Main page</a><a class="go" href="code-graph.html">Code graph &rarr;</a></div>
+  <div class="search"><input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings"><kbd>/</kbd></div>
   <nav aria-label="Sections"><ol>
     <li><a href="#folders">Folders <span class="n"></span></a></li>
     <li><a href="#workflow">Workflow <span class="n"></span></a></li>
@@ -148,7 +150,6 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
     <li><a href="#rules">Change rules <span class="n"></span></a></li>
     <li><a href="#settings">Settings <span class="n"></span></a></li>
   </ol></nav>
-  <div class="search"><input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings"><kbd>/</kbd></div>
 </aside>
 
 <main>
