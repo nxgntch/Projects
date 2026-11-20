@@ -14,7 +14,13 @@ for want in 'fetch("map.json")' 'fetch("graph.json")' 'href="map.html"' 'href="c
   grep -qF "$want" "$site/index.html" || fail "the overview lost $want"
 done
 ! grep -qE '<script[^>]* src=' "$site/index.html" || fail "the overview loads a script from elsewhere"
-grep -qF 'href="./"' "$site/map.html" || fail "the detailed map does not link back to the overview"
+# Each page's header, which no screen width hides, links the main page (./) and the other page.
+python3 -I - "$site" <<'PY' || fail "the detailed map's or the code graph's header does not link the main page and the other page"
+import os, re, sys
+head = lambda f: re.search(r"<header\b.*?</header>", open(os.path.join(sys.argv[1], f), encoding="utf-8").read(), re.S).group(0)
+want = {"map.html": ('href="./"', 'href="code-graph.html"'), "code-graph.html": ('href="./"', 'href="map.html"')}
+sys.exit(not all(w in head(f) for f, ws in want.items() for w in ws))
+PY
 # The overview draws the graph's density as contour lines: a lone peak of 1 on a 5x5 grid of 10px cells crosses level
 # 0.25 three quarters of the way to each neighbour (4 cells, one segment each), and one point's density keeps its mass,
 # peaks on its own cell and spreads 9 cells (three box blurs of radius 3), no further.
@@ -74,7 +80,6 @@ for f in index.html map.html code-graph.html; do
   ! grep -qE '\{\{[A-Z_]+\}\}|claude\.ai/artifact' "$site/$f" || fail "$f has a placeholder or a claude.ai link"
 done
 grep -qF 'href="code-graph.html"' "$site/map.html" || fail "the map does not link the code graph beside it"
-grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
 grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
 grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
 # The trail anchors a file on the node named after it, else graphify's own node for the file (main_node's rule), and
