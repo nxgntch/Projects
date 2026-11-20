@@ -95,8 +95,9 @@ const want = JSON.stringify([[0, 48, 216, 112]]);
 process.exit(JSON.stringify(textZones(block(0))) === want && JSON.stringify(textZones(block(-40))) === want ? 0 : 1);
 JS
 # The terrain is never left blank: run the page's own terrain() in a stand-in browser, resize mid-way through the opening
-# animation, then let the web fonts finish loading; the canvas must be painted after its last clear.
-node - "$site/index.html" <<'JS' || fail "the overview's terrain is left blank after a resize during its opening animation and a late font load"
+# animation, then let the web fonts finish loading; the canvas must be painted after its last clear. The frame it then
+# draws sits where space was cleared for it: clear of a key panel just right of that space, and no marker on it.
+node - "$site/index.html" <<'JS' || fail "the overview's terrain is left blank after a resize during its opening animation and a late font load, or its frame is not drawn where space was cleared for it"
 const page = require('fs').readFileSync(process.argv[2], 'utf8');
 const grab = n => page.match(new RegExp("function " + n + "[\\s\\S]*?\\n}\\n"))[0];
 let paints = 0, resize, fontsLoaded;
@@ -104,7 +105,8 @@ const frames = [], timers = [], reduce = false;
 const ctx = new Proxy({}, { get: (t, k) => k === "fillRect" ? () => paints++ : k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
 const canvas = { set width(v) { paints = 0; }, set height(v) {}, getContext: () => ctx };
 const wrap = { offsetLeft: 16, offsetTop: 20, parentElement: { offsetLeft: 0, offsetTop: 0 }, getBoundingClientRect: () => ({ left: 16, top: 20 }),
-  querySelectorAll: () => [{ offsetParent: {}, getBoundingClientRect: () => ({ left: 16, top: 20, right: 300, bottom: 60 }) }] };
+  querySelectorAll: () => [{ offsetParent: {}, getBoundingClientRect: () => ({ left: 16, top: 20, right: 300, bottom: 60 }) },
+    { offsetParent: {}, getBoundingClientRect: () => ({ left: 712, top: 300, right: 960, bottom: 440 }) }] };
 const hero = { clientWidth: 1200, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0 }), querySelector: () => wrap, addEventListener() {} };
 const nodes = { "#top": hero, "#terrain": canvas, "#overlay": { innerHTML: "" }, "#tip": { style: {} }, "#ring": { style: {} } }, $ = s => nodes[s];
 const devicePixelRatio = 1, requestAnimationFrame = f => frames.push(f), cancelAnimationFrame = () => { frames.length = 0; };
@@ -118,7 +120,13 @@ run({ links: [] }, comms);
 frames.shift()(performance.now() + 300);
 hero.clientWidth = 1000; resize(); timers.shift()();
 fontsLoaded();
-document.fonts.ready.then(() => new Promise(r => setImmediate(r))).then(() => process.exit(paints > 0 ? 0 : 1));
+document.fonts.ready.then(() => new Promise(r => setImmediate(r))).then(() => {
+  const html = nodes["#overlay"].innerHTML, f = html.match(/class="frame[^"]*" style="left:([-\d.]+)px;top:([-\d.]+)px;width:([\d.]+)px;height:([\d.]+)px"/);
+  const frame = f && [+f[1], +f[2], +f[1] + +f[3], +f[2] + +f[4]];
+  const marks = [...html.matchAll(/class="mk" style="left:([-\d.]+)px;top:([-\d.]+)px"/g)].map(m => [+m[1] - 14, +m[2] - 14, +m[1] + 50, +m[2] + 14]);
+  const placed = frame && boxClear(frame, textZones(wrap), 1000, 800) && marks.every(b => boxClear(b, [frame], 1000, 800));
+  process.exit(paints > 0 && placed ? 0 : 1);
+});
 JS
 # The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
 # prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less

@@ -32,7 +32,7 @@ GRAPH = ROOT / "graphify-out" / "graph.json"
 
 
 def page_graph(data):
-    """graph.json with only the fields code-graph.html reads, so the published copy loads lighter."""
+    """graph.json with only the fields code-graph.html and the overview (atlas.html) read, so the published copy loads lighter."""
     keep = lambda d, keys: {k: d[k] for k in keys if k in d}
     out = {"nodes": [keep(n, ("id", "label", "community", "community_name", "source_file", "source_location", "file_type"))
                      for n in data["nodes"]],

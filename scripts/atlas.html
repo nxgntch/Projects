@@ -126,7 +126,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
   @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
   @keyframes recede { to { opacity: 0; transform: translateY(-40px); } }
-  .head, .spread, .statement, .stages li, .skillset, .terr li { animation: rise 1ms ease-out both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .head, .spread, .statement, .stages li, .cloud, .detail, .terr li { animation: rise 1ms ease-out both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   .hero .wrap, #terrain, .overlay { animation: recede 1ms linear both; animation-timeline: view(); animation-range: exit 0% exit 85%; }
 } }
 </style>
@@ -343,7 +343,7 @@ function terrain(graph, comms) {
     comms.slice(5).sort((a, b) => hash("s" + a.id) - hash("s" + b.id)).forEach((c, k) => at.set(c, free[k]));
     pts = []; byId = new Map();
     at.forEach((i, c) => {
-      [c.x, c.y] = slot(i);
+      [c.x, c.y] = i === 0 ? [cx0, cy0] : slot(i);   // the largest sits exactly where its frame's space was cleared
       const rc = radius(c), spin = hash(String(c.id)) * 6.283;
       c.nodes.forEach((n, k) => {
         const r = rc * Math.sqrt((k + 0.5) / c.nodes.length) * (0.8 + 0.4 * hash(n.id)), ang = k * GA + spin;
