@@ -127,7 +127,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
   nav a { white-space: nowrap; padding: 6px 10px; margin: 0; border-left: 0; border-bottom: 2px solid transparent; gap: 6px; }
   nav a.on { border-bottom-color: var(--accent); }
   main { padding-block: 24px; gap: 32px; }
-  section { scroll-margin-top: 110px; }
+  section { scroll-margin-top: 170px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } .sh::after { transition: transform 0.2s; } }
 </style>
@@ -136,7 +136,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
 <div class="shell">
 <aside>
   <span class="label">Repo map</span>
-  <div class="search"><input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings"><kbd>/</kbd></div>
+  <div class="links"><a class="go" href="./">&larr; Main page</a><a class="go" href="code-graph.html">Code graph &rarr;</a></div>
   <nav aria-label="Sections"><ol>
     <li><a href="#folders">Folders <span class="n"></span></a></li>
     <li><a href="#workflow">Workflow <span class="n"></span></a></li>
@@ -148,11 +148,11 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
     <li><a href="#rules">Change rules <span class="n"></span></a></li>
     <li><a href="#settings">Settings <span class="n"></span></a></li>
   </ol></nav>
+  <div class="search"><input id="q" type="search" placeholder="Filter the map" aria-label="Filter skills, hooks, tests, rules and settings"><kbd>/</kbd></div>
 </aside>
 
 <main>
 <header class="hero">
-  <div class="links"><a class="go" href="./">&larr; Main page</a><a class="go" href="code-graph.html">Code graph &rarr;</a></div>
   <span class="label" id="eyebrow"></span>
   <h1 id="title"></h1>
   <p class="lead" id="lead"></p>

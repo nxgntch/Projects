@@ -14,12 +14,17 @@ for want in 'fetch("map.json")' 'fetch("graph.json")' 'href="map.html"' 'href="c
   grep -qF "$want" "$site/index.html" || fail "the overview lost $want"
 done
 ! grep -qE '<script[^>]* src=' "$site/index.html" || fail "the overview loads a script from elsewhere"
-# Each page's header, which no screen width hides, links the main page (./) and the other page.
-python3 -I - "$site" <<'PY' || fail "the detailed map's or the code graph's header does not link the main page and the other page"
+# The detailed map's sticky side bar (a bar along the top on phones) and the code graph's header stay in view at every
+# width; each links the main page (./) and the other page, and the side bar's rows run buttons, sections, filter.
+python3 -I - "$site" <<'PY' || fail "the detailed map's side bar or the code graph's header lacks the main-page and other-page links, or the side bar's rows are out of order"
 import os, re, sys
-head = lambda f: re.search(r"<header\b.*?</header>", open(os.path.join(sys.argv[1], f), encoding="utf-8").read(), re.S).group(0)
-want = {"map.html": ('href="./"', 'href="code-graph.html"'), "code-graph.html": ('href="./"', 'href="map.html"')}
-sys.exit(not all(w in head(f) for f, ws in want.items() for w in ws))
+page = lambda f: open(os.path.join(sys.argv[1], f), encoding="utf-8").read()
+part = lambda f, tag: re.search(r"<%s\b.*?</%s>" % (tag, tag), page(f), re.S).group(0)
+side, head = part("map.html", "aside"), part("code-graph.html", "header")
+links = all(w in side for w in ('href="./"', 'href="code-graph.html"')) and all(w in head for w in ('href="./"', 'href="map.html"'))
+rows = [side.find(w) for w in ('class="links"', "<nav", 'class="search"')]
+sticky = re.search(r"^aside \{[^}]*position: sticky", page("map.html"), re.M)
+sys.exit(not (links and min(rows) >= 0 and rows == sorted(rows) and sticky))
 PY
 # The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
 # prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less
