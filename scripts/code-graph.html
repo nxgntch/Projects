@@ -53,6 +53,7 @@ header nav a:hover { background: var(--accent-soft); }
 .find input[type="search"] { width: min(100%, 420px); }
 .find .hits { position: absolute; top: 100%; right: 0; width: min(100%, 420px); z-index: 10; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
 .find .hits:empty, .find .hits[hidden] { display: none; }
+.foot { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
 
 .app { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
 aside > * { min-width: 0; }
@@ -134,7 +135,7 @@ input[type="search"]:focus { border-color: var(--accent); }
   <p class="stats" id="stats">Loading graph.json…</p>
   <nav><a href="./">&larr; Main page</a><a href="map.html">Detailed map</a></nav>
   <div class="find">
-    <input id="q" type="search" placeholder="Find a node /name or /path" aria-label="Find a node by name or file path (press /)" autocomplete="off" spellcheck="false">
+    <input id="q" type="search" placeholder="Find a node by name or path" aria-label="Find a node by name or file path (press /)" autocomplete="off" spellcheck="false">
     <ul class="hits" id="hits" role="listbox" aria-label="Matches"></ul>
   </div>
 </header>
@@ -149,6 +150,7 @@ input[type="search"]:focus { border-color: var(--accent); }
       <label class="comm"><input id="notes" type="checkbox"> Show notes (comments and docstrings)</label>
       <div class="comms" id="comms"></div>
     </section>
+    <footer class="foot">Built by <code>scripts/repo-map.py</code> from {{BUILT}}. Nothing on this page is typed in by hand; rebuild it to bring it up to date.</footer>
   </aside>
   <div class="stage">
     <div id="graph" role="img" aria-label="Every node and link in the repo"></div>
@@ -378,8 +380,8 @@ function recolor() {
 
 function start(data) {
   G = build(data);
-  const d = G.data, commit = d.built_at_commit ? String(d.built_at_commit).slice(0, 7) : null;
-  $('#stats').innerHTML = `<b>${fmt(G.nodes.size)}</b> nodes · <b>${fmt(G.links.length)}</b> links · <b>${fmt(G.comms.length)}</b> communities${commit ? ` · built from <b>${esc(commit)}</b>` : ''}`;
+  const d = G.data;
+  $('#stats').innerHTML = `<b>${fmt(G.nodes.size)}</b> nodes · <b>${fmt(G.links.length)}</b> links · <b>${fmt(G.comms.length)}</b> communities`;
   // The layout is the slow part; each viewer keeps it per graph build, so only their first visit waits.
   const layoutKey = 'code-graph-layout:' + (d.built_at_commit || 'unbuilt');
   let saved = null;

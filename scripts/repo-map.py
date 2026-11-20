@@ -228,7 +228,9 @@ def main(argv):
     (out / "index.html").write_text(ATLAS.read_text(encoding="utf-8").replace(
         "{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"])), encoding="utf-8")
     (out / "code-graph.html").write_text(integrity(CODE_GRAPH.read_text(encoding="utf-8").replace(
-        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])), cfg["integrity"]), encoding="utf-8")
+        "{{TITLE}}", html.escape("%s Code Graph" % d["plugin"]["displayName"])).replace("{{BUILT}}", html.escape(
+        "%s v%s at %s (%s)" % (d["plugin"]["repo"], d["plugin"]["version"], d["built"]["commit"], d["built"]["date"]))),
+        cfg["integrity"]), encoding="utf-8")
     (out / "graph.json").write_text(json.dumps(page_graph(graph), ensure_ascii=False,
                                                separators=(",", ":")), encoding="utf-8")
     return 0

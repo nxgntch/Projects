@@ -53,6 +53,12 @@ q.on.focus(); seen.push(hits.hidden === false);
 tap(false); q.on.input(); seen.push(hits.hidden === false);
 process.exit(seen.every(Boolean) ? 0 : 1);
 JS
+# The code graph ends, like the detailed map, with a footer naming the repo, version and commit the site was built from.
+python3 -I - "$site/code-graph.html" "$(get plugin.repo)" "v$(get plugin.version)" "$(git log -1 --format=%h)" <<'PY' || fail "the code graph has no footer naming the repo, version and commit it was built from"
+import re, sys
+foot = re.search(r"<footer\b.*?</footer>", open(sys.argv[1], encoding="utf-8").read(), re.S)
+sys.exit(not (foot and all(v in foot.group(0) for v in sys.argv[2:])))
+PY
 # The code graph's search sits under its buttons in the header, so it stays in view, and names itself for screen readers.
 python3 -I - "$site/code-graph.html" <<'PY' || fail "the code graph's search is not in its header after the buttons, or has no accessible name"
 import re, sys
