@@ -52,7 +52,7 @@ header nav a:hover { background: var(--accent-soft); }
 .find { flex-basis: 100%; display: flex; justify-content: flex-end; position: relative; }
 .find input[type="search"] { width: min(100%, 420px); }
 .find .hits { position: absolute; top: 100%; right: 0; width: min(100%, 420px); z-index: 10; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
-.find .hits:empty { display: none; }
+.find .hits:empty, .find .hits[hidden] { display: none; }
 
 .app { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
 aside > * { min-width: 0; }
@@ -491,6 +491,9 @@ $('#all').addEventListener('click', () => { hidden.clear(); renderComms(); apply
 $('#none').addEventListener('click', () => { G.comms.forEach(c => hidden.add(c.id)); renderComms(); applyVisibility(); });
 $('#fit').addEventListener('click', () => net.fit({ animation: { duration: 400 } }));
 $('#q').addEventListener('input', search);
+// A tap outside the search closes its matches (a tap on a match stays inside, so the pick lands); focus or typing brings them back.
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('#hits').hidden = true; });
+for (const ev of ['focus', 'input']) $('#q').addEventListener(ev, () => { $('#hits').hidden = false; });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('#hits [data-id]'); if (b) b.click(); } });
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }

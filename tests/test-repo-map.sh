@@ -38,6 +38,21 @@ shared = top and len(re.findall(r'class="[^"]*\b%s\b' % re.escape(top.group(1)),
 sys.exit(not ("<title>%s Detailed Map</title>" % sys.argv[2] in page and top and not shared and 'id="title"' in top.group(0)
               and 'id="stats"' in top.group(0) and top.start() < page.find('<div class="shell">')))
 PY
+# The code graph's matches close on a tap outside the search and come back when the search is focused or typed in;
+# a tap on a match (inside the search) leaves them open so the pick lands.
+node - "$site/code-graph.html" <<'JS' || fail "the code graph's matches do not close on a tap outside the search, or do not come back on focus and typing"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+const hits = { hidden: false }, q = { on: {}, addEventListener(t, f) { this.on[t] = f; } }, on = {};
+const document = { addEventListener(t, f) { (on[t] = on[t] || []).push(f); } }, $ = s => ({ '#hits': hits, '#q': q })[s];
+eval(page.match(/^document\.addEventListener\('pointerdown'.*$/m)[0] + page.match(/^for \(const ev of \['focus', 'input'\]\).*$/m)[0]);
+const tap = inside => on.pointerdown.forEach(f => f({ target: { closest: s => (inside && s === '.find' ? {} : null) } }));
+const seen = [];
+tap(true); seen.push(hits.hidden === false);
+tap(false); seen.push(hits.hidden === true);
+q.on.focus(); seen.push(hits.hidden === false);
+tap(false); q.on.input(); seen.push(hits.hidden === false);
+process.exit(seen.every(Boolean) ? 0 : 1);
+JS
 # The code graph's search sits under its buttons in the header, so it stays in view, and names itself for screen readers.
 python3 -I - "$site/code-graph.html" <<'PY' || fail "the code graph's search is not in its header after the buttons, or has no accessible name"
 import re, sys
