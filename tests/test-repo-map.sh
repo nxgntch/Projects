@@ -28,6 +28,16 @@ phone = re.search(r"@media \(max-width: 900px\) \{.*?\n\}", page("map.html"), re
 sticky = re.search(r"^aside \{[^}]*position: sticky", page("map.html"), re.M)
 sys.exit(not (links and min(rows) >= 0 and rows == sorted(rows) and sticky and phone and "aside .search { order: 1; }" in phone.group(0)))
 PY
+# The detailed map opens, like the code graph, with a strip holding its title and counts, above the side bar and sections;
+# the strip's class is its own, so its rule styles nothing else (a skill card's name row once shared "top").
+python3 -I - "$site/map.html" "$(get plugin.displayName)" <<'PY' || fail "the detailed map's tab title is not '<name> Detailed Map', its title and counts are not in a strip above the side bar, or the strip's class is used elsewhere"
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+top = re.search(r'<header class="([\w-]+)">.*?</header>', page, re.S)
+shared = top and len(re.findall(r'class="[^"]*\b%s\b' % re.escape(top.group(1)), page)) != 1
+sys.exit(not ("<title>%s Detailed Map</title>" % sys.argv[2] in page and top and not shared and 'id="title"' in top.group(0)
+              and 'id="stats"' in top.group(0) and top.start() < page.find('<div class="shell">')))
+PY
 # The code graph's search sits under its buttons in the header, so it stays in view, and names itself for screen readers.
 python3 -I - "$site/code-graph.html" <<'PY' || fail "the code graph's search is not in its header after the buttons, or has no accessible name"
 import re, sys

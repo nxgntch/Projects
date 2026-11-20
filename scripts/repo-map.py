@@ -220,7 +220,7 @@ def main(argv):
     graph = json.loads(GRAPH.read_text(encoding="utf-8"))
     d = data(sync, cfg, graph)
     page = TEMPLATE.read_text(encoding="utf-8")
-    page = page.replace("{{TITLE}}", html.escape("%s Repo Map" % d["plugin"]["displayName"]))
+    page = page.replace("{{TITLE}}", html.escape("%s Detailed Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
     page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
     (out / "map.html").write_text(integrity(page, cfg["integrity"]), encoding="utf-8")
