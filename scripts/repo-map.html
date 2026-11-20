@@ -7,19 +7,19 @@
 <style>
 /* Template for scripts/repo-map.py: the script fills in the title, the orchestrator diagram and the JSON data; every list below is rendered from that data. */
 /* Layout: a Swiss documentation grid. A sticky index column (filter + sections with live entry counts) beside one reading column; hairline rules, no shadows, mono for every name a person would type.
-   Style, palette and type from the adobe plugin's ui-ux-pro-max design system for developer docs: Minimalism & Swiss Style, JetBrains Mono / IBM Plex Sans, slate with an endpoint green. */
+   Style and type from the adobe plugin's ui-ux-pro-max design system for developer docs: Minimalism & Swiss Style, JetBrains Mono / IBM Plex Sans; palette from the overview (atlas.html): bone, moss ink and rust. */
 :root {
-  --bg: rgb(248 250 252); --surface: rgb(255 255 255); --ink: rgb(15 23 42); --muted: rgb(71 85 105); --rule: rgb(226 232 240); --rule-strong: rgb(203 213 225);
-  --accent: rgb(21 128 61); --accent-soft: rgb(220 252 231); --code: rgb(241 245 249);
+  --bg: rgb(246 247 243); --surface: rgb(252 252 249); --ink: rgb(20 23 18); --muted: rgb(88 96 82); --rule: rgb(214 218 207); --rule-strong: rgb(189 195 180);
+  --accent: rgb(169 73 42); --accent-soft: rgb(242 226 217); --code: rgb(236 238 230);
   --f-head: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: rgb(2 6 23); --surface: rgb(11 17 32); --ink: rgb(248 250 252); --muted: rgb(148 163 184); --rule: rgb(30 41 59); --rule-strong: rgb(51 65 85);
-  --accent: rgb(34 197 94); --accent-soft: rgb(5 46 22); --code: rgb(17 24 39); color-scheme: dark } }
+  --bg: rgb(14 17 13); --surface: rgb(22 26 20); --ink: rgb(236 238 231); --muted: rgb(154 163 146); --rule: rgb(39 44 36); --rule-strong: rgb(60 68 54);
+  --accent: rgb(217 121 79); --accent-soft: rgb(51 30 21); --code: rgb(24 28 22); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: rgb(2 6 23); --surface: rgb(11 17 32); --ink: rgb(248 250 252); --muted: rgb(148 163 184); --rule: rgb(30 41 59); --rule-strong: rgb(51 65 85);
-  --accent: rgb(34 197 94); --accent-soft: rgb(5 46 22); --code: rgb(17 24 39); color-scheme: dark }
+  --bg: rgb(14 17 13); --surface: rgb(22 26 20); --ink: rgb(236 238 231); --muted: rgb(154 163 146); --rule: rgb(39 44 36); --rule-strong: rgb(60 68 54);
+  --accent: rgb(217 121 79); --accent-soft: rgb(51 30 21); --code: rgb(24 28 22); color-scheme: dark }
 
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }

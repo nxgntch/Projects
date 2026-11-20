@@ -8,12 +8,13 @@
 /* Copied by scripts/repo-map.py beside the repo map; draws every node and link of graph.json published beside it and
    answers graphify's explain, affected and path lookups for any node. */
 /* Layout: a sidebar (search, where-it-sits trail, node sheet, communities) beside the canvas; on phones the canvas comes first.
-   Palette and type match the repo map (scripts/repo-map.html): slate with an endpoint green, JetBrains Mono / IBM Plex Sans. */
+   Palette and type match the repo map (scripts/repo-map.html): bone, moss ink and rust from the overview, JetBrains Mono / IBM Plex Sans. */
 :root {
-  --paper: rgb(248, 250, 252); --panel: rgb(255, 255, 255); --ink: rgb(15, 23, 42); --muted: rgb(71, 85, 105); --rule: rgb(226, 232, 240);
-  --accent: rgb(21, 128, 61); --accent-soft: rgb(220, 252, 231); --edge: rgba(71, 85, 105, .35); --spine: rgba(71, 85, 105, .16);
-  --c0: rgb(31, 138, 125); --c1: rgb(194, 98, 47); --c2: rgb(74, 111, 194); --c3: rgb(168, 67, 127); --c4: rgb(111, 143, 34);
-  --c5: rgb(180, 138, 18); --c6: rgb(106, 85, 189); --c7: rgb(47, 141, 184); --c8: rgb(190, 75, 75); --c9: rgb(125, 106, 76); --c-other: rgb(154, 168, 163);
+  --paper: rgb(246, 247, 243); --panel: rgb(252, 252, 249); --ink: rgb(20, 23, 18); --muted: rgb(88, 96, 82); --rule: rgb(214, 218, 207);
+  --accent: rgb(169, 73, 42); --accent-soft: rgb(242, 226, 217); --edge: rgba(88, 96, 82, .35); --spine: rgba(88, 96, 82, .16);
+  /* Earthy hues in a fixed order, checked for colour-blind separation and contrast against --paper in each theme. */
+  --c0: rgb(91, 138, 43); --c1: rgb(154, 63, 134); --c2: rgb(47, 109, 181); --c3: rgb(192, 83, 42); --c4: rgb(0, 140, 120);
+  --c5: rgb(106, 85, 184); --c6: rgb(168, 122, 18); --c-other: rgb(163, 169, 154);
   /* Nodes are coloured by the part of the repo they live in; these follow the palette in both themes. */
   --a-skills: var(--c0); --a-evals: var(--c1); --a-orchestrator: var(--c2); --a-tests: var(--c3); --a-hooks: var(--c4);
   --a-scripts: var(--c5); --a-docs: var(--c6); --a-other: var(--c-other);
@@ -22,15 +23,15 @@
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --paper: rgb(2, 6, 23); --panel: rgb(11, 17, 32); --ink: rgb(248, 250, 252); --muted: rgb(148, 163, 184); --rule: rgb(30, 41, 59);
-  --accent: rgb(34, 197, 94); --accent-soft: rgb(5, 46, 22); --edge: rgba(148, 163, 184, .3); --spine: rgba(148, 163, 184, .13);
-  --c0: rgb(63, 179, 163); --c1: rgb(224, 129, 78); --c2: rgb(122, 154, 230); --c3: rgb(208, 106, 166); --c4: rgb(148, 184, 74);
-  --c5: rgb(216, 173, 60); --c6: rgb(149, 133, 224); --c7: rgb(87, 178, 220); --c8: rgb(224, 115, 115); --c9: rgb(173, 152, 120); --c-other: rgb(93, 107, 102); color-scheme: dark } }
+  --paper: rgb(14, 17, 13); --panel: rgb(22, 26, 20); --ink: rgb(236, 238, 231); --muted: rgb(154, 163, 146); --rule: rgb(39, 44, 36);
+  --accent: rgb(217, 121, 79); --accent-soft: rgb(51, 30, 21); --edge: rgba(154, 163, 146, .3); --spine: rgba(154, 163, 146, .13);
+  --c0: rgb(110, 156, 64); --c1: rgb(194, 94, 152); --c2: rgb(76, 140, 224); --c3: rgb(208, 106, 62); --c4: rgb(31, 163, 146);
+  --c5: rgb(138, 120, 212); --c6: rgb(176, 134, 40); --c-other: rgb(84, 92, 78); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --paper: rgb(2, 6, 23); --panel: rgb(11, 17, 32); --ink: rgb(248, 250, 252); --muted: rgb(148, 163, 184); --rule: rgb(30, 41, 59);
-  --accent: rgb(34, 197, 94); --accent-soft: rgb(5, 46, 22); --edge: rgba(148, 163, 184, .3); --spine: rgba(148, 163, 184, .13);
-  --c0: rgb(63, 179, 163); --c1: rgb(224, 129, 78); --c2: rgb(122, 154, 230); --c3: rgb(208, 106, 166); --c4: rgb(148, 184, 74);
-  --c5: rgb(216, 173, 60); --c6: rgb(149, 133, 224); --c7: rgb(87, 178, 220); --c8: rgb(224, 115, 115); --c9: rgb(173, 152, 120); --c-other: rgb(93, 107, 102); color-scheme: dark }
+  --paper: rgb(14, 17, 13); --panel: rgb(22, 26, 20); --ink: rgb(236, 238, 231); --muted: rgb(154, 163, 146); --rule: rgb(39, 44, 36);
+  --accent: rgb(217, 121, 79); --accent-soft: rgb(51, 30, 21); --edge: rgba(154, 163, 146, .3); --spine: rgba(154, 163, 146, .13);
+  --c0: rgb(110, 156, 64); --c1: rgb(194, 94, 152); --c2: rgb(76, 140, 224); --c3: rgb(208, 106, 62); --c4: rgb(31, 163, 146);
+  --c5: rgb(138, 120, 212); --c6: rgb(176, 134, 40); --c-other: rgb(84, 92, 78); color-scheme: dark }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
