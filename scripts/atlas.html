@@ -58,6 +58,7 @@ h1 { font-size: clamp(46px, 8.6vw, 132px); line-height: 0.92; letter-spacing: -0
 .mk { position: absolute; display: flex; align-items: center; gap: 6px; transform: translate(-5px, -50%); font: 500 11px var(--f-mono); }
 .mk i { width: 10px; height: 10px; box-sizing: border-box; border: 1px solid var(--field-ink); background: radial-gradient(var(--field-ink) 0 2px, transparent 2.5px); }
 .frame { position: absolute; border: 1px solid color-mix(in srgb, var(--field-ink) 75%, transparent); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; box-sizing: border-box; font: 400 11px/1.4 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.frame.tight { padding: 6px 8px; }
 .tip { position: absolute; z-index: 3; pointer-events: none; background: var(--field-ink); color: var(--field); padding: 8px 10px; font: 400 11px/1.45 var(--f-mono); max-width: 260px; transform: translate(14px, -50%); }
 .tip b { display: block; font-weight: 500; }
 .ring { position: absolute; z-index: 2; width: 14px; height: 14px; border: 1px solid var(--field-ink); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
@@ -206,6 +207,19 @@ function density(pts, cols, rows, cell, r) {
   return g;
 }
 
+// The point nearest (x, y) where a box reaching s px each way clears every zone [left, top, right, bottom] and stays
+// inside w x h, on a 4px grid; (x, y) itself when already clear, null when nothing fits.
+function clearSpot(x, y, s, zones, w, h) {
+  const clear = (cx, cy) => cx - s >= 0 && cx + s <= w && cy - s >= 0 && cy + s <= h && zones.every(z => cx + s <= z[0] || cx - s >= z[2] || cy + s <= z[1] || cy - s >= z[3]);
+  if (clear(x, y)) return [x, y];
+  let best = null, bd = Infinity;
+  for (let cy = 0; cy <= h; cy += 4) for (let cx = 0; cx <= w; cx += 4) {
+    const d = (cx - x) ** 2 + (cy - y) ** 2;
+    if (d < bd && clear(cx, cy)) { bd = d; best = [cx, cy]; }
+  }
+  return best;
+}
+
 // The grid's highest value, by a loop: a wide screen's grid (145k cells at 2560px) is too long to spread into Math.max.
 function peak(g) {
   let top = 0;
@@ -282,29 +296,38 @@ function render(map, graph) {
 
 function terrain(graph, comms) {
   const hero = $("#top"), canvas = $("#terrain"), ctx = canvas.getContext("2d"), overlay = $("#overlay");
-  let w, h, pts, byId, links, levels, raf;
+  let w, h, pts, byId, links, levels, raf, done = false;
 
   function layout() {
     w = hero.clientWidth; h = hero.clientHeight;
     const dpr = devicePixelRatio || 1;
     canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const wide = w > 700, cx0 = w * (wide ? 0.6 : 0.5), cy0 = h * (wide ? 0.46 : 0.4), rx = w * (wide ? 0.36 : 0.42), ry = h * (wide ? 0.36 : 0.28);
+    const wide = w > 700, rx = w * (wide ? 0.36 : 0.42), ry = h * (wide ? 0.36 : 0.28);
     // Bigger communities pack tighter, so they rise as taller peaks.
-    const base = Math.min(rx, ry) * 0.2 / Math.pow(comms[0].nodes.length, 0.32), radius = c => base * Math.pow(c.nodes.length, 0.32);
-    const slot = i => { const t = Math.sqrt((i + 0.5) / comms.length), a = i * GA; return [cx0 + Math.cos(a) * t * rx, cy0 + Math.sin(a) * t * ry]; };
-    // The text on the hero, padded: no numbered marker may sit under it.
+    // The text on the hero, padded: no numbered frame or marker may sit under it.
     const o = hero.getBoundingClientRect();
     const zones = [...hero.querySelectorAll(".bar, .side, #eyebrow, #title")].filter(el => el.offsetParent).map(el => {
       const r = el.getBoundingClientRect(); return [r.left - o.left - 16, r.top - o.top - 12, r.right - o.left + 16, r.bottom - o.top + 12]; });
-    // The largest sits at the centre. The next four take the first spiral slots clear of the text, the centre peak and each other;
-    // the rest fill the remaining slots in a fixed shuffle, so the big peaks spread out.
-    const free = comms.map((c, i) => i).slice(1), at = new Map([[comms[0], 0]]), keep = 1.2 * radius(comms[0]) + 70;
+    // The largest community, framed, sits at the clear spot nearest the usual centre; the spiral of the rest turns around it.
+    // Where the frame fits nowhere (a short phone), the peaks shrink, to 30% at most; still nowhere, the frame is left out.
+    const x0 = w * (wide ? 0.6 : 0.5), y0 = h * (wide ? 0.46 : 0.4), top0 = Math.pow(comms[0].nodes.length, 0.32);
+    let k = 1, spot = null;
+    for (; k > 0.25 && !(spot = clearSpot(x0, y0, 1.2 * Math.min(rx, ry) * 0.2 * k + 26, zones, w, h)); k -= 0.1);
+    comms[0].marked = !!spot;
+    const base = Math.min(rx, ry) * 0.2 * Math.max(k, 0.3) / top0, radius = c => base * Math.pow(c.nodes.length, 0.32);
+    const s0 = 1.2 * radius(comms[0]) + 26, [cx0, cy0] = spot || [x0, y0];
+    const slot = i => { const t = Math.sqrt((i + 0.5) / comms.length), a = i * GA; return [cx0 + Math.cos(a) * t * rx, cy0 + Math.sin(a) * t * ry]; };
+    // The next four take the first slots whose marker clears the hero's edges, the text, the frame and the markers placed
+    // before; one with no such slot goes unmarked. The rest fill the remaining slots in a fixed shuffle.
+    const taken = zones.concat(spot ? [[cx0 - s0, cy0 - s0, cx0 + s0, cy0 + s0]] : []), mark = i => { const [x, y] = slot(i); return [x - 14, y - 14, x + 50, y + 14]; };
+    const fits = b => b[0] >= 0 && b[2] <= w && b[1] >= 0 && b[3] <= h && taken.every(z => b[2] <= z[0] || b[0] >= z[2] || b[3] <= z[1] || b[1] >= z[3]);
+    const free = comms.map((c, i) => i).slice(1), at = new Map([[comms[0], 0]]);
     comms.slice(1, 5).forEach(c => {
-      const ok = i => { const [x, y] = slot(i);
-        return Math.hypot(x - cx0, y - cy0) > keep && zones.every(z => x + 45 < z[0] || x - 10 > z[2] || y + 10 < z[1] || y - 10 > z[3]) &&
-          [...at.values()].every(j => j === 0 || Math.hypot(x - slot(j)[0], y - slot(j)[1]) > 110); };
-      const i = free.find(ok) ?? free[0];
-      at.set(c, i); free.splice(free.indexOf(i), 1);
+      const i = free.find(i => fits(mark(i)));
+      c.marked = i !== undefined;
+      const j = c.marked ? i : free[0];
+      at.set(c, j); free.splice(free.indexOf(j), 1);
+      if (c.marked) taken.push(mark(j));
     });
     comms.slice(5).sort((a, b) => hash("s" + a.id) - hash("s" + b.id)).forEach((c, k) => at.set(c, free[k]));
     pts = []; byId = new Map();
@@ -327,9 +350,11 @@ function terrain(graph, comms) {
   function callouts() {
     const c0 = comms[0], xs = c0.nodes.map(n => byId.get(n.id).x), ys = c0.nodes.map(n => byId.get(n.id).y), m = 22;
     const box = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m];
-    let html = '<div class="frame" style="left:' + box[0] + "px;top:" + box[1] + "px;width:" + (box[2] - box[0]) + "px;height:" + (box[3] - box[1]) + 'px"><span>' +
-      "01 · " + c0.nodes.length + " nodes</span><span><i class=\"sq\"></i>Largest community</span></div>";
-    comms.slice(1, 5).forEach((c, i) => { html += '<div class="mk" style="left:' + c.x + "px;top:" + c.y + 'px"><i></i>' + pad(i + 2) + "</div>"; });
+    // A frame too small for its two lines (a short phone) shows only its number, like the markers; the key names it.
+    const tight = box[2] - box[0] < 150 || box[3] - box[1] < 100;
+    let html = !c0.marked ? "" : '<div class="frame' + (tight ? " tight" : "") + '" style="left:' + box[0] + "px;top:" + box[1] + "px;width:" + (box[2] - box[0]) + "px;height:" + (box[3] - box[1]) + 'px"><span>' +
+      (tight ? "01</span>" : "01 · " + c0.nodes.length + " nodes</span><span><i class=\"sq\"></i>Largest community</span>") + "</div>";
+    comms.slice(1, 5).forEach((c, i) => { if (c.marked) html += '<div class="mk" style="left:' + c.x + "px;top:" + c.y + 'px"><i></i>' + pad(i + 2) + "</div>"; });
     overlay.innerHTML = html;
   }
 
@@ -352,13 +377,15 @@ function terrain(graph, comms) {
   }
 
   function intro() {
-    if (reduce) return draw(1);
+    if (reduce) { done = true; return draw(1); }
     const t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 1800); draw(1 - Math.pow(1 - p, 3)); if (p < 1) raf = requestAnimationFrame(step); };
+    const step = t => { const p = Math.min(1, (t - t0) / 1800); draw(1 - Math.pow(1 - p, 3)); if (p < 1) raf = requestAnimationFrame(step); else done = true; };
     raf = requestAnimationFrame(step);
   }
 
   layout(); intro();
+  // Web fonts can re-wrap the hero's text after the first layout: place the frame and markers again once they load.
+  document.fonts.ready.then(() => { layout(); if (done) draw(1); });
   let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (hero.clientWidth === w && hero.clientHeight === h) return; cancelAnimationFrame(raf); layout(); draw(1); }, 150); }).observe(hero);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw(1));
   new MutationObserver(() => draw(1)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

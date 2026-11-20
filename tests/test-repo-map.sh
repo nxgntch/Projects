@@ -66,6 +66,18 @@ head = re.search(r"<header\b.*?</header>", open(sys.argv[1], encoding="utf-8").r
 box = re.search(r'<input id="q"[^>]*>', head)
 sys.exit(not (box and head.find("<nav") < box.start() and 'aria-label="' in box.group(0) and 'id="hits"' in head))
 PY
+# The overview's numbered frame and markers never sit under its text: clearSpot finds the point nearest the wanted one
+# where a box clears every text zone and stays inside the hero, keeps a point that is already clear, and returns null
+# when nothing fits (the hero then shrinks its peaks, or leaves the frame out).
+node - "$site/index.html" <<'JS' || fail "the overview places its numbered frame without clearing the hero's text"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+eval(page.match(/function clearSpot[\s\S]*?\n}\n/)[0] + "globalThis.clearSpot = clearSpot;");
+const [x, y] = clearSpot(200, 100, 50, [[150, 0, 400, 120]], 400, 400);
+const moved = (y - 50 >= 120 || x + 50 <= 150) && x - 50 >= 0 && x + 50 <= 400 && y + 50 <= 400 && Math.hypot(x - 200, y - 100) <= 80;
+const kept = clearSpot(300, 300, 50, [[0, 0, 100, 100]], 400, 400).join() === "300,300";
+const none = clearSpot(50, 50, 300, [[0, 0, 400, 400]], 400, 400) === null;
+process.exit(moved && kept && none ? 0 : 1);
+JS
 # The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
 # prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less
 # motion, or a browser without scroll timelines, sees the whole page at rest.
