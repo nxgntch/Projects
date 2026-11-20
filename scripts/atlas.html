@@ -206,6 +206,13 @@ function density(pts, cols, rows, cell, r) {
   return g;
 }
 
+// The grid's highest value, by a loop: a wide screen's grid (145k cells at 2560px) is too long to spread into Math.max.
+function peak(g) {
+  let top = 0;
+  for (const v of g) if (v > top) top = v;
+  return top;
+}
+
 // Marching squares: the segments [x1, y1, x2, y2] in px where the grid crosses level t (grid point i, j sits at i*cell, j*cell).
 function isoline(g, cols, rows, t, cell) {
   const segs = [];
@@ -312,7 +319,7 @@ function terrain(graph, comms) {
     });
     links = graph.links.map(l => [byId.get(l.source), byId.get(l.target)]).filter(([a, b]) => a && b);
     const cell = 4, cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
-    const g = density(pts, cols, rows, cell, Math.round(Math.max(10, w / 95) / cell)), top = Math.max(...g);
+    const g = density(pts, cols, rows, cell, Math.round(Math.max(10, w / 95) / cell)), top = peak(g);
     levels = Array.from({ length: 18 }, (_, k) => isoline(g, cols, rows, top * (k + 1) / 19, cell));
     callouts();
   }

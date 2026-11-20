@@ -84,16 +84,21 @@ sys.exit(not (start >= 0 and end > start and uses and all(start < u < end for u 
 PY
 # The overview draws the graph's density as contour lines: a lone peak of 1 on a 5x5 grid of 10px cells crosses level
 # 0.25 three quarters of the way to each neighbour (4 cells, one segment each), and one point's density keeps its mass,
-# peaks on its own cell and spreads 9 cells (three box blurs of radius 3), no further.
+# peaks on its own cell and spreads 9 cells (three box blurs of radius 3), no further; a wide screen's grid has a peak.
 node - "$site/index.html" <<'JS' || fail "the overview's contour lines do not cross where the density meets the level"
 const page = require('fs').readFileSync(process.argv[2], 'utf8');
-eval(page.match(/function isoline[\s\S]*?\n}\n/)[0] + page.match(/function density[\s\S]*?\n}\n/)[0] + "globalThis.isoline = isoline; globalThis.density = density;");
+eval(page.match(/function isoline[\s\S]*?\n}\n/)[0] + page.match(/function density[\s\S]*?\n}\n/)[0] + page.match(/function peak[\s\S]*?\n}\n/)[0]
+  + "globalThis.isoline = isoline; globalThis.density = density; globalThis.peak = peak;");
 const g = new Float32Array(25); g[12] = 1;
 const segs = isoline(g, 5, 5, 0.25, 10), ends = segs.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]);
 const ring = segs.length === 4 && ends.every(([x, y]) => (x === 20 && Math.abs(y - 20) === 7.5) || (y === 20 && Math.abs(x - 20) === 7.5));
 const d = density([{ x: 200, y: 120 }], 41, 25, 10, 3), sum = d.reduce((a, b) => a + b, 0);
-const peak = d.indexOf(Math.max(...d)) === 12 * 41 + 20 && Math.abs(sum - 1) < 1e-6 && d[12 * 41 + 29] > 0 && d[12 * 41 + 30] === 0;
-process.exit(ring && peak ? 0 : 1);
+const lone = d.indexOf(Math.max(...d)) === 12 * 41 + 20 && Math.abs(sum - 1) < 1e-6 && d[12 * 41 + 29] > 0 && d[12 * 41 + 30] === 0;
+// A 2560px-wide hero's grid has about 145k cells: the peak must not come from spreading them into Math.max, which
+// overflows the call stack (Chrome) or the argument limit (65,536 in Safari).
+const big = new Float32Array(641 * 226); big[99999] = 3;
+let high; try { high = peak(big) === 3; } catch (e) { high = false; }
+process.exit(ring && lone && high ? 0 : 1);
 JS
 refuses python3 -I scripts/repo-map.py --build
 # Copied graphify commands quote node names for the shell, so a crafted label stays one word.
