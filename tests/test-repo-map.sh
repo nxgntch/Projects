@@ -28,6 +28,13 @@ phone = re.search(r"@media \(max-width: 900px\) \{.*?\n\}", page("map.html"), re
 sticky = re.search(r"^aside \{[^}]*position: sticky", page("map.html"), re.M)
 sys.exit(not (links and min(rows) >= 0 and rows == sorted(rows) and sticky and phone and "aside .search { order: 1; }" in phone.group(0)))
 PY
+# The code graph's search sits under its buttons in the header, so it stays in view, and names itself for screen readers.
+python3 -I - "$site/code-graph.html" <<'PY' || fail "the code graph's search is not in its header after the buttons, or has no accessible name"
+import re, sys
+head = re.search(r"<header\b.*?</header>", open(sys.argv[1], encoding="utf-8").read(), re.S).group(0)
+box = re.search(r'<input id="q"[^>]*>', head)
+sys.exit(not (box and head.find("<nav") < box.start() and 'aria-label="' in box.group(0) and 'id="hits"' in head))
+PY
 # The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
 # prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less
 # motion, or a browser without scroll timelines, sees the whole page at rest.

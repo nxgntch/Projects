@@ -48,6 +48,11 @@ h1 { font: 700 1.35rem/1.1 var(--display); margin: 0; letter-spacing: -.03em; }
 header nav { margin-left: auto; display: flex; gap: 14px; }
 header nav a { font: 500 .85rem var(--mono); text-decoration: none; padding: 6px 12px; border: 1px solid var(--accent); border-radius: 6px; }
 header nav a:hover { background: var(--accent-soft); }
+/* The search rides under the buttons, so it stays in view; matches drop over the graph instead of pushing it down. */
+.find { flex-basis: 100%; display: flex; justify-content: flex-end; position: relative; }
+.find input[type="search"] { width: min(100%, 420px); }
+.find .hits { position: absolute; top: 100%; right: 0; width: min(100%, 420px); z-index: 10; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
+.find .hits:empty { display: none; }
 
 .app { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
 aside > * { min-width: 0; }
@@ -122,21 +127,19 @@ input[type="search"]:focus { border-color: var(--accent); }
 .controls select { padding: 2px 6px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); }
 .note { color: var(--muted); font-size: .85rem; margin: 0 0 8px; }
 .load-error input { max-width: 100%; }
-.kbd { font: 400 .72rem var(--mono); border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; color: var(--muted); }
 </style>
 </head><body>
 <header>
   <h1>{{TITLE}}</h1>
   <p class="stats" id="stats">Loading graph.json…</p>
   <nav><a href="./">&larr; Main page</a><a href="map.html">Detailed map</a></nav>
+  <div class="find">
+    <input id="q" type="search" placeholder="Find a node /name or /path" aria-label="Find a node by name or file path (press /)" autocomplete="off" spellcheck="false">
+    <ul class="hits" id="hits" role="listbox" aria-label="Matches"></ul>
+  </div>
 </header>
 <div class="app">
   <aside>
-    <section>
-      <label class="lbl" for="q">Find a node <span class="kbd">/</span></label>
-      <input id="q" type="search" placeholder="Name or file path" autocomplete="off" spellcheck="false">
-      <ul class="hits" id="hits" role="listbox" aria-label="Matches"></ul>
-    </section>
     <section><p class="lbl">Most connected</p><div class="hubs" id="hubs"></div></section>
     <section id="where" hidden><p class="lbl">Where it sits</p><ol class="trail" id="trail"></ol></section>
     <section class="sheet" id="sheet"><p class="empty">Click a node, or search, to see what it is and what it links to.</p></section>
