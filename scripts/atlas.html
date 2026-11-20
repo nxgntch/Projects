@@ -207,10 +207,15 @@ function density(pts, cols, rows, cell, r) {
   return g;
 }
 
+// Whether box [left, top, right, bottom] stays inside w x h and clears every zone (touching counts as clear).
+function boxClear(b, zones, w, h) {
+  return b[0] >= 0 && b[1] >= 0 && b[2] <= w && b[3] <= h && zones.every(z => b[2] <= z[0] || b[0] >= z[2] || b[3] <= z[1] || b[1] >= z[3]);
+}
+
 // The point nearest (x, y) where a box reaching s px each way clears every zone [left, top, right, bottom] and stays
 // inside w x h, on a 4px grid; (x, y) itself when already clear, null when nothing fits.
 function clearSpot(x, y, s, zones, w, h) {
-  const clear = (cx, cy) => cx - s >= 0 && cx + s <= w && cy - s >= 0 && cy + s <= h && zones.every(z => cx + s <= z[0] || cx - s >= z[2] || cy + s <= z[1] || cy - s >= z[3]);
+  const clear = (cx, cy) => boxClear([cx - s, cy - s, cx + s, cy + s], zones, w, h);
   if (clear(x, y)) return [x, y];
   let best = null, bd = Infinity;
   for (let cy = 0; cy <= h; cy += 4) for (let cx = 0; cx <= w; cx += 4) {
@@ -320,7 +325,7 @@ function terrain(graph, comms) {
     // The next four take the first slots whose marker clears the hero's edges, the text, the frame and the markers placed
     // before; one with no such slot goes unmarked. The rest fill the remaining slots in a fixed shuffle.
     const taken = zones.concat(spot ? [[cx0 - s0, cy0 - s0, cx0 + s0, cy0 + s0]] : []), mark = i => { const [x, y] = slot(i); return [x - 14, y - 14, x + 50, y + 14]; };
-    const fits = b => b[0] >= 0 && b[2] <= w && b[1] >= 0 && b[3] <= h && taken.every(z => b[2] <= z[0] || b[0] >= z[2] || b[3] <= z[1] || b[1] >= z[3]);
+    const fits = b => boxClear(b, taken, w, h);
     const free = comms.map((c, i) => i).slice(1), at = new Map([[comms[0], 0]]);
     comms.slice(1, 5).forEach(c => {
       const i = free.find(i => fits(mark(i)));

@@ -71,12 +71,16 @@ PY
 # when nothing fits (the hero then shrinks its peaks, or leaves the frame out).
 node - "$site/index.html" <<'JS' || fail "the overview places its numbered frame without clearing the hero's text"
 const page = require('fs').readFileSync(process.argv[2], 'utf8');
-eval(page.match(/function clearSpot[\s\S]*?\n}\n/)[0] + "globalThis.clearSpot = clearSpot;");
+eval(page.match(/function clearSpot[\s\S]*?\n}\n/)[0] + page.match(/function boxClear[\s\S]*?\n}\n/)[0] + "globalThis.clearSpot = clearSpot; globalThis.boxClear = boxClear;");
 const [x, y] = clearSpot(200, 100, 50, [[150, 0, 400, 120]], 400, 400);
 const moved = (y - 50 >= 120 || x + 50 <= 150) && x - 50 >= 0 && x + 50 <= 400 && y + 50 <= 400 && Math.hypot(x - 200, y - 100) <= 80;
 const kept = clearSpot(300, 300, 50, [[0, 0, 100, 100]], 400, 400).join() === "300,300";
 const none = clearSpot(50, 50, 300, [[0, 0, 400, 400]], 400, 400) === null;
-process.exit(moved && kept && none ? 0 : 1);
+// boxClear, which places the markers too: a box must stay inside the hero and clear every zone; touching is fine.
+const marks = [boxClear([10, 10, 60, 30], [[100, 0, 200, 50]], 300, 200), !boxClear([-5, 10, 40, 30], [], 300, 200),
+  !boxClear([280, 10, 330, 30], [], 300, 200), !boxClear([90, 10, 140, 30], [[100, 0, 200, 50]], 300, 200),
+  boxClear([50, 10, 100, 30], [[100, 0, 200, 50]], 300, 200)];
+process.exit(moved && kept && none && marks.every(Boolean) ? 0 : 1);
 JS
 # The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
 # prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less
