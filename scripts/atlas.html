@@ -126,7 +126,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
   @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
   @keyframes recede { to { opacity: 0; transform: translateY(-40px); } }
-  .head, .spread, .statement, .stages li, .skillset, .terr li { animation: rise 1ms ease-out both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  .head, .spread, .statement, .stages li, .skillset, .terr li { animation: rise 1ms ease-out both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   .hero .wrap, #terrain, .overlay { animation: recede 1ms linear both; animation-timeline: view(); animation-range: exit 0% exit 85%; }
 } }
 </style>
@@ -205,6 +205,14 @@ function density(pts, cols, rows, cell, r) {
     g = out;
   }
   return g;
+}
+
+// The hero's text boxes, padded, in hero coordinates, measured from the text block's unshifted spot: while the hero
+// scrolls away its scroll fade moves the block up to 40px, and a relayout then (a phone turned) must not see that.
+function textZones(wrap) {
+  const wr = wrap.getBoundingClientRect(), ox = wrap.offsetLeft + wrap.parentElement.offsetLeft - wr.left, oy = wrap.offsetTop + wrap.parentElement.offsetTop - wr.top;
+  return [...wrap.querySelectorAll(".bar, .side, #eyebrow, #title")].filter(el => el.offsetParent).map(el => {
+    const r = el.getBoundingClientRect(); return [r.left + ox - 16, r.top + oy - 12, r.right + ox + 16, r.bottom + oy + 12]; });
 }
 
 // Whether box [left, top, right, bottom] stays inside w x h and clears every zone (touching counts as clear).
@@ -310,9 +318,7 @@ function terrain(graph, comms) {
     const wide = w > 700, rx = w * (wide ? 0.36 : 0.42), ry = h * (wide ? 0.36 : 0.28);
     // Bigger communities pack tighter, so they rise as taller peaks.
     // The text on the hero, padded: no numbered frame or marker may sit under it.
-    const o = hero.getBoundingClientRect();
-    const zones = [...hero.querySelectorAll(".bar, .side, #eyebrow, #title")].filter(el => el.offsetParent).map(el => {
-      const r = el.getBoundingClientRect(); return [r.left - o.left - 16, r.top - o.top - 12, r.right - o.left + 16, r.bottom - o.top + 12]; });
+    const zones = textZones(hero.querySelector(".wrap"));
     // The largest community, framed, sits at the clear spot nearest the usual centre; the spiral of the rest turns around it.
     // Where the frame fits nowhere (a short phone), the peaks shrink, to 30% at most; still nowhere, the frame is left out.
     const x0 = w * (wide ? 0.6 : 0.5), y0 = h * (wide ? 0.46 : 0.4), top0 = Math.pow(comms[0].nodes.length, 0.32);
@@ -391,7 +397,7 @@ function terrain(graph, comms) {
   layout(); intro();
   // Web fonts can re-wrap the hero's text after the first layout: place the frame and markers again once they load.
   document.fonts.ready.then(() => { layout(); if (done) draw(1); });
-  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (hero.clientWidth === w && hero.clientHeight === h) return; cancelAnimationFrame(raf); layout(); draw(1); }, 150); }).observe(hero);
+  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (hero.clientWidth === w && hero.clientHeight === h) return; cancelAnimationFrame(raf); done = true; layout(); draw(1); }, 150); }).observe(hero);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw(1));
   new MutationObserver(() => draw(1)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 

@@ -38,8 +38,8 @@ shared = top and len(re.findall(r'class="[^"]*\b%s\b' % re.escape(top.group(1)),
 sys.exit(not ("<title>%s Detailed Map</title>" % sys.argv[2] in page and top and not shared and 'id="title"' in top.group(0)
               and 'id="stats"' in top.group(0) and top.start() < page.find('<div class="shell">')))
 PY
-# The code graph's matches close on a tap outside the search and come back when the search is focused or typed in;
-# a tap on a match (inside the search) leaves them open so the pick lands.
+# The code graph's matches close on a tap outside the search and come back on a tap in it (even one that keeps focus),
+# on focus, or on typing; a tap on a match (inside the search) leaves them open so the pick lands.
 node - "$site/code-graph.html" <<'JS' || fail "the code graph's matches do not close on a tap outside the search, or do not come back on focus and typing"
 const page = require('fs').readFileSync(process.argv[2], 'utf8');
 const hits = { hidden: false }, q = { on: {}, addEventListener(t, f) { this.on[t] = f; } }, on = {};
@@ -51,6 +51,7 @@ tap(true); seen.push(hits.hidden === false);
 tap(false); seen.push(hits.hidden === true);
 q.on.focus(); seen.push(hits.hidden === false);
 tap(false); q.on.input(); seen.push(hits.hidden === false);
+tap(false); tap(true); seen.push(hits.hidden === false);
 process.exit(seen.every(Boolean) ? 0 : 1);
 JS
 # The code graph ends, like the detailed map, with a footer naming the repo, version and commit the site was built from.
@@ -81,6 +82,43 @@ const marks = [boxClear([10, 10, 60, 30], [[100, 0, 200, 50]], 300, 200), !boxCl
   !boxClear([280, 10, 330, 30], [], 300, 200), !boxClear([90, 10, 140, 30], [[100, 0, 200, 50]], 300, 200),
   boxClear([50, 10, 100, 30], [[100, 0, 200, 50]], 300, 200)];
 process.exit(moved && kept && none && marks.every(Boolean) ? 0 : 1);
+JS
+# textZones measures the hero's text from the text block's unshifted spot: a block shifted 40px up by the scroll fade
+# (its rect 40px above its offsets) gives the same zones, and a hidden element (no offsetParent) gives none.
+node - "$site/index.html" <<'JS' || fail "the overview measures its hero text with the scroll fade's shift, or counts hidden text"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+eval(page.match(/function textZones[\s\S]*?\n}\n/)[0] + "globalThis.textZones = textZones;");
+const el = (top, shown = true) => ({ offsetParent: shown ? {} : null, getBoundingClientRect: () => ({ left: 16, top, right: 200, bottom: top + 40 }) });
+const block = shift => ({ offsetLeft: 16, offsetTop: 20, parentElement: { offsetLeft: 0, offsetTop: 0 },
+  getBoundingClientRect: () => ({ left: 16, top: 20 + shift }), querySelectorAll: () => [el(60 + shift), el(0, false)] });
+const want = JSON.stringify([[0, 48, 216, 112]]);
+process.exit(JSON.stringify(textZones(block(0))) === want && JSON.stringify(textZones(block(-40))) === want ? 0 : 1);
+JS
+# The terrain is never left blank: run the page's own terrain() in a stand-in browser, resize mid-way through the opening
+# animation, then let the web fonts finish loading; the canvas must be painted after its last clear.
+node - "$site/index.html" <<'JS' || fail "the overview's terrain is left blank after a resize during its opening animation and a late font load"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+const grab = n => page.match(new RegExp("function " + n + "[\\s\\S]*?\\n}\\n"))[0];
+let paints = 0, resize, fontsLoaded;
+const frames = [], timers = [], reduce = false;
+const ctx = new Proxy({}, { get: (t, k) => k === "fillRect" ? () => paints++ : k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
+const canvas = { set width(v) { paints = 0; }, set height(v) {}, getContext: () => ctx };
+const wrap = { offsetLeft: 16, offsetTop: 20, parentElement: { offsetLeft: 0, offsetTop: 0 }, getBoundingClientRect: () => ({ left: 16, top: 20 }),
+  querySelectorAll: () => [{ offsetParent: {}, getBoundingClientRect: () => ({ left: 16, top: 20, right: 300, bottom: 60 }) }] };
+const hero = { clientWidth: 1200, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0 }), querySelector: () => wrap, addEventListener() {} };
+const nodes = { "#top": hero, "#terrain": canvas, "#overlay": { innerHTML: "" }, "#tip": { style: {} }, "#ring": { style: {} } }, $ = s => nodes[s];
+const devicePixelRatio = 1, requestAnimationFrame = f => frames.push(f), cancelAnimationFrame = () => { frames.length = 0; };
+const setTimeout = f => timers.push(f), clearTimeout = () => {}, getComputedStyle = () => ({ getPropertyValue: () => "rgb(1 2 3)" });
+const matchMedia = () => ({ addEventListener() {} }), MutationObserver = class { observe() {} }, ResizeObserver = class { constructor(f) { resize = f; } observe() {} };
+const document = { documentElement: {}, fonts: { ready: new Promise(r => { fontsLoaded = r; }) } };
+eval([/^const GA = .*$/m, /^const hash = .*$/m, /^const pad = .*$/m, /^const esc = .*$/m].map(r => page.match(r)[0]).join("\n") + "\n"
+  + ["density", "isoline", "peak", "textZones", "boxClear", "clearSpot", "terrain"].map(grab).join("") + "globalThis.run = terrain;");
+const comms = Array.from({ length: 8 }, (_, i) => ({ id: i, name: "c" + i, nodes: Array.from({ length: 12 - i }, (_, k) => ({ id: i + "-" + k, label: "n" })) }));
+run({ links: [] }, comms);
+frames.shift()(performance.now() + 300);
+hero.clientWidth = 1000; resize(); timers.shift()();
+fontsLoaded();
+document.fonts.ready.then(() => new Promise(r => setImmediate(r))).then(() => process.exit(paints > 0 ? 0 : 1));
 JS
 # The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
 # prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less

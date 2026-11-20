@@ -493,8 +493,9 @@ $('#all').addEventListener('click', () => { hidden.clear(); renderComms(); apply
 $('#none').addEventListener('click', () => { G.comms.forEach(c => hidden.add(c.id)); renderComms(); applyVisibility(); });
 $('#fit').addEventListener('click', () => net.fit({ animation: { duration: 400 } }));
 $('#q').addEventListener('input', search);
-// A tap outside the search closes its matches (a tap on a match stays inside, so the pick lands); focus or typing brings them back.
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('#hits').hidden = true; });
+// A tap outside the search closes its matches and a tap in it shows them (a tap on a match stays inside, so the pick lands);
+// focus or typing shows them too, for the keyboard.
+document.addEventListener('pointerdown', e => { $('#hits').hidden = !e.target.closest('.find'); });
 for (const ev of ['focus', 'input']) $('#q').addEventListener(ev, () => { $('#hits').hidden = false; });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('#hits [data-id]'); if (b) b.click(); } });
 document.addEventListener('keydown', e => {
