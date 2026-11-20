@@ -21,6 +21,22 @@ head = lambda f: re.search(r"<header\b.*?</header>", open(os.path.join(sys.argv[
 want = {"map.html": ('href="./"', 'href="code-graph.html"'), "code-graph.html": ('href="./"', 'href="map.html"')}
 sys.exit(not all(w in head(f) for f, ws in want.items() for w in ws))
 PY
+# The overview fades sections as they scroll; every rule that does so sits inside one block guarded by
+# prefers-reduced-motion: no-preference and @supports (animation-timeline: view()), so a reader who asked for less
+# motion, or a browser without scroll timelines, sees the whole page at rest.
+python3 -I - "$site/index.html" <<'PY' || fail "the overview's scroll fades are missing or sit outside the reduced-motion and @supports guard"
+import re, sys
+css = open(sys.argv[1], encoding="utf-8").read().split("</style>", 1)[0]
+start = css.find("@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {")
+depth, end = 0, -1
+for i in range(max(start, 0), len(css)):
+    depth += {"{": 1, "}": -1}.get(css[i], 0)
+    if start >= 0 and depth == 0 and css[i] == "}":
+        end = i
+        break
+uses = [m.start() for m in re.finditer(r"animation-timeline:|@keyframes", css)]
+sys.exit(not (start >= 0 and end > start and uses and all(start < u < end for u in uses)))
+PY
 # The overview draws the graph's density as contour lines: a lone peak of 1 on a 5x5 grid of 10px cells crosses level
 # 0.25 three quarters of the way to each neighbour (4 cells, one segment each), and one point's density keeps its mass,
 # peaks on its own cell and spreads 9 cells (three box blurs of radius 3), no further.
