@@ -2,24 +2,44 @@
 # The repo map site is built from the repo's own sources: every skill, hook script, test, top-level folder,
 # workflow stage and orchestrator step is in the map's data, each arrow out of a step with several exits carries its
 # graph.ts "// map:" label (a real arrow, settings filled in), no placeholder is left unfilled, and repo-map.py <dir>
-# writes the map, the code graph (one canvas page with Explain, Affected and Path) and its graph.json as standards-mode
-# pages that link each other by relative paths.
+# writes the overview (index.html, drawn at load from map.json and graph.json, no CDN script), the detailed map
+# (map.html, its data also as map.json), the code graph (one canvas page with Explain, Affected and Path) and its
+# graph.json as standards-mode pages that link each other by relative paths.
 # The site is published as a Claude artifact, so no built copy is committed and no Stop hook asks for a republish.
 . "$(dirname "$0")/lib.bash"
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
-for f in index.html code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
+for f in index.html map.html map.json code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
+# The overview reads the map's and the graph's data when it loads, so a rebuild is all it needs; it loads no CDN script.
+for want in 'fetch("map.json")' 'fetch("graph.json")' 'href="map.html"' 'href="code-graph.html"' "<title>$(get plugin.displayName) Repo Map</title>"; do
+  grep -qF "$want" "$site/index.html" || fail "the overview lost $want"
+done
+! grep -qE '<script[^>]* src=' "$site/index.html" || fail "the overview loads a script from elsewhere"
+grep -qF 'href="./"' "$site/map.html" || fail "the detailed map does not link back to the overview"
+# The overview draws the graph's density as contour lines: a lone peak of 1 on a 5x5 grid of 10px cells crosses level
+# 0.25 three quarters of the way to each neighbour (4 cells, one segment each), and one point's density keeps its mass,
+# peaks on its own cell and spreads 9 cells (three box blurs of radius 3), no further.
+node - "$site/index.html" <<'JS' || fail "the overview's contour lines do not cross where the density meets the level"
+const page = require('fs').readFileSync(process.argv[2], 'utf8');
+eval(page.match(/function isoline[\s\S]*?\n}\n/)[0] + page.match(/function density[\s\S]*?\n}\n/)[0] + "globalThis.isoline = isoline; globalThis.density = density;");
+const g = new Float32Array(25); g[12] = 1;
+const segs = isoline(g, 5, 5, 0.25, 10), ends = segs.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]);
+const ring = segs.length === 4 && ends.every(([x, y]) => (x === 20 && Math.abs(y - 20) === 7.5) || (y === 20 && Math.abs(x - 20) === 7.5));
+const d = density([{ x: 200, y: 120 }], 41, 25, 10, 3), sum = d.reduce((a, b) => a + b, 0);
+const peak = d.indexOf(Math.max(...d)) === 12 * 41 + 20 && Math.abs(sum - 1) < 1e-6 && d[12 * 41 + 29] > 0 && d[12 * 41 + 30] === 0;
+process.exit(ring && peak ? 0 : 1);
+JS
 refuses python3 -I scripts/repo-map.py --build
 # Copied graphify commands quote node names for the shell, so a crafted label stays one word.
 shq=$(grep -m1 '^const shq' "$site/code-graph.html") || fail "the code graph quotes no copied command"
 node -e "$shq; process.exit(shq(\"a'b \$(x)\") === \"'a'\\\\''b \$(x)'\" ? 0 : 1)" || fail "shq does not quote for the shell"
 ! grep -qE 'graphify (explain|affected|path) "\$\{' "$site/code-graph.html" || fail "a copied graphify command puts a node name in double quotes"
 # The CDN scripts carry config's integrity hashes, so a changed file on the CDN does not run.
-grep -qF "$(get integrity.mermaid)" "$site/index.html" || fail "the map's mermaid script has no integrity hash"
+grep -qF "$(get integrity.mermaid)" "$site/map.html" || fail "the map's mermaid script has no integrity hash"
 grep -qF "$(get integrity.vis-network)" "$site/code-graph.html" || fail "the code graph's vis-network script has no integrity hash"
-! grep -qF "{{INTEGRITY:" "$site/index.html" "$site/code-graph.html" || fail "an integrity placeholder was left unfilled"
+! grep -qF "{{INTEGRITY:" "$site/index.html" "$site/map.html" "$site/code-graph.html" || fail "an integrity placeholder was left unfilled"
 # Every map section folds; the orchestrator diagram names each step in words and sits in a section open on load,
 # since the artifact viewer draws diagrams on load and cannot measure one inside a closed section.
-python3 -I - "$site/index.html" <<'PY'
+python3 -I - "$site/map.html" <<'PY'
 import re, sys
 page = open(sys.argv[1], encoding="utf-8").read()
 sections = re.findall(r"<section\b.*?</section>", page, re.S)
@@ -43,17 +63,17 @@ ok = ({n["id"] for n in site["nodes"]} == {n["id"] for n in full["nodes"]} and l
       and os.path.getsize(sys.argv[1]) < 0.85 * os.path.getsize("graphify-out/graph.json"))
 sys.exit(not ok)
 PY
-[ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html " ] || fail "repo-map.py writes a page beyond the map and the one code graph"
+[ "$(ls "$site" | tr '\n' ' ')" = "code-graph.html graph.json index.html map.html map.json " ] || fail "repo-map.py writes a page beyond the overview, the map and the one code graph"
 vis=$(get versions.vis-network) || fail "versions has no vis-network pin"
 for want in "vis-network@$vis" "<title>$(get plugin.displayName) Code Graph</title>" 'data-tab="explain"' 'data-tab="affected"' 'data-tab="path"' 'id="trail"' 'id="file"'; do
   grep -qF "$want" "$site/code-graph.html" || fail "the code graph lost $want"
 done
-for f in index.html code-graph.html; do
+for f in index.html map.html code-graph.html; do
   [ "$(head -c 15 "$site/$f")" = '<!doctype html>' ] || fail "$f has no doctype, so browsers render it in quirks mode"
   grep -q 'name="viewport"' "$site/$f" || fail "$f has no viewport meta"
   ! grep -qE '\{\{[A-Z_]+\}\}|claude\.ai/artifact' "$site/$f" || fail "$f has a placeholder or a claude.ai link"
 done
-grep -qF 'href="code-graph.html"' "$site/index.html" || fail "the map does not link the code graph beside it"
+grep -qF 'href="code-graph.html"' "$site/map.html" || fail "the map does not link the code graph beside it"
 grep -qF 'href="./"' "$site/code-graph.html" || fail "the code graph does not link back to the map"
 grep -qF "'contains', 'method'" "$site/code-graph.html" || fail "the trail does not climb from a function to its file"
 grep -qF 'aside > * { min-width: 0; }' "$site/code-graph.html" || fail "the sidebar lets wide content push past its edge"
@@ -94,13 +114,15 @@ for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do
   ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 || fail "$f is still committed; repo-map.py builds the site"
 done
 ! grep -q 'stop-hook' .claude/settings.json || fail "a Stop hook still asks for a republish"
-python3 -I - "$site/index.html" <<'PY'
+python3 -I - "$site/map.html" "$site/map.json" <<'PY'
 import glob, json, os, re, subprocess, sys
 page = open(sys.argv[1], encoding="utf-8").read()
 fails = []
 if re.search(r"\{\{[A-Z_]+\}\}", page):
     fails.append("a template placeholder was left unfilled")
 d = json.loads(re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+if json.load(open(sys.argv[2], encoding="utf-8")) != d:
+    fails.append("map.json is not the data the detailed map shows")
 def same(what, got, want):
     if set(got) != set(want):
         fails.append("%s: map has %s, repo has %s" % (what, sorted(set(got) - set(want)), sorted(set(want) - set(got))))

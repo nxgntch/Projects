@@ -1,0 +1,364 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap">
+<style>
+/* Template for scripts/repo-map.py: the overview page. It reads map.json and graph.json beside it when it loads, so a rebuild is all it needs. */
+/* Layout: a survey sheet. The code graph opens the page as a full-bleed contour map with numbered survey markers; light editorial sheets follow in a big grotesk with mono instrument labels. */
+:root {
+  --bg: rgb(246 247 243); --ink: rgb(20 23 18); --muted: rgb(88 96 82); --rule: rgb(214 218 207);
+  --field: rgb(78 90 68); --field-ink: rgb(242 243 236); --mark: rgb(169 73 42);
+  --f-display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Martian Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: rgb(14 17 13); --ink: rgb(236 238 231); --muted: rgb(154 163 146); --rule: rgb(39 44 36);
+  --field: rgb(43 51 38); --field-ink: rgb(233 235 226); --mark: rgb(217 121 79); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: rgb(14 17 13); --ink: rgb(236 238 231); --muted: rgb(154 163 146); --rule: rgb(39 44 36);
+  --field: rgb(43 51 38); --field-ink: rgb(233 235 226); --mark: rgb(217 121 79); color-scheme: dark }
+
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--f-display); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--field); }
+.in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-inline: clamp(0px, 2.5vw, 32px); min-width: 0; }
+h1, h2, h3 { margin: 0; font-weight: 500; text-wrap: balance; }
+p { margin: 0; }
+code { font: 400 0.82em var(--f-mono); background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+a { color: inherit; text-underline-offset: 4px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+.label { font: 400 11px/1.4 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.sq { display: inline-block; width: 7px; height: 7px; background: currentColor; margin-right: 10px; vertical-align: 1px; }
+
+/* Hero: the terrain */
+.hero { position: relative; background: var(--field); color: var(--field-ink); height: clamp(600px, 90vh, 900px); overflow: hidden; }
+#terrain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.hero .in { position: relative; height: 100%; box-sizing: border-box; padding-block: 20px 40px; pointer-events: none; }
+.hero .wrap { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 24px; }
+.hero a { pointer-events: auto; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+.brand svg { width: 34px; height: 34px; }
+.bar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px 28px; flex-wrap: wrap; justify-content: flex-end; }
+.bar ul a { font: 400 11.5px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.bar ul a:hover { text-decoration: underline; }
+.side { justify-self: end; align-self: start; width: min(300px, 100%); box-sizing: border-box; display: grid; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--field) 82%, transparent); }
+.key { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid color-mix(in srgb, var(--field-ink) 35%, transparent); display: grid; gap: 6px; }
+.key li { display: grid; grid-template-columns: 2.6ch minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.key .n, .key .ct { font: 500 11px var(--f-mono); font-variant-numeric: tabular-nums; }
+.key .nm { font-size: 13px; line-height: 1.35; }
+.readout { display: grid; grid-template-columns: auto auto; gap: 2px 18px; margin: 0; font: 400 11px/1.6 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.readout dt { opacity: 0.7; } .readout dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.headline { display: grid; gap: 14px; grid-row: 3; align-self: end; }
+.headline .label { color: var(--field-ink); opacity: 0.8; }
+h1 { font-size: clamp(46px, 8.6vw, 132px); line-height: 0.92; letter-spacing: -0.045em; max-width: 12ch; }
+.mk { position: absolute; display: flex; align-items: center; gap: 6px; transform: translate(-5px, -50%); font: 500 11px var(--f-mono); }
+.mk i { width: 10px; height: 10px; box-sizing: border-box; border: 1px solid var(--field-ink); background: radial-gradient(var(--field-ink) 0 2px, transparent 2.5px); }
+.frame { position: absolute; border: 1px solid color-mix(in srgb, var(--field-ink) 75%, transparent); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; box-sizing: border-box; font: 400 11px/1.4 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.tip { position: absolute; z-index: 3; pointer-events: none; background: var(--field-ink); color: var(--field); padding: 8px 10px; font: 400 11px/1.45 var(--f-mono); max-width: 260px; transform: translate(14px, -50%); }
+.tip b { display: block; font-weight: 500; }
+.ring { position: absolute; z-index: 2; width: 14px; height: 14px; border: 1px solid var(--field-ink); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.err { position: absolute; inset: auto 0 50% 0; text-align: center; font: 400 13px var(--f-mono); }
+
+/* Sheets */
+.band { padding-block: clamp(64px, 10vw, 128px); }
+.band + .band { border-top: 1px solid var(--rule); }
+.head { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px 48px; margin-bottom: clamp(36px, 5vw, 64px); }
+h2 { font-size: clamp(30px, 4.4vw, 58px); line-height: 1.02; letter-spacing: -0.035em; max-width: 18ch; }
+.head .lead { grid-column: 2; color: var(--muted); max-width: 60ch; }
+.spread { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; font-size: clamp(15px, 1.7vw, 22px); text-transform: uppercase; letter-spacing: 0.01em; padding-bottom: clamp(48px, 7vw, 96px); }
+.spread b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.statement { font-size: clamp(24px, 3.2vw, 42px); line-height: 1.18; letter-spacing: -0.025em; max-width: 30ch; margin-left: auto; text-indent: 3.5em; }
+.statement em { font-style: normal; color: var(--muted); }
+
+.stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px 28px; }
+.stages li { border-top: 1px solid var(--ink); padding-top: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.stages .num { font: 500 12px var(--f-mono); color: var(--mark); }
+.stages h3 { font-size: 21px; line-height: 1.2; letter-spacing: -0.015em; }
+.stages .skill { font-size: 14px; }
+.stages .out { font-size: 14px; color: var(--muted); }
+
+.skillset { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+.cloud { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1em 1.1em; line-height: 1.3; }
+.cloud button { all: unset; cursor: pointer; padding: 6px 0; font-family: var(--f-display); font-weight: 500; letter-spacing: -0.02em; color: var(--ink); transition: color 0.18s; font-size: clamp(20px, 2.3vw, 28px); }
+.cloud button sup { font: 400 10px var(--f-mono); letter-spacing: 0; color: var(--muted); margin-left: 4px; vertical-align: 0.9em; }
+.cloud button:hover, .cloud button[aria-pressed="true"] { color: var(--mark); }
+.cloud button:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+.detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); border-top: 1px solid var(--ink); padding-top: 16px; display: grid; gap: 12px; min-width: 0; }
+.detail h3 { font-size: 28px; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.detail .desc { font-size: 14px; color: var(--muted); }
+.detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 4px 0 0; font: 400 12px var(--f-mono); }
+.detail dt { color: var(--muted); } .detail dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.terr { list-style: none; margin: 0; padding: 0; display: grid; }
+.terr li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 3.5ch; gap: 24px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.terr .nm { font-size: 16px; overflow-wrap: anywhere; }
+.terr .track { height: 1px; background: var(--rule); position: relative; }
+.terr .fill { position: absolute; left: 0; top: -2px; height: 5px; background: var(--ink); }
+.terr .ct { font: 500 13px var(--f-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.terr .more { color: var(--muted); font: 400 12px var(--f-mono); border-bottom: 0; }
+footer { padding-block: 28px; border-top: 1px solid var(--rule); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+
+@media (max-width: 900px) {
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skillset { grid-template-columns: minmax(0, 1fr); }
+  .detail { position: static; }
+  .head { grid-template-columns: minmax(0, 1fr); } .head .lead { grid-column: 1; }
+}
+@media (max-width: 600px) {
+  .bar ul li.sec { display: none; }
+  .readout { display: none; }
+  .side { align-self: end; justify-self: stretch; width: auto; }
+  .key { border-top: 0; padding-top: 0; }
+  .stages { grid-template-columns: minmax(0, 1fr); }
+  .terr li { grid-template-columns: minmax(0, 1fr) 3.5ch; } .terr .track { display: none; }
+  .statement { text-indent: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head><body>
+
+<header class="hero" id="top">
+  <canvas id="terrain" aria-hidden="true"></canvas>
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+  <div class="in"><div class="wrap">
+    <nav class="bar" aria-label="Page">
+      <a class="brand" href="#top"><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="17" cy="17" rx="15.5" ry="12"/><ellipse cx="18.5" cy="16" rx="9.5" ry="7"/><ellipse cx="20" cy="15.5" rx="3.6" ry="2.6" fill="currentColor"/></svg><span id="brand"></span></a>
+      <ul>
+        <li class="sec"><a href="#workflow">Workflow</a></li>
+        <li class="sec"><a href="#skills">Skills</a></li>
+        <li class="sec"><a href="#communities">Communities</a></li>
+        <li><a href="map.html">Detailed map</a></li>
+        <li><a href="code-graph.html">Code graph</a></li>
+      </ul>
+    </nav>
+    <div class="side"><dl class="readout" id="readout"></dl><ol class="key" id="key" aria-label="Largest communities"></ol></div>
+    <div class="headline"><p class="label" id="eyebrow">Loading the map</p><h1 id="title">&nbsp;</h1></div>
+  </div></div>
+  <div class="tip" id="tip" hidden></div><span class="ring" id="ring" hidden></span>
+</header>
+
+<main>
+  <section class="band"><div class="in"><div class="wrap">
+    <p class="spread" id="spread"></p>
+    <p class="statement" id="statement"></p>
+  </div></div></section>
+
+  <section class="band" id="workflow"><div class="in"><div class="wrap">
+    <div class="head"><p class="label">hooks/contract.md</p><h2 id="wfTitle"></h2></div>
+    <ol class="stages" id="stages"></ol>
+  </div></div></section>
+
+  <section class="band" id="skills"><div class="in"><div class="wrap">
+    <div class="head"><p class="label">skills/*/SKILL.md</p><h2 id="skTitle"></h2><p class="lead">Select one to read what it does. The small number is how many lines its SKILL.md runs to.</p></div>
+    <div class="skillset"><div class="cloud" id="cloud" role="group" aria-label="Skills"></div><aside class="detail" id="detail" aria-live="polite"></aside></div>
+  </div></div></section>
+
+  <section class="band" id="communities"><div class="in"><div class="wrap">
+    <div class="head"><p class="label">graphify-out/graph.json</p><h2 id="cmTitle"></h2><p class="lead">graphify groups the repo's files, functions and ideas into communities. The largest ones form the peaks on the opening map.</p></div>
+    <ol class="terr" id="terr"></ol>
+  </div></div></section>
+</main>
+
+<footer><div class="in"><div class="wrap"><p class="label" id="built"></p><p class="label">Every number here is read from the map and graph data when the page loads.</p></div></div></footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = s => esc(s).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`([^`]+)`/g, "<code>$1</code>");
+const fmt = n => n.toLocaleString("en-US");
+const pad = n => String(n).padStart(2, "0");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const GA = Math.PI * (3 - Math.sqrt(5));
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+
+// Point density on a grid of `cell`-px squares: each point lands on its nearest grid point, then three box blurs of
+// radius r each way approximate a Gaussian. Mass outside the grid is dropped.
+function density(pts, cols, rows, cell, r) {
+  let g = new Float32Array(cols * rows);
+  for (const p of pts) {
+    const i = Math.round(p.x / cell), j = Math.round(p.y / cell);
+    if (i >= 0 && i < cols && j >= 0 && j < rows) g[j * cols + i]++;
+  }
+  for (let pass = 0; pass < 6; pass++) {
+    const out = new Float32Array(g.length), across = pass % 2 === 0, n = across ? cols : rows, step = across ? 1 : cols;
+    for (let k = 0; k < g.length; k++) {
+      const i = across ? k % cols : Math.floor(k / cols);
+      let s = 0;
+      for (let d = -r; d <= r; d++) if (i + d >= 0 && i + d < n) s += g[k + d * step];
+      out[k] = s / (2 * r + 1);
+    }
+    g = out;
+  }
+  return g;
+}
+
+// Marching squares: the segments [x1, y1, x2, y2] in px where the grid crosses level t (grid point i, j sits at i*cell, j*cell).
+function isoline(g, cols, rows, t, cell) {
+  const segs = [];
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+    const a = g[j * cols + i], b = g[j * cols + i + 1], c = g[(j + 1) * cols + i + 1], d = g[(j + 1) * cols + i];
+    if (Math.max(a, b, c, d) < t || Math.min(a, b, c, d) >= t) continue;
+    const hits = [];
+    for (const [u, v, x, y, dx, dy] of [[a, b, i, j, 1, 0], [b, c, i + 1, j, 0, 1], [d, c, i, j + 1, 1, 0], [a, d, i, j, 0, 1]]) {
+      if ((u >= t) !== (v >= t)) { const f = (t - u) / (v - u); hits.push((x + f * dx) * cell, (y + f * dy) * cell); }
+    }
+    for (let k = 0; k + 3 < hits.length; k += 4) segs.push(hits.slice(k, k + 4));
+  }
+  return segs;
+}
+
+Promise.all([fetch("map.json"), fetch("graph.json")])
+  .then(rs => Promise.all(rs.map(r => { if (!r.ok) throw new Error(r.url.split("/").pop() + " returned " + r.status); return r.json(); })))
+  .then(([map, graph]) => render(map, graph))
+  .catch(e => { $("#eyebrow").textContent = "The map data did not load"; $("#overlay").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
+
+function render(map, graph) {
+  const groups = new Map();
+  for (const n of graph.nodes) { if (!groups.has(n.community)) groups.set(n.community, []); groups.get(n.community).push(n); }
+  const comms = [...groups].map(([id, nodes]) => ({ id, nodes, name: nodes[0].community_name || "Community " + id }))
+    .sort((a, b) => b.nodes.length - a.nodes.length);
+  const hookScripts = new Set(map.hooks.map(h => h.script)).size;
+  const desc = map.plugin.description, cut = desc.indexOf(":");
+
+  $("#brand").textContent = map.plugin.displayName;
+  $("#eyebrow").textContent = map.plugin.displayName + " · v" + map.plugin.version;
+  $("#title").textContent = cut > 0 ? desc.slice(0, cut) + "." : desc;
+  $("#readout").innerHTML = [["Nodes", fmt(graph.nodes.length)], ["Links", fmt(graph.links.length)], ["Communities", comms.length], ["Commit", map.built.commit], ["Built", map.built.date]]
+    .map(([k, v]) => "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>").join("");
+  $("#key").innerHTML = comms.slice(0, 5).map((c, i) =>
+    '<li><span class="n">' + pad(i + 1) + '</span><span class="nm">' + esc(c.name) + '</span><span class="ct">' + c.nodes.length + "</span></li>").join("");
+  $("#built").textContent = "Built from " + map.built.commit + " on " + map.built.date + " · v" + map.plugin.version;
+
+  $("#spread").innerHTML = [[map.skills.length, "skills"], [hookScripts, "hook scripts"], [map.tests.length, "tests"], [map.rules.length, "change rules"], [fmt(map.counts.files), "files"]]
+    .map(([n, w]) => "<span><b>" + n + "</b> " + w + "</span>").join("");
+  const rest = cut > 0 ? desc.slice(cut + 1).trim() : "";
+  $("#statement").innerHTML = rest ? "<em>" + esc(map.plugin.displayName) + " brings</em> " + esc(rest) : esc(desc);
+
+  $("#wfTitle").textContent = "The " + map.workflow.length + " stages a session follows";
+  $("#stages").innerHTML = map.workflow.map((s, i) =>
+    '<li><span class="num">' + pad(i + 1) + "</span><h3>" + md(s.stage) + '</h3><p class="skill">' + md(s.skill) + '</p><p class="out">' + md(s.output) + "</p></li>").join("");
+
+  $("#skTitle").textContent = map.skills.length + " skills the agent picks from";
+  $("#cloud").innerHTML = map.skills.map((s, i) =>
+    '<button type="button" data-i="' + i + '" aria-pressed="false">' + esc(s.name) + "<sup>" + s.lines + "</sup></button>").join("");
+  const pick = i => {
+    const s = map.skills[i];
+    document.querySelectorAll(".cloud button").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+    $("#detail").innerHTML = '<p class="label">skills/' + esc(s.name) + '/SKILL.md</p><h3>' + esc(s.name) + "</h3><p>" + md(s.use) + '</p><p class="desc">' + md(s.description) +
+      "</p><dl><dt>Lines</dt><dd>" + s.lines + "</dd><dt>Other files</dt><dd>" + s.files.length + "</dd></dl>";
+  };
+  $("#cloud").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
+  $("#cloud").addEventListener("pointerover", e => { const b = e.target.closest("button"); if (b && e.pointerType === "mouse") pick(+b.dataset.i); });
+  pick(0);
+
+  const top = comms.slice(0, 12), maxC = comms[0].nodes.length;
+  $("#cmTitle").textContent = comms.length + " communities in the code graph";
+  $("#terr").innerHTML = top.map(c => '<li><span class="nm">' + esc(c.name) + '</span><span class="track"><span class="fill" style="width:' + (100 * c.nodes.length / maxC).toFixed(1) + '%"></span></span><span class="ct">' + c.nodes.length + "</span></li>").join("") +
+    (comms.length > top.length ? '<li class="more">+ ' + (comms.length - top.length) + " smaller communities</li>" : "");
+
+  terrain(graph, comms);
+}
+
+function terrain(graph, comms) {
+  const hero = $("#top"), canvas = $("#terrain"), ctx = canvas.getContext("2d"), overlay = $("#overlay");
+  let w, h, pts, byId, links, levels, raf;
+
+  function layout() {
+    w = hero.clientWidth; h = hero.clientHeight;
+    const dpr = devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const wide = w > 700, cx0 = w * (wide ? 0.6 : 0.5), cy0 = h * (wide ? 0.46 : 0.4), rx = w * (wide ? 0.36 : 0.42), ry = h * (wide ? 0.36 : 0.28);
+    // Bigger communities pack tighter, so they rise as taller peaks.
+    const base = Math.min(rx, ry) * 0.2 / Math.pow(comms[0].nodes.length, 0.32), radius = c => base * Math.pow(c.nodes.length, 0.32);
+    const slot = i => { const t = Math.sqrt((i + 0.5) / comms.length), a = i * GA; return [cx0 + Math.cos(a) * t * rx, cy0 + Math.sin(a) * t * ry]; };
+    // The text on the hero, padded: no numbered marker may sit under it.
+    const o = hero.getBoundingClientRect();
+    const zones = [...hero.querySelectorAll(".bar, .side, #eyebrow, #title")].filter(el => el.offsetParent).map(el => {
+      const r = el.getBoundingClientRect(); return [r.left - o.left - 16, r.top - o.top - 12, r.right - o.left + 16, r.bottom - o.top + 12]; });
+    // The largest sits at the centre. The next four take the first spiral slots clear of the text, the centre peak and each other;
+    // the rest fill the remaining slots in a fixed shuffle, so the big peaks spread out.
+    const free = comms.map((c, i) => i).slice(1), at = new Map([[comms[0], 0]]), keep = 1.2 * radius(comms[0]) + 70;
+    comms.slice(1, 5).forEach(c => {
+      const ok = i => { const [x, y] = slot(i);
+        return Math.hypot(x - cx0, y - cy0) > keep && zones.every(z => x + 45 < z[0] || x - 10 > z[2] || y + 10 < z[1] || y - 10 > z[3]) &&
+          [...at.values()].every(j => j === 0 || Math.hypot(x - slot(j)[0], y - slot(j)[1]) > 110); };
+      const i = free.find(ok) ?? free[0];
+      at.set(c, i); free.splice(free.indexOf(i), 1);
+    });
+    comms.slice(5).sort((a, b) => hash("s" + a.id) - hash("s" + b.id)).forEach((c, k) => at.set(c, free[k]));
+    pts = []; byId = new Map();
+    at.forEach((i, c) => {
+      [c.x, c.y] = slot(i);
+      const rc = radius(c), spin = hash(String(c.id)) * 6.283;
+      c.nodes.forEach((n, k) => {
+        const r = rc * Math.sqrt((k + 0.5) / c.nodes.length) * (0.8 + 0.4 * hash(n.id)), ang = k * GA + spin;
+        const p = { x: c.x + Math.cos(ang) * r, y: c.y + Math.sin(ang) * r, n, c };
+        pts.push(p); byId.set(n.id, p);
+      });
+    });
+    links = graph.links.map(l => [byId.get(l.source), byId.get(l.target)]).filter(([a, b]) => a && b);
+    const cell = 4, cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
+    const g = density(pts, cols, rows, cell, Math.round(Math.max(10, w / 95) / cell)), top = Math.max(...g);
+    levels = Array.from({ length: 18 }, (_, k) => isoline(g, cols, rows, top * (k + 1) / 19, cell));
+    callouts();
+  }
+
+  function callouts() {
+    const c0 = comms[0], xs = c0.nodes.map(n => byId.get(n.id).x), ys = c0.nodes.map(n => byId.get(n.id).y), m = 22;
+    const box = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m];
+    let html = '<div class="frame" style="left:' + box[0] + "px;top:" + box[1] + "px;width:" + (box[2] - box[0]) + "px;height:" + (box[3] - box[1]) + 'px"><span>' +
+      "01 · " + c0.nodes.length + " nodes</span><span><i class=\"sq\"></i>Largest community</span></div>";
+    comms.slice(1, 5).forEach((c, i) => { html += '<div class="mk" style="left:' + c.x + "px;top:" + c.y + 'px"><i></i>' + pad(i + 2) + "</div>"; });
+    overlay.innerHTML = html;
+  }
+
+  function draw(p) {
+    const ink = getComputedStyle(document.documentElement).getPropertyValue("--field-ink").trim(), n = levels.length;
+    ctx.clearRect(0, 0, w, h); ctx.strokeStyle = ink; ctx.fillStyle = ink;
+    ctx.globalAlpha = 0.06 * p; ctx.lineWidth = 0.6; ctx.beginPath();
+    for (const [a, b] of links) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    ctx.stroke();
+    levels.forEach((segs, i) => {
+      const a = Math.max(0, Math.min(1, p * (n + 4) - i)); if (!a) return;
+      ctx.globalAlpha = a * (0.14 + 0.55 * i / n); ctx.lineWidth = i > n * 0.7 ? 1.25 : 0.85;
+      ctx.beginPath();
+      for (const s of segs) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 0.55 * p;
+    for (const q of pts) ctx.fillRect(q.x - 0.8, q.y - 0.8, 1.6, 1.6);
+    ctx.globalAlpha = 1;
+  }
+
+  function intro() {
+    if (reduce) return draw(1);
+    const t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 1800); draw(1 - Math.pow(1 - p, 3)); if (p < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  }
+
+  layout(); intro();
+  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (hero.clientWidth === w && hero.clientHeight === h) return; cancelAnimationFrame(raf); layout(); draw(1); }, 150); }).observe(hero);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw(1));
+  new MutationObserver(() => draw(1)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  const tip = $("#tip"), ring = $("#ring");
+  hero.addEventListener("pointermove", e => {
+    const r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = null, bd = 196;
+    for (const q of pts) { const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = q; } }
+    tip.hidden = ring.hidden = !best;
+    if (!best) return;
+    ring.style.left = best.x + "px"; ring.style.top = best.y + "px";
+    tip.style.left = Math.min(best.x, w - 280) + "px"; tip.style.top = best.y + "px";
+    tip.innerHTML = "<b>" + esc(best.n.label) + "</b>" + esc(best.c.name);
+  });
+  hero.addEventListener("pointerleave", () => { tip.hidden = ring.hidden = true; });
+}
+</script>
+</body></html>
