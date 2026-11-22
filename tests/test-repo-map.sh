@@ -253,7 +253,11 @@ page = open(sys.argv[1], encoding="utf-8").read()
 fails = []
 if re.search(r"\{\{[A-Z_]+\}\}", page):
     fails.append("a template placeholder was left unfilled")
-d = json.loads(re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+raw = re.search(r'<script id="repo-map-data" type="application/json">(.*?)</script>', page, re.S).group(1)
+d = json.loads(raw)
+# HTML's script-data states let "<!--" then "<script" keep the tag's own </script> from closing it (seen in Chromium 157).
+if "<" in raw:
+    fails.append("the map's inline data holds a raw <, which can end its script tag early (<!-- then <script)")
 if json.load(open(sys.argv[2], encoding="utf-8")) != d:
     fails.append("map.json is not the data the detailed map shows")
 def same(what, got, want):

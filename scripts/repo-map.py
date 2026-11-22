@@ -222,7 +222,7 @@ def main(argv):
     page = TEMPLATE.read_text(encoding="utf-8")
     page = page.replace("{{TITLE}}", html.escape("%s Detailed Map" % d["plugin"]["displayName"]))
     page = page.replace("{{MERMAID}}", html.escape(mermaid(d["orchestrator"]), quote=False))
-    page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
+    page = page.replace("{{DATA}}", json.dumps(d, ensure_ascii=False).replace("<", "\\u003c"))
     (out / "map.html").write_text(integrity(page, cfg["integrity"]), encoding="utf-8")
     (out / "map.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
     (out / "index.html").write_text(ATLAS.read_text(encoding="utf-8").replace(
