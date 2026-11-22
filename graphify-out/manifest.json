@@ -90,10 +90,10 @@
     "semantic_hash": "acab2016bab791292aa5ffdf1e677fc5"
   },
   "hooks/superpowers-session-start.sh": {
-    "mtime": 1795329618.0606093,
-    "seen": 1795329797.03607,
-    "ast_hash": "8771e8bf52ce02f14d4a5e53a5131ea4",
-    "semantic_hash": "8771e8bf52ce02f14d4a5e53a5131ea4"
+    "mtime": 1795330074.2885313,
+    "seen": 1795330114.0092006,
+    "ast_hash": "9e15532abc90378f579072aca46a1e5d",
+    "semantic_hash": "9e15532abc90378f579072aca46a1e5d"
   },
   "orchestrator/baseline/check.py": {
     "mtime": 1795107450.5208507,
@@ -438,10 +438,10 @@
     "semantic_hash": "854586d634130b1821807ea984e7ecf7"
   },
   "tests/test-session-start.sh": {
-    "mtime": 1795329618.0646093,
-    "seen": 1795329797.0361733,
-    "ast_hash": "fcfe75629cc502086c9913967ecb92e6",
-    "semantic_hash": "fcfe75629cc502086c9913967ecb92e6"
+    "mtime": 1795330050.568635,
+    "seen": 1795330114.0093098,
+    "ast_hash": "765208442cd4d41628e60766daa77e06",
+    "semantic_hash": "765208442cd4d41628e60766daa77e06"
   },
   "tests/test-single-copy.sh": {
     "mtime": 1795107450.5351102,
