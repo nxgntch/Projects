@@ -120,7 +120,8 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule)
 
 @media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  aside { max-height: none; overflow: visible; padding-block: 10px; gap: 8px; border-bottom: 1px solid var(--rule); }
+  aside { max-height: none; overflow: visible; padding-block: 6px 10px; gap: 8px; border-bottom: 1px solid var(--rule); }
+  .strip { padding-bottom: 0; }   /* the counts sit 6px above the buttons, as on the code graph */
   aside .label, .search kbd { display: none; }
   aside .search { order: 1; }
   .links { justify-content: flex-end; }
@@ -260,9 +261,9 @@ const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*(
 const nodeLink = (id, label) => id ? `<a href="code-graph.html#${encodeURIComponent(id)}">${label}</a>` : label;
 const p = D.plugin;
 
-$("title").textContent = `${p.displayName} detailed map`;
+$("title").textContent = `${p.displayName} Detailed Map`;
 $("lead").textContent = p.description;
-$("stats").innerHTML = [[D.counts.files, "tracked files"], [D.skills.length, "skills"], [D.hooks.length, "hooks wired"], [D.tests.length, "test scripts"]]
+$("stats").innerHTML = [[D.counts.files, "tracked"], [D.skills.length, "skills"], [D.hooks.length, "hooks"], [D.tests.length, "test scripts"]]
   .map(([n, label]) => `<b>${esc(n)}</b> ${label}`).join(" · ");
 
 // Every element with class "f" is one filterable entry; the filter matches its whole text, collapsed details included.
