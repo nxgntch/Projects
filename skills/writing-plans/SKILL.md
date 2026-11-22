@@ -220,6 +220,8 @@ After writing the complete plan, check it against the spec with fresh eyes. This
 
 **6. Assertions:** Grep the repo for each assertion's expected text; if anything besides the thing under test produces it, the assertion can never fail, so pick text only that thing produces. Run each failing-test step's command against the unchanged code and paste the failure line it printed under that step's `Expected:`: it must be the message the plan expects, not a silent exit (under a shell test's `set -e`, a failing command substitution stops the test before its `fail` line). A test that passes today: apply its named break, run it, see it fail, restore.
 
+**7. Tool facts:** every flag, path, syntax or behaviour of another tool a step or test relies on comes from that tool's help, docs or source read while planning, named with its version in the plan; a pattern's test cases come from that source, not from the pattern. A remembered fact is a question to check, not a step.
+
 Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
 ## Files

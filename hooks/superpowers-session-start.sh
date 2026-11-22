@@ -72,11 +72,14 @@ hooks_record() {
 observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 
-# A session opened at the parent of this plugin's repo skips the repo's own SessionStart setup, so its tests would never run.
+# A session opened at the parent of this plugin's repo skips the repo's own SessionStart setup, so its tests would never run:
+# turn its hooks on here, as that setup would (an agent in auto mode may be refused the command), else name the step.
 for g in "${CURSOR_PROJECT_DIR:-.}"/*/.githooks/pre-push; do
   r=${g%/.githooks/pre-push}
-  [ -f "$r/hooks/contract.md" ] && ! git -C "$r" config core.hooksPath >/dev/null 2>&1 &&
-    contract_content="${contract_content}"$'\n'"[setup] $r: git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks; install graphify per its README section \"Using it with graphify\""
+  [ -f "$r/hooks/contract.md" ] && ! git -C "$r" config core.hooksPath >/dev/null 2>&1 || continue
+  if git -C "$r" config core.hooksPath .githooks 2>/dev/null; then m="turned its git hooks on (core.hooksPath .githooks), as its own session setup did not run"
+  else m="git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks"; fi
+  contract_content="${contract_content}"$'\n'"[setup] $r: $m; install graphify per its README section \"Using it with graphify\""
 done
 
 # Through cat when there is one: on Windows + Git Bash the host can close stdout before printf

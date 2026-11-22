@@ -34,7 +34,7 @@ paged when it breaks.
   processes at once), judge scale against it, and say what you assumed.
 - Trace the main flows end to end (data in, stored, out). Read fully: user
   input, money, auth, data writes, background jobs, state shared between processes.
-- Big repo: go deep where a mistake costs most, not file by file; say what you did not read.
+- Big repo: go deep where a mistake costs most, not file by file; say what you did not read. To split the read across subagents, load projects:dispatching-parallel-agents first.
 
 ### 2. Look for
 
@@ -53,7 +53,8 @@ paged when it breaks.
      few lines can
    - yagni: interface with one implementation, factory with one product,
      pass-through wrapper
-   - merge: near-copies that must change together
+   - merge: near-copies that must change together; list how they differ (a
+     guard, an error branch), since the merged code keeps each site's behaviour
    - split: one function or class doing unrelated jobs (how to split:
      `../ponytail-review/references/findings.md`)
 

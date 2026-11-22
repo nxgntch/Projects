@@ -96,6 +96,11 @@ expect(screen.getByTestId('sidebar-mock')).toBeInTheDocument();
 **your human partner's correction:** "Are we testing the behavior of a
 mock?"
 
+**Tests that run git clear git's repo variables.** A git hook run from a linked
+worktree exports `GIT_DIR` and friends, so a test's own `git` commands would act
+on the real repository: unset every name `git rev-parse --local-env-vars` prints
+before the test makes its repos.
+
 **Mock at the right level.** Learn every side effect of the real method
 before replacing it; mock the slow or external operation and keep what
 the test depends on real. When unsure, run the test against the real
