@@ -46,7 +46,7 @@ Review like the senior developer who will be paged when this change breaks.
    - reuse: the repo already has this helper (name the path)
    - stdlib / native: the platform already does it; a new dependency for a few lines
    - yagni: abstraction with one implementation, config nobody sets
-   - merge: near-copies that must change together
+   - merge: near-copies that must change together; name each difference between them (a guard, an error branch) and keep it at its own site
    - split: one function doing unrelated jobs (how to split: `references/findings.md`)
 
 ### 3. Output

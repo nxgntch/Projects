@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .githooks/pre-push, the repo's one test gate: it passes when every test passes, fails and prints the
 # output of any test that fails, and refuses to run over uncommitted changes. Alongside the tests a stand-in claude reviews the commits
-# the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict or no VERDICT line stops the push; no claude, a failing one or no change skips the review; a failing test stops it.
+# the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict or no VERDICT line stops the push and leaves the review in the git dir's pre-push-review.md; no claude, a failing one or no change skips the review; a failing test stops it.
 # Files under graphify-out/ are named in the review, not shown. The prompt lists the docs (dated specs aside) that name a changed file.
 # New work on the last push of a branch the remote deleted (its pull request merged or closed, fetched or not) is refused unless rebuilt on origin/<plugin.branch>.
 . "$(dirname "$0")/lib.bash"
@@ -41,6 +41,9 @@ has "$out" "docs/spaces.md: scripts/my tool.sh"; lacks "$out" "docs/specs/old.md
 lacks "$out" "graphify-out/GRAPH_REPORT.md: "   # generated text is not a doc to check
 FAKE_REVIEW=$'x\n**VERDICT: BLOCK**' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_REVIEW=$'x\nVERDICT: BLOCK.' exits 1 bash "$ROOT/.githooks/pre-push"
+# A BLOCK leaves the whole review on disk and names it, so findings survive a pipe filtered to the verdict line.
+out=$(FAKE_REVIEW=$'finding: the thing\nVERDICT: BLOCK' bash "$ROOT/.githooks/pre-push" 2>&1) && fail "a BLOCK review let the push through: $out"
+saved=$(git rev-parse --absolute-git-dir)/pre-push-review.md; has "$out" "$saved"; has "$(cat "$saved" 2>&1)" "finding: the thing"
 FAKE_QUIET=1 FAKE_REVIEW="no verdict here" exits 1 bash "$ROOT/.githooks/pre-push"; has "$out" "the review gave no VERDICT line; push stopped."
 git tag -a -m rel v1; printf 'refs/tags/v1 %s refs/tags/v1 %s\n' "$(git rev-parse v1)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "an annotated tag on HEAD was refused"
 other=$(git rev-parse HEAD~1)

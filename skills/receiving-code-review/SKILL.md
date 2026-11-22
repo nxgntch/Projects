@@ -19,6 +19,8 @@ Evaluate review feedback on its technical merit before implementing any of it.
 
 ## Method
 
+A blocking automated review (a pre-push model review) is feedback like any other: read all of its findings and answer them before the gate runs again.
+
 ### The response pattern
 
 1. READ: the complete feedback without reacting

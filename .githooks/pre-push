@@ -59,8 +59,10 @@ wait "$rp" || {
 }
 review=$(cat "$rf")
 echo "$review"
+# Kept on disk, so a pipe filtered down to the verdict line still leaves the findings to read.
+saved=$(git rev-parse --absolute-git-dir)/pre-push-review.md; cp "$rf" "$saved"
 case "${review##*VERDICT: }" in
   PASS*) ;;
-  BLOCK*) echo "pre-push: the review found blocking issues; push stopped."; exit 1 ;;
-  *) echo "pre-push: the review gave no VERDICT line; push stopped."; exit 1 ;;
+  BLOCK*) echo "pre-push: the review found blocking issues; push stopped. Read and answer them ($saved) before pushing again: a model review can pass the same commit next time."; exit 1 ;;
+  *) echo "pre-push: the review gave no VERDICT line; push stopped. Its text: $saved"; exit 1 ;;
 esac

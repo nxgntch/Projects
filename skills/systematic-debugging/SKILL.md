@@ -66,6 +66,7 @@ Find the root cause of a bug before attempting any fix.
 
 1. **Create a failing test case** - MUST have before fixing. Simplest reproduction: automated test, or a one-off script if there's no framework. Use the `projects:test-driven-development` skill for writing proper failing tests.
 2. **Implement a single fix** for the root cause. ONE change at a time. No "while I'm here" improvements, no bundled refactoring.
+   Then grep every other place that runs the operation that failed (each pull, write or parse of the same kind): fix it there too, or write down why it is safe. Give each way out of the fixed block (success, each failure, each early exit) a test that fails without the fix there.
 3. **Verify the fix:** test passes, no other tests broken, issue actually resolved. Use the `projects:verification-before-completion` skill before claiming success.
 4. **If the fix doesn't work:** STOP and count how many fixes you've tried.
    - Fewer than 3: return to Phase 1 and re-analyze with the new information.
@@ -76,6 +77,7 @@ Find the root cause of a bug before attempting any fix.
    - Each fix reveals new shared state/coupling/problem in a different place
    - Fixes require "massive refactoring" to implement
    - Each fix creates new symptoms elsewhere
+   - Each fix to a matcher or parser of another language (shell, SQL, HTML) opens the next hole: switch to an allow-list of exact safe forms that refuses everything else
 
    **STOP and question fundamentals:**
    - Is this pattern fundamentally sound?

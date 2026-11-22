@@ -14,7 +14,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
 3. Independent, but they share state (edit the same files, use the same resources) and would interfere? Dispatch sequential agents.
 4. Independent and parallel-safe? Dispatch in parallel. Good fits: 3+ test files failing with different root causes; subsystems broken independently; each problem understandable without the others.
 5. Don't dispatch in parallel for exploratory debugging (you don't know what's broken yet) or when understanding requires seeing the full system state.
-6. Cap how many agents run at once (about 10; seen once: ~25 background agents hit the account's rate limit and were killed mid-task). Dispatch the rest in waves as earlier ones finish.
+6. Cap how many agents run at once (about 10; seen once: ~25 background agents hit the account's rate limit and were killed mid-task). Dispatch the rest in waves as earlier ones finish. When the remaining usage is unknown, start with 2-3 and widen only after one finishes.
 
 ## Method
 

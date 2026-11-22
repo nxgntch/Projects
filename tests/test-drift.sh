@@ -464,6 +464,8 @@ load=$n; for s in $(get checks.budgets.codingLoad.skills); do
   load=$((load + $(wc -c < "skills/$s/SKILL.md")))
 done
 [ "$load" -le "$(get checks.budgets.codingLoad.chars)" ] || fail "a coding session loads $load chars (session start plus checks.budgets.codingLoad.skills), over checks.budgets.codingLoad.chars"
+# The numbers the budgets are checked against, printed so a report quotes these rather than a count made another way.
+echo "budget: session start $n of $(get checks.budgets.sessionStartChars), coding load $load of $(get checks.budgets.codingLoad.chars)"
 # plan-inject.sh at its largest (a plan line twice the cap): the cap plus its fixed header and footer, a separate limit from the session-start total.
 cap=$(default_of PWF_INJECT_BYTES); N=$(mktemp -d "$TMP/XXXXXX")
 printf '# T\n## Goal\n%s\n### Phase 1\n**Status:** in_progress\n' "$(python3 -I -c "print('q' * $((cap * 2)))")" > "$N/task_plan.md"
@@ -478,6 +480,7 @@ n=$(for f in skills/*/SKILL.md; do
   awk '/^---$/ { if (++fm == 2) exit; next } /^description:/ { on = 1; print; next } on && /^[[:space:]]/ { print; next } { on = 0 }' "$f"
 done | wc -c)
 [ "$n" -le "$(get checks.budgets.descriptionChars)" ] || fail "skill descriptions total $n chars, over checks.budgets.descriptionChars"
+echo "budget: skill descriptions $n of $(get checks.budgets.descriptionChars)"
 [ -n "$(get checks.budgets.fileChars.path)" ] || fail "checks.budgets.fileChars is missing or empty; the per-file budgets would silently stop"
 [ "$(get checks.budgets.fileChars.path | wc -l)" = "$(get checks.budgets.fileChars.chars | wc -l)" ] || fail "every checks.budgets.fileChars entry needs a path and chars"
 while IFS=$'\t' read -r f max; do

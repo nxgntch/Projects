@@ -12,7 +12,7 @@ Context is RAM, the filesystem is disk: important state goes to disk.
 ## Rules
 
 1. Never start a complex task without `task_plan.md`.
-2. **2-Action Rule:** after every 2 view/browser/search operations, save key findings to file.
+2. **Save as you find:** write each finding, or each lead ruled out, to findings.md before the next read; at most 4 view/browser/search operations pass without a line there ("read X, Y: nothing" counts).
 3. Re-read the plan before major decisions.
 4. After each phase: status `in_progress` → `complete`, refresh `## Next Step`, log errors, note files touched.
 5. Log ALL errors in the plan; never repeat a failed action unchanged. 3 strikes: diagnose & fix → different approach → rethink and update the plan → escalate to the user.
