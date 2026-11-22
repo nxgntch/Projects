@@ -17,14 +17,22 @@ c=$(cd "$N" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["
 lacks "$c" "## Code graph"; has "$c" "## Implementation (ponytail)"; lacks "$c" "## Planning on disk"
 # A session opened at the parent of this repo's clone skips the clone's own SessionStart setup: the hook turns the clone's
 # git hooks on itself (an agent in auto mode may be refused that command) and says so, once.
-W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/p"; mkdir "$W/p/.githooks" "$W/p/hooks"; touch "$W/p/.githooks/pre-push" "$W/p/hooks/contract.md"
+W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/p"; git -C "$W/p" remote add origin "https://github.com/$(get plugin.repo).git"; mkdir "$W/p/.githooks" "$W/p/hooks"; touch "$W/p/.githooks/pre-push" "$W/p/hooks/contract.md"
 c=$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
 has "$c" "./p: turned its git hooks on"; has "$c" "README section \"Using it with graphify\""
 [ "$(git -C "$W/p" config core.hooksPath)" = .githooks ] || fail "session start left ./p's git hooks off"
 lacks "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "git hooks"
 # When the write fails (here a held config lock), the step is named instead.
-git init -q "$W/q"; mkdir "$W/q/.githooks" "$W/q/hooks"; touch "$W/q/.githooks/pre-push" "$W/q/hooks/contract.md" "$W/q/.git/config.lock"
+git init -q "$W/q"; git -C "$W/q" remote add origin "git@github.com:$(get plugin.repo).git"; mkdir "$W/q/.githooks" "$W/q/hooks"; touch "$W/q/.githooks/pre-push" "$W/q/hooks/contract.md" "$W/q/.git/config.lock"
 has "$(cd "$W" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')" "./q: git hooks are off (its own session setup did not run): git -C ./q config core.hooksPath .githooks"
+# A repo can copy those two files but not its clone's origin: one with another owner, or none, is only named.
+X=$(mktemp -d "$TMP/XXXXXX"); git init -q "$X/r"; git -C "$X/r" remote add origin https://github.com/another-owner/Projects; git init -q "$X/s"
+for d in r s; do mkdir "$X/$d/.githooks" "$X/$d/hooks"; touch "$X/$d/.githooks/pre-push" "$X/$d/hooks/contract.md"; done
+c=$(cd "$X" && bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
+for d in r s; do
+  has "$c" "./$d: git hooks are off (its own session setup did not run): git -C ./$d config core.hooksPath .githooks"
+  ! git -C "$X/$d" config core.hooksPath >/dev/null || fail "session start turned on ./$d's git hooks, whose origin is not the plugin repo's owner"
+done
 # A /clear or compact start forgets what the gates asked this session (the context that held the answers is gone or
 # condensed); a plain start, other sessions and an input with no session id lose nothing.
 for g in pwf-verify-gate pwf-code-gate pwf-observer-gate pwf-review-gate; do mkdir -p "$XDG_CACHE_HOME/$g"; touch "$XDG_CACHE_HOME/$g/sc" "$XDG_CACHE_HOME/$g/other"; done

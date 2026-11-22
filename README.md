@@ -361,7 +361,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 
 - `plan-inject.sh`: the open plan at session start.
 - `session-start.sh`: wraps `plan-inject.sh` for Cursor.
-- `superpowers-session-start.sh`: the contract, and a line naming a clone of this repo one folder down whose git hooks are off; a start after `/clear` or a compaction also forgets what the gates, the no-plan nudge and the observer's stop check asked that session, and the gates count only skills loaded since; every start removes gate and nudge marks, hook records and clear/compact cuts older than 30 days, and the first one records the session's git hooks for `verify-gate.sh`.
+- `superpowers-session-start.sh`: the contract; for a clone of this repo one folder down whose git hooks are off, it turns them on when the clone's origin has this plugin repo's owner, and names the command when it does not or cannot; a start after `/clear` or a compaction also forgets what the gates, the no-plan nudge and the observer's stop check asked that session, and the gates count only skills loaded since; every start removes gate and nudge marks, hook records and clear/compact cuts older than 30 days, and the first one records the session's git hooks for `verify-gate.sh`.
 - `post-tool-use.sh`: the progress reminder after edits.
 - `stop.sh`: the stop gate: a phase in progress, or 5+ edits and no plan.
 - `review-gate.sh`: refuses the first merge of a pull request (a merge tool call, `gh pr merge`, or a `gh api` write to `pulls/<n>/merge`) until requesting-code-review is loaded.
@@ -373,6 +373,6 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 The gates (`review-gate.sh`, `verify-gate.sh`, `code-gate.sh` and `observe.sh`'s gate) run in Claude Code and Codex only: the Cursor installer leaves them out. Codex's hook docs name no Skill tool, so there each gate asks once whatever was loaded, and `observe.sh`'s gate and per-skill lookup never fire; `code-gate.sh` reads the files a Codex `apply_patch` names, and with no project folder set the gates take the `cwd` Codex sends as the project. Cursor's hook tool names include no Skill tool either, so the per-skill lookup does not run there.
 
 Changing this repo? Follow [`AGENTS.md`](AGENTS.md): it lists what to update
-together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves; one opened in the parent folder says when they're off).
+together, and `git config core.hooksPath .githooks` turns on the pre-commit and pre-push checks (Claude Code sessions here do it themselves; one opened in the parent folder turns them on for a clone whose origin has this repo's owner, and names the command otherwise).
 
 Settings (environment variables): see [`docs/settings.md`](docs/settings.md).

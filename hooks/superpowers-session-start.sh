@@ -74,10 +74,14 @@ observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|com
 
 # A session opened at the parent of this plugin's repo skips the repo's own SessionStart setup, so its tests would never run:
 # turn its hooks on here, as that setup would (an agent in auto mode may be refused the command), else name the step.
+# Only for a clone whose origin has the plugin repo's owner: a repo can copy these files, not the origin its cloner chose.
+cfg=$(<"$SCRIPT_DIR/../config/config.json"); re='"repo":[[:space:]]*"([^/"]+)/'; owner=
+[[ $cfg =~ $re ]] && owner=${BASH_REMATCH[1]}
 for g in "${CURSOR_PROJECT_DIR:-.}"/*/.githooks/pre-push; do
   r=${g%/.githooks/pre-push}
   [ -f "$r/hooks/contract.md" ] && ! git -C "$r" config core.hooksPath >/dev/null 2>&1 || continue
-  if git -C "$r" config core.hooksPath .githooks 2>/dev/null; then m="turned its git hooks on (core.hooksPath .githooks), as its own session setup did not run"
+  o=$(git -C "$r" remote get-url origin 2>/dev/null) || o=; o=${o%/}; o=${o%.git}; o=${o%/*}; o=${o##*[/:]}
+  if [ "$o" = "$owner" ] && git -C "$r" config core.hooksPath .githooks 2>/dev/null; then m="turned its git hooks on (core.hooksPath .githooks), as its own session setup did not run"
   else m="git hooks are off (its own session setup did not run): git -C $r config core.hooksPath .githooks"; fi
   contract_content="${contract_content}"$'\n'"[setup] $r: $m; install graphify per its README section \"Using it with graphify\""
 done
