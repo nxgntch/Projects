@@ -77,7 +77,7 @@ Find the root cause of a bug before attempting any fix.
    - Each fix reveals new shared state/coupling/problem in a different place
    - Fixes require "massive refactoring" to implement
    - Each fix creates new symptoms elsewhere
-   - Each fix to a matcher or parser of another language (shell, SQL, HTML) opens the next hole: switch to an allow-list of exact safe forms that refuses everything else
+   - Each fix to a matcher or parser of another language (shell, SQL, HTML) opens the next hole: the fix to propose in that discussion is an allow-list of exact safe forms that refuses everything else
 
    **STOP and question fundamentals:**
    - Is this pattern fundamentally sound?
