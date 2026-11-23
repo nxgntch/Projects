@@ -15,10 +15,17 @@ done
 { read -r branch; read -r specs; } < <(python3 -I -c 'import json; c = json.load(open("config/config.json")); print(c["plugin"]["branch"]); print(c["paths"]["specs"])')
 # HEAD built on the last push of a branch the remote no longer has (its pull request merged or closed; git push never
 # fetches the merge) needs a force-push once moved onto origin/$branch, unless it is already rebuilt there.
-# shortcut: a pruned tracking ref, or a merged branch the remote kept, gets through; a fetch here would catch both.
+# shortcut: a pruned tracking ref gets through (a merged branch the remote kept is caught below); a fetch here would catch it.
 if [ -n "$NEW" ] && old=$(git rev-parse -q --verify "refs/remotes/${1:-origin}/$NEW") && git merge-base --is-ancestor "$old" HEAD 2>/dev/null &&
   ! { git merge-base --is-ancestor "$old" "origin/$branch" && git merge-base --is-ancestor "origin/$branch" HEAD; } 2>/dev/null; then
   echo "pre-push: the remote no longer has $NEW, last pushed at $old (its pull request merged or closed): fetch origin/$branch, then git rebase --onto origin/$branch $old if $old is now in origin/$branch (merged), else git rebase origin/$branch (closed), and open a new pull request."; exit 1
+fi
+# The remote kept the branch after its pull request merged: its last push came into origin/$branch through a merge (not
+# on origin/$branch's own line, as a branch just cut from it is), so new commits on it reach no pull request.
+# shortcut: an unfetched merge, a squash or a rebase merge gets through; a fetch here would catch the first.
+if [ -n "$PUSHED" ] && git merge-base --is-ancestor "$PUSHED" "origin/$branch" 2>/dev/null &&
+  ! git rev-list --first-parent "origin/$branch" | grep -qx "$PUSHED" && ! git merge-base --is-ancestor "origin/$branch" HEAD 2>/dev/null; then
+  echo "pre-push: $PUSHED, this branch's last push, is already merged into origin/$branch, so new commits here reach no pull request: git rebase origin/$branch, then push and open a new pull request."; exit 1
 fi
 rf=; BASE=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)}
 if ! command -v claude >/dev/null || [ -z "$BASE" ] || git diff --quiet "$BASE" HEAD; then

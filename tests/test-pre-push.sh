@@ -3,7 +3,7 @@
 # output of any test that fails, and refuses to run over uncommitted changes. Alongside the tests a stand-in claude reviews the commits
 # the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict or no VERDICT line stops the push and leaves the review in the git dir's pre-push-review.md; no claude, a failing one or no change skips the review; a failing test stops it.
 # Files under graphify-out/ are named in the review, not shown. The prompt lists the docs (dated specs aside) that name a changed file.
-# New work on the last push of a branch the remote deleted (its pull request merged or closed, fetched or not) is refused unless rebuilt on origin/<plugin.branch>.
+# New work on the last push of a branch the remote deleted (its pull request merged or closed, fetched or not) is refused unless rebuilt on origin/<plugin.branch>, and so is new work on a merged branch the remote kept.
 . "$(dirname "$0")/lib.bash"
 exec </dev/null   # git feeds the hook the pushed refs and closes stdin; a test without a push has none
 mkdir -p "$TMP/bin" "$TMP/repo/tests" "$TMP/repo/config"; cd "$TMP/repo"; git init -q
@@ -66,6 +66,14 @@ git update-ref refs/remotes/origin/z "$merge"   # a stale tracking ref HEAD does
 printf 'refs/heads/z %s refs/heads/z %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "refused a new branch reusing a deleted branch's name"
 git update-ref "refs/remotes/origin/$b" HEAD   # rebuilt on origin/<plugin.branch>, the merged branch goes
 printf 'refs/heads/y %s refs/heads/y %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "refused a merged branch rebuilt on origin/$b"
+# The same when the remote kept the branch: its last push (HEAD~1) came into origin/<plugin.branch> through a merge, so
+# a new commit on it reaches no pull request; once that merge is in HEAD (rebuilt on it), the push goes.
+kept=$(git commit-tree -p "$main" -p HEAD~1 -m "merge pull request" "$(git rev-parse "$main^{tree}")"); git update-ref "refs/remotes/origin/$b" "$kept"
+out=$(printf 'refs/heads/k %s refs/heads/k %s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD~1)" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "pushed onto a merged branch the remote kept: $out"
+has "$out" "already merged into origin/$b"
+on=$(git commit-tree -p HEAD~1 -m "main moves on" "$(git rev-parse "$main^{tree}")")   # HEAD~1 on its own line: a branch cut from it
+git update-ref "refs/remotes/origin/$b" "$on"
+printf 'refs/heads/k %s refs/heads/k %s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD~1)" | bash "$ROOT/.githooks/pre-push" >/dev/null || fail "refused a branch cut from origin/$b"
 git update-ref "refs/remotes/origin/$b" "$main"
 FAKE_REVIEW=$'**blocking** a.sh:1 wrong\nVERDICT: BLOCK' exits 1 bash "$ROOT/.githooks/pre-push"
 has "$out" "a.sh:1 wrong"; has "$out" "push stopped"
