@@ -177,12 +177,12 @@ if [[ $INPUT =~ $re ]]; then
         printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
         [ -n "$names" ] || continue
       fi
-      # A command naming the hooks folder (whole path parts, quotes and backslashes dropped, a -f<path> or --opt=<path> a
-      # write) passes only as a read: git add or status (diff, log and show can write through --output), the commit or push
+      # A command naming the hooks folder (whole path parts, quotes dropped, escapes resolved as bash does, a -f<path> or
+      # --opt=<path> a write) passes only as a read: git add or status (diff, log and show can write through --output), the commit or push
       # itself (a message is data), a git config in the allow-list's plain forms above (no --file), gh pr create, cat, ls,
       # head, tail or grep, with no redirect (one to an unquoted /dev/null, or a 2>&1, aside) or command substitution. A
       # write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message splits it, so such a message
-      # naming the folder is refused too, as is one with a < or > touching the folder's name or no space before its
+      # naming the folder is refused too, as are one stuck to its flag (-m.githooks/x) and one with a < or > touching the folder's name or no space before its
       # >/dev/null; a path that never names the folder (cd .git && rm hooks/x, a variable, a glob) is caught only at the
       # next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
