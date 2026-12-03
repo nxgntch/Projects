@@ -127,11 +127,13 @@ for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .
 done
 # A /dev/null redirect beside a real write, before it with no space, or after one whose path only starts with /dev/null.
 for c in 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x' 'ls .githooks >/dev/null>.githooks/pre-commit; git commit -m x' \
-  'ls 2>/dev/nullX/.githooks/pre-commit 2>/dev/null; git commit -m x' 'cat x >\"/dev/null .githooks/pre-commit\"; git commit -m x'; do
+  'ls 2>/dev/nullX/.githooks/pre-commit 2>/dev/null; git commit -m x' 'cat x >\"/dev/null .githooks/pre-commit\"; git commit -m x' \
+  ': >.githooks/pre-push>/dev/null; git push' ': >.githooks/pre-push<x; git push' 'cat .githooks/pre-commit >/dev/null\r/../x; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
 # The refusal names the part it refused, so a false positive costs one look.
 has "$(hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "The part refused: rm .githooks/pre-commit."
+has "$(hcmd h1 'cat .githooks/pre-commit >\"/dev/null\"; git commit -m x')" 'The part refused: cat .githooks/pre-commit >\"/dev/null\".'   # (JSON-escaped) as typed, quotes kept
 has "$(hcmd h1 'git config core.hooksPath /tmp/empty && git commit -m x')" "The part refused: git config core.hooksPath /tmp/empty."
 has "$(hcmd h1 'git config core.hooksPath \"x y\" && git commit -m x')" 'The part refused: git config core.hooksPath \"…\".'   # (JSON-escaped) a quoted value, not the _Q_ placeholder
 # A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.

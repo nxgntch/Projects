@@ -181,16 +181,17 @@ if [[ $INPUT =~ $re ]]; then
       # git add or status (diff, log and show can write through --output), the commit or push itself (a message is data),
       # a git config (judged by the allow-list above), gh pr create, cat, ls, head, tail or grep, with no redirect (one to an unquoted /dev/null aside) or
       # command substitution. A write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message
-      # splits it, so such a message naming the folder is refused too; a path that never names the folder (cd .git && rm
+      # splits it, so such a message naming the folder is refused too, as is a read ending in >/dev/null 2>&1 (the & splits
+      # off a bare 2>); a path that never names the folder (cd .git && rm
       # hooks/x, a variable, a glob) is caught only at the next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$CMD" || :
-      nul='[[:space:]][0-9]?>>?[[:space:]]*/dev/null[[:space:]]'   # an unquoted redirect to /dev/null writes nothing; spaces on both sides, so any copy of a match is one
+      nul='[[:blank:]][0-9]?>>?[[:blank:]]*/dev/null[[:blank:]]'   # an unquoted redirect to /dev/null writes nothing; blanks (bash's word breaks; a CR is not one) on both sides, so any copy of a match is one
       for q in "${hsegs[@]}"; do
-        s=${q//[\"\']/}; read -r -a words <<< "$s"; hit=; wr=; t=" $q "
+        s=${q//[\"\']/}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
         while [[ $t =~ $nul ]]; do t=${t/"${BASH_REMATCH[0]}"/ }; done
-        for x in "${words[@]}"; do x=${x##*[<>]}; y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; done   # a --opt=<hooks path> writes there
-        [ -z "$hit" ] || { [ -z "$wr" ] && [[ $s =~ $okre && $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$s"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
+        for x in "${words[@]}"; do y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; done   # a --opt=<hooks path> writes there
+        [ -z "$hit" ] || { [ -z "$wr" ] && [[ $s =~ $okre && $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
