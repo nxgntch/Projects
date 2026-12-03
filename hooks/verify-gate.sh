@@ -158,7 +158,7 @@ if [[ $INPUT =~ $re ]]; then
       fi
       shopt -u nocasematch
       [ -z "$v" ] || hooks_hold "$v" || w=1
-      [ -z "$w" ] || { read -r p <<< "$s"; deny_tool "$ONE $p."; exit 0; }
+      [ -z "$w" ] || { read -r p <<< "$s"; deny_tool "$ONE ${p//_Q_/\"…\"}."; exit 0; }   # a quoted value shows as "…"
     done
   fi
   while IFS= read -r s; do [ -z "$s" ] || api_commit "$s"; done <<< "$SLUGS"

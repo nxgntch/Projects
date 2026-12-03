@@ -129,6 +129,7 @@ has "$(hcmd h1 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x'
 # The refusal names the part it refused, so a false positive costs one look.
 has "$(hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "The part refused: rm .githooks/pre-commit."
 has "$(hcmd h1 'git config core.hooksPath /tmp/empty && git commit -m x')" "The part refused: git config core.hooksPath /tmp/empty."
+has "$(hcmd h1 'git config core.hooksPath \"x y\" && git commit -m x')" 'The part refused: git config core.hooksPath \"…\".'   # (JSON-escaped) a quoted value, not the _Q_ placeholder
 # A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
 start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
 start "$H/p" h2 clear; has "$(hrun h2)" "git hooks changed"; hooks_on
@@ -261,7 +262,7 @@ printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P
 has "$(CLAUDE_PROJECT_DIR="$P" run s82 verified 'gh api graphql -F query=@m.graphql')" "git hooks never run"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s83 verified 'gh api graphql -F query=@q.graphql')" = "{}" ] || fail "a GraphQL query file was refused"
 # With a commit or push in the call, a command naming the hooks folder passes only as a read (git add/status, the commit
-# itself, git config, gh pr create, cat, ls, head, tail, grep, no redirect; diff, log and show can write via --output): a redirect over a hook, a quoted path or a cd into the folder is refused.
+# itself, git config, gh pr create, cat, ls, head, tail, grep, no redirect but to /dev/null; diff, log and show can write via --output): a redirect over a hook, a quoted path or a cd into the folder is refused.
 for c in 'echo > .githooks/pre-commit; git commit -m x' 'rm \".githooks/pre-commit\"; git commit -m x' 'cd .githooks && rm pre-commit && cd .. && git commit -m x' 'printf x >.githooks/pre-push; git push'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
