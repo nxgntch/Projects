@@ -122,9 +122,9 @@ if [[ $INPUT =~ $re ]]; then
   # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
-  # JN: $1 with each backslash-newline joined as bash does: not once the line so far holds a # comment (quotes aside).
+  # JN: $1 with each backslash-newline joined as bash does: not once the line so far holds a # comment (quotes and escapes aside).
   joinc() { local r=$1 h c; JN=; while [[ $r == *$'\\\n'* ]]; do h=${r%%$'\\\n'*}; r=${r#*$'\\\n'}
-    [[ $h == *$'\n'* ]] && c=${h##*$'\n'} || c=${JN##*$'\n'}$h; while [[ $c =~ $qre ]]; do c=${c/"${BASH_REMATCH[0]}"/_Q_}; done
+    [[ $h == *$'\n'* ]] && c=${h##*$'\n'} || c=${JN##*$'\n'}$h; while [[ $c =~ $qre ]]; do c=${c/"${BASH_REMATCH[0]}"/_Q_}; done; c=${c//\\?/_}   # x\ # is one word
     [[ $c =~ (^|[[:space:]\;\&\|\(])# ]] && JN+=$h$'\n' || JN+=$h; done; JN+=$r; }
   e=$'\x01'; Q=${Q//\\\\/$e}; joinc "$Q"; Q=$JN; Q=${Q//\\[[:space:];&|]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ is one backslash, a continued line joins (not after a # comment), an escaped blank or ;&| is a quoted part, another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand

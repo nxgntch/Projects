@@ -160,7 +160,8 @@ done
 for c in 'ls .githooks # note\\\nrm .githooks/pre-commit; git commit -m x' 'cat .githooks/pre-commit # x\\\nchmod -x .githooks/pre-push; git push' \
   'git add .githooks/pre-commit # x\\\nchmod -x .githooks/pre-commit && git commit -m x' 'git config --get core.hooksPath # x\\\ngit config core.hooksPath /tmp/evil; git push' \
   'git -C .githooks config --file pre-commit a.b c; git commit -m x' 'git config --fil .githooks/pre-commit a.b c; git commit -m x' \
-  "rm .githooks/pre-commit; git c''ommit -m x" 'ls .githooks # c\\\ncp evil/pre-commit \\\ncat .githooks; git commit -m x'; do
+  "rm .githooks/pre-commit; git c''ommit -m x" 'ls .githooks # c\\\ncp evil/pre-commit \\\ncat .githooks; git commit -m x' \
+  'cp evil/pre-commit x\\ #\\\nls .githooks/; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
 o=$(hcmd h1 'git add \\\n.githooks/pre-commit && git commit -m x'); [ "$o" = "{}" ] || fail "a continued git add naming a hook was refused: $o"
