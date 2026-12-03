@@ -66,8 +66,8 @@ if [[ $INPUT =~ $re ]]; then
     match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
-  R=${CMD//$'\\\n'/}; R=${R//\\/}   # escapes dropped, continued lines joined: git com\mit is a commit to bash
-  COMMIT=; [[ $CMD =~ $re || $R =~ $re ]] && COMMIT=1
+  J=${CMD//$'\\\n'/}; J=${J//\\/}   # escapes dropped, continued lines joined: git com\mit is a commit to bash
+  COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
   # one to the checkout's own repo (no repo in sight); other gh api writes (issues, pull requests) commit nothing and pass.
@@ -108,7 +108,7 @@ if [[ $INPUT =~ $re ]]; then
     API=1; SLUGS+=$s2$nl
   done
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
-  shopt -s nocasematch; [[ -n $COMMIT$API || $R == *core.hookspath* ]] || pass; shopt -u nocasematch
+  shopt -s nocasematch; [[ -n $COMMIT$API || $J == *core.hookspath* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…") or

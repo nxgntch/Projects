@@ -81,7 +81,8 @@ for a in reset new; do
 done
 # Turning the hooks off in git's config skips them too, with or without a commit in the same command; setting or reading the path does not.
 for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x' \
-  'git config unset core.hooksPath' 'git config --unset --local core.hooksPath' 'git config unset --all core.hooksPath; git push' 'git config set --local core.hooksPath /dev/null'; do
+  'git config unset core.hooksPath' 'git config --unset --local core.hooksPath' 'git config unset --all core.hooksPath; git push' 'git config set --local core.hooksPath /dev/null' \
+  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path'; do
   out=$(run s40 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
 for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"' \
