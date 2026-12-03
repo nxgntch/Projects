@@ -122,7 +122,11 @@ if [[ $INPUT =~ $re ]]; then
   # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
-  e=$'\x01'; Q=${Q//\\\\/$e}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ is one backslash, a continued line joins (but not after a # comment: both readings are checked), an escaped blank or ;&| is a quoted part, another escape drops its backslash
+  # JN: $1 with each backslash-newline joined as bash does: not once the line so far holds a # comment (quotes aside).
+  joinc() { local r=$1 h c; JN=; while [[ $r == *$'\\\n'* ]]; do h=${r%%$'\\\n'*}; r=${r#*$'\\\n'}
+    [[ $h == *$'\n'* ]] && c=${h##*$'\n'} || c=${JN##*$'\n'}$h; while [[ $c =~ $qre ]]; do c=${c/"${BASH_REMATCH[0]}"/_Q_}; done
+    [[ $c =~ (^|[[:space:]\;\&\|\(])# ]] && JN+=$h$'\n' || JN+=$h; done; JN+=$r; }
+  e=$'\x01'; Q=${Q//\\\\/$e}; joinc "$Q"; Q=$JN; Q=${Q//\\[[:space:];&|]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ is one backslash, a continued line joins (not after a # comment), an escaped blank or ;&| is a quoted part, another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
@@ -190,7 +194,7 @@ if [[ $INPUT =~ $re ]]; then
       # .githooks | xargs cp x) is caught only at the
       # next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
-      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'[ \t][0-9]?>&[0-9]+[ \t;&|\n]'   # as bash: a continued line joins (or not, after a # comment: both readings), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
+      C=${CMD//\\\\/$e}; joinc "$C"; C=$JN; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'[ \t][0-9]?>&[0-9]+[ \t;&|\n]'   # as bash: a continued line joins (not after a # comment), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
       while [[ $C =~ $dup ]]; do C=${C/"${BASH_REMATCH[0]}"/" ${BASH_REMATCH[0]: -1}"}; done   # quoted: an & in a replacement is the match
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$C" || :
       nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
