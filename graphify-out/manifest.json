@@ -780,16 +780,16 @@
     "semantic_hash": "fae772f45288aceffaaa7501abddcf06"
   },
   "skills/task-observer/references/file-format.md": {
-    "mtime": 1794109353.505902,
-    "seen": 1794109866.1878731,
-    "ast_hash": "9ffb1b5e9e2ddac25212607f8862681f",
-    "semantic_hash": "9ffb1b5e9e2ddac25212607f8862681f"
+    "mtime": 1796335260.730717,
+    "seen": 1796335325.5079107,
+    "ast_hash": "0cf36a479e19135ba6e86c5ed274bed6",
+    "semantic_hash": "0cf36a479e19135ba6e86c5ed274bed6"
   },
   "skills/task-observer/references/review.md": {
-    "mtime": 1796324699.2421424,
-    "seen": 1796325139.2474234,
-    "ast_hash": "07d34e53402f6b9c28ced8a3ac4c392a",
-    "semantic_hash": "07d34e53402f6b9c28ced8a3ac4c392a"
+    "mtime": 1796335233.5318513,
+    "seen": 1796335325.5079114,
+    "ast_hash": "840bc65428c1be56690ea8c741c40d38",
+    "semantic_hash": "840bc65428c1be56690ea8c741c40d38"
   },
   "skills/task-observer/references/signals.md": {
     "mtime": 1794033232.0237055,
@@ -1068,16 +1068,16 @@
     "semantic_hash": "19d61ec7746e8029be4690570595670a"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1796325402.8711085,
-    "seen": 1796325410.4367485,
-    "ast_hash": "1566868088ed52bfe057222890e4b130",
-    "semantic_hash": "1566868088ed52bfe057222890e4b130"
+    "mtime": 1796335265.8352685,
+    "seen": 1796335325.5078425,
+    "ast_hash": "8dd666a357f0fecc32b87349e7d18fb2",
+    "semantic_hash": "8dd666a357f0fecc32b87349e7d18fb2"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1796325251.2228277,
-    "seen": 1796325327.4263885,
-    "ast_hash": "5b5005fa963a147793eb4bfa619a0879",
-    "semantic_hash": "5b5005fa963a147793eb4bfa619a0879"
+    "mtime": 1796335193.4883468,
+    "seen": 1796335325.5079098,
+    "ast_hash": "3e3b330a5c932579526e51ca8f2b2e3c",
+    "semantic_hash": "3e3b330a5c932579526e51ca8f2b2e3c"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1796324265.5319319,
