@@ -122,10 +122,14 @@ for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks
   out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
 done
 for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x' \
-  'ls .githooks 2>/dev/null; git commit -m x' 'cat .githooks/pre-commit >/dev/null && git commit -m x'; do
+  'ls .githooks 2>/dev/null; git commit -m x' 'cat .githooks/pre-commit >/dev/null && git commit -m x' 'ls .githooks > /dev/null; git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
-has "$(hcmd h1 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x')" "in the same call"   # a /dev/null redirect beside a real write
+# A /dev/null redirect beside a real write, before it with no space, or after one whose path only starts with /dev/null.
+for c in 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x' 'ls .githooks >/dev/null>.githooks/pre-commit; git commit -m x' \
+  'ls 2>/dev/nullX/.githooks/pre-commit 2>/dev/null; git commit -m x' 'cat x >\"/dev/null .githooks/pre-commit\"; git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 # The refusal names the part it refused, so a false positive costs one look.
 has "$(hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "The part refused: rm .githooks/pre-commit."
 has "$(hcmd h1 'git config core.hooksPath /tmp/empty && git commit -m x')" "The part refused: git config core.hooksPath /tmp/empty."
