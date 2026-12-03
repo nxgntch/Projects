@@ -164,6 +164,12 @@ for c in 'ls .githooks # note\\\nrm .githooks/pre-commit; git commit -m x' 'cat 
   'cp evil/pre-commit x\\ #\\\nls .githooks/; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A lone backslash at the end stays a literal one: the two readings of the text are not joined through it.
+has "$(hcmd h1 'git config core.hooksPath \\\n/tmp/evil; git commit -m x; git config --get core.hooksPath \\')" "in the same call"
+# A long -<letters> word is split at most where the folder's name is in it: the gate stays under its timeout.
+long=$(printf 'x%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
+[ "$(hcmd h1 "echo -$long; git commit -m x")" = "{}" ] || fail "the gate refused a long -x word"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long -x word"; }
 # A hooks folder whose name starts with a letter: -f<path> (-zf too) still names it.
 git init -q "$H/q"; mkdir -p "$H/q/hooks"; cp "$H/p/.githooks/"* "$H/q/hooks/"; git -C "$H/q" config core.hooksPath hooks; start "$H/q" h9
 for c in 'git config -fhooks/pre-commit a.true x; git commit -m x' 'git config -zfhooks/pre-commit a.true x; git commit -m x' 'cp evil -thooks; git commit -m x'; do
