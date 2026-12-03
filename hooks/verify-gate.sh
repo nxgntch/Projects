@@ -199,9 +199,10 @@ if [[ $INPUT =~ $re ]]; then
       for q in "${hsegs[@]}"; do
         s=${q//\\\\/$e}; s=${s//[\"\'\\]/}; s=${s//$e/\\}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
         while [[ $t =~ $nul ]]; do t=${t/"${BASH_REMATCH[0]}"/ }; done
-        for x in "${words[@]}"; do [[ $x == *"$rel"* ]] || continue; y=${x#--*=}; [[ $y =~ ^-[[:alpha:]] ]] && y=${y#-}   # a --opt=<hooks path> or -f<hooks path> (-zf too) writes there
-          while [[ ! ( $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ) ]]; do [[ $x == -[[:alpha:]]* && $y == [[:alpha:]]?* ]] || continue 2; y=${y#?}; done   # each split of -zfhooks/x
-          hit=1; [ "$y" = "$x" ] || wr=1
+        for x in "${words[@]}"; do [[ $x == *"$rel"* ]] || continue
+          if [[ $x == -[[:alpha:]]* ]]; then   # -f<hooks path> (-zf too) writes there; the name is matched literally (quoted)
+            [[ $x =~ ^-[[:alpha:]]+"$rel"(/|$) || $x == */"$rel" || $x == */"$rel"/* ]] && { hit=1; wr=1; }
+          else y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; fi   # a --opt=<hooks path> writes there
         done
         rd=; if [ -n "$hit" ]; then [[ $s =~ $okre ]] && rd=1 || { shopt -s nocasematch; [[ $s =~ $setre || $s =~ $readre ]] && rd=1; shopt -u nocasematch; }; fi   # git config: only the allow-list's plain forms
         [ -z "$hit" ] || { [ -z "$wr" ] && [ -n "$rd" ] && [[ $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
