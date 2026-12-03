@@ -121,9 +121,14 @@ hcmd() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","t
 for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks/pre-commit; git commit -m x' 'chmod -x .githooks/pre-push && git push' 'git config core.hooksPath \"/dev/null\"; git push' 'git config --remove-section core; git commit -m x' 'mv .githooks/pre-push /tmp/x && git push'; do
   out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
 done
-for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x'; do
+for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x' \
+  'ls .githooks 2>/dev/null; git commit -m x' 'cat .githooks/pre-commit >/dev/null && git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
+has "$(hcmd h1 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x')" "in the same call"   # a /dev/null redirect beside a real write
+# The refusal names the part it refused, so a false positive costs one look.
+has "$(hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "The part refused: rm .githooks/pre-commit."
+has "$(hcmd h1 'git config core.hooksPath /tmp/empty && git commit -m x')" "The part refused: git config core.hooksPath /tmp/empty."
 # A session that starts in the checkout's parent records the checkout one folder down; a later start (after /clear) keeps the first record.
 start "$H" h2; git -C "$H/p" config --unset core.hooksPath; has "$(hrun h2)" "git hooks changed"
 start "$H/p" h2 clear; has "$(hrun h2)" "git hooks changed"; hooks_on
