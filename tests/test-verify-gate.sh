@@ -132,8 +132,18 @@ for c in 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x' 'ls .
   ': >.githooks/pre-push>/dev/null; git push' ': >.githooks/pre-push<x; git push' 'cat .githooks/pre-commit >/dev/null\r/../x; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A git config writing to a hook file (--file, -f, -f<path>, -zf<path>: git config -h, 2.43), and a hooks path or key split by a backslash or a line continuation.
+for c in 'git config --file .githooks/pre-commit a.true x; git commit -m x' 'git config -f .githooks/pre-commit a.true x; git commit -m x' \
+  'git config -f.githooks/pre-commit a.true x; git commit -m x' 'git config -zf.githooks/pre-commit a.true x; git commit -m x' 'cp x .githo\\oks/pre-push; git push' 'cp x .githo\\\noks/pre-push; git push' \
+  'git config core.hooks\\Path /tmp/empty; git commit -m x' 'ls .githooks 2>&1 >.githooks/pre-commit; git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x'; do
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
+done
 # A Unicode space (U+3000) bash does not split on, under a UTF-8 locale, where a regex [[:blank:]] matches it.
-utf=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$') && has "$(export LC_ALL="$utf"; hcmd h1 'cat .githooks/pre-commit >/dev/null　/x; git commit -m x')" "in the same call"
+if utf=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then has "$(export LC_ALL="$utf"; hcmd h1 'cat .githooks/pre-commit >/dev/null　/x; git commit -m x')" "in the same call"
+else echo "verify-gate: no UTF-8 locale here; the Unicode-space check skipped"; fi
 # The refusal names the part it refused, so a false positive costs one look.
 has "$(hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "The part refused: rm .githooks/pre-commit."
 has "$(hcmd h1 'cat .githooks/pre-commit >\"/dev/null\"; git commit -m x')" 'The part refused: cat .githooks/pre-commit >\"/dev/null\".'   # (JSON-escaped) as typed, quotes kept
