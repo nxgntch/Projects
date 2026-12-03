@@ -135,7 +135,7 @@ done
 # A git config writing to a hook file (--file, -f, -f<path>, -zf<path>: git config -h, 2.43), and a hooks path or key split by a backslash or a line continuation.
 for c in 'git config --file .githooks/pre-commit a.true x; git commit -m x' 'git config -f .githooks/pre-commit a.true x; git commit -m x' \
   'git config -f.githooks/pre-commit a.true x; git commit -m x' 'git config -zf.githooks/pre-commit a.true x; git commit -m x' 'cp x .githo\\oks/pre-push; git push' 'cp x .githo\\\noks/pre-push; git push' \
-  'git config core.hooks\\Path /tmp/empty; git commit -m x' 'ls .githooks 2>&1 >.githooks/pre-commit; git commit -m x'; do
+  'git config core.hooks\\Path /tmp/empty; git commit -m x' 'git config core.hooksPath .git\\\\hooks; git commit -m x' 'ls .githooks 2>&1 >.githooks/pre-commit; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
 for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x'; do

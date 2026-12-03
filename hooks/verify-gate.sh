@@ -41,7 +41,7 @@ api_commit() {
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
   local v=$1 f top was names d any=
-  # setre admits only letters, digits and . _ / + -, so this sees plain paths (a ~ or $PWD value never gets here: the hook
+  # setre admits only letters, digits and . _ / + - (escapes resolved first, as bash does), so this sees plain paths (a ~ or $PWD value never gets here: the hook
   # cannot know what the shell expands it to); a _Q_ in one is a quoted part.
   case $v in *_Q_*) return 1 ;; esac   # a quote anywhere in it
   input_sid || SID=
@@ -116,11 +116,11 @@ if [[ $INPUT =~ $re ]]; then
   # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
   # command other than a plain read on the hooks folder (see the record loop). shortcut: a hooks path reached through a
   # variable or a glob, or changed by git itself (checkout, restore, stash pop), is seen only at the next call's commit or push.
-  # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
-  # continued line joins, and a newline ends a command like `;`.
+  # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then escapes
+  # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
-  Q=${Q//$'\\\n'/}; Q=${Q//\\/}; Q=${Q//$'\n'/;}   # as bash does outside quotes: a continued line joins, an escape drops its backslash
+  e=$'\x01'; Q=${Q//\\\\/$e}; Q=${Q//$'\\\n'/}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ is one backslash, a continued line joins, another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
@@ -139,7 +139,7 @@ if [[ $INPUT =~ $re ]]; then
   # redirect allowed) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
   # recorded), so turning the hooks on passes. Anything else is refused, since a pattern cannot read shell reliably: an
   # unset, an option with a value, a comment, a value with anything but letters, digits and . _ / + - (a quote anywhere,
-  # an escape, a backtick, a glob, ~ or $).
+  # a backslash left after escapes are resolved (\\), a backtick, a glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
@@ -148,7 +148,7 @@ if [[ $INPUT =~ $re ]]; then
     reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
     readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
-    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, escape, backtick, glob, ~ or $
+    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, backslash, backtick, glob, ~ or $
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=
       if [[ $s =~ $gitcfg && ( $s == *core.hookspath* || $s =~ $section ) ]]; then
@@ -186,15 +186,15 @@ if [[ $INPUT =~ $re ]]; then
       # >/dev/null; a path that never names the folder (cd .git && rm hooks/x, a variable, a glob) is caught only at the
       # next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
-      C=${CMD//$'\\\n'/}; dup=$'[ \t][0-9]?>&[0-9]+([ \t;|]|$)'   # bash joins a continued line; a 2>&1 copies a stream and writes no file
+      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/}; C=${C//$e/\\\\}; dup=$'[ \t][0-9]?>&[0-9]+([ \t;|]|$)'   # bash joins a continued line; a 2>&1 copies a stream and writes no file
       while [[ $C =~ $dup ]]; do C=${C/"${BASH_REMATCH[0]}"/ ${BASH_REMATCH[1]}}; done
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$C" || :
       nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
       for q in "${hsegs[@]}"; do
-        s=${q//[\"\'\\]/}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
+        s=${q//\\\\/$e}; s=${s//[\"\'\\]/}; s=${s//$e/\\}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
         while [[ $t =~ $nul ]]; do t=${t/"${BASH_REMATCH[0]}"/ }; done
         for x in "${words[@]}"; do y=${x#--*=}; [[ $y =~ ^-[[:alpha:]]+(.+) ]] && y=${BASH_REMATCH[1]}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; done   # a --opt=<hooks path> or -f<hooks path> (-zf too) writes there
-        shopt -s nocasematch; [[ $s =~ $okre || $s =~ $setre || $s =~ $readre ]] && rd=1 || rd=; shopt -u nocasematch   # git config: only the allow-list's plain forms
+        [[ $s =~ $okre ]] && rd=1 || { shopt -s nocasematch; [[ $s =~ $setre || $s =~ $readre ]] && rd=1 || rd=; shopt -u nocasematch; }   # git config: only the allow-list's plain forms
         [ -z "$hit" ] || { [ -z "$wr" ] && [ -n "$rd" ] && [[ $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
       done
       now=$(hooks_state "$top") || continue
