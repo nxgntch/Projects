@@ -66,7 +66,7 @@ if [[ $INPUT =~ $re ]]; then
     match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
-  J=${CMD//$'\\\n'/}; J=${J//\\/}   # escapes dropped, continued lines joined: git com\mit is a commit to bash
+  J=${CMD//$'\\\n'/}; J=${J//[\\\"\']/}   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash
   COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
@@ -122,7 +122,7 @@ if [[ $INPUT =~ $re ]]; then
   # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
-  e=$'\x01'; Q=${Q//\\\\/$e}; Q=${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ is one backslash, a continued line joins, an escaped blank or ;&| is a quoted part, another escape drops its backslash
+  e=$'\x01'; Q=${Q//\\\\/$e}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ is one backslash, a continued line joins (but not after a # comment: both readings are checked), an escaped blank or ;&| is a quoted part, another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
@@ -179,16 +179,18 @@ if [[ $INPUT =~ $re ]]; then
         printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
         [ -n "$names" ] || continue
       fi
-      # A command naming the hooks folder (whole path parts, quotes dropped, escapes resolved as bash does, a -f<path> or
+      # A command naming the hooks folder (whole path parts, quotes dropped, escapes resolved as bash does outside quotes, a -f<path> or
       # --opt=<path> a write) passes only as a read: git add or status (diff, log and show can write through --output), the commit or push
       # itself (a message is data), a git config in the allow-list's plain forms above (no --file), gh pr create, cat, ls,
       # head, tail or grep, with no redirect (one to an unquoted /dev/null, or a 2>&1, aside) or command substitution. A
       # write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message splits it, so such a message
       # naming the folder is refused too, as are one stuck to its flag (-m.githooks/x) and one with a < or > touching the folder's name or no space before its
-      # >/dev/null; a path that never names the folder (cd .git && rm hooks/x, a variable, a glob, a NAME=<path> word) is caught only at the
+      # >/dev/null; a path that never names the folder (cd .git && rm hooks/x, a variable, a glob, a NAME=<path> word, $'…' quoting, another
+      # case on a case-insensitive disk), a write split off by a quoted ; or | (cp ";cat" .githooks/x) or fed by a read (ls
+      # .githooks | xargs cp x) is caught only at the
       # next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
-      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'[ \t][0-9]?>&[0-9]+[ \t;&|\n]'   # as bash: a continued line joins, an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
+      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'[ \t][0-9]?>&[0-9]+[ \t;&|\n]'   # as bash: a continued line joins (or not, after a # comment: both readings), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
       while [[ $C =~ $dup ]]; do C=${C/"${BASH_REMATCH[0]}"/" ${BASH_REMATCH[0]: -1}"}; done   # quoted: an & in a replacement is the match
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$C" || :
       nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
