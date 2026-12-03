@@ -75,6 +75,6 @@ Before a factual claim from an observation enters a skill ("X is always Y", a sc
 
 ## Constraints
 
-- Change observation files only in `status`, `parked_until`, `resolved` and `resolution`, except to correct a `skill:` or `proposes_skill:` recorded wrongly (say so in `resolution:`), and to give an entry left open after a tried, dropped change one `**Update YYYY-MM-DD (review):**` paragraph and a `reference:` to its evidence.
+- Change observation files only in `status`, `parked_until`, `resolved` and `resolution`, except to correct a `skill:` or `proposes_skill:` recorded wrongly (say so in `resolution:`), and to give an entry left open after a tried, dropped change one `**Update YYYY-MM-DD (review):**` paragraph per review and a `reference:` to its evidence (one already set: save beside it).
 - Create no new skills in a review: list candidates for the user. The one exception is a `<skill>-extras` companion the user chose in step 2.
 - Unsure how to integrate an observation: skip it and say so in the summary.

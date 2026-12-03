@@ -141,6 +141,25 @@ done
 for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
+# An escaped space, tab, ; & or | is part of the word to bash: the hooks path is no longer the folder.
+for c in 'git config core.hooksPath .githooks\\ ; git commit -m x' 'git config core.hooksPath .githooks\\;x; git commit -m x' \
+  'git config core.hooksPath .githooks\\|x && git commit -m x' 'git config core.hooksPath .githooks\\&x && git commit -m x' \
+  'git config core.hooksPath .githooks\\\t&& git commit -m x' 'rm .githooks/pre-commit; git com\\mit -m x' 'rm .githooks/pre-commit; git com\\\nmit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
+for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
+done
+# A stream copy at the very end does not hide an earlier write through >&<path>; an escaped ; does not split a write off.
+for c in 'mkdir -p 1; ls >&1/../.githooks/pre-commit; git commit -m x >&1' 'cp /tmp/pre-commit x\\;cat .githooks/; git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+# A hooks folder whose name starts with a letter: -f<path> (-zf too) still names it.
+git init -q "$H/q"; mkdir -p "$H/q/hooks"; cp "$H/p/.githooks/"* "$H/q/hooks/"; git -C "$H/q" config core.hooksPath hooks; start "$H/q" h9
+for c in 'git config -fhooks/pre-commit a.true x; git commit -m x' 'git config -zfhooks/pre-commit a.true x; git commit -m x' 'cp evil -thooks; git commit -m x'; do
+  has "$(hcmd h9 "$c")" "in the same call"
+done
 # A Unicode space (U+3000) bash does not split on, under a UTF-8 locale, where a regex [[:blank:]] matches it.
 if utf=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then has "$(export LC_ALL="$utf"; hcmd h1 'cat .githooks/pre-commit >/dev/null　/x; git commit -m x')" "in the same call"
 else echo "verify-gate: no UTF-8 locale here; the Unicode-space check skipped"; fi
