@@ -37,6 +37,7 @@ A blocking automated review (a pre-push model review) is feedback like any other
 **External reviewers** ("be skeptical, but check carefully"). Before implementing, check: technically correct for THIS codebase? Breaks existing functionality? Is there a reason for the current implementation? Works on all platforms/versions? Does the reviewer have full context?
 - Seems wrong → push back with technical reasoning.
 - Can't easily verify → "I can't verify this without [X]. Should I [investigate/ask/proceed]?"
+- Calls a claim unsourced → check the evidence you already have first: answer with its source, and cut only what you cannot source.
 - Conflicts with your human partner's prior decisions → stop and discuss with them first.
 
 ### Implementation order
