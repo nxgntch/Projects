@@ -181,12 +181,13 @@ if [[ $INPUT =~ $re ]]; then
       # git add or status (diff, log and show can write through --output), the commit or push itself (a message is data),
       # a git config (judged by the allow-list above), gh pr create, cat, ls, head, tail or grep, with no redirect (one to an unquoted /dev/null aside) or
       # command substitution. A write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message
-      # splits it, so such a message naming the folder is refused too, as is a read ending in >/dev/null 2>&1 (the & splits
-      # off a bare 2>); a path that never names the folder (cd .git && rm
+      # splits it, so such a message naming the folder is refused too, as is one with a < or > touching the folder's name,
+      # a read ending in >/dev/null 2>&1 (the & splits off a bare 2>) or with no space before its >/dev/null; a path that
+      # never names the folder (cd .git && rm
       # hooks/x, a variable, a glob) is caught only at the next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$CMD" || :
-      nul='[[:blank:]][0-9]?>>?[[:blank:]]*/dev/null[[:blank:]]'   # an unquoted redirect to /dev/null writes nothing; blanks (bash's word breaks; a CR is not one) on both sides, so any copy of a match is one
+      nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
       for q in "${hsegs[@]}"; do
         s=${q//[\"\']/}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
         while [[ $t =~ $nul ]]; do t=${t/"${BASH_REMATCH[0]}"/ }; done

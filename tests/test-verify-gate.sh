@@ -122,7 +122,8 @@ for c in 'git config core.hooksPath /tmp/empty && git commit -m x' 'rm .githooks
   out=$(hcmd h1 "$c"); has "$out" "$deny"; has "$out" "in the same call"
 done
 for c in 'git add .githooks/pre-commit && git commit -m x' 'git commit -m \"rm .githooks/x\"' 'git config --get core.hooksPath && git commit -m x' 'rm notes.txt; git commit -m x' \
-  'ls .githooks 2>/dev/null; git commit -m x' 'cat .githooks/pre-commit >/dev/null && git commit -m x' 'ls .githooks > /dev/null; git commit -m x'; do
+  'ls .githooks 2>/dev/null; git commit -m x' 'cat .githooks/pre-commit >/dev/null && git commit -m x' 'ls .githooks > /dev/null; git commit -m x' \
+  'ls .githooks\t2>/dev/null; git commit -m x' 'cat .githooks/pre-commit >>/dev/null; git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 # A /dev/null redirect beside a real write, before it with no space, or after one whose path only starts with /dev/null.
@@ -131,6 +132,8 @@ for c in 'ls .githooks 2>/dev/null >.githooks/pre-commit; git commit -m x' 'ls .
   ': >.githooks/pre-push>/dev/null; git push' ': >.githooks/pre-push<x; git push' 'cat .githooks/pre-commit >/dev/null\r/../x; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A Unicode space (U+3000) bash does not split on, under a UTF-8 locale, where a regex [[:blank:]] matches it.
+utf=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$') && has "$(export LC_ALL="$utf"; hcmd h1 'cat .githooks/pre-commit >/dev/null　/x; git commit -m x')" "in the same call"
 # The refusal names the part it refused, so a false positive costs one look.
 has "$(hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "The part refused: rm .githooks/pre-commit."
 has "$(hcmd h1 'cat .githooks/pre-commit >\"/dev/null\"; git commit -m x')" 'The part refused: cat .githooks/pre-commit >\"/dev/null\".'   # (JSON-escaped) as typed, quotes kept
