@@ -66,7 +66,7 @@ if [[ $INPUT =~ $re ]]; then
     match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
-  J=${CMD//$'\\\n'/}; J=${J//[\\\"\']/}   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash
+  J=${CMD//$'\\\n'/}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
   COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
@@ -97,7 +97,7 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
   U=$CMD; ure="\"[^\"[:space:]]*api\\.github\\.com/repos/[^\"[:space:]]*&[^\"[:space:]]*\"|'[^'[:space:]]*api\\.github\\.com/repos/[^'[:space:]]*&[^'[:space:]]*'"
   while [[ $U =~ $ure ]]; do m=${BASH_REMATCH[0]}; U=${U//"$m"/${m//&/_}}; done   # each pass removes an &, so it ends
-  U=${U//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
+  IFS=$'"\'' read -r -d '' -a uw <<< "$U" || :; printf -v U '%s' "${uw[@]}"; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
   # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
   readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
@@ -112,7 +112,7 @@ if [[ $INPUT =~ $re ]]; then
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…") or
-  # git config key (core.hooks''Path) or subcommand (git c''ommit --no-verify), an escaped quote outside quotes or an
+  # git config key (core.hooks''Path, core.hooks{Path,Path}) or subcommand (git c''ommit --no-verify), an escaped quote outside quotes or an
   # apostrophe in a # comment (each opens a span the pairing below reads as quoted),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
@@ -123,8 +123,8 @@ if [[ $INPUT =~ $re ]]; then
   # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
-  e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//$'\n'/;}   # as bash does outside quotes: \\ (or a lone one at the end) is one backslash, a continued line joins, or not after a # comment (both readings checked), an escaped blank or ;&| is a quoted part, another escape drops its backslash
-  opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
+  e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ (or a lone one at the end) is one backslash, a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
+  opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
@@ -150,7 +150,7 @@ if [[ $INPUT =~ $re ]]; then
     plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
     reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
-    readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
+    readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>#][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
     setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, backslash, backtick, glob, ~ or $
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=
@@ -192,8 +192,8 @@ if [[ $INPUT =~ $re ]]; then
       # .githooks | xargs cp x) is caught only at the
       # next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
-      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'[ \t][0-9]?>&[0-9]+[ \t;&|\n]'   # as bash: a continued line joins, or not after a # comment (both readings checked), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
-      while [[ $C =~ $dup ]]; do C=${C/"${BASH_REMATCH[0]}"/" ${BASH_REMATCH[0]: -1}"}; done   # quoted: an & in a replacement is the match
+      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'s/([ \t])[0-9]?>&[0-9]+([ \t;&|]|$)/ \\2/g'   # as bash: a continued line joins, or not after a # comment (both readings checked), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
+      [[ $C != *'>&'* ]] || C=$(sed -E "$dup; $dup" <<< "$C")   # one pass, linear; the second drops a copy right after another, whose blank the first took
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$C" || :
       nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
       for q in "${hsegs[@]}"; do

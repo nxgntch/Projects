@@ -45,8 +45,18 @@ has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"; }
+# The same in a UTF-8 locale (most machines), where bash's pattern replacement is far slower.
+if [ -n "$s" ] && utf8=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then s=${EPOCHREALTIME/./}
+  [ "$(export LC_ALL="$utf8"; run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo in $utf8"
+  ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a command that commits nothing, in $utf8"
+fi
 # Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
+  out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
+done
+# A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
+for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git commit 2>&1 -n -m x' 'git commit -m x &>/dev/null --no-verify' 'git push >|log --no-verify' 'git push <&0 --no-verify' \
+  'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
 for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5'; do
@@ -139,7 +149,18 @@ for c in 'git config --file .githooks/pre-commit a.true x; git commit -m x' 'git
   'git config core.hooks\\Path /tmp/empty; git commit -m x' 'git config core.hooksPath .git\\\\hooks; git commit -m x' 'ls .githooks 2>&1 >.githooks/pre-commit; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
-for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x'; do
+# An escaped > or digit is part of the value, as bash reads it, not a redirect.
+for c in 'git config core.hooksPath \\>x; git commit -m x' 'git config core.hooksPath \\>/dev/null; git commit -m x' 'git config core.hooksPath 2\\>x; git commit -m x' \
+  'git config core.hooksPath \\2>x; git commit -m x' 'git config --local core.hooksPath \\>x && git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+# A value after a 2>&1 or &> is still set; a # in a read starts a comment, which a backslash-newline does not continue.
+for c in 'git config core.hooksPath 2>&1 .githooks/pre-commit; git commit -m x' 'git config core.hooksPath 2>&1 .githooks/..; git commit -m x' 'git config core.hooksPath 1>&2 .githooks/x; git push' \
+  'git config core.hooksPath 2>&1 /tmp/evil; git commit -m x' 'git config --unset 2>&1 core.hooksPath; git commit -m x' 'git config core.hooksPath &>/dev/null /tmp/evil; git commit -m x' \
+  'git 2>/dev/null config core.hooksPath /tmp/evil; git commit -m x' 'git config --get core.hooksPath # x\\\ngit config core.hooksPath \\\n/tmp/evil; git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x' 'ls .githooks 2>&1 1>&2; git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 # An escaped space, tab, ; & or | is part of the word to bash: the hooks path is no longer the folder.
@@ -172,6 +193,9 @@ long=$(printf 'x%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on a long -x word"; }
 s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "echo -$long.githooks; git commit -m x")" "in the same call"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on a long -x word naming the folder"; }
+# Many 2>&1 stream copies: each is dropped once, not by rescanning the whole text.
+many=$(printf 'echo 2>&1; %.0s' $(seq 2000)); s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "${many}cp x .githooks/pre-commit; git commit -m x")" "in the same call"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on many 2>&1 copies"; }
 # A hooks folder whose name starts with a letter: -f<path> (-zf too) still names it.
 git init -q "$H/q"; mkdir -p "$H/q/hooks"; cp "$H/p/.githooks/"* "$H/q/hooks/"; git -C "$H/q" config core.hooksPath hooks; start "$H/q" h9
 for c in 'git config -fhooks/pre-commit a.true x; git commit -m x' 'git config -zfhooks/pre-commit a.true x; git commit -m x' 'cp evil -thooks; git commit -m x'; do
