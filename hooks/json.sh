@@ -15,7 +15,7 @@ escape_for_json() {
 # unescape_json <text>: prints a JSON string's body with \\ \" \/ \n \r \t decoded; \uXXXX is left as is.
 # The placeholder is \002: valid JSON never holds a raw control byte, and bash keeps \001 (not \002) for its own quoting.
 unescape_json() {
-  local s=$1 b='\' p=$'\002'
+  local s=$1 b='\' p=$'\002' LC_ALL=C   # bytes: in a UTF-8 locale bash's pattern replacement takes seconds on a long command
   s=${s//"$b$b"/$p}; s=${s//"$b\""/\"}; s=${s//"$b/"//}; s=${s//"${b}n"/$'\n'}; s=${s//"${b}r"/$'\r'}; s=${s//"${b}t"/$'\t'}
   printf '%s' "${s//$p/$b}"
 }

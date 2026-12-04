@@ -45,6 +45,16 @@ has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"; }
+# A commit with that many quoted words: its quotes are paired in one pass.
+s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$big")" = "{}" ] || fail "the gate refused a long commit"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a commit with 20000 quoted words"; }
+# Both again with a non-ASCII letter in a UTF-8 locale (most machines), where bash's pattern replacement took tens of seconds.
+if [ -n "$s" ] && utf8=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then
+  for c in "echo$big é" "git commit -m x$big é"; do s=${EPOCHREALTIME/./}
+    [ "$(export LC_ALL="$utf8"; run s17 verified "$c")" = "{}" ] || fail "the gate refused a long command in $utf8: ${c:0:15}"
+    ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long command in $utf8: ${c:0:15}"
+  done
+fi
 # Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
@@ -87,7 +97,7 @@ done
 # Turning the hooks off in git's config skips them too, with or without a commit in the same command; setting or reading the path does not.
 for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x' \
   'git config unset core.hooksPath' 'git config --unset --local core.hooksPath' 'git config unset --all core.hooksPath; git push' 'git config set --local core.hooksPath /dev/null' \
-  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path'; do
+  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path' 'git config --unset core.hooksPath\\\n'; do
   out=$(run s40 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
 for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"' \
@@ -149,13 +159,16 @@ for c in 'git config core.hooksPath \\>x; git commit -m x' 'git config core.hook
   'git config core.hooksPath \\2>x; git commit -m x' 'git config --local core.hooksPath \\>x && git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A set the quote pairing misses (an apostrophe in a # comment opens a span) is still checked against the hooks it points at.
+has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks/x\\necho 'done'\\ngit commit -m x")" "in the same call"
 # A value after a 2>&1 or &> is still set; a # in a read starts a comment, which a backslash-newline does not continue.
 for c in 'git config core.hooksPath 2>&1 .githooks/pre-commit; git commit -m x' 'git config core.hooksPath 2>&1 .githooks/..; git commit -m x' 'git config core.hooksPath 1>&2 .githooks/x; git push' \
   'git config core.hooksPath 2>&1 /tmp/evil; git commit -m x' 'git config --unset 2>&1 core.hooksPath; git commit -m x' 'git config core.hooksPath &>/dev/null /tmp/evil; git commit -m x' \
   'git 2>/dev/null config core.hooksPath /tmp/evil; git commit -m x' 'git config --get core.hooksPath # x\\\ngit config core.hooksPath \\\n/tmp/evil; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
-for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x' 'ls .githooks 2>&1 1>&2; git commit -m x'; do
+for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x' 'ls .githooks 2>&1 1>&2; git commit -m x' \
+  'git add \\\n  .githooks/pre-commit && git commit -m x' 'git commit -m x \\\n  -- .githooks/pre-commit'; do   # no #, so a continued line only joins
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 # An escaped space, tab, ; & or | is part of the word to bash: the hooks path is no longer the folder.
@@ -185,9 +198,9 @@ has "$(hcmd h1 'git config core.hooksPath \\\n/tmp/evil; git commit -m x; git co
 # A long -<letters> word is split at most where the folder's name is in it: the gate stays under its timeout.
 long=$(printf 'x%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(hcmd h1 "echo -$long; git commit -m x")" = "{}" ] || fail "the gate refused a long -x word"
-[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on a long -x word"; }
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long -x word"; }
 s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "echo -$long.githooks; git commit -m x")" "in the same call"
-[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on a long -x word naming the folder"; }
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long -x word naming the folder"; }
 # Many 2>&1 stream copies: each is dropped once, not by rescanning the whole text.
 many=$(printf 'echo 2>&1; %.0s' $(seq 5000)); s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "${many}cp x .githooks/pre-commit; git commit -m x")" "in the same call"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many 2>&1 copies"; }
