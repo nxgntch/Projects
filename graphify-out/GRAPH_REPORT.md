@@ -1,21 +1,21 @@
-# Graph Report - Projects  (2026-12-03)
+# Graph Report - Projects  (2026-12-04)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1412 nodes · 2644 edges · 103 communities (90 shown, 13 thin omitted)
+- 1412 nodes · 2642 edges · 102 communities (89 shown, 13 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 148 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9533a2df`
+- Built from commit: `672b6cc4`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
 - refresh-graph.py finish, naming and merge checks
 - Orchestrator baseline (samples, check.py)
-- Process skills (brainstorming, systematic-debugging, verification)
+- systematic-debugging skill
 - UI/UX search data (CSV)
 - ui-ux-pro-max skill (core.py)
 - secure-coding skill
@@ -30,6 +30,7 @@
 - repo-map.py
 - Orchestrator Graph and Types
 - ui-ux-pro-max skill (DesignSystemGenerator)
+- test-driven-development skill
 - Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)
 - writing-plans skill
 - Orchestrator TypeScript Config
@@ -39,12 +40,12 @@
 - json.sh and superpowers-session-start.sh
 - executing-plans skill
 - planning-with-files skill (plan-paths.sh)
-- ponytail-review skill (SKILL.md)
+- ponytail-review skill
 - subagent-driven-development skill and its fix loop
 - ui-ux-pro-max design_system.py output formatting
 - task-observer skill (review.md)
 - test-observer.sh
-- pre-push hook, verify-gate.sh and test-session-start.sh
+- superpowers-session-start.sh, verify-gate.sh and test-session-start.sh
 - Orchestrator (cli.ts)
 - Orchestrator (tools.ts)
 - sync-config.py
@@ -53,7 +54,6 @@
 - task-observer skill (observe-env.sh)
 - Gate tests (test-verify-gate.sh, test-review-gate.sh)
 - settings.json skill overrides
-- test-driven-development skill
 - subagent-driven-development skill (dispatch.md)
 - Case scaffold: case.yaml + scaffold.sh (--scaffold)
 - contract.md
@@ -76,9 +76,8 @@
 - Eval run and grader rules (evals/README.md)
 - sync-config.py (scripts)
 - dispatching-parallel-agents skill
-- ponytail-review skill
+- test-single-copy.sh
 - using-git-worktrees skill
-- test-driven-development skill (SKILL.md)
 - test-ui-ux.sh (tests)
 - ui-ux-pro-max skill (reasoning_contract.py)
 - using-superpowers skill
@@ -106,7 +105,7 @@
 - review-two-reviewers-unattended eval
 - Orchestrator devDependencies
 - planning-with-files skill (resolve-plan-dir.sh)
-- writing-plans plans-dir and test-plans-dir.sh
+- plans-dir
 - Eval docs (evals/README.md)
 - legacy-style-onboarding eval
 - requesting-review-before-merge eval
@@ -160,6 +159,8 @@
 - **Acting gate: skills change only through a review or a named request** — skills_task_observer_skill_act_only_rule, skills_task_observer_skill_log_and_defer, skills_task_observer_skill_review_ref, skills_task_observer_skill_acting_ref, skills_task_observer_skill_resolve_observation [EXTRACTED 1.00]
 - **Observation log script toolkit (all source observe-env.sh, all read PWF_OBSERVE_ROOT)** — skills_task_observer_skill_observe_env, skills_task_observer_skill_session_start_scan, skills_task_observer_skill_new_observation, skills_task_observer_skill_skill_load_script, skills_task_observer_skill_resolve_observation, skills_task_observer_skill_checkpoints, skills_task_observer_skill_observation_log [EXTRACTED 1.00]
 - **Task-observer log location and sync settings** — docs_settings_pwf_observe_root, docs_settings_pwf_observe_remote, docs_settings_pwf_observe_clone, docs_settings_pwf_review_days [EXTRACTED 1.00]
+- **Checks before writing an observation** — skills_task_observer_references_file_format_restatement_check, skills_task_observer_references_file_format_sibling_check, skills_task_observer_references_file_format [EXTRACTED 1.00]
+- **Review loop: cross-check, re-list, record** — skills_task_observer_references_review_cross_check, skills_task_observer_references_review_re_list_then_mark, skills_task_observer_references_review_review_record, skills_task_observer_references_review_last_review_date [EXTRACTED 1.00]
 - **TDD Red-Green-Refactor cycle steps** — skills_test_driven_development_skill_red, skills_test_driven_development_skill_verify_red, skills_test_driven_development_skill_green_minimal, skills_test_driven_development_skill_verify_green, skills_test_driven_development_skill_refactor [EXTRACTED 1.00]
 - **UI pre-delivery check flow** — skills_ui_ux_pro_max_skill_pre_delivery_check, skills_ui_ux_pro_max_references_pro_rules_pre_delivery_checklist, skills_ui_ux_pro_max_skill_design_system_generation [EXTRACTED 1.00]
 - **Worktree setup flow** — skills_using_git_worktrees_skill_detect_isolation, skills_using_git_worktrees_skill_project_setup, skills_using_git_worktrees_skill_clean_baseline [EXTRACTED 1.00]
@@ -171,7 +172,7 @@
 - **Observations carried in a reply or report instead of the log** — skills_task_observer_skill_without_shell, skills_task_observer_skill_report_back_mode, skills_task_observer_skill_subagents_write_nothing [INFERRED 0.85]
 - **plans-documented-test-command eval case and its graders** — evals_plans_documented_test_command_case [INFERRED 0.95]
 
-## Communities (103 total, 13 thin omitted)
+## Communities (102 total, 13 thin omitted)
 
 ### Community 0 - "refresh-graph.py finish, naming and merge checks"
 Cohesion: 0.05
@@ -181,7 +182,7 @@ Nodes (35): auto_names(), carry_names(), clean(), cluster_only(), dangling(), ed
 Cohesion: 0.05
 Nodes (35): plans-documented-test-command eval case, scaffold.sh script, run(), unit(), Orchestrator baseline README, Orchestrator baseline measurement (cost and correctness on three fixed samples), Steps start claude with disableAllHooks, Hidden check (check.py cases the model never saw) (+27 more)
 
-### Community 2 - "Process skills (brainstorming, systematic-debugging, verification)"
+### Community 2 - "systematic-debugging skill"
 Cohesion: 0.06
 Nodes (29): Builder check prompt, brainstorming skill, builder-check-prompt.md, graphify-out/GRAPH_REPORT.md (read before recon), Ground to cover: goals, non-goals, anti-goals, prior art, current state, Red flags table, Size the work: quick task, small change, project, Spec path docs/specs/YYYY-MM-DD-<topic>-design.md (+21 more)
 
@@ -241,97 +242,97 @@ Nodes (14): allChecks(), Answer, buildGraph(), Deps, need(), Observation, Plan, 
 Cohesion: 0.12
 Nodes (5): DesignSystemGenerator, _filter_anti_patterns_for_mode(), generate_design_system(), _identity_lookup(), _resolve_dial()
 
-### Community 17 - "Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)"
+### Community 17 - "test-driven-development skill"
+Cohesion: 0.10
+Nodes (17): test-driven-development skill, TDD completion checklist (cannot check all boxes: start over), TDD exceptions only with partner's OK (throwaway prototypes, generated code, config), GREEN: simplest code the test demands (YAGNI), Mutation RED for already-working code, RED: write one minimal failing test (one behavior, clear name, real code), TDD red flags table (rationalizations: delete code, start over), Red-Green-Refactor cycle (+9 more)
+
+### Community 18 - "Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)"
 Cohesion: 0.20
 Nodes (7): hooks/contract.md workflow contract, default_agent, instructions, $schema, snapshot, test-refresh-graph.sh script, test-repo-map.sh script
 
-### Community 18 - "writing-plans skill"
+### Community 19 - "writing-plans skill"
 Cohesion: 0.11
 Nodes (15): Writing Plans skill, Containment check for text a rule keeps verbatim (git diff -U0 ... grep -vxF prints nothing), Verification step uses the project's documented test command, never an undeclared runner, graphify affected lookup plus grep for each changed symbol, High-risk change map: consumers and providers, deployment order, side-by-side window, each step's rollback or that it cannot be undone, Git-ignored plan in a discarded workspace (offer it in full in the reply; commit with git add -f only second), A test that must pass on today's code names the one-line break that must make it fail, Proportion check (plan several times the spec or mostly code blocks) (+7 more)
 
-### Community 19 - "Orchestrator TypeScript Config"
+### Community 20 - "Orchestrator TypeScript Config"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, exactOptionalPropertyTypes, module, noEmit, noFallthroughCasesInSwitch, noImplicitOverride (+10 more)
 
-### Community 20 - "ui-ux-pro-max skill (BM25 search)"
+### Community 21 - "ui-ux-pro-max skill (BM25 search)"
 Cohesion: 0.13
 Nodes (5): BM25, _exact_row_identity(), _get_bm25(), _row_identities(), _suggest_identities()
 
-### Community 21 - "Orchestrator Workers and Tools"
+### Community 22 - "Orchestrator Workers and Tools"
 Cohesion: 0.19
 Nodes (16): Review, Ask, AskOnce, Brainstorm, claudeCode(), claudeCodeArgs(), claudeCodeEnv(), facts() (+8 more)
 
-### Community 22 - "Git hooks (pre-commit, pre-push, run-tests.sh) and test-pre-commit.sh"
+### Community 23 - "Git hooks (pre-commit, pre-push, run-tests.sh) and test-pre-commit.sh"
 Cohesion: 0.15
 Nodes (9): run-tests.sh script, ran(), run(), test-pre-commit.sh script, STALE, STOPS, FAKE_REVIEW, PATH (+1 more)
 
-### Community 23 - "json.sh and superpowers-session-start.sh"
+### Community 24 - "json.sh and superpowers-session-start.sh"
 Cohesion: 0.15
 Nodes (10): deny_tool(), gate_asked(), gate_deny(), hook_context(), hook_files(), hooks_state(), input_sid(), json.sh script (+2 more)
 
-### Community 24 - "executing-plans skill"
+### Community 25 - "executing-plans skill"
 Cohesion: 0.18
 Nodes (15): executing-plans skill, references/example-workflow.md, Expected: line outcomes (matches, code wrong, plan wrong), Final whole-branch review and single fix pass, Run ledger (completion lines, rulings, deferred minors), Pre-flight scan of shared interfaces between tasks, review-package script (subagent-driven-development) for the final review, scripts/task-done (runs tests, appends completion line) (+7 more)
 
-### Community 25 - "planning-with-files skill (plan-paths.sh)"
+### Community 26 - "planning-with-files skill (plan-paths.sh)"
 Cohesion: 0.17
 Nodes (8): canonicalize(), is_windowsapps_path(), is_within_root(), norm_slashes(), pwf_plan_file(), pwf_resolve(), plan-paths.sh script, trusted_python()
 
-### Community 26 - "ponytail-review skill (SKILL.md)"
+### Community 27 - "ponytail-review skill"
 Cohesion: 0.14
 Nodes (14): ponytail-audit skill, Audit the tip the user means (detached worktree on origin/HEAD), Look for: bug, risk, scale, missing test, speed, lean, Map first: scope, graph report, load assumption, Missing test: one good test, not coverage, Output: Must fix, Should fix, Nice to have; max 20 findings, Priority: correct, safe, holds under load, tested, fast, lean, Findings (shared ponytail-review and ponytail-audit text) (+6 more)
 
-### Community 27 - "subagent-driven-development skill and its fix loop"
+### Community 28 - "subagent-driven-development skill and its fix loop"
 Cohesion: 0.21
 Nodes (13): Scoped Re-Review Prompt Template, SDD Example Workflow, SDD Fix Loop, Scoped re-review per fix round, subagent-driven-development skill, Final whole-branch review, Fix loop (at most 3 rounds, then breaker stop 4; Minor deferred, plan-mandated ruled), Pre-flight conflict scan table (+5 more)
 
-### Community 28 - "ui-ux-pro-max design_system.py output formatting"
+### Community 29 - "ui-ux-pro-max design_system.py output formatting"
 Cohesion: 0.14
 Nodes (9): ansi_ljust(), _category_line(), format_ascii_box(), add_wrapped(), wrap_text(), format_markdown(), hex_to_ansi(), _mode_support_labels() (+1 more)
 
-### Community 29 - "task-observer skill (review.md)"
-Cohesion: 0.20
-Nodes (10): Acting on observations, Observation file format, parked status with mandatory parked_until condition, Restatement check, Sibling check (siblings_checked), Skill review procedure, last-review-date.txt, Open observation set (+2 more)
+### Community 30 - "task-observer skill (review.md)"
+Cohesion: 0.18
+Nodes (13): Acting on observations, Observation file format, parked status with mandatory parked_until condition, Restatement check, Sibling check (siblings_checked), Skill review procedure, Cross-check step, last-review-date.txt (+5 more)
 
-### Community 30 - "test-observer.sh"
+### Community 31 - "test-observer.sh"
 Cohesion: 0.22
 Nodes (12): checkpoint.sh script, skill-load.sh script, ago(), due(), loaded(), mklog(), PWF_OBSERVE_ROOT, test-observer.sh script (+4 more)
 
-### Community 31 - "pre-push hook, verify-gate.sh and test-session-start.sh"
+### Community 32 - "superpowers-session-start.sh, verify-gate.sh and test-session-start.sh"
 Cohesion: 0.22
 Nodes (11): hooks_record(), reply(), reset_asks(), superpowers-session-start.sh script, sync_start(), api_commit(), hooks_hold(), verify-gate.sh script (+3 more)
 
-### Community 32 - "Orchestrator (cli.ts)"
+### Community 33 - "Orchestrator (cli.ts)"
 Cohesion: 0.16
 Nodes (13): approve(), ask(), config, graph, Pending, reply(), rl, root (+5 more)
 
-### Community 33 - "Orchestrator (tools.ts)"
+### Community 34 - "Orchestrator (tools.ts)"
 Cohesion: 0.29
 Nodes (13): bound(), changes(), hooksFolder(), initObservations(), inside(), makeTools(), observationFile(), real() (+5 more)
 
-### Community 34 - "sync-config.py"
+### Community 35 - "sync-config.py"
 Cohesion: 0.23
 Nodes (8): as_json(), hooks_json(), pin(), pinned_files(), readme(), render(), repo_settings(), settings_md()
 
-### Community 36 - "inherit-legacy-style skill"
+### Community 37 - "inherit-legacy-style skill"
 Cohesion: 0.26
 Nodes (6): Inherit Legacy Style skill, .ai-style-rules.md (project-root rules file with commit fingerprint and scale tier), Four scan dimensions (File Anatomy, State & Control Flow, Infrastructure, Error Handling), inherit-legacy-style LICENSE (MIT, ECC 2.2.3), Three mandatory sections ([Golden Files], [Naming & State-Control Rules], [DONTs]), File structure map
 
-### Community 37 - "task-observer skill (observe-env.sh)"
+### Community 38 - "task-observer skill (observe-env.sh)"
 Cohesion: 0.20
 Nodes (8): init-workspace.sh script, new-observation.sh script, observe_root(), observe_root_or_exit(), observe-env.sh script, resolve-observation.sh script, cut_short(), session-start-scan.sh script
 
-### Community 38 - "Gate tests (test-verify-gate.sh, test-review-gate.sh)"
+### Community 39 - "Gate tests (test-verify-gate.sh, test-review-gate.sh)"
 Cohesion: 0.29
 Nodes (12): bashcall(), merge(), test-review-gate.sh script, api(), gate(), hcmd(), hooks_on(), hrun() (+4 more)
 
-### Community 39 - "settings.json skill overrides"
+### Community 40 - "settings.json skill overrides"
 Cohesion: 0.15
 Nodes (13): skillOverrides, anthropic-skills:built-in-browser, anthropic-skills:chrome-browser, anthropic-skills:computer-use, anthropic-skills:deep-research, anthropic-skills:docs, anthropic-skills:docx, anthropic-skills:google-workspace (+5 more)
-
-### Community 40 - "test-driven-development skill"
-Cohesion: 0.15
-Nodes (11): test-driven-development skill, TDD completion checklist (cannot check all boxes: start over), TDD exceptions only with partner's OK (throwaway prototypes, generated code, config), GREEN: simplest code the test demands (YAGNI), RED: write one minimal failing test (one behavior, clear name, real code), TDD red flags table (rationalizations: delete code, start over), Red-Green-Refactor cycle, REFACTOR after green: remove duplication, improve names (+3 more)
 
 ### Community 41 - "subagent-driven-development skill (dispatch.md)"
 Cohesion: 0.19
@@ -417,7 +418,7 @@ Nodes (5): bump(), lines(), load(), main(), paths()
 Cohesion: 0.25
 Nodes (6): dispatching-parallel-agents skill, Cap concurrent agents (about 10), dispatch the rest in waves, Focused agent task brief (focused, self-contained, constrained, isolated, restartable, specific output), Isolated environment for agents that run project scripts, Related, shared-state or parallel-safe: investigate together, sequential or parallel, Review and integrate: overlapping edits, full suite, spot-check
 
-### Community 63 - "ponytail-review skill"
+### Community 63 - "test-single-copy.sh"
 Cohesion: 0.25
 Nodes (6): graphify-out GRAPH_REPORT and graph.json, ponytail-review skill, Check: concrete case, re-read lines, smallest fix, graphify affected command, Understand first: diff, callers, flow, load, test-single-copy.sh script
 
@@ -425,133 +426,129 @@ Nodes (6): graphify-out GRAPH_REPORT and graph.json, ponytail-review skill, Chec
 Cohesion: 0.25
 Nodes (5): using-git-worktrees skill, Verify worktree directory is git-ignored, Verify clean test baseline, Detect existing isolation (GIT_DIR vs GIT_COMMON), Project setup: install per manifest, never link dependency folders
 
-### Community 65 - "test-driven-development skill (SKILL.md)"
-Cohesion: 0.25
-Nodes (6): Mutation RED for already-working code, writing-good-tests.md, Writing Good Tests, Mutation check, A test catches the bug: seen failing (RED before the fix, or the TDD mutation for code that already worked or a fix already in place), Assertions check: expected text only the code under test produces; failing steps fail; pinning tests fail under their break
-
-### Community 66 - "test-ui-ux.sh (tests)"
+### Community 65 - "test-ui-ux.sh (tests)"
 Cohesion: 0.39
 Nodes (6): ds(), dsj(), PYTHONDONTWRITEBYTECODE, refused(), test-ui-ux.sh script, sr()
 
-### Community 67 - "ui-ux-pro-max skill (reasoning_contract.py)"
+### Community 66 - "ui-ux-pro-max skill (reasoning_contract.py)"
 Cohesion: 0.32
 Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action()
 
-### Community 68 - "using-superpowers skill"
+### Community 67 - "using-superpowers skill"
 Cohesion: 0.32
 Nodes (7): Claude Code tool notes, Nested orchestrator subagent for SDD, Codex tool notes, Codex App finishing (Create branch, Hand off to local), Codex model routing on spawns (model and reasoning_effort), Codex spawn_agent and wait_agent usage, using-superpowers SKILL
 
-### Community 69 - "settings.json"
+### Community 68 - "settings.json"
 Cohesion: 0.29
 Nodes (6): deniedMcpServers, hooks, SessionStart, permissions, deny, $schema
 
-### Community 70 - "observe.sh"
+### Community 69 - "observe.sh"
 Cohesion: 0.57
 Nodes (6): gate(), observe.sh script, skill(), status(), stop(), synced()
 
-### Community 71 - "Orchestrator"
+### Community 70 - "Orchestrator"
 Cohesion: 0.29
 Nodes (7): dependencies, langchain, @langchain/core, @langchain/langgraph, @langchain/langgraph-checkpoint-sqlite, @langchain/ollama, zod
 
-### Community 72 - "planning-with-files skill"
+### Community 71 - "planning-with-files skill"
 Cohesion: 0.43
 Nodes (6): sanitize_agent(), ledger-append.sh script, usage(), utf8_trim_incomplete(), json_escape(), refuse_symlink()
 
-### Community 73 - "planning-with-files skill (phase-status.sh)"
+### Community 72 - "planning-with-files skill (phase-status.sh)"
 Cohesion: 0.48
 Nodes (5): acquire_lock(), claim_lock_owner(), rewrite(), phase-status.sh script, usage()
 
-### Community 74 - "planning-with-files skill (loop.md)"
+### Community 73 - "planning-with-files skill (loop.md)"
 Cohesion: 0.43
 Nodes (4): planning-aware loop tick template, check-complete.sh completion check, phase-status.sh phase status update, resolve-plan-dir.sh plan lookup
 
-### Community 75 - "receiving-code-review skill"
+### Community 74 - "receiving-code-review skill"
 Cohesion: 0.29
 Nodes (5): Smallest complete change method, Receiving Code Review Skill, Technical pushback on review feedback, Response pattern: read, understand, verify, evaluate, respond, implement, YAGNI grep check on reviewer requests
 
-### Community 77 - "test-observe-sync.sh"
+### Community 76 - "test-observe-sync.sh"
 Cohesion: 0.38
 Nodes (6): PWF_OBSERVE_CLONE, PWF_OBSERVE_REMOTE, PWF_OBSERVE_ROOT, race(), rw(), test-observe-sync.sh script
 
-### Community 78 - "test-plan-dir.sh"
+### Community 77 - "test-plan-dir.sh"
 Cohesion: 0.48
 Nodes (5): selected(), test-plan-dir.sh script, sstop(), start(), stop()
 
-### Community 79 - "Plan file paths (writing-plans, planning-with-files, contract)"
+### Community 78 - "Plan file paths (writing-plans, planning-with-files, contract)"
 Cohesion: 0.33
 Nodes (6): Output: docs/plans/YYYY-MM-DD-feature-name.md, Stage: Implementation plan, task_plan.md, findings.md, progress.md planning files, Reboot test (7-question check), Plan save path docs/plans/YYYY-MM-DD-<feature-name>.md (or the plans-dir folder when PWF_PLANS_ROOT is set), scripts/plans-dir (prints the folder to save plans in: docs/plans or $PWF_PLANS_ROOT/<repo>; warns when it will not sync)
 
-### Community 80 - "planning-with-files skill (check-complete.sh)"
+### Community 79 - "planning-with-files skill (check-complete.sh)"
 Cohesion: 0.60
 Nodes (5): advisory_report(), first_in_progress_phase(), gate_off(), ledger_line_count(), check-complete.sh script
 
-### Community 81 - "planning-with-files skill (plan-doctor.sh)"
+### Community 80 - "planning-with-files skill (plan-doctor.sh)"
 Cohesion: 0.60
 Nodes (5): fail(), info(), ok(), plan-doctor.sh script, warn()
 
-### Community 83 - "source"
+### Community 82 - "source"
 Cohesion: 0.40
 Nodes (5): extraKnownMarketplaces, projects, source, repo, source
 
-### Community 84 - "install.md"
+### Community 83 - "install.md"
 Cohesion: 0.50
 Nodes (4): Codex hooks trust (/hooks; on by default from Codex 0.131), install-cursor.sh (Cursor installer), Install template placeholders ({repo}, {name}, {folder}), install-cursor.sh needs python3 on PATH
 
-### Community 85 - "planning-with-files skill (attest-plan.sh)"
+### Community 84 - "planning-with-files skill (attest-plan.sh)"
 Cohesion: 0.70
 Nodes (4): resolve_from_slug_cwd(), resolve_plan_file(), attest-plan.sh script, usage_error()
 
-### Community 86 - "planning-with-files skill (list-plans.sh)"
+### Community 85 - "planning-with-files skill (list-plans.sh)"
 Cohesion: 0.80
 Nodes (4): list_plans(), root_error(), list-plans.sh script, verify_root()
 
-### Community 87 - "ui-ux-pro-max skill (design-system-options.md)"
+### Community 86 - "ui-ux-pro-max skill (design-system-options.md)"
 Cohesion: 0.40
 Nodes (3): Design system options (persist and dials), Search guide, Search domains table
 
-### Community 88 - "2026-10-16-caveman-integration-design.md"
+### Community 87 - "2026-10-16-caveman-integration-design.md"
 Cohesion: 0.50
 Nodes (3): Caveman integration design spec, Orchestrator terse cost experiment, REA analysis of caveman hooks
 
-### Community 89 - "2026-10-15-langgraph-orchestrator-design.md"
+### Community 88 - "2026-10-15-langgraph-orchestrator-design.md"
 Cohesion: 0.50
 Nodes (4): LangGraph orchestrator design spec, SqliteSaver checkpointer, Workflow contract as a graph, Verification is code (verify command per task)
 
-### Community 90 - "review-two-reviewers-unattended eval"
+### Community 89 - "review-two-reviewers-unattended eval"
 Cohesion: 0.67
 Nodes (3): Case: review-two-reviewers-unattended (scaffold.sh), c(), scaffold.sh script
 
-### Community 91 - "Orchestrator devDependencies"
+### Community 90 - "Orchestrator devDependencies"
 Cohesion: 0.50
 Nodes (4): devDependencies, @types/node, typescript, vitest
 
-### Community 92 - "planning-with-files skill (resolve-plan-dir.sh)"
+### Community 91 - "planning-with-files skill (resolve-plan-dir.sh)"
 Cohesion: 0.83
 Nodes (3): resolve_from_env(), resolve_open_plan(), resolve-plan-dir.sh script
 
-### Community 94 - "Eval docs (evals/README.md)"
+### Community 93 - "Eval docs (evals/README.md)"
 Cohesion: 0.67
 Nodes (3): Eval tags gate and known-gap, Gate cases run locally with --runs 5 before merging (nothing runs them in GitHub), --trust-plugin for runs started from a Claude Code session
 
 ## Knowledge Gaps
-- **152 isolated node(s):** `MSYS`, `@langchain/core`, `@langchain/ollama`, `@types/node`, `typescript` (+147 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 512 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **153 isolated node(s):** `MSYS`, `@langchain/core`, `@langchain/ollama`, `@types/node`, `typescript` (+148 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 514 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `scripts/search.py design search tool` connect `UI/UX search data (CSV)` to `test-ui-ux.sh (tests)`, `ui-ux-pro-max skill (reasoning_contract.py)`, `ui-ux-pro-max skill`, `Planning hooks (plan-inject, planning-env, post-tool-use, stop), code-gate.sh and their tests`, `ui-ux-pro-max design system docs`, `Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)`, `ui-ux-pro-max skill (design-system-options.md)`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Task Plan Template` (e.g. with `analytics task plan template` and `Autonomous Task Plan Template`) actually correct?**
   _`Task Plan Template` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `MSYS`, `@langchain/core`, `@langchain/ollama` to the rest of the system?**
-  _152 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _153 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `refresh-graph.py finish, naming and merge checks` be split into smaller, more focused modules?**
   _Cohesion score 0.052884615384615384 - nodes in this community are weakly interconnected._
-- **Why does `Writing Plans skill` connect `writing-plans skill` to `test-driven-development skill (SKILL.md)`, `Process skills (brainstorming, systematic-debugging, verification)`, `inherit-legacy-style skill`, `test-driven-development skill`, `subagent-driven-development skill (dispatch.md)`, `Planning hooks (plan-inject, planning-env, post-tool-use, stop), code-gate.sh and their tests`, `docs/README.md, historical specs and install-cursor.sh`, `Plan file paths (writing-plans, planning-with-files, contract)`, `Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)`, `plans-flagged-task-asks eval case`, `executing-plans skill`, `writing-plans plans-dir and test-plans-dir.sh`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+- **Why does `Writing Plans skill` connect `writing-plans skill` to `systematic-debugging skill`, `inherit-legacy-style skill`, `subagent-driven-development skill (dispatch.md)`, `Planning hooks (plan-inject, planning-env, post-tool-use, stop), code-gate.sh and their tests`, `docs/README.md, historical specs and install-cursor.sh`, `Plan file paths (writing-plans, planning-with-files, contract)`, `test-driven-development skill`, `Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)`, `plans-flagged-task-asks eval case`, `executing-plans skill`, `plans-dir`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Should `Orchestrator baseline (samples, check.py)` be split into smaller, more focused modules?**
   _Cohesion score 0.05117845117845118 - nodes in this community are weakly interconnected._
 - **Why does `task-observer SKILL` connect `task-observer skill` to `task-observer skill (observe-env.sh)`, `docs/settings.md and finishing-a-development-branch skill`, `Planning hooks (plan-inject, planning-env, post-tool-use, stop), code-gate.sh and their tests`, `Host config files (.kilo/kilo.json, .cursor rules, .gitattributes)`, `task-observer skill (review.md)`, `test-observer.sh`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._

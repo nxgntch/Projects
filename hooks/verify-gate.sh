@@ -41,7 +41,7 @@ api_commit() {
 # shortcut: any recorded repo counts, not only the one the git config writes to; narrow it if a session ever spans several.
 hooks_hold() {
   local v=$1 f top was names d any=
-  # setre admits only letters, digits and . _ / + -, so this sees plain paths (a ~ or $PWD value never gets here: the hook
+  # setre admits only letters, digits and . _ / + - (escapes resolved first, as bash does), so this sees plain paths (a ~ or $PWD value never gets here: the hook
   # cannot know what the shell expands it to); a _Q_ in one is a quoted part.
   case $v in *_Q_*) return 1 ;; esac   # a quote anywhere in it
   input_sid || SID=
@@ -66,7 +66,8 @@ if [[ $INPUT =~ $re ]]; then
     match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
-  COMMIT=; [[ $CMD =~ $re ]] && COMMIT=1
+  J=${CMD//$'\\\n'/}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
+  COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
   # one to the checkout's own repo (no repo in sight); other gh api writes (issues, pull requests) commit nothing and pass.
@@ -96,7 +97,7 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: a curl read with a header holding spaces (an auth header) counts as a write; use gh api for reads.
   U=$CMD; ure="\"[^\"[:space:]]*api\\.github\\.com/repos/[^\"[:space:]]*&[^\"[:space:]]*\"|'[^'[:space:]]*api\\.github\\.com/repos/[^'[:space:]]*&[^'[:space:]]*'"
   while [[ $U =~ $ure ]]; do m=${BASH_REMATCH[0]}; U=${U//"$m"/${m//&/_}}; done   # each pass removes an &, so it ends
-  U=${U//[\"\']/}; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
+  IFS=$'"\'' read -r -d '' -a uw <<< "$U" || :; printf -v U '%s' "${uw[@]}"; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
   # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
   readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
@@ -107,21 +108,23 @@ if [[ $INPUT =~ $re ]]; then
     API=1; SLUGS+=$s2$nl
   done
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
-  shopt -s nocasematch; [[ -n $COMMIT$API || $CMD == *core.hookspath* ]] || pass; shopt -u nocasematch
+  shopt -s nocasematch; [[ -n $COMMIT$API || $J == *core.hookspath* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first; `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
-  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…"),
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…") or
+  # git config key (core.hooks''Path, core.hooks{Path,Path}) or subcommand (git c''ommit --no-verify), an escaped quote outside quotes or an
+  # apostrophe in a # comment (each opens a span the pairing below reads as quoted),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
   # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
   # command other than a plain read on the hooks folder (see the record loop). shortcut: a hooks path reached through a
   # variable or a glob, or changed by git itself (checkout, restore, stash pop), is seen only at the next call's commit or push.
-  # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then a
-  # continued line joins, and a newline ends a command like `;`.
+  # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then escapes
+  # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
   Q=$CMD; qre="'[^']*'|\"([^\"\\\\]|\\\\.)*\""
   while [[ $Q =~ $qre ]]; do Q=${Q/"${BASH_REMATCH[0]}"/_Q_}; done
-  Q=${Q//$'\\\n'/ }; Q=${Q//$'\n'/;}
-  opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options, before its subcommand
+  e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ (or a lone one at the end) is one backslash, a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
+  opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
@@ -139,7 +142,7 @@ if [[ $INPUT =~ $re ]]; then
   # redirect allowed) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
   # recorded), so turning the hooks on passes. Anything else is refused, since a pattern cannot read shell reliably: an
   # unset, an option with a value, a comment, a value with anything but letters, digits and . _ / + - (a quote anywhere,
-  # an escape, a backtick, a glob, ~ or $).
+  # a backslash left after escapes are resolved (\\), a backtick, a glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
@@ -147,8 +150,8 @@ if [[ $INPUT =~ $re ]]; then
     plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
     reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
-    readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
-    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, escape, backtick, glob, ~ or $
+    readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>#][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
+    setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, backslash, backtick, glob, ~ or $
     for s in "${segs[@]}"; do
       shopt -s nocasematch; v=; w=
       if [[ $s =~ $gitcfg && ( $s == *core.hookspath* || $s =~ $section ) ]]; then
@@ -177,22 +180,32 @@ if [[ $INPUT =~ $re ]]; then
         printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
         [ -n "$names" ] || continue
       fi
-      # A command naming the hooks folder (whole path parts, quotes dropped) passes only as a read:
-      # git add or status (diff, log and show can write through --output), the commit or push itself (a message is data),
-      # a git config (judged by the allow-list above), gh pr create, cat, ls, head, tail or grep, with no redirect (one to an unquoted /dev/null aside) or
-      # command substitution. A write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message
-      # splits it, so such a message naming the folder is refused too, as is one with a < or > touching the folder's name,
-      # a read ending in >/dev/null 2>&1 (the & splits off a bare 2>) or with no space before its >/dev/null; a path that
-      # never names the folder (cd .git && rm
-      # hooks/x, a variable, a glob) is caught only at the next call, by the hook's recorded content.
-      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push|config)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
-      IFS=$';&|\n' read -r -d '' -a hsegs <<< "$CMD" || :
+      # A command naming the hooks folder (whole path parts, quotes dropped, escapes resolved as bash does outside quotes, a -f<path> or
+      # --opt=<path> a write) passes only as a read: git add or status (diff, log and show can write through --output), the commit or push
+      # itself (a message is data), a git config in the allow-list's plain forms above (no --file), gh pr create, cat, ls,
+      # head, tail or grep, with no redirect (one to an unquoted /dev/null, or a 2>&1, aside) or command substitution. A
+      # write, a cd into it or anything else is refused. shortcut: a ; inside a quoted message splits it, so such a message
+      # naming the folder is refused too, as are one stuck to its flag (-m.githooks/x) and one with a < or > touching the folder's name or no space before its
+      # >/dev/null; a path that never names the folder (cd .git && rm hooks/x, a variable, a glob, a NAME=<path> word, $'…' quoting, another
+      # case on a case-insensitive disk), a write split off by a quoted ; | or newline (cp ";cat" .githooks/x), a command
+      # joining one continued line and breaking after a # comment on another (each reading sees only all or none joined) or fed by a read (ls
+      # .githooks | xargs cp x) is caught only at the
+      # next call, by the hook's recorded content.
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
+      C=${CMD//\\\\/$e}; C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'s/([ \t])[0-9]?>&[0-9]+([ \t;&|]|$)/ \\2/g'   # as bash: a continued line joins, or not after a # comment (both readings checked), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
+      [[ $C != *'>&'* ]] || C=$(sed -E "$dup; $dup" <<< "$C")   # one pass, linear; the second drops a copy right after another, whose blank the first took
+      IFS=$';&|\n' read -r -d '' -a hsegs <<< "$C" || :
       nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
       for q in "${hsegs[@]}"; do
-        s=${q//[\"\']/}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
+        s=${q//\\\\/$e}; s=${s//[\"\'\\]/}; s=${s//$e/\\}; read -r -a words <<< "${s//[<>]/ }"; hit=; wr=; t=" $q "   # a redirect splits a word: >.githooks/x>/dev/null names the folder
         while [[ $t =~ $nul ]]; do t=${t/"${BASH_REMATCH[0]}"/ }; done
-        for x in "${words[@]}"; do y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; done   # a --opt=<hooks path> writes there
-        [ -z "$hit" ] || { [ -z "$wr" ] && [[ $s =~ $okre && $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
+        for x in "${words[@]}"; do [[ $x == *"$rel"* ]] || continue
+          if [[ $x == -[[:alpha:]]* ]]; then   # -f<hooks path> (-zf too) writes there; the name is matched literally (quoted)
+            [[ $x =~ ^-[[:alpha:]]+"$rel"(/|$) || $x == */"$rel" || $x == */"$rel"/* ]] && { hit=1; wr=1; }
+          else y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; fi   # a --opt=<hooks path> writes there
+        done
+        rd=; if [ -n "$hit" ]; then [[ $s =~ $okre ]] && rd=1 || { shopt -s nocasematch; [[ $s =~ $setre || $s =~ $readre ]] && rd=1; shopt -u nocasematch; }; fi   # git config: only the allow-list's plain forms
+        [ -z "$hit" ] || { [ -z "$wr" ] && [ -n "$rd" ] && [[ $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
       done
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
