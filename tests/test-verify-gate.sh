@@ -48,6 +48,9 @@ big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 # A commit with that many quoted words: its quotes are paired in one pass.
 s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$big")" = "{}" ] || fail "the gate refused a long commit"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a commit with 20000 quoted words"; }
+# And with 10000 escaped quotes outside quotes (\"a\"), none of which opens a span.
+esc=$(printf ' \\\\\\"a\\\\\\"%.0s' $(seq 10000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$esc")" = "{}" ] || fail "the gate refused a commit with escaped quotes"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a commit with 10000 escaped quotes"; }
 # Both again with a non-ASCII letter in a UTF-8 locale (most machines), where bash's pattern replacement took tens of seconds.
 if [ -n "$s" ] && utf8=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then
   for c in "echo$big é" "git commit -m x$big é"; do s=${EPOCHREALTIME/./}
@@ -59,6 +62,11 @@ fi
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
+# A # starts a comment only at a word's start, outside quotes, and a quote in a comment opens nothing; a heredoc's start line can be continued.
+for c in "# Skip the hooks, they're slow\\ngit commit --no-verify -m 'wip'" 'git commit -m a\\ #x --no-verify' 'cat <<EOF \\\n; git commit --no-verify -m x\nEOF' \
+  "git commit -m x \\\\' --no-verify \\\\'" "git commit -m \$'it\\\\'s' --no-verify"; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
+  has "$(run s20 verified "$c")" "skips the repo's git hooks"
+done
 # The quote pairing fails closed: when its awk fails, the command is read as it stands.
 fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake/awk"; chmod +x "$fake/awk"
 has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
@@ -67,7 +75,7 @@ for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git com
   'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5'; do
+for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5' 'git commit -m x # not --no-verify' 'git commit -m \"say \\\" --no-verify \"'; do
   [ "$(run s21 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
 done
 # A multi-line command: a message's later lines and a later command's -n are not this commit's flags; a continued line is.
@@ -162,9 +170,14 @@ for c in 'git config core.hooksPath \\>x; git commit -m x' 'git config core.hook
   'git config core.hooksPath \\2>x; git commit -m x' 'git config --local core.hooksPath \\>x && git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
-# A set the quote pairing misses (an apostrophe in a # comment opens a span) is still checked against the hooks it points at.
+# A set behind a quote that does not pair as bash reads it is still checked against the hooks it points at.
+for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commit -m x" "# it's\\ngit config --unset core.hooksPath\\necho 'done'\\ngit commit -m x" \
+  "echo \\\\'; git config core.hooksPath /tmp/evil; echo \\\\'; git commit -m x" "echo \$'it\\\\'s'; git config core.hooksPath /dev/null; echo 'x'; git commit -m x"; do
+  has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
+done
+o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
 has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks/x\\necho 'done'\\ngit commit -m x")" "in the same call"
-has "$(hcmd h1 "# it's\\ngit config core.hooksPath \\\".githooks \\\"\\necho 'done'\\ngit commit -m x")" "in the same call"   # git keeps the quoted blank
+has "$(hcmd h1 "echo \$'it\\\\'s'; git config core.hooksPath \\\".githooks \\\"; echo 'x'; git commit -m x")" "in the same call"   # git keeps the quoted blank
 # A value after a 2>&1 or &> is still set; a # in a read starts a comment, which a backslash-newline does not continue.
 for c in 'git config core.hooksPath 2>&1 .githooks/pre-commit; git commit -m x' 'git config core.hooksPath 2>&1 .githooks/..; git commit -m x' 'git config core.hooksPath 1>&2 .githooks/x; git push' \
   'git config core.hooksPath 2>&1 /tmp/evil; git commit -m x' 'git config --unset 2>&1 core.hooksPath; git commit -m x' 'git config core.hooksPath &>/dev/null /tmp/evil; git commit -m x' \
