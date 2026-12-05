@@ -69,6 +69,13 @@ for c in 'git commit -m a\\ #x --no-verify' 'echo ${x:- #}; git commit --no-veri
   "echo \\\"a #b\\\" <<EOF\\nit's\\nEOF\\ngit commit --no-verify -m 'x'" "cat <<EOF # x \\\\\\nit's\\nEOF\\ngit commit --no-verify -m 'x'"; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
   has "$(run s20 verified "$c")" "skips the repo's git hooks"
 done
+# A misread quote (an apostrophe in a comment, $'…') with a quoted ; & | or blank after it: main's reading, checked too, still sees the flag.
+for c in "# don't skip\\ngit commit -m \\\"fix; tidy\\\" --no-verify" "# don't skip\\ngit commit -m \\\"a & b\\\" -n" \
+  "# don't\\ngit -C \\\"my dir\\\" -c core.hooksPath=/dev/null commit -m x" "# don't\\ngit -C \\\"my dir\\\" config --unset core.hooksPath" \
+  "# don't\\ngit -C \\\"my dir\\\" config core.hooksPath /dev/null && git commit -m x" "echo \$'it\\\\'s'; git commit -m \\\"a;b\\\" --no-verify" \
+  "echo \$'it\\\\'s'; git -C \\\"a b\\\" push --no-verify" "# don't\\necho \$'a\\\\'b'\\ngit commit --no-verify -m x\\necho 'done'"; do
+  has "$(run s20 verified "$c")" "skips the repo's git hooks"
+done
 # The quote pairing fails closed: when its awk fails, the command is read as it stands.
 fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake/awk"; chmod +x "$fake/awk"
 has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
@@ -176,7 +183,8 @@ done
 for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commit -m x" "# it's\\ngit config --unset core.hooksPath\\necho 'done'\\ngit commit -m x" \
   "echo \\\\'; git config core.hooksPath /tmp/evil; echo \\\\'; git commit -m x" "echo \$'it\\\\'s'; git config core.hooksPath /dev/null; echo 'x'; git commit -m x" \
   'echo ${x:- #}; git config --remove-section core; git commit -m x' "echo \$'it\\\\'s'; (git config core.hooksPath /tmp/evil); echo 'x'; git commit -m x" "echo \$'it\\\\'s'; command git config core.hooksPath /tmp/evil; echo 'x'; git commit -m x" \
-  "echo \$'it\\\\'s'; git config core.hooksPath ''; echo 'x'; git commit -m x"; do   # an empty value turns the hooks off
+  "echo \$'it\\\\'s'; git config core.hooksPath ''; echo 'x'; git commit -m x" \
+  "echo \$'it\\\\'s'; git -C \\\"my dir\\\" config core.hooksPath /tmp/evil; echo 'x'; git commit -m x"; do   # an empty value turns the hooks off
   has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
 done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
