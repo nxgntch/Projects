@@ -141,11 +141,11 @@ if [[ $INPUT =~ $re ]]; then
   e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e$'\n'${Q%\\}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ is one backslash, a lone one at the end is itself or a continued line (the hook's read of the command drops trailing newlines: both readings checked), a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
   sub="git${opt}[[:space:]]+"
-  nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)]|$)"
+  nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)<>]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
   hp="git${opt}[[:space:]]+-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
-  cfg="git${opt}[[:space:]]+config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
+  cfg="git${opt}[[:space:]]+config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
   shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath or git config core.hooksPath), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
@@ -161,7 +161,7 @@ if [[ $INPUT =~ $re ]]; then
   # glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
-    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; anycfg='git([[:space:]]+[^[:space:]]+)*[[:space:]]+config([[:space:]]|$)'; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
+    gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; anycfg='^.*git[[:space:]](.*[[:space:]])?config([[:space:]]|$)'; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
     # Value-less options and read actions as git config -h (2.43) lists them.
     plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
     reads='--get(-all|-regexp|-urlmatch|-color|-colorbool)?|get|-l|--list'

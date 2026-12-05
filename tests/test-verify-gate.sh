@@ -81,7 +81,8 @@ fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;
 has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
 # A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
 for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git commit 2>&1 -n -m x' 'git commit -m x &>/dev/null --no-verify' 'git push >|log --no-verify' 'git push <&0 --no-verify' \
-  'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x'; do
+  'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x' \
+  'git commit -m x --no-verify>/dev/null' 'git push --no-verify>log' 'git push --no-verify</dev/null'; do   # a redirect right after the flag ends it
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
 for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5' 'git commit -m \"say \\\" --no-verify \"'; do
@@ -117,7 +118,8 @@ done
 # Turning the hooks off in git's config skips them too, with or without a commit in the same command; setting or reading the path does not.
 for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x' \
   'git config unset core.hooksPath' 'git config --unset --local core.hooksPath' 'git config unset --all core.hooksPath; git push' 'git config set --local core.hooksPath /dev/null' \
-  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path' 'git config --unset core.hooksPath\\\n'; do
+  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path' 'git config --unset core.hooksPath\\\n' \
+  'git config --unset core.hooksPath>x' 'git config core.hooksPath /dev/null>x'; do
   out=$(run s40 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
 for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"' \
@@ -236,6 +238,9 @@ s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "echo -$long.githooks; git commit
 # Many 2>&1 stream copies: each is dropped once, not by rescanning the whole text.
 many=$(printf 'echo 2>&1; %.0s' $(seq 5000)); s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "${many}cp x .githooks/pre-commit; git commit -m x")" "in the same call"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many 2>&1 copies"; }
+# A long message of many git words naming core.hooksPath: the git config check tries one start, not one per git.
+gx=$(printf 'git x %.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(hcmd h1 "git commit -m \\\"$gx core.hooksPath\\\"")" = "{}" ] || fail "the gate refused a long message naming core.hooksPath"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many git words naming core.hooksPath"; }
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then
   for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
