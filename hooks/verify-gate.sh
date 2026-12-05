@@ -61,12 +61,13 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   # The command as the shell reads it: decoded, so a commit on a later line counts, and with heredoc bodies (data) dropped.
-  # A start line continued with a backslash (an odd number at its end) goes on to the next line: its body starts after.
+  # A start line continued with a backslash (an odd number at its end) goes on to the next line: its body starts after. A
+  # <<WORD after a # at a word's start is a comment's text (a quoted # counts too: reading a body as commands is the safe side).
   CMD=$(printf '%s\n' "$(unescape_json "${BASH_REMATCH[1]}")" | awk '
     w != "" && !c { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) w = ""; next }
-    { print; c = /(^|[^\\])(\\\\)*\\$/ }
-    match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
-      w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
+    { print; c = /(^|[^\\])(\\\\)*\\$/; u = $0; sub(/(^|[ \t;&|(])#.*/, "", u) }
+    match(u, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
+      w = substr(u, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   J=${CMD//$'\\\n'/}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
   COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
@@ -218,7 +219,7 @@ if [[ $INPUT =~ $re ]]; then
             [[ $x =~ ^-[[:alpha:]]+"$rel"(/|$) || $x == */"$rel" || $x == */"$rel"/* ]] && { hit=1; wr=1; }
           else y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; fi   # a --opt=<hooks path> writes there
         done
-        shopt -s nocasematch; [[ $s =~ $gitcfg && $s == *core.hookspath* ]] && hit=1; shopt -u nocasematch   # any git config naming the key, anywhere in the part ((git config …), command git config …): a quote the pairing misreads ($'it\'s') hides none
+        shopt -s nocasematch; [[ $s =~ $gitcfg && $s == *core.hookspath* ]] && hit=1; shopt -u nocasematch   # any git config naming the key, anywhere in the part ((git config …), command git config …; text naming one, as an echo, is refused too): a quote the pairing misreads ($'it\'s') hides none
         rd=; if [ -n "$hit" ]; then [[ $s =~ $okre ]] && rd=1 || { v=; shopt -s nocasematch; if [[ $s =~ $readre ]]; then rd=1; elif [[ $q =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}; fi; shopt -u nocasematch; [ -z "$v" ] || ! hooks_hold "$v" || rd=1; }; fi   # git config: only the allow-list's plain forms, a set only to the recorded hooks (the quote pairing above can miss one)
         [ -z "$hit" ] || { [ -z "$wr" ] && [ -n "$rd" ] && [[ $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
       done
