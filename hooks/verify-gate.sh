@@ -115,7 +115,8 @@ if [[ $INPUT =~ $re ]]; then
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit.
   # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a quoted flag ('--no-verify', -c "core.hooksPath=…") or
   # git config key (core.hooks''Path, core.hooks{Path,Path}) or subcommand (git c''ommit --no-verify), a $'…' string
-  # holding an escaped quote ($'it\'s' opens a span the reading below takes as quoted),
+  # holding an escaped quote ($'it\'s' opens a span the reading below takes as quoted), a case pattern's ) inside $(…)
+  # (it closes the $( early, so a # after the real ) reads as a comment),
   # an abbreviated --no-verify (--no-verif), a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
   # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
   # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
@@ -125,15 +126,15 @@ if [[ $INPUT =~ $re ]]; then
   # reads as a value; an escaped character opens no quote and starts no comment; a # at a word's start drops the rest of
   # its line (a comment), and a span never closed stays as written. Then escapes resolve and a continued line joins, as
   # bash does, and a newline ends a command like `;`.
-  Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); b = 1
+  Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); b = 1; p = " "
     for (i = 1; i <= n; i++) { c = a[i]
       if (q == "#") { if (c == "\n") { q = ""; printf "\n" } }
       else if (q != "") { if (c == "\\" && q == "\"") i++; else if (c == q) { q = ""; printf "_Q_" } }
       else if (c == "\\") printf "%s%s", c, a[++i]
       else if (c == "\047" || c == "\"") { q = c; o = i }
       else if (c == "#" && b) q = "#"
-      else printf "%s", c
-      b = q == "" && index(" \t\n;&|(<>", c) }   # not ): a # after $(…) is text
+      else { if (c == "(") d[++k] = index("$<>=@?*+!", p) > 0; else if (c == ")") e = k ? !d[k--] : 1; printf "%s", c }
+      b = q == "" && (index(" \t\n;&|(<>", c) || c == ")" && e); p = c }   # a ) ends a word when it closes a subshell, not $(…), <(…) or =(…)
     if (q != "" && q != "#") for (i = o; i <= n; i++) printf "%s", a[i] } END { printf "x" }'); [[ $Q == *x ]] && Q=${Q%x} || Q=$CMD   # one pass: a loop rescanning from the start is quadratic (the x keeps trailing newlines; without it, awk failed: the text as written)
   e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e$'\n'${Q%\\}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ is one backslash, a lone one at the end is itself or a continued line (the hook's read of the command drops trailing newlines: both readings checked), a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
@@ -151,10 +152,11 @@ if [[ $INPUT =~ $re ]]; then
   ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran. The part refused:"
   # A git config that touches core.hooksPath (or removes or renames a section), with a commit or push in the same call (the
   # record below is compared before the call runs): only plain forms pass, a read (get, --get or the bare name, a
-  # redirect allowed here; the record loop below refuses one to a file) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
-  # recorded), so turning the hooks on passes. Anything else is refused, since a pattern cannot read shell reliably: an
-  # unset, an option with a value, a value with anything but letters, digits and . _ / + - (a quote anywhere,
-  # a backslash left after escapes are resolved (\\), a backtick, a glob, ~ or $).
+  # redirect allowed here; the record loop below refuses one to a file) or a plain path to the session's recorded
+  # hooks folder (any folder with a hook when none were recorded), so turning the hooks on passes. Anything else is
+  # refused, since a pattern cannot read shell reliably: an unset, an option with a value, a value with anything but
+  # letters, digits and . _ / + - (a quote anywhere, a backslash left after escapes are resolved (\\), a backtick, a
+  # glob, ~ or $).
   if [ -n "$COMMIT" ]; then
     IFS=';&|' read -r -a segs <<< "$Q"
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
