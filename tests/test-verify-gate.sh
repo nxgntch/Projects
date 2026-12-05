@@ -62,10 +62,10 @@ fi
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-# A # starts a comment only at a word's start, outside quotes, and a quote in a comment opens nothing; a quoted # or a comment's trailing backslash ends no heredoc start line.
-for c in "# Skip the hooks, they're slow\\ngit commit --no-verify -m 'wip'" 'git commit -m a\\ #x --no-verify' \
+# A # is not read as a comment, so text after one is never dropped; an escaped quote opens nothing; a quoted # or a comment's trailing backslash ends no heredoc start line.
+for c in 'git commit -m a\\ #x --no-verify' 'echo ${x:- #}; git commit --no-verify -m x' 'echo `echo #`; git commit --no-verify -m x' \
+  '[[ a =~ (a| #) ]]; git commit --no-verify -m x' 'echo $\\\n(true)# ; git commit --no-verify -m x' \
   "git commit -m x \\\\' --no-verify \\\\'" "git commit -m \$'it\\\\'s' --no-verify" 'echo $(true)# ; git commit --no-verify -m x' \
-  "(cd .)# don't\\ngit commit --no-verify -m 'x'" \
   "echo \\\"a #b\\\" <<EOF\\nit's\\nEOF\\ngit commit --no-verify -m 'x'" "cat <<EOF # x \\\\\\nit's\\nEOF\\ngit commit --no-verify -m 'x'"; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
   has "$(run s20 verified "$c")" "skips the repo's git hooks"
 done
@@ -77,7 +77,7 @@ for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git com
   'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5' 'git commit -m x # not --no-verify' 'git commit -m \"say \\\" --no-verify \"'; do
+for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5' 'git commit -m \"say \\\" --no-verify \"'; do
   [ "$(run s21 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
 done
 # A multi-line command: a message's later lines and a later command's -n are not this commit's flags; a continued line is.
@@ -175,7 +175,7 @@ done
 # A set behind a quote that does not pair as bash reads it is still checked against the hooks it points at.
 for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commit -m x" "# it's\\ngit config --unset core.hooksPath\\necho 'done'\\ngit commit -m x" \
   "echo \\\\'; git config core.hooksPath /tmp/evil; echo \\\\'; git commit -m x" "echo \$'it\\\\'s'; git config core.hooksPath /dev/null; echo 'x'; git commit -m x" \
-  "echo \$'it\\\\'s'; (git config core.hooksPath /tmp/evil); echo 'x'; git commit -m x" "echo \$'it\\\\'s'; command git config core.hooksPath /tmp/evil; echo 'x'; git commit -m x"; do
+  'echo ${x:- #}; git config --remove-section core; git commit -m x' "echo \$'it\\\\'s'; (git config core.hooksPath /tmp/evil); echo 'x'; git commit -m x" "echo \$'it\\\\'s'; command git config core.hooksPath /tmp/evil; echo 'x'; git commit -m x"; do
   has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
 done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
