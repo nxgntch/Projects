@@ -62,10 +62,11 @@ fi
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-# A # starts a comment only at a word's start, outside quotes, and a quote in a comment opens nothing; a heredoc's start line can be continued.
-for c in "# Skip the hooks, they're slow\\ngit commit --no-verify -m 'wip'" 'git commit -m a\\ #x --no-verify' 'cat <<EOF \\\n; git commit --no-verify -m x\nEOF' \
+# A # starts a comment only at a word's start, outside quotes, and a quote in a comment opens nothing; a quoted # or a comment's trailing backslash ends no heredoc start line.
+for c in "# Skip the hooks, they're slow\\ngit commit --no-verify -m 'wip'" 'git commit -m a\\ #x --no-verify' \
   "git commit -m x \\\\' --no-verify \\\\'" "git commit -m \$'it\\\\'s' --no-verify" 'echo $(true)# ; git commit --no-verify -m x' \
-  "(cd .)# don't\\ngit commit --no-verify -m 'x'" '# write it with cat <<EOF\ngit commit --no-verify -m x'; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
+  "(cd .)# don't\\ngit commit --no-verify -m 'x'" \
+  "echo \\\"a #b\\\" <<EOF\\nit's\\nEOF\\ngit commit --no-verify -m 'x'" "cat <<EOF # x \\\\\\nit's\\nEOF\\ngit commit --no-verify -m 'x'"; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
   has "$(run s20 verified "$c")" "skips the repo's git hooks"
 done
 # The quote pairing fails closed: when its awk fails, the command is read as it stands.

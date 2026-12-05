@@ -61,13 +61,13 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   # The command as the shell reads it: decoded, so a commit on a later line counts, and with heredoc bodies (data) dropped.
-  # A start line continued with a backslash (an odd number at its end) goes on to the next line: its body starts after. A
-  # <<WORD after a # at a word's start is a comment's text (a quoted # counts too: reading a body as commands is the safe side).
+  # shortcut: lines are read one at a time, so a <<WORD in a # comment or in quoted text starts a body here, and a start
+  # line continued with a backslash has its next line read as body; read heredocs in the quote reader below if one is ever used.
   CMD=$(printf '%s\n' "$(unescape_json "${BASH_REMATCH[1]}")" | awk '
-    w != "" && !c { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) w = ""; next }
-    { print; c = /(^|[^\\])(\\\\)*\\$/; u = $0; sub(/(^|[ \t;&|(])#.*/, "", u) }
-    match(u, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
-      w = substr(u, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
+    w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) w = ""; next }
+    { print }
+    match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
+      w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
   re='(^|[^[:alnum:]_.-])(git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
   J=${CMD//$'\\\n'/}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
   COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
