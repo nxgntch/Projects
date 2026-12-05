@@ -218,7 +218,7 @@ if [[ $INPUT =~ $re ]]; then
             [[ $x =~ ^-[[:alpha:]]+"$rel"(/|$) || $x == */"$rel" || $x == */"$rel"/* ]] && { hit=1; wr=1; }
           else y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; fi   # a --opt=<hooks path> writes there
         done
-        shopt -s nocasematch; [[ $s =~ ^[[:space:]]*$gitcfg && $s == *core.hookspath* ]] && hit=1; shopt -u nocasematch   # any git config naming the key: a quote the pairing misreads ($'it\'s') hides none
+        shopt -s nocasematch; [[ $s =~ $gitcfg && $s == *core.hookspath* ]] && hit=1; shopt -u nocasematch   # any git config naming the key, anywhere in the part ((git config …), command git config …): a quote the pairing misreads ($'it\'s') hides none
         rd=; if [ -n "$hit" ]; then [[ $s =~ $okre ]] && rd=1 || { v=; shopt -s nocasematch; if [[ $s =~ $readre ]]; then rd=1; elif [[ $q =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}; fi; shopt -u nocasematch; [ -z "$v" ] || ! hooks_hold "$v" || rd=1; }; fi   # git config: only the allow-list's plain forms, a set only to the recorded hooks (the quote pairing above can miss one)
         [ -z "$hit" ] || { [ -z "$wr" ] && [ -n "$rd" ] && [[ $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
       done

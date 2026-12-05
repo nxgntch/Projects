@@ -173,7 +173,8 @@ for c in 'git config core.hooksPath \\>x; git commit -m x' 'git config core.hook
 done
 # A set behind a quote that does not pair as bash reads it is still checked against the hooks it points at.
 for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commit -m x" "# it's\\ngit config --unset core.hooksPath\\necho 'done'\\ngit commit -m x" \
-  "echo \\\\'; git config core.hooksPath /tmp/evil; echo \\\\'; git commit -m x" "echo \$'it\\\\'s'; git config core.hooksPath /dev/null; echo 'x'; git commit -m x"; do
+  "echo \\\\'; git config core.hooksPath /tmp/evil; echo \\\\'; git commit -m x" "echo \$'it\\\\'s'; git config core.hooksPath /dev/null; echo 'x'; git commit -m x" \
+  "echo \$'it\\\\'s'; (git config core.hooksPath /tmp/evil); echo 'x'; git commit -m x" "echo \$'it\\\\'s'; command git config core.hooksPath /tmp/evil; echo 'x'; git commit -m x"; do
   has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
 done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
