@@ -64,7 +64,7 @@ for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n'
 done
 # A # starts a comment only at a word's start, outside quotes, and a quote in a comment opens nothing; a heredoc's start line can be continued.
 for c in "# Skip the hooks, they're slow\\ngit commit --no-verify -m 'wip'" 'git commit -m a\\ #x --no-verify' 'cat <<EOF \\\n; git commit --no-verify -m x\nEOF' \
-  "git commit -m x \\\\' --no-verify \\\\'" "git commit -m \$'it\\\\'s' --no-verify"; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
+  "git commit -m x \\\\' --no-verify \\\\'" "git commit -m \$'it\\\\'s' --no-verify" 'echo $(true)# ; git commit --no-verify -m x'; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
   has "$(run s20 verified "$c")" "skips the repo's git hooks"
 done
 # The quote pairing fails closed: when its awk fails, the command is read as it stands.

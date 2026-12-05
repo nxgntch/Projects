@@ -133,7 +133,7 @@ if [[ $INPUT =~ $re ]]; then
       else if (c == "\047" || c == "\"") { q = c; o = i }
       else if (c == "#" && b) q = "#"
       else printf "%s", c
-      b = q == "" && index(" \t\n;&|()<>", c) }
+      b = q == "" && index(" \t\n;&|(<>", c) }   # not ): a # after $(…) is text
     if (q != "" && q != "#") for (i = o; i <= n; i++) printf "%s", a[i] } END { printf "x" }'); [[ $Q == *x ]] && Q=${Q%x} || Q=$CMD   # one pass: a loop rescanning from the start is quadratic (the x keeps trailing newlines; without it, awk failed: the text as written)
   e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e$'\n'${Q%\\}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ is one backslash, a lone one at the end is itself or a continued line (the hook's read of the command drops trailing newlines: both readings checked), a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
@@ -151,7 +151,7 @@ if [[ $INPUT =~ $re ]]; then
   ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran. The part refused:"
   # A git config that touches core.hooksPath (or removes or renames a section), with a commit or push in the same call (the
   # record below is compared before the call runs): only plain forms pass, a read (get, --get or the bare name, a
-  # redirect allowed) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
+  # redirect allowed here; the record loop below refuses one to a file) or a plain path to the session's recorded hooks folder (any folder with a hook when none were
   # recorded), so turning the hooks on passes. Anything else is refused, since a pattern cannot read shell reliably: an
   # unset, an option with a value, a value with anything but letters, digits and . _ / + - (a quote anywhere,
   # a backslash left after escapes are resolved (\\), a backtick, a glob, ~ or $).
