@@ -12,6 +12,7 @@
 # checkout has a hooks path (the API runs no git hook).
 # Always exits 0.
 . "$(dirname "$0")/json.sh"
+export LC_ALL=C   # bytes, as bash splits words: in a UTF-8 locale its pattern replacement takes seconds on a long command
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # api_commit <owner/repo>: a write that commits through the GitHub API, where no git hook runs, is refused when it goes
@@ -60,6 +61,7 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   # The command as the shell reads it: decoded, so a commit on a later line counts, and with heredoc bodies (data) dropped.
+  # shortcut: a heredoc's start line continued with a backslash has its next line dropped as body, though bash reads it as more of the command; track continued start lines if one is ever used.
   CMD=$(printf '%s\n' "$(unescape_json "${BASH_REMATCH[1]}")" | awk '
     w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) w = ""; next }
     { print }
@@ -121,7 +123,7 @@ if [[ $INPUT =~ $re ]]; then
   # variable or a glob, or changed by git itself (checkout, restore, stash pop), is seen only at the next call's commit or push.
   # Quotes go across lines (a message spans them) and become _Q_, so a quoted value still reads as a value; then escapes
   # resolve and a continued line joins, as bash does, and a newline ends a command like `;`.
-  Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { gsub(/\047[^\047]*\047|"([^"\\]|\\.)*"/, "_Q_"); printf "%s", $0 } END { printf "x" }'); Q=${Q%x}   # one pass: a loop rescanning from the start is quadratic (the x keeps trailing newlines)
+  Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { gsub(/\047[^\047]*\047|"([^"\\]|\\.)*"/, "_Q_"); printf "%s", $0 } END { printf "x" }'); [[ $Q == *x ]] && Q=${Q%x} || Q=$CMD   # one pass: a loop rescanning from the start is quadratic (the x keeps trailing newlines)
   e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e$'\n'${Q%\\}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ is one backslash, a lone one at the end is itself or a continued line (the hook's read of the command drops trailing newlines: both readings checked), a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
   sub="git${opt}[[:space:]]+"
@@ -191,7 +193,7 @@ if [[ $INPUT =~ $re ]]; then
       # .githooks | xargs cp x) is caught only at the
       # next call, by the hook's recorded content.
       rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
-      C=${CMD//\\\\/$e}; [[ $C == *#* ]] && C=${C//$'\\\n'/$'\n'}$'\n'$C; C=${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'s/([ \t])[0-9]?>&[0-9]+([ \t;&|]|$)/ \\2/g'   # as bash: a continued line joins, or not after a # comment (both readings checked when the text has a #), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
+      C=${CMD//\\\\/$e}; [[ $C == *#* ]] && C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/} || C=${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'s/([ \t])[0-9]?>&[0-9]+([ \t;&|]|$)/ \\2/g'   # as bash: a continued line joins, or not after a # comment (both readings checked when the text has a #), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
       [[ $C != *'>&'* ]] || C=$(sed -E "$dup; $dup" <<< "$C")   # one pass, linear; the second drops a copy right after another, whose blank the first took
       IFS=$';&|\n' read -r -d '' -a hsegs <<< "$C" || :
       nul=$'[ \t][0-9]?>>?[ \t]*/dev/null[ \t]'   # an unquoted redirect to /dev/null writes nothing; a space or tab (bash's word breaks; not a CR, nor a Unicode space a UTF-8 [[:blank:]] matches) on both sides, so any copy of a match is one
@@ -203,7 +205,7 @@ if [[ $INPUT =~ $re ]]; then
             [[ $x =~ ^-[[:alpha:]]+"$rel"(/|$) || $x == */"$rel" || $x == */"$rel"/* ]] && { hit=1; wr=1; }
           else y=${x#--*=}; [[ $y == "$rel" || $y == "$rel"/* || $y == */"$rel" || $y == */"$rel"/* ]] && { hit=1; [ "$y" = "$x" ] || wr=1; }; fi   # a --opt=<hooks path> writes there
         done
-        rd=; if [ -n "$hit" ]; then [[ $s =~ $okre ]] && rd=1 || { v=; shopt -s nocasematch; if [[ $s =~ $readre ]]; then rd=1; elif [[ $s =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}; fi; shopt -u nocasematch; [ -z "$v" ] || ! hooks_hold "$v" || rd=1; }; fi   # git config: only the allow-list's plain forms, a set only to the recorded hooks (the quote pairing above can miss one)
+        rd=; if [ -n "$hit" ]; then [[ $s =~ $okre ]] && rd=1 || { v=; shopt -s nocasematch; if [[ $s =~ $readre ]]; then rd=1; elif [[ $s =~ $setre && $q != *[\"\'\\]* ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}; fi; shopt -u nocasematch; [ -z "$v" ] || ! hooks_hold "$v" || rd=1; }; fi   # git config: only the allow-list's plain forms, a set only to the recorded hooks (the quote pairing above can miss one)
         [ -z "$hit" ] || { [ -z "$wr" ] && [ -n "$rd" ] && [[ $t != *[\<\>\`]* && $s != *'$('* ]] || { read -r p <<< "$q"; deny_tool "$ONE $p."; exit 0; }; }   # no redirect (but to /dev/null) or command substitution
       done
       now=$(hooks_state "$top") || continue

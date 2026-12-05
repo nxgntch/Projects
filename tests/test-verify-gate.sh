@@ -59,7 +59,10 @@ fi
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-# A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
+# The quote pairing fails closed: when its awk fails, the command is read as it stands.
+fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake/awk"; chmod +x "$fake/awk"
+has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
+# A redirect's &(2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
 for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git commit 2>&1 -n -m x' 'git commit -m x &>/dev/null --no-verify' 'git push >|log --no-verify' 'git push <&0 --no-verify' \
   'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
@@ -161,6 +164,7 @@ for c in 'git config core.hooksPath \\>x; git commit -m x' 'git config core.hook
 done
 # A set the quote pairing misses (an apostrophe in a # comment opens a span) is still checked against the hooks it points at.
 has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks/x\\necho 'done'\\ngit commit -m x")" "in the same call"
+has "$(hcmd h1 "# it's\\ngit config core.hooksPath \\\".githooks \\\"\\necho 'done'\\ngit commit -m x")" "in the same call"   # git keeps the quoted blank
 # A value after a 2>&1 or &> is still set; a # in a read starts a comment, which a backslash-newline does not continue.
 for c in 'git config core.hooksPath 2>&1 .githooks/pre-commit; git commit -m x' 'git config core.hooksPath 2>&1 .githooks/..; git commit -m x' 'git config core.hooksPath 1>&2 .githooks/x; git push' \
   'git config core.hooksPath 2>&1 /tmp/evil; git commit -m x' 'git config --unset 2>&1 core.hooksPath; git commit -m x' 'git config core.hooksPath &>/dev/null /tmp/evil; git commit -m x' \
@@ -195,6 +199,9 @@ for c in 'ls .githooks # note\\\nrm .githooks/pre-commit; git commit -m x' 'cat 
 done
 # A lone backslash at the end stays a literal one: the two readings of the text are not joined through it.
 has "$(hcmd h1 'git config core.hooksPath \\\n/tmp/evil; git commit -m x; git config --get core.hooksPath \\')" "in the same call"
+for c in 'chmod -x \\\nls .githooks/pre-commit; git commit -m x # done\\' 'rm \\\nls .githooks/pre-commit; git commit -m \"fix #1\"; ls \\'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 # A long -<letters> word is split at most where the folder's name is in it: the gate stays under its timeout.
 long=$(printf 'x%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(hcmd h1 "echo -$long; git commit -m x")" = "{}" ] || fail "the gate refused a long -x word"
@@ -204,6 +211,13 @@ s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "echo -$long.githooks; git commit
 # Many 2>&1 stream copies: each is dropped once, not by rescanning the whole text.
 many=$(printf 'echo 2>&1; %.0s' $(seq 5000)); s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "${many}cp x .githooks/pre-commit; git commit -m x")" "in the same call"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many 2>&1 copies"; }
+# With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
+if [ -n "${utf8-}" ]; then
+  for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
+    [ "$(export LC_ALL="$utf8"; hcmd h1 "$c")" = "{}" ] || fail "the gate refused a long command in $utf8 with recorded hooks: ${c:0:15}"
+    ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long command in $utf8 with recorded hooks: ${c:0:15}"
+  done
+fi
 # A hooks folder whose name starts with a letter: -f<path> (-zf too) still names it.
 git init -q "$H/q"; mkdir -p "$H/q/hooks"; cp "$H/p/.githooks/"* "$H/q/hooks/"; git -C "$H/q" config core.hooksPath hooks; start "$H/q" h9
 for c in 'git config -fhooks/pre-commit a.true x; git commit -m x' 'git config -zfhooks/pre-commit a.true x; git commit -m x' 'cp evil -thooks; git commit -m x'; do
