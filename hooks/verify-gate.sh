@@ -160,7 +160,7 @@ if [[ $INPUT =~ $re ]]; then
   # letters, digits and . _ / + - (a quote anywhere, a backslash left after escapes are resolved (\\), a backtick, a
   # glob, ~ or $).
   if [ -n "$COMMIT" ]; then
-    IFS=';&|' read -r -a segs <<< "$Q"
+    d=${Q//[;&|]/$'\n'}; d=$(awk '!s[$0]++' <<< "$d") || d=${Q//[;&|]/$'\n'}; IFS=$'\n' read -r -d '' -a segs <<< "$d" || :   # each part once: the two readings, and a trailing \ copying both, repeat most (awk failed: all)
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; anycfg='^.*git[[:space:]](.*[[:space:]])?config([[:space:]]|$)'; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
     # Value-less options and read actions as git config -h (2.43) lists them.
     plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'

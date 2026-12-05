@@ -79,6 +79,9 @@ done
 # The quote pairing fails closed: when its awk fails, the command is read as it stands.
 fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake/awk"; chmod +x "$fake/awk"
 has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
+# So does the parts check's de-duplication: when its awk fails, every part is checked.
+fake2=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *"!s["*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake2/awk"; chmod +x "$fake2/awk"
+has "$(PATH="$fake2:$PATH" run s20 verified 'git config --remove-section core; git commit -m x')" "in the same call"
 # A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
 for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git commit 2>&1 -n -m x' 'git commit -m x &>/dev/null --no-verify' 'git push >|log --no-verify' 'git push <&0 --no-verify' \
   'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x' \
@@ -241,6 +244,11 @@ many=$(printf 'echo 2>&1; %.0s' $(seq 5000)); s=${EPOCHREALTIME-}; s=${s/./}; ha
 # A long message of many git words naming core.hooksPath: the git config check tries one start, not one per git.
 gx=$(printf 'git x %.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(hcmd h1 "git commit -m \\\"$gx core.hooksPath\\\"")" = "{}" ] || fail "the gate refused a long message naming core.hooksPath"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many git words naming core.hooksPath"; }
+# Many repeated parts: each distinct part is checked once (the two readings, and a trailing backslash copying both, repeat most of them).
+for c in "$(printf 'git config --get core.hooksPath;%.0s' $(seq 3000))rm .githooks/pre-commit; git commit -m x" "$(printf 'x;%.0s' $(seq 20000))rm .githooks/pre-commit; git commit -m x \\\\"; do
+  s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "$c")" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many repeated parts: ${c:0:15}"; }
+done
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then
   for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
