@@ -1074,10 +1074,10 @@
     "semantic_hash": "8e096804142d864638221dc01e8c0d68"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1796431281.1775515,
-    "seen": 1796431446.0908084,
-    "ast_hash": "0825963f0422c3e3fdba41f5b29dfb7f",
-    "semantic_hash": "0825963f0422c3e3fdba41f5b29dfb7f"
+    "mtime": 1796431535.5429156,
+    "seen": 1796431560.7211802,
+    "ast_hash": "ae57c445a6405cda111f7f5f0d4725a3",
+    "semantic_hash": "ae57c445a6405cda111f7f5f0d4725a3"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1796324265.5319319,
