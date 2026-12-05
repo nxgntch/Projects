@@ -79,7 +79,7 @@ done
 # The quote pairing fails closed: when its awk fails, the command is read as it stands.
 fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake/awk"; chmod +x "$fake/awk"
 has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
-# So does the parts check's de-duplication: when its awk fails, every part is checked.
+# So does removing repeated command parts: when its awk fails, every part is checked.
 fake2=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *"!s["*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake2/awk"; chmod +x "$fake2/awk"
 has "$(PATH="$fake2:$PATH" run s20 verified 'git config --remove-section core; git commit -m x')" "in the same call"
 # A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
@@ -248,6 +248,11 @@ gx=$(printf 'git x %.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(hcm
 for c in "$(printf 'git config --get core.hooksPath;%.0s' $(seq 3000))rm .githooks/pre-commit; git commit -m x" "$(printf 'x;%.0s' $(seq 20000))rm .githooks/pre-commit; git commit -m x \\\\"; do
   s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "$c")" "in the same call"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many repeated parts: ${c:0:15}"; }
+done
+# Many unquoted git words before a trailing backslash: the skip-hooks checks see each distinct part once too, in either session.
+gc=$(printf ' git commit%.0s' $(seq 3500))
+for c in "run s72 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "echo$gc; git config core.hooksPath /tmp/evil; git commit -m x; echo \\\\")" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many git words: $c"; }
 done
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then

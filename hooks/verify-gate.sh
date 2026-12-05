@@ -139,6 +139,7 @@ if [[ $INPUT =~ $re ]]; then
         if (i >= n && q != "") { if (p) for (j = o; j <= n; j++) printf "%s", a[j]; else { printf "%s", q; off = off q; i = o }; q = "" } }
       if (!p) printf "\n\n" } } END { printf "x" }'); [[ $Q == *x ]] && Q=${Q%x} || Q=$CMD   # linear (a quote that never closes restarts the first reading once per kind): a loop rescanning from the start is quadratic (the x keeps trailing newlines; without it, awk failed: the text as written)
   e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e$'\n'${Q%\\}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ is one backslash, a lone one at the end is itself or a continued line (the hook's read of the command drops trailing newlines: both readings checked), a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
+  d=$(awk '!s[$0]++' <<< "${Q//[;&|]/$'\n'}") && Q=${d//$'\n'/;}   # each part once (the two readings, and a trailing \ copying both, repeat most; awk failed: all): no check below spans a ; & or | but -n's, whose spans are false matches
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)<>]|$)"
@@ -160,7 +161,7 @@ if [[ $INPUT =~ $re ]]; then
   # letters, digits and . _ / + - (a quote anywhere, a backslash left after escapes are resolved (\\), a backtick, a
   # glob, ~ or $).
   if [ -n "$COMMIT" ]; then
-    d=${Q//[;&|]/$'\n'}; d=$(awk '!s[$0]++' <<< "$d") || d=${Q//[;&|]/$'\n'}; IFS=$'\n' read -r -d '' -a segs <<< "$d" || :   # each part once: the two readings, and a trailing \ copying both, repeat most (awk failed: all)
+    IFS=';&|' read -r -a segs <<< "$Q"
     gitcfg="git${opt}[[:space:]]+config([[:space:]]|$)"; anycfg='^.*git[[:space:]](.*[[:space:]])?config([[:space:]]|$)'; section='(^|[[:space:]])(--)?(remove|rename)-section([[:space:]]|$)|(^|[[:space:]])(-e|--edit)([[:space:]]|$)'   # any section command (a quoted or renamed core escapes a narrower one), or an editor
     # Value-less options and read actions as git config -h (2.43) lists them.
     plain='--(no-)?(local|global|system|worktree|bool|int|bool-or-int|bool-or-str|path|expiry-date|fixed-value|null|name-only|includes|show-origin|show-scope|all)|--type=[a-z-]+|-z'
