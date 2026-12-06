@@ -274,10 +274,10 @@ for c in "run s74 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$
 done
 # 60000 escapes before a flag, ending in a lone backslash: escapes resolve once, before the copies.
 ea=$(printf '\\\\a%.0s' $(seq 60000))
-for x in "echo $ea; git commit -m x --no-verify; echo \\\\"; do for c in "run s78 verified" "hcmd h1"; do
+x="echo $ea; git commit -m x --no-verify; echo \\\\"; for c in "run s78 verified" "hcmd h1"; do
   s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 escapes: $c ${x: -12}"; }
-done; done
+done
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then
   for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
