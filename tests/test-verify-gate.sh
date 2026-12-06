@@ -193,6 +193,9 @@ for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commi
   has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
 done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
+# A lone trailing backslash in main's reading is read as itself too: a quoted ; then splits no hidden set (hk links to the recorded folder).
+has "$(run s73 verified 'trap '"'"'git commit -m x'"'"' EXIT\n# it'"'"'s\ngit -c \"a.b=c;d\" config core.hooksPath .githooks\\')" "$deny"
+ln -s .githooks "$H/p/hk"; has "$(hcmd h1 'trap '"'"'git push'"'"' EXIT; echo $'"'"'it\\'"'"'s'"'"'; git -c \"a.b=c;d\" config core.hooksPath hk\\')" "$deny"; rm "$H/p/hk"
 has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks/x\\necho 'done'\\ngit commit -m x")" "in the same call"
 has "$(hcmd h1 "echo \$'it\\\\'s'; git config core.hooksPath \\\".githooks \\\"; echo 'x'; git commit -m x")" "in the same call"   # git keeps the quoted blank
 # A value after a 2>&1 or &> is still set; a # in a read starts a comment, which a backslash-newline does not continue.
@@ -253,6 +256,11 @@ done
 gc=$(printf ' git commit%.0s' $(seq 3500))
 for c in "run s72 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "echo$gc; git config core.hooksPath /tmp/evil; git commit -m x; echo \\\\")" "in the same call"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many git words: $c"; }
+done
+# 60000 parts before a flag and a trailing backslash: the parts are split by tr, linear, not by a bash replacement.
+xs="$(printf 'x;%.0s' $(seq 60000))git commit -m x --no-verify \\\\"
+for c in "run s74 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$xs")" "skips the repo's git hooks"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 parts: $c"; }
 done
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then

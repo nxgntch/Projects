@@ -129,7 +129,7 @@ if [[ $INPUT =~ $re ]]; then
   # escaped character opens no quote; a span never closed stays as written). Each goes across lines (a message spans
   # them) and becomes _Q_, so a quoted value still reads as a value. Then escapes resolve and a continued line joins, as
   # bash does, and a newline ends a command like `;`.
-  Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { n = split($0, a, "")
+  Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); for (k = 0; k < n && a[n - k] == "\\"; k++) ;
     for (p = 0; p < 2; p++) { q = ""; off = ""
       for (i = 1; i <= n; i++) { c = a[i]
         if (q != "") { if (c == "\\" && q == "\"") i++; else if (c == q) { q = ""; printf "_Q_" } }
@@ -137,9 +137,9 @@ if [[ $INPUT =~ $re ]]; then
         else if ((c == "\047" || c == "\"") && !index(off, c)) { q = c; o = i }
         else printf "%s", c
         if (i >= n && q != "") { if (p) for (j = o; j <= n; j++) printf "%s", a[j]; else { printf "%s", q; off = off q; i = o }; q = "" } }
-      if (!p) printf "\n\n" } } END { printf "x" }'); [[ $Q == *x ]] && Q=${Q%x} || Q=$CMD   # linear (a quote that never closes restarts the first reading once per kind): a loop rescanning from the start is quadratic (the x keeps trailing newlines; without it, awk failed: the text as written)
+      if (!p) printf "%s\n\n", (k % 2 ? "\\" : "") } } END { printf "x" }'); [[ $Q == *x ]] && Q=${Q%x} || Q=$CMD   # linear (a quote that never closes restarts the first reading once per kind; an odd run of trailing backslashes gets one more after the first reading, which keeps a lone one as itself, as main read it): a loop rescanning from the start is quadratic (the x keeps trailing newlines; without it, awk failed: the text as written)
   e=$'\x01'; Q=${Q//\\\\/$e}; [[ $Q == *\\ ]] && Q=${Q%\\}$e$'\n'${Q%\\}; Q=${Q//$'\\\n'/$'\n'}$'\n'${Q//$'\\\n'/}; Q=${Q//\\[[:space:];&|<>0-9]/_Q_}; Q=${Q//\\/}; Q=${Q//$e/\\}; Q=${Q//'>&'/'>'}; Q=${Q//'&>'/'>'}; Q=${Q//'<&'/'<'}; Q=${Q//'>|'/'>'}; Q=${Q//$'\n'/;}   # a redirect's & or | (2>&1, &>, >|) breaks no command; as bash does outside quotes: \\ is one backslash, a lone one at the end is itself or a continued line (the hook's read of the command drops trailing newlines: both readings checked), a continued line joins, or not after a # comment (both readings checked), an escaped blank, ;&|, <, > or digit is a quoted part (\>x is a value, not a redirect), another escape drops its backslash
-  d=$(awk '!s[$0]++' <<< "${Q//[;&|]/$'\n'}") && Q=${d//$'\n'/;}   # each part once (the two readings, and a trailing \ copying both, repeat most; awk failed: all): no check below spans a ; & or | but -n's, whose spans are false matches
+  d=$(tr ';&|' '\n\n\n' <<< "$Q" | awk '!s[$0]++') && Q=${d//$'\n'/;}   # each part once (the two readings, and a trailing \ copying both, repeat most; awk failed: all): no check below spans a ; & or | but -n's, whose spans are false matches
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options and redirects, before its subcommand
   sub="git${opt}[[:space:]]+"
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)<>]|$)"
