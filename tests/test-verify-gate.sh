@@ -224,6 +224,11 @@ for c in 'git config core.hooksPath .githooks\\ ; git commit -m x' 'git config c
   'git config core.hooksPath .githooks\\\t&& git commit -m x' 'rm .githooks/pre-commit; git com\\mit -m x' 'rm .githooks/pre-commit; git com\\\nmit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A carriage return is part of the word to bash, which splits on blanks and newlines only: the hooks path is not the folder, and no -c value makes a read.
+for c in 'git config core.hooksPath .githooks\r; git commit -m x' 'git -c a.b=x\rconfig\r--get\ry config core.hooksPath /tmp/evil; git commit -m x'; do
+  for k in "run s77 verified" "hcmd h1"; do has "$($k "$c")" "in the same call"; done
+done
+has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks\\r\\necho 'done'\\ngit commit -m x")" "in the same call"   # behind a misread quote: the record loop
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
@@ -278,6 +283,16 @@ x="echo $ea; git commit -m x --no-verify; echo \\\\"; for c in "run s78 verified
   s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 escapes: $c ${x: -12}"; }
 done
+# About 90 KB of redirect pairs, or 120 KB of short lines, ending in a lone backslash: the replacements run before the copies are made, lines turn into ; after repeats are dropped.
+for x in "git commit -m x --no-verify; echo $(printf '>&%.0s' $(seq 45000)) \\\\" "git commit -m x --no-verify $(printf 'a\\n%.0s' $(seq 60000))\\\\"; do
+  for c in "run s76 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
+    [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many of ${x:27:9}: $c"; }
+done; done
+# Many git words on a continued line, which joins into one long part per reading: each pattern tries one start per part, not one per git.
+for w in ' git commit' ' git config'; do gw=$(printf "$w%.0s" $(seq 3000)); for c in "run s75 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}
+  has "$($c 'echo \\\"x\"'"$gw"' \\\n'"$gw"'; git config core.hooksPath /tmp/evil; git commit -m x')" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a continued line of$w words: $c"; }
+done; done
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then
   for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
