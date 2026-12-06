@@ -196,9 +196,12 @@ for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commi
 done
 # A read must read as one with its quotes and without: a quoted -c value holding "config --get" makes no unset a read.
 for c in 'git -c '"'"'a.b=x config --get y'"'"' config \\--unset core.hooks'"'"''"'"'Path .githooks; git commit -m x' \
-  'git -c '"'"'a.b=x config --get y'"'"' config '"'"'--unset'"'"' core.hooks'"'"''"'"'Path .githooks && git push'; do
+  'git -c '"'"'a.b=x config --get y'"'"' config '"'"'--unset'"'"' core.hooks'"'"''"'"'Path .githooks && git push' \
+  'git -c '"'"'a.b=x config --get y'"'"' config core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x' 'git -C '"'"'d config --get y'"'"' config --local core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x'; do   # nor a set: the text before the first quote must read as a read too
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# The record loop drops repeated parts too; when tr or awk fails there, every part is checked.
+for f in "$fake2" "$fake3"; do has "$(PATH="$f:$PATH" hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "in the same call"; done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
 # A lone trailing backslash in main's reading is read as itself too: a quoted ; then splits no hidden set (hk links to the recorded folder).
 has "$(run s73 verified 'trap '"'"'git commit -m x'"'"' EXIT\n# it'"'"'s\ngit -c \"a.b=c;d\" config core.hooksPath .githooks\\')" "$deny"
@@ -269,6 +272,12 @@ xs="$(printf 'x;%.0s' $(seq 60000))git commit -m x --no-verify \\\\"
 for c in "run s74 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$xs")" "skips the repo's git hooks"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 parts: $c"; }
 done
+# 60000 escapes before a flag, ending in a lone backslash: escapes resolve once, before the copies.
+ea=$(printf '\\\\a%.0s' $(seq 60000))
+for x in "echo $ea; git commit -m x --no-verify; echo \\\\"; do for c in "run s78 verified" "hcmd h1"; do
+  s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 escapes: $c ${x: -12}"; }
+done; done
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then
   for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
