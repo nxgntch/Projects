@@ -82,6 +82,8 @@ has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skip
 # So does removing repeated command parts: when its awk fails, every part is checked.
 fake2=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *"!s["*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake2/awk"; chmod +x "$fake2/awk"
 has "$(PATH="$fake2:$PATH" run s20 verified 'git config --remove-section core; git commit -m x')" "in the same call"
+fake3=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *";&|"*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v tr)" > "$fake3/tr"; chmod +x "$fake3/tr"
+has "$(PATH="$fake3:$PATH" run s20 verified 'git config --remove-section core; git commit -m x')" "in the same call"   # and so does its split
 # A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
 for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git commit 2>&1 -n -m x' 'git commit -m x &>/dev/null --no-verify' 'git push >|log --no-verify' 'git push <&0 --no-verify' \
   'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x' \
