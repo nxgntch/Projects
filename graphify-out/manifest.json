@@ -1068,10 +1068,10 @@
     "semantic_hash": "19d61ec7746e8029be4690570595670a"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1796591333.8824627,
-    "seen": 1796591394.664656,
-    "ast_hash": "6ee61d14f6f0f5443c84c919720876ec",
-    "semantic_hash": "6ee61d14f6f0f5443c84c919720876ec"
+    "mtime": 1796591577.5367563,
+    "seen": 1796591642.2972198,
+    "ast_hash": "90e1834d4991c54334c1623c599b5805",
+    "semantic_hash": "90e1834d4991c54334c1623c599b5805"
   },
   "tests/test-verify-gate.sh": {
     "mtime": 1796591176.140653,
