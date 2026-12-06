@@ -194,6 +194,11 @@ for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commi
   "echo \$'it\\\\'s'; git -C \\\"my dir\\\" config core.hooksPath /tmp/evil; echo 'x'; git commit -m x"; do   # an empty value turns the hooks off
   has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
 done
+# A read must read as one with its quotes and without: a quoted -c value holding "config --get" makes no unset a read.
+for c in 'git -c '"'"'a.b=x config --get y'"'"' config \\--unset core.hooks'"'"''"'"'Path .githooks; git commit -m x' \
+  'git -c '"'"'a.b=x config --get y'"'"' config '"'"'--unset'"'"' core.hooks'"'"''"'"'Path .githooks && git push'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
 # A lone trailing backslash in main's reading is read as itself too: a quoted ; then splits no hidden set (hk links to the recorded folder).
 has "$(run s73 verified 'trap '"'"'git commit -m x'"'"' EXIT\n# it'"'"'s\ngit -c \"a.b=c;d\" config core.hooksPath .githooks\\')" "$deny"
