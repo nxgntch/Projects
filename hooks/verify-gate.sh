@@ -157,7 +157,7 @@ if [[ $INPUT =~ $re ]]; then
   # A relative hooks path is found from the work tree, so a commit or push with the work tree or git dir moved (from a
   # subfolder) runs no hook: any --work-tree or --git-dir on one, or any unquoted GIT_WORK_TREE or GIT_DIR in the call.
   wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[^[:alnum:]_])git_(work_tree|dir)([^[:alnum:]_]|$)'
-  shopt -s nocasematch; [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1; shopt -u nocasematch
+  shopt -s nocasematch; [[ $Q == *core.hookspath* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, or a moved work tree or git dir), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
