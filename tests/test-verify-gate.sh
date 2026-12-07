@@ -200,6 +200,11 @@ for c in 'git -c '"'"'a.b=x config --get y'"'"' config \\--unset core.hooks'"'"'
   'git -c '"'"'a.b=x config --get y'"'"' config core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x' 'git -C '"'"'d config --get y'"'"' config --local core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x'; do   # nor a set: the text before the first quote must read as a read too
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A quoted ; between git and config puts them in two parts: the record loop takes any part where config names the key.
+for c in 'git -c \"a.b=c;d\" config core.hooks'"'"''"'"'Path .githooks\\\nx; git commit -m x' 'git -c \"a.b=c;d\" config core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x' \
+  'echo $'"'"'it\\'"'"'s'"'"'; git -c \"a.b=c;d\" config core.hooksPath .githooks\\\n-off; echo '"'"'x'"'"'; git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 # The record loop drops repeated parts too; when tr or awk fails there, every part is checked.
 for f in "$fake2" "$fake3"; do has "$(PATH="$f:$PATH" hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "in the same call"; done
 o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
@@ -229,6 +234,10 @@ for c in 'git config core.hooksPath .githooks\r; git commit -m x' 'git -c a.b=x\
   for k in "run s77 verified" "hcmd h1"; do has "$($k "$c")" "in the same call"; done
 done
 has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks\\r\\necho 'done'\\ngit commit -m x")" "in the same call"   # behind a misread quote: the record loop
+# A CR inside an option's value is part of that word to bash, so the flag after it still skips the hooks.
+for c in 'git -c a.b=x\ry push --no-verify' 'git -c a.b=x\ry commit -n -m x' 'git -c core.hooksPath=x\ry commit -m x' 'git -C .\r/. push --no-verify' 'git -c a.b=x\ry config --unset core.hooksPath'; do
+  for k in "run s79 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
@@ -293,6 +302,20 @@ for w in ' git commit' ' git config'; do gw=$(printf "$w%.0s" $(seq 3000)); for 
   has "$($c 'echo \\\"x\"'"$gw"' \\\n'"$gw"'; git config core.hooksPath /tmp/evil; git commit -m x')" "in the same call"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a continued line of$w words: $c"; }
 done; done
+# Many git-like words in one part: the -c core.hooksPath pattern and the parts check's git config pattern start at a part's start too.
+xg="git commit -m x; echo$(printf ' -xgit%.0s' $(seq 20000))"
+for c in "run s96 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; o=$($c "$xg"); [ "$o" = "{}" ] || fail "the gate refused many -xgit words: $c: ${o:0:200}"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many -xgit words: $c"; }
+done
+# Many distinct sets of the hooks path to the hooks folder: each value is checked once (the check forks).
+hs=$(for i in $(seq 1000); do printf 'git config core.hooksPath .githooks 2>x%s; ' "$i"; done)
+for c in "run s97 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "${hs}git config core.hooksPath /tmp/evil; git commit -m x")" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 1000 sets to the hooks folder: $c"; }
+done
+# Many distinct git config reads before a hooks change, with recorded hooks: the record loop matches the read pattern once per reading, not once per part.
+rs=$(for i in $(seq 2000); do printf 'git config --get core.hooksPath %s\\n' "$i"; done); s=${EPOCHREALTIME-}; s=${s/./}
+has "$(hcmd h1 "${rs}rm .githooks/pre-commit; git commit -m x")" "in the same call"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 2000 distinct reads"; }
 # With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
 if [ -n "${utf8-}" ]; then
   for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
