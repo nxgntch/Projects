@@ -117,9 +117,9 @@ if [[ $INPUT =~ $re ]]; then
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first (and kept
   # as part of its word in a third reading: git c''ommit, '--no-verify', core.hooks''Path, $'config'); `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit. A quoted word that starts
-  # like a flag or a GIT_DIR (git commit -m "-n…") is read as one: a false refusal, rare in a message.
-  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a git config key in braces (core.hooks{Path,Path}),
-  # an escape inside $'…' ($'\x2d-no-verify'), an
+  # like a flag or a GIT_DIR (git commit -m "-n…", "(GIT_DIR)") is read as one: a false refusal, rare in a message.
+  # shortcut: include.path, includeIf.*.path, GIT_CONFIG_* variables, a git config key or a GIT_DIR in braces (core.hooks{Path,Path},
+  # {GIT_DIR,X}=…) or after a backtick, an escape inside $'…' ($'\x2d-no-verify'), an
   # apostrophe in a # comment or a $'…' string holding an escaped quote (each opens a span the reading below takes as
   # quoted; # is never read as a comment, since telling one from a # in ${…}, `…` or [[ =~ ]] takes a full shell reader),
   # quotes nested inside a double-quoted $(…) or `…` (read in a line, not nested), a flag ended by a backtick,
@@ -151,12 +151,12 @@ if [[ $INPUT =~ $re ]]; then
   sub="(^|[;&|])[^;&|]*git${opt}[[:space:]]+"   # from a part's start: one try per part, not one per git, each scanning to the part's end
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)<>]|$)"
   n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
-  hp="${sub}-c[[:space:]]*core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
+  hp="${sub}(-c[[:space:]]*|--config-env[=[:space:]]+)core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
   # A relative hooks path is found from the work tree, so a commit or push with the work tree or git dir moved (from a
-  # subfolder) runs no hook: any --work-tree or --git-dir on one, or any unquoted GIT_WORK_TREE or GIT_DIR in the call.
-  wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[^[:alnum:]_])GIT_(WORK_TREE|DIR)([^[:alnum:]_]|$)'
+  # subfolder) runs no hook: any --work-tree or --git-dir on one, or a GIT_WORK_TREE or GIT_DIR starting a word in the call.
+  wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])GIT_(WORK_TREE|DIR)([^[:alnum:]_]|$)'
   shopt -s nocasematch; [[ $Q == *core.hookspath* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1   # variable names are case-sensitive
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, or a moved work tree or git dir), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."

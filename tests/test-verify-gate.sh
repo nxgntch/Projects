@@ -278,11 +278,14 @@ for c in 'git --work-tree \r config --remove-section core; git commit -m x' 'git
 done
 # A relative hooks path is found from the work tree: a commit or push with the work tree or git dir moved runs no hook.
 for c in 'git --work-tree /tmp commit -m x' 'git --git-dir=../.git commit -m x' 'git --git-dir ../.git push' 'GIT_WORK_TREE=/tmp git commit -m x' \
-  'cd sub && GIT_DIR=../.git git commit -m x' 'export GIT_WORK_TREE=/tmp; git commit -m x' 'env \"GIT_DIR=../.git\" git push'; do
+  'cd sub && GIT_DIR=../.git git commit -m x' 'export GIT_WORK_TREE=/tmp; git commit -m x' 'env \"GIT_DIR=../.git\" git push' '(GIT_DIR=../.git git commit -m x)' \
+  'cd sub;GIT_DIR=../.git git commit -m x' 'V=/dev/null git --config-env core.hooksPath=V commit -m x' 'git --config-env=core.hooksPath=V push'; do
   for k in "run s103 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
 done
 for k in "run s103 verified" "hcmd h1"; do has "$($k 'git config core.worktree /tmp; git commit -m x')" "in the same call"; done
-for k in "run s103 verified" "hcmd h1"; do o=$($k 'git add scripts/git_dir.sh && git commit -m x'); [ "$o" = "{}" ] || fail "a lowercase file name read as GIT_DIR: $k: $o"; done   # variable names are case-sensitive
+for c in 'git add git_dir.sh && git commit -m x' 'git commit -m \"a fix for GIT_DIR/GIT_WORK_TREE.\"' 'git commit -m '"'"'see `GIT_DIR`'"'"''; do   # names are case-sensitive; one mid-word is text
+  for k in "run s103 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "a file name or message read as GIT_DIR: $k: $c: $o"; done
+done
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
