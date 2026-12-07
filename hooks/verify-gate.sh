@@ -155,7 +155,8 @@ if [[ $INPUT =~ $re ]]; then
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
   # A relative hooks path is found from the work tree, so a commit or push with the work tree or git dir moved (from a
-  # subfolder) runs no hook: any --work-tree or --git-dir on one, or a GIT_WORK_TREE or GIT_DIR starting a word in the call.
+  # subfolder) runs no hook: any --work-tree or --git-dir on one, or a GIT_WORK_TREE or GIT_DIR starting a word in the call
+  # (unset GIT_DIR or grep GIT_DIR too: false refusals). -c core.worktree=<path> on the commit is no move: git 2.43 runs the hook.
   wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])GIT_(WORK_TREE|DIR)([^[:alnum:]_]|$)'
   shopt -s nocasematch; [[ $Q == *core.hookspath* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1   # variable names are case-sensitive
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then
