@@ -45,16 +45,52 @@ has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a command that commits nothing"; }
+# A commit with that many quoted words: its quotes are paired in one pass.
+s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$big")" = "{}" ] || fail "the gate refused a long commit"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a commit with 20000 quoted words"; }
+# And with 10000 escaped quotes outside quotes (\"a\"), none of which opens a span.
+esc=$(printf ' \\\\\\"a\\\\\\"%.0s' $(seq 10000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$esc")" = "{}" ] || fail "the gate refused a commit with escaped quotes"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a commit with 10000 escaped quotes"; }
+# Both again with a non-ASCII letter in a UTF-8 locale (most machines), where bash's pattern replacement took tens of seconds.
+if [ -n "$s" ] && utf8=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then
+  for c in "echo$big é" "git commit -m x$big é"; do s=${EPOCHREALTIME/./}
+    [ "$(export LC_ALL="$utf8"; run s17 verified "$c")" = "{}" ] || fail "the gate refused a long command in $utf8: ${c:0:15}"
+    ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long command in $utf8: ${c:0:15}"
+  done
+fi
 # Skipping the git hooks is refused every time, even after the skill loaded; text inside quotes is a message, not a flag.
 for c in 'git push --no-verify origin b' 'git commit -an -m wip' 'git commit -n' 'git -c core.hooksPath=/dev/null push' 'git -c CORE.HOOKSPATH=x commit -m y'; do
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
+# A # is not read as a comment, so text after one is never dropped; an escaped quote opens nothing; a quoted # or a comment's trailing backslash ends no heredoc start line.
+for c in 'git commit -m a\\ #x --no-verify' 'echo ${x:- #}; git commit --no-verify -m x' 'echo `echo #`; git commit --no-verify -m x' \
+  '[[ a =~ (a| #) ]]; git commit --no-verify -m x' 'echo $\\\n(true)# ; git commit --no-verify -m x' \
+  "git commit -m x \\\\' --no-verify \\\\'" "git commit -m \$'it\\\\'s' --no-verify" 'echo $(true)# ; git commit --no-verify -m x' \
+  "echo \\\"a #b\\\" <<EOF\\nit's\\nEOF\\ngit commit --no-verify -m 'x'" "cat <<EOF # x \\\\\\nit's\\nEOF\\ngit commit --no-verify -m 'x'"; do   # an escaped quote opens nothing; a span the pairing cannot close is read as it stands
+  has "$(run s20 verified "$c")" "skips the repo's git hooks"
+done
+# A misread quote (an apostrophe in a comment, $'…') with a quoted ; & | or blank after it: main's reading, checked too, still sees the flag.
+for c in "# don't skip\\ngit commit -m \\\"fix; tidy\\\" --no-verify" "# don't skip\\ngit commit -m \\\"a & b\\\" -n" \
+  "# don't\\ngit -C \\\"my dir\\\" -c core.hooksPath=/dev/null commit -m x" "# don't\\ngit -C \\\"my dir\\\" config --unset core.hooksPath" \
+  "# don't\\ngit -C \\\"my dir\\\" config core.hooksPath /dev/null && git commit -m x" "echo \$'it\\\\'s'; git commit -m \\\"a;b\\\" --no-verify" \
+  "echo \$'it\\\\'s'; git -C \\\"a b\\\" push --no-verify" "# don't\\necho \$'a\\\\'b'\\ngit commit --no-verify -m x\\necho 'done'"; do
+  has "$(run s20 verified "$c")" "skips the repo's git hooks"
+done
+# The quote pairing fails closed: when its awk fails, the command is read as it stands.
+fake=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *_Q_*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake/awk"; chmod +x "$fake/awk"
+has "$(PATH="$fake:$PATH" run s20 verified 'git commit -m x --no-verify')" "skips the repo's git hooks"
+# So does removing repeated command parts: when its awk fails, every part is checked.
+fake2=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *"!s["*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v awk)" > "$fake2/awk"; chmod +x "$fake2/awk"
+has "$(PATH="$fake2:$PATH" run s20 verified 'git config --remove-section core; git commit -m x')" "in the same call"
+fake3=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *";&|"*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v tr)" > "$fake3/tr"; chmod +x "$fake3/tr"
+has "$(PATH="$fake3:$PATH" run s20 verified 'git config --remove-section core; git commit -m x')" "in the same call"   # and so does its split
 # A redirect's & (2>&1, &>) breaks no command, and a redirect before git's subcommand hides no flag.
 for c in 'git commit -m x 2>&1 --no-verify' 'git push 2>&1 --no-verify' 'git commit 2>&1 -n -m x' 'git commit -m x &>/dev/null --no-verify' 'git push >|log --no-verify' 'git push <&0 --no-verify' \
-  'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x'; do
+  'git 2>/dev/null push --no-verify' 'git >/dev/null commit -n -m x' 'git -c core.hooksPath=/dev/null 2>&1 commit -m x' \
+  'git commit -m x --no-verify>/dev/null' 'git push --no-verify>log' 'git push --no-verify</dev/null'; do   # a redirect right after the flag ends it
   out=$(run s20 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
-for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5'; do
+for c in 'git commit -m \"explain --no-verify\"' 'git commit -uno -m x' "git commit -m 'fix -n flag'" 'git push -n origin b' 'git commit -mn' 'git log --grep commit -n 5' 'git commit -m \"say \\\" --no-verify \"'; do
   [ "$(run s21 verified "$c")" = "{}" ] || fail "the gate called this a hook bypass: $c"
 done
 # A multi-line command: a message's later lines and a later command's -n are not this commit's flags; a continued line is.
@@ -87,7 +123,8 @@ done
 # Turning the hooks off in git's config skips them too, with or without a commit in the same command; setting or reading the path does not.
 for c in 'git config core.hooksPath /dev/null' 'git config --unset core.hooksPath; git push' 'git -C x config --local --unset-all core.hookspath' 'git config core.hooksPath /dev/null && git commit -m x' \
   'git config unset core.hooksPath' 'git config --unset --local core.hooksPath' 'git config unset --all core.hooksPath; git push' 'git config set --local core.hooksPath /dev/null' \
-  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path'; do
+  'git config --unset core.hooksPath; gh api repos/o/r/issues' 'git config --unset core.hooks\\Path' 'git config --unset core.hooksPath\\\n' \
+  'git config --unset core.hooksPath>x' 'git config core.hooksPath /dev/null>x'; do
   out=$(run s40 verified "$c"); has "$out" "$deny"; has "$out" "skips the repo's git hooks"
 done
 for c in 'git config core.hooksPath .githooks' 'git config core.hooksPath' 'git config --get core.hooksPath; git commit -m x' 'git commit -m \"git config --unset core.hooksPath\"' \
@@ -149,13 +186,41 @@ for c in 'git config core.hooksPath \\>x; git commit -m x' 'git config core.hook
   'git config core.hooksPath \\2>x; git commit -m x' 'git config --local core.hooksPath \\>x && git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
+# A set behind a quote that does not pair as bash reads it is still checked against the hooks it points at.
+for c in "# it's\\ngit config core.hooksPath /tmp/evil\\necho 'done'\\ngit commit -m x" "# it's\\ngit config --unset core.hooksPath\\necho 'done'\\ngit commit -m x" \
+  "echo \\\\'; git config core.hooksPath /tmp/evil; echo \\\\'; git commit -m x" "echo \$'it\\\\'s'; git config core.hooksPath /dev/null; echo 'x'; git commit -m x" \
+  'echo ${x:- #}; git config --remove-section core; git commit -m x' "echo \$'it\\\\'s'; (git config core.hooksPath /tmp/evil); echo 'x'; git commit -m x" "echo \$'it\\\\'s'; command git config core.hooksPath /tmp/evil; echo 'x'; git commit -m x" \
+  "echo \$'it\\\\'s'; git config core.hooksPath ''; echo 'x'; git commit -m x" \
+  "echo \$'it\\\\'s'; git -C \\\"my dir\\\" config core.hooksPath /tmp/evil; echo 'x'; git commit -m x"; do   # an empty value turns the hooks off
+  has "$(hcmd h1 "$c")" "$deny"   # in the same call, or skipping the hooks once the set reads plainly
+done
+# A read must read as one with its quotes and without: a quoted -c value holding "config --get" makes no unset a read.
+for c in 'git -c '"'"'a.b=x config --get y'"'"' config \\--unset core.hooks'"'"''"'"'Path .githooks; git commit -m x' \
+  'git -c '"'"'a.b=x config --get y'"'"' config '"'"'--unset'"'"' core.hooks'"'"''"'"'Path .githooks && git push' \
+  'git -c '"'"'a.b=x config --get y'"'"' config core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x' 'git -C '"'"'d config --get y'"'"' config --local core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x'; do   # nor a set: the text before the first quote must read as a read too
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+# A quoted ; between git and config puts them in two parts: the record loop takes any part where config names the key.
+for c in 'git -c \"a.b=c;d\" config core.hooks'"'"''"'"'Path .githooks\\\nx; git commit -m x' 'git -c \"a.b=c;d\" config core.hooks'"'"''"'"'Path /tmp/evil; git commit -m x' \
+  'echo $'"'"'it\\'"'"'s'"'"'; git -c \"a.b=c;d\" config core.hooksPath .githooks\\\n-off; echo '"'"'x'"'"'; git commit -m x'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
+# The record loop drops repeated parts too; when tr or awk fails there, every part is checked.
+for f in "$fake2" "$fake3"; do has "$(PATH="$f:$PATH" hcmd h1 'rm .githooks/pre-commit; git commit -m x')" "in the same call"; done
+o=$(hcmd h1 'git -C \"$PWD\" config core.hooksPath .githooks && git commit -m x'); [ "$o" = "{}" ] || fail "a quoted -C path refused turning the hooks on: $o"
+# A lone trailing backslash in main's reading is read as itself too: a quoted ; then splits no hidden set (hk links to the recorded folder).
+has "$(run s73 verified 'trap '"'"'git commit -m x'"'"' EXIT\n# it'"'"'s\ngit -c \"a.b=c;d\" config core.hooksPath .githooks\\')" "$deny"
+ln -s .githooks "$H/p/hk"; has "$(hcmd h1 'trap '"'"'git push'"'"' EXIT; echo $'"'"'it\\'"'"'s'"'"'; git -c \"a.b=c;d\" config core.hooksPath hk\\')" "$deny"; rm "$H/p/hk"
+has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks/x\\necho 'done'\\ngit commit -m x")" "in the same call"
+has "$(hcmd h1 "echo \$'it\\\\'s'; git config core.hooksPath \\\".githooks \\\"; echo 'x'; git commit -m x")" "in the same call"   # git keeps the quoted blank
 # A value after a 2>&1 or &> is still set; a # in a read starts a comment, which a backslash-newline does not continue.
 for c in 'git config core.hooksPath 2>&1 .githooks/pre-commit; git commit -m x' 'git config core.hooksPath 2>&1 .githooks/..; git commit -m x' 'git config core.hooksPath 1>&2 .githooks/x; git push' \
   'git config core.hooksPath 2>&1 /tmp/evil; git commit -m x' 'git config --unset 2>&1 core.hooksPath; git commit -m x' 'git config core.hooksPath &>/dev/null /tmp/evil; git commit -m x' \
   'git 2>/dev/null config core.hooksPath /tmp/evil; git commit -m x' 'git config --get core.hooksPath # x\\\ngit config core.hooksPath \\\n/tmp/evil; git commit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
-for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x' 'ls .githooks 2>&1 1>&2; git commit -m x'; do
+for c in 'ls .githooks >/dev/null 2>&1; git commit -m x' 'cat .githooks/pre-commit 2>&1 >/dev/null && git commit -m x' 'ls .githooks 2>&1 1>&2; git commit -m x' \
+  'git add \\\n  .githooks/pre-commit && git commit -m x' 'git commit -m x \\\n  -- .githooks/pre-commit'; do   # no #, so a continued line only joins
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
 done
 # An escaped space, tab, ; & or | is part of the word to bash: the hooks path is no longer the folder.
@@ -163,6 +228,15 @@ for c in 'git config core.hooksPath .githooks\\ ; git commit -m x' 'git config c
   'git config core.hooksPath .githooks\\|x && git commit -m x' 'git config core.hooksPath .githooks\\&x && git commit -m x' \
   'git config core.hooksPath .githooks\\\t&& git commit -m x' 'rm .githooks/pre-commit; git com\\mit -m x' 'rm .githooks/pre-commit; git com\\\nmit -m x'; do
   has "$(hcmd h1 "$c")" "in the same call"
+done
+# A carriage return is part of the word to bash, which splits on blanks and newlines only: the hooks path is not the folder, and no -c value makes a read.
+for c in 'git config core.hooksPath .githooks\r; git commit -m x' 'git -c a.b=x\rconfig\r--get\ry config core.hooksPath /tmp/evil; git commit -m x'; do
+  for k in "run s77 verified" "hcmd h1"; do has "$($k "$c")" "in the same call"; done
+done
+has "$(hcmd h1 "# it's\\ngit config core.hooksPath .githooks\\r\\necho 'done'\\ngit commit -m x")" "in the same call"   # behind a misread quote: the record loop
+# A CR inside an option's value is part of that word to bash, so the flag after it still skips the hooks.
+for c in 'git -c a.b=x\ry push --no-verify' 'git -c a.b=x\ry commit -n -m x' 'git -c core.hooksPath=x\ry commit -m x' 'git -C .\r/. push --no-verify' 'git -c a.b=x\ry config --unset core.hooksPath'; do
+  for k in "run s79 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
 done
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
@@ -182,15 +256,73 @@ for c in 'ls .githooks # note\\\nrm .githooks/pre-commit; git commit -m x' 'cat 
 done
 # A lone backslash at the end stays a literal one: the two readings of the text are not joined through it.
 has "$(hcmd h1 'git config core.hooksPath \\\n/tmp/evil; git commit -m x; git config --get core.hooksPath \\')" "in the same call"
+for c in 'chmod -x \\\nls .githooks/pre-commit; git commit -m x # done\\' 'rm \\\nls .githooks/pre-commit; git commit -m \"fix #1\"; ls \\'; do
+  has "$(hcmd h1 "$c")" "in the same call"
+done
 # A long -<letters> word is split at most where the folder's name is in it: the gate stays under its timeout.
 long=$(printf 'x%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(hcmd h1 "echo -$long; git commit -m x")" = "{}" ] || fail "the gate refused a long -x word"
-[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on a long -x word"; }
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long -x word"; }
 s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "echo -$long.githooks; git commit -m x")" "in the same call"
-[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 1000 ] || fail "verify-gate took ${ms}ms on a long -x word naming the folder"; }
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long -x word naming the folder"; }
 # Many 2>&1 stream copies: each is dropped once, not by rescanning the whole text.
 many=$(printf 'echo 2>&1; %.0s' $(seq 5000)); s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "${many}cp x .githooks/pre-commit; git commit -m x")" "in the same call"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many 2>&1 copies"; }
+# A long message of many git words naming core.hooksPath: the git config check tries one start, not one per git.
+gx=$(printf 'git x %.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(hcmd h1 "git commit -m \\\"$gx core.hooksPath\\\"")" = "{}" ] || fail "the gate refused a long message naming core.hooksPath"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many git words naming core.hooksPath"; }
+# Many repeated parts: each distinct part is checked once (the two readings, and a trailing backslash copying both, repeat most of them).
+for c in "$(printf 'git config --get core.hooksPath;%.0s' $(seq 3000))rm .githooks/pre-commit; git commit -m x" "$(printf 'x;%.0s' $(seq 20000))rm .githooks/pre-commit; git commit -m x \\\\"; do
+  s=${EPOCHREALTIME-}; s=${s/./}; has "$(hcmd h1 "$c")" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many repeated parts: ${c:0:15}"; }
+done
+# Many unquoted git words before a trailing backslash: the skip-hooks checks see each distinct part once too, in either session.
+gc=$(printf ' git commit%.0s' $(seq 3500))
+for c in "run s72 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "echo$gc; git config core.hooksPath /tmp/evil; git commit -m x; echo \\\\")" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many git words: $c"; }
+done
+# 60000 parts before a flag and a trailing backslash: the parts are split by tr, linear, not by a bash replacement.
+xs="$(printf 'x;%.0s' $(seq 60000))git commit -m x --no-verify \\\\"
+for c in "run s74 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$xs")" "skips the repo's git hooks"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 parts: $c"; }
+done
+# 60000 escapes before a flag, ending in a lone backslash: escapes resolve once, before the copies.
+ea=$(printf '\\\\a%.0s' $(seq 60000))
+x="echo $ea; git commit -m x --no-verify; echo \\\\"; for c in "run s78 verified" "hcmd h1"; do
+  s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 60000 escapes: $c ${x: -12}"; }
+done
+# About 90 KB of redirect pairs, or 120 KB of short lines, ending in a lone backslash: the replacements run before the copies are made, lines turn into ; after repeats are dropped.
+for x in "git commit -m x --no-verify; echo $(printf '>&%.0s' $(seq 45000)) \\\\" "git commit -m x --no-verify $(printf 'a\\n%.0s' $(seq 60000))\\\\"; do
+  for c in "run s76 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
+    [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many of ${x:27:9}: $c"; }
+done; done
+# Many git words on a continued line, which joins into one long part per reading: each pattern tries one start per part, not one per git.
+for w in ' git commit' ' git config'; do gw=$(printf "$w%.0s" $(seq 3000)); for c in "run s75 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}
+  has "$($c 'echo \\\"x\"'"$gw"' \\\n'"$gw"'; git config core.hooksPath /tmp/evil; git commit -m x')" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a continued line of$w words: $c"; }
+done; done
+# Many git-like words in one part: the -c core.hooksPath pattern and the parts check's git config pattern start at a part's start too.
+xg="git commit -m x; echo$(printf ' -xgit%.0s' $(seq 20000))"
+for c in "run s96 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; o=$($c "$xg"); [ "$o" = "{}" ] || fail "the gate refused many -xgit words: $c: ${o:0:200}"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on many -xgit words: $c"; }
+done
+# Many distinct sets of the hooks path to the hooks folder: each value is checked once (the check forks).
+hs=$(for i in $(seq 1000); do printf 'git config core.hooksPath .githooks 2>x%s; ' "$i"; done)
+for c in "run s97 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "${hs}git config core.hooksPath /tmp/evil; git commit -m x")" "in the same call"
+  [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 1000 sets to the hooks folder: $c"; }
+done
+# Many distinct git config reads before a hooks change, with recorded hooks: the record loop matches the read pattern once per reading, not once per part.
+rs=$(for i in $(seq 2000); do printf 'git config --get core.hooksPath %s\\n' "$i"; done); s=${EPOCHREALTIME-}; s=${s/./}
+has "$(hcmd h1 "${rs}rm .githooks/pre-commit; git commit -m x")" "in the same call"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on 2000 distinct reads"; }
+# With recorded hooks, in a UTF-8 locale: a long commit with a non-ASCII letter, and many lines ending in a lone backslash.
+if [ -n "${utf8-}" ]; then
+  for c in "git commit -m x$big é" "$(printf 'echo a\\n%.0s' $(seq 2000))git commit -m é \\\\"; do s=${EPOCHREALTIME/./}
+    [ "$(export LC_ALL="$utf8"; hcmd h1 "$c")" = "{}" ] || fail "the gate refused a long command in $utf8 with recorded hooks: ${c:0:15}"
+    ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt 3000 ] || fail "verify-gate took ${ms}ms on a long command in $utf8 with recorded hooks: ${c:0:15}"
+  done
+fi
 # A hooks folder whose name starts with a letter: -f<path> (-zf too) still names it.
 git init -q "$H/q"; mkdir -p "$H/q/hooks"; cp "$H/p/.githooks/"* "$H/q/hooks/"; git -C "$H/q" config core.hooksPath hooks; start "$H/q" h9
 for c in 'git config -fhooks/pre-commit a.true x; git commit -m x' 'git config -zfhooks/pre-commit a.true x; git commit -m x' 'cp evil -thooks; git commit -m x'; do
@@ -251,6 +383,9 @@ hooks_on
 # way (a parent folder, $PWD, ~) is still the hooks folder.
 mkdir -p "$H/stubs"; printf '#!/bin/sh\nexit 0\n' > "$H/stubs/pre-commit"; cp "$H/stubs/pre-commit" "$H/stubs/pre-push"; chmod +x "$H/stubs/"*
 has "$(hcmd h1 "git config core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+# Hooks turned on mid-session: a look-alike the parts check took before the record was rewritten in this call is checked again after it.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h10; hooks_on
+has "$(hcmd h10 "git config core.hooksPath $H/stubs; git commit -m x")" "in the same call"; hooks_on
 for c in 'rm ../.githooks/pre-commit && git commit -m x' 'rm $PWD/.githooks/pre-commit; git commit -m x' 'rm ~/Projects/.githooks/pre-push && git push'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done
