@@ -383,6 +383,9 @@ hooks_on
 # way (a parent folder, $PWD, ~) is still the hooks folder.
 mkdir -p "$H/stubs"; printf '#!/bin/sh\nexit 0\n' > "$H/stubs/pre-commit"; cp "$H/stubs/pre-commit" "$H/stubs/pre-push"; chmod +x "$H/stubs/"*
 has "$(hcmd h1 "git config core.hooksPath $H/stubs && git commit -m x")" "in the same call"
+# Hooks turned on mid-session: a look-alike the parts check took before the record was rewritten in this call is checked again after it.
+git -C "$H/p" config --unset core.hooksPath; start "$H/p" h10; hooks_on
+has "$(hcmd h10 "git config core.hooksPath $H/stubs; git commit -m x")" "in the same call"; hooks_on
 for c in 'rm ../.githooks/pre-commit && git commit -m x' 'rm $PWD/.githooks/pre-commit; git commit -m x' 'rm ~/Projects/.githooks/pre-push && git push'; do
   has "$(hcmd h1 "$c")" "in the same call"
 done

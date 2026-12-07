@@ -197,7 +197,7 @@ if [[ $INPUT =~ $re ]]; then
       # Hooks turned on after the record (this repo's own SessionStart runs alongside it): record them from now on.
       if [ -z "$names" ]; then
         now=$(hooks_state "$top") && [ "$now" != "$was" ] || continue
-        printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}
+        printf '%s\n%s\n' "$top" "$now" > "$f"; was=${now%%$'\n'*}; names=${now#"$was"}; names=${names#$'\n'}; held=$'\n'   # only the recorded folder holds from now on: forget what any hooks folder held for
         [ -n "$names" ] || continue
       fi
       # A command naming the hooks folder (whole path parts, quotes dropped, escapes resolved as bash does outside quotes, a -f<path> or
