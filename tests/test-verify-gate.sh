@@ -254,7 +254,11 @@ for c in 'git commit -m \"skip --no-verify and -n\"' 'git commit -m \"git config
   for k in "run s100 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "a quoted message was read as a command: $k: $c: $o"; done
 done
 # A read command's name counts as written: quotes that make "x add" one word make git -C 'x add' rm no git add.
-has "$(hcmd h1 'git -C '"'"'x add'"'"' rm ../.githooks/pre-commit; git commit -m x')" "in the same call"
+for c in 'git -C '"'"'x add'"'"' rm ../.githooks/pre-commit; git commit -m x' 'git -C '"'"'x add '"'"' rm ../.githooks/pre-commit; git commit -m x' \
+  'git -C \"x\\\" add \\\"\" rm ../.githooks/pre-commit; git commit -m x'; do has "$(hcmd h1 "$c")" "in the same call"; done
+for c in 'git -C \"$PWD\" add ../.githooks/pre-commit; git commit -m x' 'git -C '"'"'a b'"'"' add ../.githooks/pre-commit; git commit -m x'; do
+  o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "a quoted -C value hid git add: $c: $o"
+done
 # A redirect is no word to git, wherever it stands; a digit before one is part of the word unless the word is all digits.
 for c in 'git push>/dev/null --no-verify' 'git commit>/dev/null -n -m x' 'git>/dev/null push --no-verify' 'git -C . push>/dev/null --no-verify' \
   'git config --unset 2>/dev/null core.hooksPath' 'git config --unset>/dev/null core.hooksPath'; do
@@ -278,6 +282,7 @@ for c in 'git --work-tree /tmp commit -m x' 'git --git-dir=../.git commit -m x' 
   for k in "run s103 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
 done
 for k in "run s103 verified" "hcmd h1"; do has "$($k 'git config core.worktree /tmp; git commit -m x')" "in the same call"; done
+for k in "run s103 verified" "hcmd h1"; do o=$($k 'git add scripts/git_dir.sh && git commit -m x'); [ "$o" = "{}" ] || fail "a lowercase file name read as GIT_DIR: $k: $o"; done   # variable names are case-sensitive
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"

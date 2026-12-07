@@ -156,8 +156,8 @@ if [[ $INPUT =~ $re ]]; then
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
   # A relative hooks path is found from the work tree, so a commit or push with the work tree or git dir moved (from a
   # subfolder) runs no hook: any --work-tree or --git-dir on one, or any unquoted GIT_WORK_TREE or GIT_DIR in the call.
-  wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[^[:alnum:]_])git_(work_tree|dir)([^[:alnum:]_]|$)'
-  shopt -s nocasematch; [[ $Q == *core.hookspath* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1; shopt -u nocasematch
+  wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[^[:alnum:]_])GIT_(WORK_TREE|DIR)([^[:alnum:]_]|$)'
+  shopt -s nocasematch; [[ $Q == *core.hookspath* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1   # variable names are case-sensitive
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, or a moved work tree or git dir), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
@@ -209,7 +209,7 @@ if [[ $INPUT =~ $re ]]; then
         [ -n "$names" ] || continue
       fi
       # A command naming the hooks folder (whole path parts, quotes dropped, escapes resolved as bash does outside quotes, a -f<path> or
-      # --opt=<path> a write), or any git config naming core.hooksPath, passes only as a read, its command as written (git -C 'x add' rm is no git add): git add or status (diff, log and show can write through --output), the commit or push
+      # --opt=<path> a write), or any git config naming core.hooksPath, passes only as a read, its command as written, a -C value one whole word or quoted span (git -C 'x add ' rm is no git add): git add or status (diff, log and show can write through --output), the commit or push
       # itself (a message is data), a git config in the allow-list's plain forms above (no --file; a read with no quote before config), gh pr create, cat, ls,
       # head, tail or grep, with no redirect (one to an unquoted /dev/null, or a 2>&1, aside) or command substitution. A
       # write, a cd into it or anything else is refused. shortcut: a ; or newline inside a quoted message splits it, so such a message
@@ -219,7 +219,7 @@ if [[ $INPUT =~ $re ]]; then
       # joining one continued line and breaking after a # comment on another (each reading sees only all or none joined) or fed by a read (ls
       # .githooks | xargs cp x) is caught only at the
       # next call, by the hook's recorded content.
-      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+([^[:space:]"'\'']+|"[^"\\]*"|'\''[^'\'']*'\''))?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       [[ -n $jk || $J == *"$rel"* ]] && {   # a command naming neither (J holds every word below, quotes and escapes dropped) has no part to check: no process starts
       C=${CMD//$'\r'/_Q_}; C=${C//\\\\/$e}; [[ $C == *#* ]] && C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/} || C=${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'s/([ \t])[0-9]?>&[0-9]+([ \t;&|]|$)/ \\2/g'   # as bash: a CR is part of a word (as for the parts above), a continued line joins, or not after a # comment (both readings checked when the text has a #), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
       [[ $C != *'>&'* ]] || C=$(sed -E "$dup; $dup" <<< "$C")   # one pass, linear; the second drops a copy right after another, whose blank the first took
