@@ -1068,16 +1068,16 @@
     "semantic_hash": "19d61ec7746e8029be4690570595670a"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1796745270.0448792,
-    "seen": 1796749990.128873,
-    "ast_hash": "cf298039f326c75370b031b2f38fbc10",
-    "semantic_hash": "cf298039f326c75370b031b2f38fbc10"
+    "mtime": 1796752270.7266126,
+    "seen": 1796752412.717877,
+    "ast_hash": "8fc258410120019112590b517178c3b8",
+    "semantic_hash": "8fc258410120019112590b517178c3b8"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1796710440.4642265,
-    "seen": 1796711029.0219781,
-    "ast_hash": "6b06a691e5ae2b8558fdd6c1ac622060",
-    "semantic_hash": "6b06a691e5ae2b8558fdd6c1ac622060"
+    "mtime": 1796752127.082373,
+    "seen": 1796752412.7179694,
+    "ast_hash": "f19b9f445848304111f33465b15024e3",
+    "semantic_hash": "f19b9f445848304111f33465b15024e3"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1796324265.5319319,
@@ -1230,15 +1230,15 @@
     "semantic_hash": "9c2be44623b4d1730676967c519520d8"
   },
   "hooks/git-wrapper/git": {
-    "mtime": 1796750240.576713,
-    "seen": 1796750313.747291,
-    "ast_hash": "a4b552a2cb2726ad6259435458958c7d",
-    "semantic_hash": "a4b552a2cb2726ad6259435458958c7d"
+    "mtime": 1796752270.7264552,
+    "seen": 1796752412.7178612,
+    "ast_hash": "4a354e28d205b3c544fc736a595f56c0",
+    "semantic_hash": "4a354e28d205b3c544fc736a595f56c0"
   },
   "tests/test-git-wrapper.sh": {
-    "mtime": 1796750216.6717832,
-    "seen": 1796750313.7473857,
-    "ast_hash": "74b7f133f41a533a748c5bb33a310713",
-    "semantic_hash": "74b7f133f41a533a748c5bb33a310713"
+    "mtime": 1796751834.5943625,
+    "seen": 1796752412.7179499,
+    "ast_hash": "6ad05698570f2bfdb546f0473dff09c1",
+    "semantic_hash": "6ad05698570f2bfdb546f0473dff09c1"
   }
 }
