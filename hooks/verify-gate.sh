@@ -70,8 +70,8 @@ if [[ $INPUT =~ $re ]]; then
     { print }
     match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
       w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
-  re='(^|[^[:alnum:]_.-])(git([[:space:]<>]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'
-  J=${CMD//$'\\\n'/}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
+  re='(^|[;&|])[^;&|]*(^|[^[:alnum:]_.-])(git([[:space:]<>]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'   # from a part's start: one scan per part, not one per git
+  J=${CMD//$'\\\n'/}; J=${J//\$\'/\'}; J=${J//\$\"/\"}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
   COMMIT=; [[ $CMD =~ $re || $J =~ $re ]] && COMMIT=1
   # A gh api write that commits: the contents or git endpoints with a method or fields, or GraphQL's createCommitOnBranch.
   # A createCommitOnBranch naming its branch by id, or reading its query from a file (-F query=@f, --input f), counts as
@@ -138,7 +138,7 @@ if [[ $INPUT =~ $re ]]; then
   Q=$(printf '%s' "$CMD" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); for (k = 0; k < n && a[n - k] == "\\"; k++) ;
     for (p = 0; p < 3; p++) { q = ""; off = ""; if (p < 2 && !index($0, "\047") && !index($0, "\"")) continue
       for (i = 1; i <= n; i++) { c = a[i]
-        if (q != "") { if (c == "\\" && q == "\"") c = a[++i]; else if (c == q) { q = ""; if (p != 1) printf "_Q_"; continue }; if (p == 1) printf "%s", index(" \t\n\r\f\v;&|<>\\", c) ? "_" : c }
+        if (q != "") { if (c == "\\" && q == "\"") { c = a[++i]; if (c == "\n") c = "" } else if (c == q) { q = ""; if (p != 1) printf "_Q_"; continue }; if (p == 1 && c != "") printf "%s", index(" \t\n\r\f\v;&|<>\\", c) ? "_" : c }
         else if (c == "\\" && p) printf "%s%s", c, a[++i]
         else if ((c == "\047" || c == "\"") && !index(off, c)) { q = c; o = i }
         else if (p != 1 || c != "$" || (a[i + 1] != "\047" && a[i + 1] != "\"")) printf "%s", c
@@ -150,14 +150,18 @@ if [[ $INPUT =~ $re ]]; then
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|--(git-dir|work-tree|namespace|super-prefix|config-env|attr-source)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options (those that take a separate value with it) and redirects, before its subcommand
   sub="(^|[;&|])[^;&|]*git${opt}[[:space:]]+"   # from a part's start: one try per part, not one per git, each scanning to the part's end
   nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:];&|)<>]|$)"
-  n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-[:space:]mFCctSu]*n"
+  n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-[^-_[:space:]mFCctSu]*n"
   hp="${sub}(-c[[:space:]]*|--config-env[=[:space:]]+)core\.hookspath[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
   # A relative hooks path is found from the work tree, so a commit or push with the work tree or git dir moved (from a
   # subfolder) runs no hook: any --work-tree or --git-dir on one, or a GIT_WORK_TREE or GIT_DIR starting a word in the call
   # (unset GIT_DIR or grep GIT_DIR too: false refusals). -c core.worktree=<path> on the commit is no move: git 2.43 runs the hook.
-  wt="${sub}--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])GIT_(WORK_TREE|DIR)([^[:alnum:]_]|$)'
+  # Run from inside the git dir (-C .git, a cd into .git or under it, or the shell already there), a push finds the path there.
+  # shortcut: a git dir not named .git (--separate-git-dir) or reached through a variable is seen nowhere; name it here if one is used.
+  wt="${sub}(--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)|-C[[:space:]]+([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])GIT_(WORK_TREE|DIR)([^[:alnum:]_]|$)'
+  gd='(^|[^[:alnum:]_.-])(cd|pushd)[[:space:]]+(-[^[:space:];&|]*[[:space:]]+)*([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?([[:space:];&|)]|$)'; re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*[/\\])?\.git([/\\][^"]*)?"'
+  [[ -n $COMMIT && ( $INPUT =~ $re || ( $Q == *.git* && $Q =~ $gd ) ) ]] && hpx=1   # the shell's folder (Claude Code's cwd), or a cd in the call
   shopt -s nocasematch; [[ $Q == *core.hookspath* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1   # variable names are case-sensitive
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then
     deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, or a moved work tree or git dir), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
@@ -180,17 +184,14 @@ if [[ $INPUT =~ $re ]]; then
     cfgp="^[[:space:]]*git${opt}[[:space:]]+config([[:space:]]+($plain))*"; redirs='([[:space:]]+[0-9]*>[^[:space:]]*)*[[:space:]]*$'
     readre="${cfgp}(([[:space:]]+($reads))([[:space:]]+($plain|[^-[:space:]<>#][^[:space:]<>]*))*|([[:space:]]+($plain))*[[:space:]]+core\\.hookspath)${redirs}"
     setre="${cfgp}([[:space:]]+set)?([[:space:]]+($plain))*[[:space:]]+core\\.hookspath[[:space:]]+([[:alnum:]._/+-]+)${redirs}"   # a plain path only: no quote, backslash, backtick, glob, ~ or $
-    for s in "${segs[@]}"; do
-      shopt -s nocasematch; v=; w=
-      if [[ $s == *config* && $s =~ $gitcfg && ( $s == *core.hookspath* || $s == *core.worktree* || $s =~ $section ) ]]; then
-        if [[ $s =~ $readre ]]; then :
-        elif [[ $s =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}
-        else w=1; fi
-      fi
-      shopt -u nocasematch
+    # One grep each over all parts, not a =~ per part (bash compiles its pattern at every match: seconds on 120 KB), and
+    # none when no part names config: the parts that are a git config naming either key or a section command, but no read.
+    shopt -s nocasematch; d=; [[ $Q != *config* ]] || d=$(printf '%s\n' "${segs[@]}" | grep -iE -e "$gitcfg" | grep -iE -e 'core\.(hookspath|worktree)' -e "$section" | grep -viE -e "$readre"); shopt -u nocasematch
+    while IFS= read -r s; do [ -n "$s" ] || continue
+      shopt -s nocasematch; v=; w=; if [[ $s =~ $setre ]]; then v=${BASH_REMATCH[$(( ${#BASH_REMATCH[@]} - 2 ))]}; else w=1; fi; shopt -u nocasematch
       [ -z "$v" ] || hooks_hold "$v" || w=1
       [ -z "$w" ] || { read -r p <<< "$s"; deny_tool "$ONE ${p//_Q_/\"…\"}."; exit 0; }   # a quoted value shows as "…"
-    done
+    done <<< "$d"
   fi
   while IFS= read -r s; do [ -z "$s" ] || api_commit "$s"; done <<< "$SLUGS"
   [ -n "$COMMIT$API" ] || pass
@@ -220,7 +221,7 @@ if [[ $INPUT =~ $re ]]; then
       # joining one continued line and breaking after a # comment on another (each reading sees only all or none joined) or fed by a read (ls
       # .githooks | xargs cp x) is caught only at the
       # next call, by the hook's recorded content.
-      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+([^[:space:]"'\'']+|"[^"\\]*"|'\''[^'\'']*'\''))?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
+      rel=${was#"$top"/}; okre='^[[:space:]]*(git([[:space:]]+-C[[:space:]]+([^[:space:]"'\''\\]+|"[^"\\]*"|'\''[^'\'']*'\''))?[[:space:]]+(add|status|commit|push)|gh[[:space:]]+pr[[:space:]]+create|cat|ls|head|tail|grep)([[:space:]]|$)'
       [[ -n $jk || $J == *"$rel"* ]] && {   # a command naming neither (J holds every word below, quotes and escapes dropped) has no part to check: no process starts
       C=${CMD//$'\r'/_Q_}; C=${C//\\\\/$e}; [[ $C == *#* ]] && C=${C//$'\\\n'/$'\n'}$'\n'${C//$'\\\n'/} || C=${C//$'\\\n'/}; C=${C//\\[;&|]/_}; C="${C//$e/\\\\} "; dup=$'s/([ \t])[0-9]?>&[0-9]+([ \t;&|]|$)/ \\2/g'   # as bash: a CR is part of a word (as for the parts above), a continued line joins, or not after a # comment (both readings checked when the text has a #), an escaped ;&| splits nothing; a 2>&1 copies a stream and writes no file (a space ends the text, so every copy of a match is one)
       [[ $C != *'>&'* ]] || C=$(sed -E "$dup; $dup" <<< "$C")   # one pass, linear; the second drops a copy right after another, whose blank the first took

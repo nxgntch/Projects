@@ -54,9 +54,9 @@ skill_gate_open() {
 # hooks_state <repo>: prints the repo's hooks folder, then one line per executable hook in it (*.sample left out); fails
 # outside a repo. superpowers-session-start.sh records it once a session, and verify-gate.sh compares at each commit or push.
 hooks_state() {
-  local d
-  d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1   # relative to $1 unless absolute (git >= 2.5)
-  case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${1%/}/$d ;; esac   # a Windows drive path is absolute too
+  local d t
+  d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1; t=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || t=$1
+  case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${t%/}/$d ;; esac   # relative to the work tree's top, as git runs hooks there (a core.worktree moved down moves it; none: $1); a Windows drive path is absolute too
   printf '%s\n' "$d"; hook_files "$d"
 }
 # hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.
