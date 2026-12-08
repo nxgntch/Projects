@@ -157,6 +157,10 @@ echo 'echo changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks ch
 git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"   # staged too: the edited hook would run on its own commit or push
 git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 mkdir -p "$H/p/sub"; git -C "$H/p" config core.worktree "$H/p/sub"; has "$(hrun h1)" "git hooks changed"; git -C "$H/p" config --unset core.worktree   # a work tree moved down: a relative hooks path moves with it
+D=$(mktemp -d "$TMP/XXXXXX"); git init -q "$D/r"; printf '#!/bin/sh\n' > "$D/r/.git/hooks/pre-commit"; chmod +x "$D/r/.git/hooks/pre-commit"; start "$D/r" h3
+mkdir -p "$D/r/sub"; git -C "$D/r" config core.worktree "$D/r/sub"   # git's default .git/hooks stays in the git dir when the work tree moves
+o=$(printf '{"session_id":"h3","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$D/r" gate)
+[ "$o" = "{}" ] || fail "default .git/hooks read as changed after core.worktree moved: ${o:0:120}"
 git -C "$H/p" config core.bare true; rm "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"; git -C "$H/p" config core.bare false; hooks_on   # no work tree to place the hooks from: the recorded top still counts
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
   eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
@@ -642,7 +646,8 @@ git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s90 verified 'grep -r api.github.com/repos/O/r/contents/ docs')" = "{}" ] || fail "a grep naming the API URL was refused"
 has "$(hcmd h1 'git diff --output .githooks/pre-commit && git commit -m x')" "in the same call"   # diff, log and show can write through an option
-# A Windows drive path (C:/hooks, what Git Bash's git prints for one) is absolute too.
+# git before 2.31 echoes --path-format (a fake git here): hooks_state falls back, and a Windows drive path (C:/hooks, what Git Bash's git prints for one) is absolute too.
 W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/r"; git -C "$W/r" config core.hooksPath 'C:/hooks'
-[ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$W/r" | head -n 1)" = "C:/hooks" ] || fail "hooks_state made a drive path relative"
+printf '#!/bin/bash\na=(); for x; do if [ "$x" = --path-format=absolute ]; then echo "$x"; else a+=("$x"); fi; done\nexec %s "${a[@]}"\n' "$(command -v git)" > "$W/git"; chmod +x "$W/git"
+[ "$(cd / && PATH="$W:$PATH" && . "$ROOT/hooks/json.sh" && hooks_state "$W/r" | head -n 1)" = "C:/hooks" ] || fail "hooks_state made a drive path relative, or missed git before 2.31"
 echo PASS

@@ -55,9 +55,12 @@ skill_gate_open() {
 # outside a repo. superpowers-session-start.sh records it once a session, and verify-gate.sh compares at each commit or push.
 hooks_state() {
   local d t
-  d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1; t=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || t=$1
-  case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${t%/}/$d ;; esac   # relative to the work tree's top, as git runs hooks there (a core.worktree moved down moves it; none: $1); a Windows drive path is absolute too
-  # shortcut: git's default .git/hooks (no core.hooksPath) moves with core.worktree here too, a false refusal; resolve from the top only when core.hooksPath is set if that is ever used.
+  t=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || t=$1   # git runs hooks from the work tree's top (a core.worktree moved down moves it; none: $1)
+  d=$(git -C "$t" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || return 1   # as git resolves it there: a relative core.hooksPath from the top, the default from the git dir
+  case $d in --path-format=*)   # git before 2.31 echoes the option it does not know
+    d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1
+    case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${t%/}/$d ;; esac ;;   # a Windows drive path is absolute too; shortcut: git's default .git/hooks moves with core.worktree here, a false refusal; upgrade git to 2.31+ if that bites.
+  esac
   printf '%s\n' "$d"; hook_files "$d"
 }
 # hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.
