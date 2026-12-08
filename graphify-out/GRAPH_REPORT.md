@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1414 nodes · 2646 edges · 97 communities (86 shown, 11 thin omitted)
+- 1414 nodes · 2647 edges · 97 communities (86 shown, 11 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 148 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e11249a1`
+- Built from commit: `315d4ab5`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -306,7 +306,7 @@ Cohesion: 0.24
 Nodes (7): Inherit Legacy Style skill, .ai-style-rules.md (project-root rules file with commit fingerprint and scale tier), Four scan dimensions (File Anatomy, State & Control Flow, Infrastructure, Error Handling), inherit-legacy-style LICENSE (MIT, ECC 2.2.3), Three mandatory sections ([Golden Files], [Naming & State-Control Rules], [DONTs]), Review record (reviews/<date>/REVIEW.md), File structure map
 
 ### Community 34 - "Gate tests (test-verify-gate.sh, test-review-gate.sh)"
-Cohesion: 0.28
+Cohesion: 0.29
 Nodes (13): bashcall(), merge(), test-review-gate.sh script, api(), cwd(), gate(), hcmd(), hooks_on() (+5 more)
 
 ### Community 35 - "refresh-graph.py"
