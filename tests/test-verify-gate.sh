@@ -313,6 +313,30 @@ for c in 'cd .github && git push' 'cat .git/HEAD; git commit -m x' 'git commit -
 done
 o=$(cwd s108 "$H/p"); [ "$o" = "{}" ] || fail "a push from the top was refused: $o"
 for c in 'git commit -a\"n\" -m x' 'git commit '"'"'-n'"'"' -m x'; do for k in "run s107 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done; done
+# An empty quote in a -n bundle after a misread quote: main's reading (the quote marker in the bundle) still sees -n.
+for c in '# a\\\" b\"\ngit commit -\"\"n -m x' '# a\\\" b\"\ngit commit -a\"\"n -m x' '# a\\\" b\"\ngit commit -\"a\"n -m x'; do
+  for k in "run s111 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+# A quoted or escaped ; & | before the subcommand splits nothing: git -c "x.y=a;b" commit is a commit. A pipe to grep is none.
+for c in 'git -c \"x.y=a;b\" commit --no-verify -m x' 'git -c x.y=a\;b commit --no-verify -m x' 'git -C \"a&b\" push --no-verify' "git -c 'x.y=a|b' push --no-verify"; do
+  for k in "run s111 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+has "$(hcmd h1 'rm .githooks/pre-commit; git -c \"x.y=a;b\" commit -m x')" "in the same call"
+[ "$(run s112 plain 'git log | grep commit')" = "{}" ] || fail "a git log piped to grep commit was asked about as a commit"
+# A -C value that can expand to several words (braces, "$@", a variable, a glob) can put a write where git add stands.
+for c in 'git -C {.,rm,--ignore-unmatch} add ../.githooks/pre-commit; git commit -m x' 'git -C \"$@\" add ../.githooks/pre-commit; git commit -m x' \
+  'git -C $D add ../.githooks/pre-commit; git commit -m x' 'git -C * add ../.githooks/pre-commit; git commit -m x'; do has "$(hcmd h1 "$c")" "in the same call"; done
+# env -C runs git from the folder it names: from inside the git dir, as cd .git does.
+for c in 'env -C .git git push' 'env --chdir=.git git push' 'env --chdir .git git push' 'env -i -C.git git push'; do
+  for k in "run s113 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+for c in 'env -C sub git push' 'env -C .github git push'; do
+  for k in "run s113 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
+done
+# --shallow-file takes a separate value (git 2.43); a named-stream redirect ({fd}>file) is no word to git.
+for c in 'git --shallow-file x push --no-verify' 'git --shallow-file x commit -n -m x' 'git {fd}>/dev/null push --no-verify' 'git {fd}>&2 commit -n -m x'; do
+  for k in "run s114 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"

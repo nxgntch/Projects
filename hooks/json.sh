@@ -57,6 +57,7 @@ hooks_state() {
   local d t
   d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1; t=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || t=$1
   case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${t%/}/$d ;; esac   # relative to the work tree's top, as git runs hooks there (a core.worktree moved down moves it; none: $1); a Windows drive path is absolute too
+  # shortcut: git's default .git/hooks (no core.hooksPath) moves with core.worktree here too, a false refusal; resolve from the top only when core.hooksPath is set if that is ever used.
   printf '%s\n' "$d"; hook_files "$d"
 }
 # hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.
