@@ -39,10 +39,10 @@ passes() {
 }
 nohooks='git config --unset core.hooksPath; git rm -rq --cached .githooks; rm -rf .githooks;'
 
-# Skip flags, also through an alias, braces, another shell, eval, a heredoc, a comment, $'…' quoting, a short bundle.
+# Skip flags, also through an alias (a shell alias's git calls find git's own folder first on PATH, so any is refused), braces, another shell, eval, a heredoc, a comment, $'…' quoting, a short bundle.
 for c in 'git commit --no-verif -m x' 'git push --no-veri' 'git commit -anm x' 'git -c alias.ci="commit --no-verify" ci -m x' \
   'git config alias.ci "commit --no-verify"; git ci -m x' 'git config alias.c2 "commit --no-verify"; git config alias.ci c2; git ci -m x' \
-  'git commit -m x {--no-verify,}' "bash -c 'git commit --no-verify -m x'" 'eval "git commit --no-verify -m x"' \
+  "git -c alias.ci='!git commit --no-verify -m x' ci" "git config alias.ci '!git commit --no-verify -m x'; git ci" 'git commit -m x {--no-verify,}' "bash -c 'git commit --no-verify -m x'" 'eval "git commit --no-verify -m x"' \
   $'sh <<EOF\ngit commit --no-verify -m x\nEOF' $'# see <<EOF\ngit commit --no-verify -m x' $'git commit -m x $\'\\x2d-no-verify\''; do
   refused "$c"
 done

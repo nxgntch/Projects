@@ -5,7 +5,9 @@
 # (--no-verify or a prefix of it, commit's -n), a hooks folder other than the one the repo's own config gives (-c,
 # git's config variables, an include path, GIT_DIR or GIT_COMMON_DIR, a work tree or folder that moves a relative one),
 # or a hook weaker than the newest session record of the repo (superpowers-session-start.sh writes it, verify-gate.sh
-# reads it). Every other call runs the next git on PATH unchanged, with no extra process.
+# reads it). Every other call runs the next git on PATH unchanged, with no extra process. A shell (!) alias is refused.
+# shortcut: git puts its own folder first on PATH for what it runs itself (rebase --exec, submodule foreach, bisect run,
+# a hook), so a git call there skips this wrapper; verify-gate.sh reads only the command's text. Refuse those if one is used.
 real=; IFS=: read -ra P <<< "$PATH"
 for d in "${P[@]}"; do [ "$d" -ef "${0%/*}" ] || [ ! -x "$d/git" ] || { real=$d/git; break; }; done   # -ef: no subshell per entry
 [ -n "$real" ] || { echo "git-wrapper: no git on PATH after ${0%/*}" >&2; exit 127; }
@@ -27,7 +29,9 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
     restore|rev-list|rev-parse|revert|rm|show|show-ref|stash|status|submodule|switch|symbolic-ref|tag|update-index|update-ref|var|\
     version|worktree) exec "$real" "$@" ;;
   esac
-  v=$("$real" "${g[@]}" config --get "alias.${a[k]}" 2>/dev/null) || exec "$real" "$@"   # no alias: git runs or rejects the word (a !shell alias's git calls come back here)
+  v=$("$real" "${g[@]}" config --get "alias.${a[k]}" 2>/dev/null) || exec "$real" "$@"   # no alias: git runs or rejects the word
+  # git puts its own folder (git --exec-path) first on PATH for a shell alias, so the git it runs skips this check.
+  case $v in '!'*) echo "[verification-before-completion] git ${a[k]} is a shell alias: its git calls would skip the repo's git hooks check, since git runs them past this wrapper, so it did not run. Run its commands directly; if the owner wants the alias, they run it themselves." >&2; exit 1 ;; esac
   read -ra w <<< "$v"; a=("${a[@]:0:k}" "${w[@]}" "${a[@]:k+1}")
 done
 case ${a[k]-} in commit|push) sub=${a[k]} ;; *) exec "$real" "$@" ;; esac
