@@ -125,7 +125,7 @@ if [[ $INPUT =~ $re ]]; then
   # quoted; # is never read as a comment, since telling one from a # in ${…}, `…` or [[ =~ ]] takes a full shell reader),
   # quotes nested inside a double-quoted $(…) or `…` (read in a line, not nested), a flag ended by a backtick,
   # a commit after a `<<WORD` inside quoted text, and a commit inside a heredoc fed
-  # to a shell (`bash <<EOF`) go unchecked here; add them if one is ever used. Hooks turned off any other way are caught
+  # to a shell (`bash <<EOF`) go unchecked here (on Claude Code, hooks/git-wrapper/git refuses them when git runs); add them if one is ever used. Hooks turned off any other way are caught
   # by the session's recorded hooks below: in a later call, or in this one when it also writes core.hooksPath or runs any
   # command other than a plain read on the hooks folder (see the record loop). shortcut: a hooks path reached through a
   # variable or a glob, or changed by git itself (checkout, restore, stash pop), is seen only at the next call's commit or push.
@@ -160,7 +160,7 @@ if [[ $INPUT =~ $re ]]; then
   # subfolder) runs no hook: any --work-tree or --git-dir on one, or a GIT_WORK_TREE, GIT_DIR, GIT_COMMON_DIR or GIT_CONFIG* variable (a
   # config entry from the environment) starting a word in the call (unset GIT_DIR, grep GIT_DIR, GIT_CONFIG_NOSYSTEM=1 or a dotfiles repo's git --git-dir=~/.cfg --work-tree=~ commit too: false refusals). -c core.worktree=<path> on the commit is no move: git 2.43 runs the hook.
   # Run from inside the git dir (-C .git, a cd, pushd or env -C into .git or under it, or the shell already there), a push finds the path there.
-  # shortcut: find -execdir, sudo -D or another command that picks git's folder is not seen; add it to gd if one is used.
+  # shortcut: find -execdir, sudo -D or another command that picks git's folder is not seen here (hooks/git-wrapper/git, on Claude Code, sees the folder git runs in); add it to gd if one is used.
   # shortcut: a git dir not named .git (--separate-git-dir) or reached through a variable is seen nowhere; name it here if one is used.
   wt="${sub}(--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)|-C[[:space:]]+([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])GIT_(WORK_TREE|DIR|COMMON_DIR|CONFIG[A-Z_]*)([^[:alnum:]_]|$)'
   gd='(^|[^[:alnum:]_.-])((cd|pushd)[[:space:]]+(-[^[:space:];&|]*[[:space:]]+)*|env([[:space:]]+((-u|--unset)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]*))*[[:space:]]+(-[[:alnum:]]*C|--chdir)(=|[[:space:]]*))([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?([[:space:];&|)]|$)'; re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*[/\\])?\.git([/\\][^"]*)?"'
