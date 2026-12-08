@@ -18,9 +18,10 @@ for d in "${P[@]}"; do [ "$d" -ef "${0%/*}" ] || [ ! -x "$d/git" ] || { real=$d/
 [ -n "$real" ] || { echo "git-wrapper: no git on PATH after ${0%/*}" >&2; exit 127; }
 stop() { echo "[verification-before-completion] git ${a[k]} $1, so it would skip the repo's git hooks check and did not run. Run the git command it stands for directly; if the owner wants it, they run it themselves." >&2; exit 1; }
 # The subcommand: past git's own options, through aliases. Git ignores an alias named like a command, so a listed
-# command never looks one up; a command missing from the list, or an alias named like one, costs one alias lookup (a
-# process): add a hot one. An alias is split on blanks as git splits it; quotes and escapes, which git also reads, only
-# matter (are refused) on the way to a commit or push.
+# command never looks one up; a command missing from the list costs two lookups (processes: the alias, then
+# help.autocorrect), and an alias named like it is read as the alias git ignores: add a hot or aliased one. An alias is
+# split on blanks as git splits it; quotes and escapes, which git also reads, only matter (are refused) on the way to a
+# commit or push.
 a=("$@"); g=(); C=(); k=0; q=
 for j in 0 1 2 3 4 5 6 7 8 9 10; do
   while [ "$k" -lt "${#a[@]}" ]; do
@@ -79,8 +80,9 @@ done
 # options, no GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_CONFIG* variable), so a git dir named by GIT_DIR or
 # --git-dir (a copy of .git without the hooks path) counts against it; pushing another repo that way from inside this
 # one is refused too. With no work tree (a bare repo, a shell inside the git dir) the top is the git dir's: a .git
-# folder's parent, else the git dir itself. shortcut: a shell inside a copied git dir has no record of its own and is
-# its own baseline; compare it with its origin if one is ever used.
+# folder's parent, else the git dir itself. shortcut: a shell inside a copied git dir, or inside a linked worktree's
+# (.git/worktrees/<name>), has no record of its own and is its own baseline (verify-gate.sh refuses a call from inside
+# .git); compare it with its origin if one is ever used.
 top=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR ${!GIT_CONFIG*}; "$real" "${C[@]}" rev-parse --show-toplevel 2>/dev/null) ||
   { gd=$("$real" "${g[@]}" rev-parse --absolute-git-dir 2>/dev/null); case $gd in */.git) top=${gd%/*} ;; *) top=$gd ;; esac; }
 base=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR ${!GIT_CONFIG*}; hooks_state "$top" 2>/dev/null) || base=
