@@ -337,6 +337,20 @@ done
 for c in 'git --shallow-file x push --no-verify' 'git --shallow-file x commit -n -m x' 'git {fd}>/dev/null push --no-verify' 'git {fd}>&2 commit -n -m x'; do
   for k in "run s114 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
 done
+# A unique prefix of --no-verify is --no-verify to git (--no-ver is ambiguous); git's config variables, GIT_COMMON_DIR and an
+# include path on the call can each drop the hooks path.
+for c in 'git commit --no-verif -m x' 'git push --no-veri' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
+  "GIT_CONFIG_PARAMETERS=\\\"'core.hookspath'='/dev/null'\\\" git commit -m x" 'GIT_COMMON_DIR=/tmp/g git push' 'git -c include.path=/tmp/inc commit -m x' \
+  'git -c includeIf.onbranch:main.path=/tmp/inc push' 'env -u X -C .git git push'; do
+  for k in "run s115 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+for c in 'git push --verbose' 'git commit -m x --no-edit' 'git commit -m \"git_config_count\"'; do
+  for k in "run s115 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
+done
+has "$(hcmd h1 'git config include.path /tmp/inc; git commit -m x')" "in the same call"
+# The parts check fails closed: a grep that fails (exit 2) refuses, as the record loop does.
+fg=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *hookspath\\|worktree*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v grep)" > "$fg/grep"; chmod +x "$fg/grep"
+o=$(PATH="$fg:$PATH" run s116 verified 'git config core.hooksPath /tmp/evil; git commit -m x'); has "$o" "in the same call"; has "$o" "grep failed"
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
