@@ -1230,10 +1230,10 @@
     "semantic_hash": "9c2be44623b4d1730676967c519520d8"
   },
   "hooks/git-wrapper/git": {
-    "mtime": 1796752270.7264552,
-    "seen": 1796752412.7178612,
-    "ast_hash": "4a354e28d205b3c544fc736a595f56c0",
-    "semantic_hash": "4a354e28d205b3c544fc736a595f56c0"
+    "mtime": 1796752587.6023896,
+    "seen": 1796752674.8244367,
+    "ast_hash": "1824a29dbb0d48676e95408bfde5aa2a",
+    "semantic_hash": "1824a29dbb0d48676e95408bfde5aa2a"
   },
   "tests/test-git-wrapper.sh": {
     "mtime": 1796751834.5943625,
