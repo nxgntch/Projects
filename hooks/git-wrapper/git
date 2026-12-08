@@ -4,8 +4,8 @@
 # heredoc are already resolved). A commit or push that would skip the repo's git hooks is refused: a skip flag
 # (--no-verify or a prefix of it, commit's -n), a hooks folder other than the one the repo's own config gives (-c,
 # git's config variables, an include path, GIT_DIR or GIT_COMMON_DIR, a work tree or folder that moves a relative one,
-# an empty or broken core.hooksPath), or a hook weaker than the newest session record of the repo
-# (superpowers-session-start.sh writes it, verify-gate.sh reads it). A command on the list below runs the next git on
+# a commit run outside its work tree, an empty or broken core.hooksPath), or a hook weaker than this session's record
+# of the repo (superpowers-session-start.sh writes it and exports PWF_SESSION_ID with the PATH; verify-gate.sh reads it). A command on the list below runs the next git on
 # PATH unchanged, with no extra process. A shell (!) alias, an alias to a commit or push holding quotes or escapes, one
 # more than 10 deep, and a word help.autocorrect would turn into a command are refused.
 # shortcut: only a git found through this folder on PATH is checked: a full path to git, a changed or default PATH
@@ -84,30 +84,38 @@ while [ "$i" -lt "${#a[@]}" ]; do x=${a[i]}; i=$((i + 1))
   esac
 done
 [ -z "$n" ] || [ -z "$now" ] || deny "--no-verify or -n"
-# The folder this call runs against the repo's own, from two tops, each looked up with no -c, --git-dir, --work-tree,
-# GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_CONFIG* variable: the work tree the call runs in (only its -C options),
-# so a copy of .git named by GIT_DIR or --git-dir counts against it (pushing another repo that way from inside this
-# one is refused too), and the call's own git dir's (a .git folder's parent, a linked worktree's from its gitdir file,
-# else the git dir itself: a bare repo), so another repo's git dir counts against its own. shortcut: a shell inside a
-# copied git dir has no record of its own and is its own baseline; compare it with its origin if one is ever used.
-gd=$("$real" "${g[@]}" rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null); gc=${gd#*$'\n'}; gd=${gd%%$'\n'*}
+gd=$("$real" "${g[@]}" rev-parse --path-format=absolute --is-inside-work-tree --git-dir --git-common-dir 2>/dev/null); iw=${gd%%$'\n'*}; gd=${gd#*$'\n'}; gc=${gd#*$'\n'}; gd=${gd%%$'\n'*}
+# commit finds a relative hooks folder from the top of its work tree, rev-parse (here) from where it runs. shortcut: an
+# absolute core.hooksPath, which commit finds too, is refused the same; read its form if that is ever used.
+[ "$sub" != commit ] || [ "$iw" = true ] || [ -z "$now" ] || deny "run outside its work tree, which moves a relative hooks folder"
+# The folder this call runs against the repo's own, from two tops, each looked up with no -c, --git-dir, --work-tree
+# or GIT_* variable: the repo the call runs in (only its -C options; inside a git dir, a .git folder's parent, else the
+# git dir), so a copy of .git named by GIT_DIR or --git-dir counts against it (pushing another repo that way from
+# inside this one is refused too), and the call's own git dir's (a .git folder's parent, a linked worktree's from its
+# gitdir file, else the git dir itself: a bare repo), so another repo's git dir counts against its own. shortcut: a
+# shell inside a copy of a git dir not named .git (cp -r .git g; cd g) is its own baseline, with no record; compare it
+# with its origin if one is ever used.
 case $gd in */.git) t2=${gd%/*} ;; *) t2=$gd ;; esac
 if [ -f "$gd/gitdir" ]; then read -r t < "$gd/gitdir"; case $t in /*|[A-Za-z]:[/\\]*) ;; *) t=$gd/$t ;; esac; t2=${t%/*}; fi
 case $gc in */.git) t3=${gc%/*} ;; *) t3=$gc ;; esac   # the main work tree: a session started there recorded the hooks a linked worktree owes
-top=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR ${!GIT_CONFIG*}; "$real" "${C[@]}" rev-parse --show-toplevel 2>/dev/null) || top=$t2
+top=$(unset ${!GIT_*}; "$real" "${C[@]}" rev-parse --absolute-git-dir --show-toplevel 2>/dev/null)   # inside a git dir only the first prints
+case $top in *$'\n'*) top=${top#*$'\n'} ;; */.git) top=${top%/*} ;; '') top=$t2 ;; esac
 for t0 in "$top" "$t2"; do
-  base=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR ${!GIT_CONFIG*}; hooks_state "$t0" 2>/dev/null) || base=
+  base=$(unset ${!GIT_*}; hooks_state "$t0" 2>/dev/null) || base=
   b=${base%%$'\n'*}   # both real paths (--path-format=absolute): a symlinked folder reads as its target
   [[ $here == "$b" || $base != *$'\n'* ]] || deny "hooks folder $here, not $b"
   [ "$t2" != "$top" ] || break
 done
-# Weaker than the newest session record of any of those repos: each recorded hook, by name and content, in the folder this call runs.
-for t0 in "$top" "$t2" "$t3"; do
-  rec=; for f in "$HOOK_CACHE"/pwf-hooks/*/*; do [ -f "$f" ] && read -r t < "$f" && [ "$t" = "$t0" ] && { [ -z "$rec" ] || [ "$f" -nt "$rec" ]; } && rec=$f; done
-  [ -n "$rec" ] || continue
+# Weaker than this session's record (PWF_SESSION_ID, exported with the PATH) of one of those repos: each recorded hook,
+# by name and content, in the folder this call runs; by name only for the main work tree's, whose branch may differ.
+owed() {
+  local f t x rec= names
+  for f in "$HOOK_CACHE/pwf-hooks/$PWF_SESSION_ID"/*; do [ -f "$f" ] && read -r t < "$f" && [ "$t" = "$1" ] && rec=$f; done
+  [ -n "$rec" ] || return 0
   { read -r _; read -r _; names=$(cat); } < "$rec"
-  while IFS= read -r x; do
+  while IFS= read -r x; do [ -z "${2-}" ] || x=${x%% *}
     [ -z "$x" ] || [[ $'\n'$now$'\n' == *$'\n'"$x"[$' \n']* ]] || deny "${x%% *} changed or gone since the session started"   # a name-only line: an older record
   done <<< "$names"
-done
+}
+owed "$top"; owed "$t2"; owed "$t3" names
 exec "$real" "$@"

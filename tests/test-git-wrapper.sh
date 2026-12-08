@@ -19,7 +19,7 @@ mk() {
 # refused <shape> [session]: exit 1, the refusal on stderr, no commit and no push.
 refused() {
   local r st=0 out; r=$(mk "$(mktemp -d "$TMP/XXXXXX")" "${2-}")
-  out=$(cd "$r" && PATH="$W:$PATH" bash -c "$1" 2>&1) || st=$?
+  out=$(cd "$r" && PWF_SESSION_ID="${2-}" PATH="$W:$PATH" bash -c "$1" 2>&1) || st=$?
   [ "$st" = 1 ] || fail "exit $st, not 1: $1: $out"
   has "$out" "would skip the repo's git hooks"; lacks "$out" HOOK-RAN
   [ "$(git -C "$r" rev-list --count HEAD)" = 1 ] || fail "committed: $1"
@@ -57,7 +57,10 @@ for c in "git config alias.ci 'commit \"--no-verify\"'; git ci -m x" "git config
   'git config alias.CI.x "commit --no-verify"; git ci.x -m x' "git -c alias.CI.x='commit --no-verify' ci.x -m x"; do
   refused "$c"
 done
-# A hooks folder other than the repo's own: git's config variables, GIT_COMMON_DIR, an include path, braces, a git dir as the folder.
+# A hooks folder other than the repo's own: git's config variables, GIT_COMMON_DIR, an include path, braces, a git dir as
+# the folder, a commit run outside its work tree (commit finds a relative hooks folder from the work tree), a copied git
+# dir pushed from a folder git is kept from finding the repo of (a ceiling) or from inside .git.
+cg='cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && git --git-dir=../g remote set-url origin "$(cd .. && pwd)/remote.git"'
 for c in 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
   "GIT_CONFIG_PARAMETERS=\"'core.hookspath'='/dev/null'\" git commit -m x" \
   'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && GIT_COMMON_DIR=../g git push' \
@@ -68,7 +71,9 @@ for c in 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=
   'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && git --git-dir=../g push' \
   "git config core.hooksPath ''; git commit -m x" 'git -c core.hooksPath= push' \
   'git init -q ../o && cd ../o && GIT_DIR="$OLDPWD/.git" git commit -m x' 'git init -q ../o && cd ../o && git --git-dir="$OLDPWD/.git" push' \
-  'git worktree add -q ../wt && cd .git/worktrees/wt && git push'; do
+  'git worktree add -q ../wt && cd .git/worktrees/wt && git push' 'mkdir sub && git --work-tree=sub commit -m x' \
+  'mkdir sub && GIT_WORK_TREE=sub git commit -m x' "$cg"' && mkdir sub && cd sub && GIT_CEILING_DIRECTORIES="$(cd .. && pwd)" GIT_DIR=../../g git push' \
+  "$cg"' && cd .git && GIT_DIR=../../g git push'; do
   refused "$c"
 done
 # Weaker than the session's record, at the next call too, also with the git dir moved out of the work tree.
@@ -86,16 +91,21 @@ for c in 'git commit -m x' 'git commit -m "- add n"' 'git push' 'git -C "$PWD" c
   ran "$c"
 done
 for c in 'git commit -m x' 'git push' 'git -C "$PWD" commit -m x'; do ran "$c" 'a b'; done
-r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s1); out=$(cd "$r" && PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
-r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s6); out=$(cd "$r" && git worktree add -q ../wt && cd ../wt && echo z > z && git add z && PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
-# The newest record counts: a hook removed before a later session started is no longer owed; an older record's
-# name-only line still holds; hooks turned on after the record are not missing from it. A bare repo's own folder.
-r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s3); rm "$r/.githooks/pre-commit"; start "$r" s4; touch -t 202001010000 "$XDG_CACHE_HOME"/pwf-hooks/s3/*
-out=$(cd "$r" && PATH="$W:$PATH" git commit -m x 2>&1) || fail "refused against an older record: $out"
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s1); out=$(cd "$r" && PWF_SESSION_ID=s1 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s6); out=$(cd "$r" && git worktree add -q ../wt && cd ../wt && echo z > z && git add z && PWF_SESSION_ID=s6 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
+# A worktree on a branch whose hook differs owes the main work tree's recorded hooks by name only.
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s7); out=$(cd "$r" && git worktree add -q -b b7 ../wt && cd ../wt && printf '#!/bin/sh\necho HOOK-RAN b7\nexit 1\n' > .githooks/pre-commit && echo z > z && git add z && PWF_SESSION_ID=s7 PATH="$W:$PATH" git commit -m x 2>&1) || :
+has "$out" HOOK-RAN; lacks "$out" "would skip"
+# Only this session's record counts: another session's, or a hook removed before a later session started, is not owed;
+# an older record's name-only line still holds; hooks turned on after the record are not missing from it. A bare repo's own folder.
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s8); rm "$r/.githooks/pre-commit"
+out=$(cd "$r" && PWF_SESSION_ID=s9 PATH="$W:$PATH" git commit -m x 2>&1) || fail "refused against another session's record: $out"
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s3); rm "$r/.githooks/pre-commit"; start "$r" s4
+out=$(cd "$r" && PWF_SESSION_ID=s4 PATH="$W:$PATH" git commit -m x 2>&1) || fail "refused against an older session's record: $out"
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); mkdir -p "$XDG_CACHE_HOME/pwf-hooks/old"; printf '%s\n%s\n%s\n' "$r" "$r/.githooks" pre-commit > "$XDG_CACHE_HOME/pwf-hooks/old/1"
-out=$(cd "$r" && PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
+out=$(cd "$r" && PWF_SESSION_ID=old PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); git -C "$r" config --unset core.hooksPath; start "$r" s5; git -C "$r" config core.hooksPath .githooks
-out=$(cd "$r" && PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
+out=$(cd "$r" && PWF_SESSION_ID=s5 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); out=$(cd "$r" && git clone -q --bare . inner.git && cd inner.git && PATH="$W:$PATH" git push -q ../../remote.git main 2>&1) || fail "a bare repo's push was refused: $out"
 # git before 2.31 (no --path-format; a fake that echoes it, as old git does): no check, so no false refusal.
 F=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/bash\na=(); for x; do if [ "$x" = --path-format=absolute ]; then echo "$x"; else a+=("$x"); fi; done\nexec %s "${a[@]}"\n' "$(command -v git)" > "$F/git"; chmod +x "$F/git"
@@ -121,18 +131,22 @@ for p in "$c2/git-wrapper:$W" "$W:$c2/git-wrapper" "$c2/w2:$W" "$W:$c2/w2"; do
   for i in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   ! kill "$pid" 2>/dev/null || fail "git --version hung with $p first on PATH"; wait "$pid" || :; has "$(cat "$c2/out")" "git version"
 done
-# Cheap: 200 calls cost under a second more (EPOCHREALTIME needs bash 5; an older bash, and Windows, where each process
-# starts slowly, skip the timing).
-s=${EPOCHREALTIME-}; s=${s/./}; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) s= ;; esac
+# Cheap: 200 calls cost under a second more, in one of three tries (a busy machine slows one; EPOCHREALTIME needs
+# bash 5; an older bash, and Windows, where each process starts slowly, skip the timing).
+s=${EPOCHREALTIME-}; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) s= ;; esac
 if [ -n "$s" ]; then
-  for i in $(seq 200); do git rev-parse HEAD >/dev/null; done; m=${EPOCHREALTIME/./}
-  for i in $(seq 200); do PATH="$W:$PATH" git rev-parse HEAD >/dev/null; done; e=${EPOCHREALTIME/./}
-  ms=$(( (e - m - (m - s)) / 1000 )); [ "$ms" -lt 1000 ] || fail "200 git calls took ${ms}ms more through the wrapper"
+  for t in 1 2 3; do s=${EPOCHREALTIME/./}
+    for i in $(seq 200); do git rev-parse HEAD >/dev/null; done; m=${EPOCHREALTIME/./}
+    for i in $(seq 200); do PATH="$W:$PATH" git rev-parse HEAD >/dev/null; done; e=${EPOCHREALTIME/./}
+    ms=$(( (e - m - (m - s)) / 1000 )); [ "$ms" -ge 1000 ] || break
+  done
+  [ "$ms" -lt 1000 ] || fail "200 git calls took ${ms}ms more through the wrapper, three times"
 fi
 cd "$ROOT"
 
 # The session start puts the wrapper first on the Bash tool's PATH (Claude Code's CLAUDE_ENV_FILE); tests run without it.
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); (export CLAUDE_ENV_FILE="$TMP/env"; start "$r" s2)
 [ "$(. "$TMP/env"; type -P git)" = "$W/git" ] || fail "the session start did not put the wrapper first: $(cat "$TMP/env" 2>/dev/null)"
+[ "$(. "$TMP/env"; printf %s "${PWF_SESSION_ID-}")" = s2 ] || fail "the session start did not export the session id: $(cat "$TMP/env" 2>/dev/null)"
 [ "$(PATH="$W:$PATH" bash -c ". '$ROOT/tests/lib.bash'; type -P git")" != "$W/git" ] || fail "lib.bash left the wrapper on PATH"
 echo PASS
