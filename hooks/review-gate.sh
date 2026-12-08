@@ -27,6 +27,7 @@ if [[ $INPUT =~ $re ]]; then
   else pass; fi
   skill_gate_open requesting-code-review && pass
 else
+  re='"tool_name"[[:space:]]*:[[:space:]]*"mcp__[^"]*(merge_pull_request|enable_pr_auto_merge)"'; [[ $INPUT =~ $re ]] || pass   # only a merge tool: the matcher is the harness's, and a TaskStop call once reached here
   skill_gate_open requesting-code-review && pass
   re='"(pullNumber|pull_number|number)"[[:space:]]*:[[:space:]]*"?([0-9]+)'; [[ $INPUT =~ $re ]] && PR=${BASH_REMATCH[2]} || PR=any
   for k in repo owner; do re="\"$k\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""; [[ $INPUT =~ $re ]] && PR="${BASH_REMATCH[1]}/$PR"; done
