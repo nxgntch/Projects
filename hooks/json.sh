@@ -56,11 +56,12 @@ skill_gate_open() {
 hooks_state() {
   local d t
   t=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || t=$1   # git runs hooks from the work tree's top (a core.worktree moved down moves it; none: $1)
-  d=$(git -C "$t" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || return 1   # as git resolves it there: a relative core.hooksPath from the top, the default from the git dir
-  case $d in --path-format=*)   # git before 2.31 echoes the option it does not know
+  # As git resolves it there: a relative core.hooksPath from the top, the default from the git dir. Git before 2.31
+  # echoes the option it does not know, and an empty or broken core.hooksPath (git runs no hook) fails it: the old
+  # lookup then (./ for an empty one), which reads as changed hooks.
+  d=$(git -C "$t" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) && [[ $d != --path-format=* ]] || {
     d=$(git -C "$1" rev-parse --git-path hooks 2>/dev/null) || return 1
-    case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${t%/}/$d ;; esac ;;   # a Windows drive path is absolute too; shortcut: git's default .git/hooks moves with core.worktree here, a false refusal; upgrade git to 2.31+ if that bites.
-  esac
+    case $d in /*|[A-Za-z]:[/\\]*) ;; *) d=${t%/}/$d ;; esac; }   # a Windows drive path is absolute too; shortcut: git's default .git/hooks moves with core.worktree here, a false refusal; upgrade git to 2.31+ if that bites.
   printf '%s\n' "$d"; hook_files "$d"
 }
 # hook_files <folder>: one line per executable hook in the folder, *.sample left out: its name and git hash-object.

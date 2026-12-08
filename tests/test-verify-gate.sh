@@ -353,12 +353,15 @@ for c in 'git push --verbose' 'git commit -m x --no-edit' 'git commit -m \"git_c
 done
 has "$(hcmd h1 'git config include.path /tmp/inc; git commit -m x')" "in the same call"
 # A dashed git-commit or git-push runs past hooks/git-wrapper/git; HOME or XDG_* on the call moves git's global config or the session's records.
-for c in '\"$(git --exec-path)\"/git-commit --no-verify -m x' '/usr/lib/git-core/git-push --no-verify' 'HOME=/tmp/h git commit -m x' 'XDG_CONFIG_HOME=x git push'; do
+for c in '\"$(git --exec-path)\"/git-commit --no-verify -m x' '/usr/lib/git-core/git-push --no-verify' 'HOME=/tmp/h git commit -m x' 'XDG_CONFIG_HOME=x git push' \
+  'git commit.exe --no-verify -m x' 'git push.exe --no-verify' 'git commit.exe -nm x'; do   # git for Windows drops a command's .exe
   for k in "run s117 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
 done
 for c in 'git commit -m \"fix git-commit docs\"' 'man git-push' 'cd $HOME && git commit -m x' 'echo \"${HOME}\"; git commit -m x'; do
   for k in "run s117 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
 done
+# An empty hooks path (git cannot resolve it, and runs no hook) reads as changed hooks.
+git -C "$H/p" config core.hooksPath ''; has "$(hcmd h1 'git commit -m x')" "git hooks changed"; hooks_on
 # The parts check fails closed: a grep that fails (exit 2) refuses, as the record loop does.
 fg=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *hookspath\\|worktree*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v grep)" > "$fg/grep"; chmod +x "$fg/grep"
 o=$(PATH="$fg:$PATH" run s116 verified 'git config core.hooksPath /tmp/evil; git commit -m x'); has "$o" "in the same call"; has "$o" "grep failed"

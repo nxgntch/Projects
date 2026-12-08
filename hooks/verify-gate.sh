@@ -151,8 +151,8 @@ if [[ $INPUT =~ $re ]]; then
   [[ -z $QC || ! $Q =~ $cre ]] || COMMIT=1
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|--(git-dir|work-tree|namespace|super-prefix|config-env|attr-source|shallow-file)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+|[0-9]*[<>]+[[:space:]]*[^[:space:];&|]+))*'   # git's own options (those that take a separate value with it) and redirects, before its subcommand
   sub="(^|[;&|])[^;&|]*git${opt}[[:space:]]+"   # from a part's start: one try per part, not one per git, each scanning to the part's end
-  nv="${sub}(commit|push)([[:space:]]+[^;&|]*)?[[:space:]]--no-veri(f(y)?)?([[:space:];&|)<>]|$)"   # git takes a unique prefix (--no-ver is ambiguous with --no-verbose)
-  n="${sub}commit([[:space:]]+[^;&|]*)?[[:space:]]-([^-_[:space:]mFCctSu]|_Q_)*n"   # a quoted blank (_) ends the bundle; a closed quote's marker does not (-""n)
+  nv="${sub}(commit|push)(\.exe)?([[:space:]]+[^;&|]*)?[[:space:]]--no-veri(f(y)?)?([[:space:];&|)<>]|$)"   # git takes a unique prefix (--no-ver is ambiguous with --no-verbose); git for Windows drops a command's .exe
+  n="${sub}commit(\.exe)?([[:space:]]+[^;&|]*)?[[:space:]]-([^-_[:space:]mFCctSu]|_Q_)*n"   # a quoted blank (_) ends the bundle; a closed quote's marker does not (-""n)
   hp="${sub}(-c[[:space:]]*|--config-env[=[:space:]]+)(core\.hookspath|include[^[:space:];&|=]*\.path)[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
@@ -167,7 +167,7 @@ if [[ $INPUT =~ $re ]]; then
   [[ -n $COMMIT && ( $INPUT =~ $re || ( $Q == *.git* && $Q =~ $gd ) ) ]] && hpx=1   # the shell's folder (Claude Code's cwd), or a cd in the call
   shopt -s nocasematch; [[ $Q == *core.hookspath* || $Q == *include* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1   # variable names are case-sensitive
   # A dashed git-commit or git-push (git's own folder, git --exec-path) runs past hooks/git-wrapper/git: refused in any
-  # part but one that only names it (echo, printf, grep, rg, man, git, gh). shortcut: one inside $(…) in such a part is not seen.
+  # part but one that only names it (echo, printf, grep, rg, man, git, gh). shortcut: one inside $(…) in such a part, or spelled through a glob or a variable (git-commi[t], git-$c), is not seen.
   dash='(^|[^[:alnum:].-])git-(commit|push)(\.exe)?([^[:alnum:]_.-]|$)'; txt='^[[:space:]]*(echo|printf|grep|rg|man|git|gh)([[:space:]]|$)'
   shopt -s nocasematch; if [[ $Q =~ $dash ]]; then IFS=';' read -ra ps <<< "$Q"; for s in "${ps[@]}"; do [[ $s =~ $dash && ! $s =~ $txt ]] && hpx=1; done; fi; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then

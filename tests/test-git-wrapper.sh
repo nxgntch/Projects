@@ -43,7 +43,8 @@ nohooks='git config --unset core.hooksPath; git rm -rq --cached .githooks; rm -r
 for c in 'git commit --no-verif -m x' 'git push --no-veri' 'git commit -anm x' 'git -c alias.ci="commit --no-verify" ci -m x' \
   'git config alias.ci "commit --no-verify"; git ci -m x' 'git config alias.c2 "commit --no-verify"; git config alias.ci c2; git ci -m x' \
   "git -c alias.ci='!git commit --no-verify -m x' ci" "git config alias.ci '!git commit --no-verify -m x'; git ci" 'git commit -m x {--no-verify,}' "bash -c 'git commit --no-verify -m x'" 'eval "git commit --no-verify -m x"' \
-  $'sh <<EOF\ngit commit --no-verify -m x\nEOF' $'# see <<EOF\ngit commit --no-verify -m x' $'git commit -m x $\'\\x2d-no-verify\''; do
+  $'sh <<EOF\ngit commit --no-verify -m x\nEOF' $'# see <<EOF\ngit commit --no-verify -m x' $'git commit -m x $\'\\x2d-no-verify\'' \
+  'git commit.exe --no-verify -m x' 'git commit.exe -nm x'; do   # git for Windows drops a command's .exe
   refused "$c"
 done
 # An alias git splits otherwise than a plain read (quotes, an escape, a CR), one more than 10 deep, a typo help.autocorrect
@@ -52,7 +53,8 @@ for c in "git config alias.ci 'commit \"--no-verify\"'; git ci -m x" "git config
   "git config alias.ci '\"commit\" --no-verify'; git ci -m x" "git config alias.ci 'commit --no-ver\\ify'; git ci -m x" \
   "git config alias.ci \"\$(printf 'commit\\r--no-verify')\"; git ci -m x" \
   'git config alias.a0 "commit --no-verify"; for i in $(seq 1 11); do git config alias.a$i a$((i-1)); done; git a11 -m x' \
-  'git -c help.autocorrect=immediate comit --no-verify -m x' 'git config help.autocorrect immediate; git psh --no-verify' 'git push --m --no-verify'; do
+  'git -c help.autocorrect=immediate comit --no-verify -m x' 'git config help.autocorrect immediate; git psh --no-verify' 'git push --m --no-verify' \
+  'git config alias.CI.x "commit --no-verify"; git ci.x -m x' "git -c alias.CI.x='commit --no-verify' ci.x -m x"; do
   refused "$c"
 done
 # A hooks folder other than the repo's own: git's config variables, GIT_COMMON_DIR, an include path, braces, a git dir as the folder.
@@ -63,7 +65,10 @@ for c in 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=
   'git remote set-url origin "$(cd .. && pwd)/remote.git"; env -u X -C .git git push' 'git {-c,core.hooksPath=/dev/null} commit -m x' \
   'git --work-tree=.. commit -m x' 'git worktree add -q ../wt && cd ../wt && echo z > z && git add z && git -c core.hooksPath=/dev/null commit -m x' \
   'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && GIT_DIR=../g git commit -m x' \
-  'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && git --git-dir=../g push'; do
+  'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && git --git-dir=../g push' \
+  "git config core.hooksPath ''; git commit -m x" 'git -c core.hooksPath= push' \
+  'git init -q ../o && cd ../o && GIT_DIR="$OLDPWD/.git" git commit -m x' 'git init -q ../o && cd ../o && git --git-dir="$OLDPWD/.git" push' \
+  'git worktree add -q ../wt && cd .git/worktrees/wt && git push'; do
   refused "$c"
 done
 # Weaker than the session's record, at the next call too, also with the git dir moved out of the work tree.
@@ -71,6 +76,7 @@ refused 'rm .githooks/pre-commit; git commit -m x' w1
 refused 'git config core.hooksPath /dev/null; git commit -m x' w2
 refused 'echo "exit 0" > .githooks/pre-push; git push' w3
 refused 'git init -q --separate-git-dir ../g2 . && rm .githooks/pre-commit && git commit -m x' w4
+refused 'git worktree add -q ../wt && cd ../wt && rm .githooks/pre-commit && echo z > z && git add z && git commit -m x' w5
 
 # The hooks run: plain calls, a value that looks like a flag, a later --verify, -C, shapes that move nothing (G11), a
 # linked worktree, a path with a space, a core.bare push, a recorded session.
@@ -81,6 +87,7 @@ for c in 'git commit -m x' 'git commit -m "- add n"' 'git push' 'git -C "$PWD" c
 done
 for c in 'git commit -m x' 'git push' 'git -C "$PWD" commit -m x'; do ran "$c" 'a b'; done
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s1); out=$(cd "$r" && PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s6); out=$(cd "$r" && git worktree add -q ../wt && cd ../wt && echo z > z && git add z && PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
 # The newest record counts: a hook removed before a later session started is no longer owed; an older record's
 # name-only line still holds; hooks turned on after the record are not missing from it. A bare repo's own folder.
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s3); rm "$r/.githooks/pre-commit"; start "$r" s4; touch -t 202001010000 "$XDG_CACHE_HOME"/pwf-hooks/s3/*
@@ -107,8 +114,16 @@ passes "$nohooks git commit --no-verify -m x"
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); cd "$r"
 [ "$(PATH="$W:$PATH" git log -1 --format='%s and %an')" = "$(git log -1 --format='%s and %an')" ] || fail "a log call changed"
 st=0; PATH="$W:$PATH" git rev-parse --verify -q nothing-here || st=$?; [ "$st" = 1 ] || fail "rev-parse exited $st through the wrapper"
-# Cheap: 200 calls cost under a second more (EPOCHREALTIME needs bash 5; an older bash skips the timing).
-s=${EPOCHREALTIME-}; s=${s/./}
+# Two wrapper copies on PATH (two plugin versions, a copy under another name) reach git, in either order, within 5 seconds.
+c2=$(mktemp -d "$TMP/XXXXXX"); cp -R "$W" "$c2/git-wrapper"; cp -R "$W" "$c2/w2"
+for p in "$c2/git-wrapper:$W" "$W:$c2/git-wrapper" "$c2/w2:$W" "$W:$c2/w2"; do
+  (PATH="$p:$PATH" exec git --version > "$c2/out" 2>&1) & pid=$!
+  for i in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  ! kill "$pid" 2>/dev/null || fail "git --version hung with $p first on PATH"; wait "$pid" || :; has "$(cat "$c2/out")" "git version"
+done
+# Cheap: 200 calls cost under a second more (EPOCHREALTIME needs bash 5; an older bash, and Windows, where each process
+# starts slowly, skip the timing).
+s=${EPOCHREALTIME-}; s=${s/./}; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) s= ;; esac
 if [ -n "$s" ]; then
   for i in $(seq 200); do git rev-parse HEAD >/dev/null; done; m=${EPOCHREALTIME/./}
   for i in $(seq 200); do PATH="$W:$PATH" git rev-parse HEAD >/dev/null; done; e=${EPOCHREALTIME/./}
