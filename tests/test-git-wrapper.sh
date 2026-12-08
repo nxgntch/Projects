@@ -46,19 +46,31 @@ for c in 'git commit --no-verif -m x' 'git push --no-veri' 'git commit -anm x' '
   $'sh <<EOF\ngit commit --no-verify -m x\nEOF' $'# see <<EOF\ngit commit --no-verify -m x' $'git commit -m x $\'\\x2d-no-verify\''; do
   refused "$c"
 done
+# An alias git splits otherwise than a plain read (quotes, an escape, a CR), one more than 10 deep, a typo help.autocorrect
+# runs as a command, a push option that takes no value.
+for c in "git config alias.ci 'commit \"--no-verify\"'; git ci -m x" "git config alias.ci 'commit --no-ver\"\"ify'; git ci -m x" \
+  "git config alias.ci '\"commit\" --no-verify'; git ci -m x" "git config alias.ci 'commit --no-ver\\ify'; git ci -m x" \
+  "git config alias.ci \"\$(printf 'commit\\r--no-verify')\"; git ci -m x" \
+  'git config alias.a0 "commit --no-verify"; for i in $(seq 1 11); do git config alias.a$i a$((i-1)); done; git a11 -m x' \
+  'git -c help.autocorrect=immediate comit --no-verify -m x' 'git config help.autocorrect immediate; git psh --no-verify' 'git push --m --no-verify'; do
+  refused "$c"
+done
 # A hooks folder other than the repo's own: git's config variables, GIT_COMMON_DIR, an include path, braces, a git dir as the folder.
 for c in 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
   "GIT_CONFIG_PARAMETERS=\"'core.hookspath'='/dev/null'\" git commit -m x" \
   'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && GIT_COMMON_DIR=../g git push' \
   'git -c include.path="$(cd .. && pwd)/inc" commit -m x' 'git -c includeIf.onbranch:main.path="$(cd .. && pwd)/inc" push' \
   'git remote set-url origin "$(cd .. && pwd)/remote.git"; env -u X -C .git git push' 'git {-c,core.hooksPath=/dev/null} commit -m x' \
-  'git --work-tree=.. commit -m x' 'git worktree add -q ../wt && cd ../wt && echo z > z && git add z && git -c core.hooksPath=/dev/null commit -m x'; do
+  'git --work-tree=.. commit -m x' 'git worktree add -q ../wt && cd ../wt && echo z > z && git add z && git -c core.hooksPath=/dev/null commit -m x' \
+  'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && GIT_DIR=../g git commit -m x' \
+  'cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && git --git-dir=../g push'; do
   refused "$c"
 done
-# Weaker than the session's record, at the next call too.
+# Weaker than the session's record, at the next call too, also with the git dir moved out of the work tree.
 refused 'rm .githooks/pre-commit; git commit -m x' w1
 refused 'git config core.hooksPath /dev/null; git commit -m x' w2
 refused 'echo "exit 0" > .githooks/pre-push; git push' w3
+refused 'git init -q --separate-git-dir ../g2 . && rm .githooks/pre-commit && git commit -m x' w4
 
 # The hooks run: plain calls, a value that looks like a flag, a later --verify, -C, shapes that move nothing (G11), a
 # linked worktree, a path with a space, a core.bare push, a recorded session.
@@ -81,6 +93,12 @@ r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); out=$(cd "$r" && git clone -q --bare . inn
 # git before 2.31 (no --path-format; a fake that echoes it, as old git does): no check, so no false refusal.
 F=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/bash\na=(); for x; do if [ "$x" = --path-format=absolute ]; then echo "$x"; else a+=("$x"); fi; done\nexec %s "${a[@]}"\n' "$(command -v git)" > "$F/git"; chmod +x "$F/git"
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); out=$(cd "$r" && PATH="$W:$F:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
+# help.autocorrect never, or a command git has (an external git-<name> on PATH, a builtin off the wrapper's list): no refusal.
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")"); F2=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\necho HELLO\n' > "$F2/git-hello"; chmod +x "$F2/git-hello"
+out=$(cd "$r" && PATH="$W:$PATH" git -c help.autocorrect=never comit --no-verify -m x 2>&1) || :; lacks "$out" "would skip"; [ "$(git -C "$r" rev-list --count HEAD)" = 1 ] || fail "comit committed"
+out=$(cd "$r" && PATH="$W:$F2:$PATH" git -c help.autocorrect=immediate hello 2>&1) || fail "git hello: $out"; has "$out" HELLO
+out=$(cd "$r" && PATH="$W:$PATH" git -c help.autocorrect=immediate count-objects 2>&1) || fail "git count-objects: $out"; has "$out" objects
+out=$(cd "$r" && PATH="$W:$PATH" bash -c "git config alias.lg \"log --format='%s'\"; git lg -1" 2>&1) || fail "a quoted log alias: $out"; has "$out" init
 # No hook to skip: a repo with none passes whatever skips them.
 passes "$nohooks git -c core.hooksPath=/dev/null commit -m x"
 passes "$nohooks git commit --no-verify -m x"

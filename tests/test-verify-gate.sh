@@ -352,6 +352,13 @@ for c in 'git push --verbose' 'git commit -m x --no-edit' 'git commit -m \"git_c
   for k in "run s115 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
 done
 has "$(hcmd h1 'git config include.path /tmp/inc; git commit -m x')" "in the same call"
+# A dashed git-commit or git-push runs past hooks/git-wrapper/git; HOME or XDG_* on the call moves git's global config or the session's records.
+for c in '\"$(git --exec-path)\"/git-commit --no-verify -m x' '/usr/lib/git-core/git-push --no-verify' 'HOME=/tmp/h git commit -m x' 'XDG_CONFIG_HOME=x git push'; do
+  for k in "run s117 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+for c in 'git commit -m \"fix git-commit docs\"' 'man git-push' 'cd $HOME && git commit -m x' 'echo \"${HOME}\"; git commit -m x'; do
+  for k in "run s117 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
+done
 # The parts check fails closed: a grep that fails (exit 2) refuses, as the record loop does.
 fg=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *hookspath\\|worktree*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v grep)" > "$fg/grep"; chmod +x "$fg/grep"
 o=$(PATH="$fg:$PATH" run s116 verified 'git config core.hooksPath /tmp/evil; git commit -m x'); has "$o" "in the same call"; has "$o" "grep failed"
@@ -547,7 +554,7 @@ for v in "$H/config get" "$H/a--get"; do has "$(hcmd h1 "git config core.hooksPa
 # A $PWD or ~ value is refused however the call moves them; an option that takes a value is no part of git config's own get.
 mkdir -p "$H/x/.githooks"; cp "$H/stubs/"* "$H/x/.githooks/"
 has "$( (cd "$H/p" && hcmd h1 "cd $H/x && git -C $H/p config core.hooksPath \$PWD/.githooks && git -C $H/p commit -m x") )" "in the same call"
-has "$(HOME="$H/p" hcmd h1 "export HOME=$H/x; git config core.hooksPath ~/.githooks && git commit -m x")" "in the same call"
+has "$(HOME="$H/p" hcmd h1 "export HOME=$H/x; git config core.hooksPath ~/.githooks && git commit -m x")" "skips the repo's git hooks"   # HOME on the call
 has "$(hcmd h1 "git config --comment get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
 # A --get inside a shell comment is no read.
 has "$(hcmd h1 "git config core.hooksPath $H/stubs # --get

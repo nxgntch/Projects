@@ -1,23 +1,32 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # verification-before-completion: superpowers-session-start.sh puts this folder first on Claude Code's Bash tool PATH
 # (CLAUDE_ENV_FILE), so each git call bash makes comes here after bash has parsed it (an alias, braces, eval, sh -c, a
 # heredoc are already resolved). A commit or push that would skip the repo's git hooks is refused: a skip flag
 # (--no-verify or a prefix of it, commit's -n), a hooks folder other than the one the repo's own config gives (-c,
 # git's config variables, an include path, GIT_DIR or GIT_COMMON_DIR, a work tree or folder that moves a relative one),
 # or a hook weaker than the newest session record of the repo (superpowers-session-start.sh writes it, verify-gate.sh
-# reads it). Every other call runs the next git on PATH unchanged, with no extra process. A shell (!) alias is refused.
-# shortcut: git puts its own folder first on PATH for what it runs itself (rebase --exec, submodule foreach, bisect run,
-# a hook), so a git call there skips this wrapper; verify-gate.sh reads only the command's text. Refuse those if one is used.
+# reads it). Every other call runs the next git on PATH unchanged, with no extra process. A shell (!) alias, an alias
+# to a commit or push holding quotes or escapes, one more than 10 deep, and a word help.autocorrect would turn into a
+# command are refused.
+# shortcut: only a git found through this folder on PATH is checked: a full path to git, a changed PATH, git's plumbing
+# (send-pack, commit-tree with update-ref) and what git runs itself with its own folder first on PATH (rebase --exec,
+# submodule foreach, bisect run, a hook, an editor, difftool or an external diff, a credential helper, a filter,
+# core.sshCommand) skip it; verify-gate.sh reads only the command's text. HOME and XDG_* are trusted: a global config
+# they point at moves the baseline too (verify-gate.sh refuses them on the call). Refuse those here if one is used.
 real=; IFS=: read -ra P <<< "$PATH"
 for d in "${P[@]}"; do [ "$d" -ef "${0%/*}" ] || [ ! -x "$d/git" ] || { real=$d/git; break; }; done   # -ef: no subshell per entry
 [ -n "$real" ] || { echo "git-wrapper: no git on PATH after ${0%/*}" >&2; exit 127; }
-# The subcommand: past git's own options, through aliases. Git ignores an alias named like a command, so a command
-# here never looks one up. shortcut: a command missing from this list costs one alias lookup (a process); add it if hot.
-a=("$@"); g=(); k=0
-for _ in 1 2 3 4 5 6 7 8 9 10; do
+stop() { echo "[verification-before-completion] git ${a[k]} $1, so it would skip the repo's git hooks check and did not run. Run the git command it stands for directly; if the owner wants it, they run it themselves." >&2; exit 1; }
+# The subcommand: past git's own options, through aliases. Git ignores an alias named like a command, so a listed
+# command never looks one up; a command missing from the list, or an alias named like one, costs one alias lookup (a
+# process): add a hot one. An alias is split on blanks as git splits it; quotes and escapes, which git also reads, only
+# matter (are refused) on the way to a commit or push.
+a=("$@"); g=(); C=(); k=0; q=
+for j in 0 1 2 3 4 5 6 7 8 9 10; do
   while [ "$k" -lt "${#a[@]}" ]; do
     case ${a[k]} in
-      -C|-c|--git-dir|--work-tree|--namespace|--config-env|--attr-source|--shallow-file|--super-prefix) g+=("${a[@]:k:2}"); k=$((k + 2)) ;;
+      -C) C+=("${a[@]:k:2}"); g+=("${a[@]:k:2}"); k=$((k + 2)) ;;
+      -c|--git-dir|--work-tree|--namespace|--config-env|--attr-source|--shallow-file|--super-prefix) g+=("${a[@]:k:2}"); k=$((k + 2)) ;;
       -*) g+=("${a[k]}"); k=$((k + 1)) ;;
       *) break ;;
     esac
@@ -29,12 +38,20 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
     restore|rev-list|rev-parse|revert|rm|show|show-ref|stash|status|submodule|switch|symbolic-ref|tag|update-index|update-ref|var|\
     version|worktree) exec "$real" "$@" ;;
   esac
-  v=$("$real" "${g[@]}" config --get "alias.${a[k]}" 2>/dev/null) || exec "$real" "$@"   # no alias: git runs or rejects the word
+  [ -z "$q" ] || case ${a[k]} in *[\"\'\\]*) stop "comes from an alias with quotes or escapes, which git reads otherwise than this check" ;; esac
+  [ "$j" -lt 10 ] || stop "is an alias more than 10 deep"
+  if ! v=$("$real" "${g[@]}" config --get "alias.${a[k]}" 2>/dev/null); then
+    # No alias: git runs the command, or rejects the word unless help.autocorrect runs a command spelled like it.
+    case $("$real" "${g[@]}" config --get help.autocorrect 2>/dev/null) in ''|0|never) exec "$real" "$@" ;; esac
+    [[ $'\n'$("$real" "${g[@]}" --list-cmds=builtins,main,others 2>/dev/null)$'\n' != *$'\n'"${a[k]}"$'\n'* ]] || exec "$real" "$@"
+    stop "is no git command or alias, and help.autocorrect would run a command spelled like it"
+  fi
   # git puts its own folder (git --exec-path) first on PATH for a shell alias, so the git it runs skips this check.
-  case $v in '!'*) echo "[verification-before-completion] git ${a[k]} is a shell alias: its git calls would skip the repo's git hooks check, since git runs them past this wrapper, so it did not run. Run its commands directly; if the owner wants the alias, they run it themselves." >&2; exit 1 ;; esac
-  read -ra w <<< "$v"; a=("${a[@]:0:k}" "${w[@]}" "${a[@]:k+1}")
+  case $v in '!'*) stop "is a shell alias, whose git calls run past this check" ;; *[\"\'\\]*) q=1 ;; esac
+  read -ra w <<< "${v//[$'\n\r']/ }"; a=("${a[@]:0:k}" "${w[@]}" "${a[@]:k+1}")   # git splits on blanks, tabs, CR and LF
 done
-case ${a[k]-} in commit|push) sub=${a[k]} ;; *) exec "$real" "$@" ;; esac
+[ -z "$q" ] || stop "comes from an alias with quotes or escapes, which git reads otherwise than this check"
+sub=${a[k]}   # the loop ends only at a commit or push
 here=$("$real" "${g[@]}" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) || exec "$real" "$@"   # no repo: git says so
 case $here in --path-format=*) exec "$real" "$@" ;; esac   # shortcut: git before 2.31 echoes the option and gets no check here (verify-gate.sh still reads the command); resolve the folder as hooks_state does if that matters
 . "${0%/*}/../json.sh"; git() { "$real" "$@"; }   # hooks_state and hook_files run the real git
@@ -49,7 +66,8 @@ while [ "$i" -lt "${#a[@]}" ]; do x=${a[i]}; i=$((i + 1))
     --no-veri|--no-verif|--no-verify) n=1 ;;
     --veri|--verif|--verify) n= ;;
     --*=*) ;;
-    --?*) case " message file reuse-message reedit-message fixup squash author date template cleanup trailer pathspec-from-file " in *" ${x#--}"*) i=$((i + 1)) ;; esac ;;
+    --?*) [ "$sub" = commit ] || continue   # push: no value skipped (push --m is --mirror; a --repo value like a skip flag is refused too)
+      case " message file reuse-message reedit-message fixup squash author date template cleanup trailer pathspec-from-file " in *" ${x#--}"*) i=$((i + 1)) ;; esac ;;
     -?*) [ "$sub" = commit ] || continue; b=${x#-}
       while [ -n "$b" ]; do c=${b:0:1}; b=${b:1}
         case $c in n) n=1 ;; [mFCct]) [ -n "$b" ] || i=$((i + 1)); break ;; [Su]) break ;; esac
@@ -57,10 +75,14 @@ while [ "$i" -lt "${#a[@]}" ]; do x=${a[i]}; i=$((i + 1))
   esac
 done
 [ -z "$n" ] || [ -z "$now" ] || deny "--no-verify or -n"
-# The folder this call runs against the repo's own: the same lookup for its top (a .git folder's parent, a linked
-# worktree's from its gitdir file, else the git dir itself: a bare repo) with no -c, --git-dir, --work-tree, GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_CONFIG* variable.
-gd=$("$real" "${g[@]}" rev-parse --absolute-git-dir 2>/dev/null); case $gd in */.git) top=${gd%/*} ;; *) top=$gd ;; esac
-if [ -f "$gd/gitdir" ]; then read -r t < "$gd/gitdir"; case $t in /*|[A-Za-z]:[/\\]*) ;; *) t=$gd/$t ;; esac; top=${t%/*}; fi
+# The folder this call runs against the repo's own: the same lookup from the work tree the call runs in (only its -C
+# options, no GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_CONFIG* variable), so a git dir named by GIT_DIR or
+# --git-dir (a copy of .git without the hooks path) counts against it; pushing another repo that way from inside this
+# one is refused too. With no work tree (a bare repo, a shell inside the git dir) the top is the git dir's: a .git
+# folder's parent, else the git dir itself. shortcut: a shell inside a copied git dir has no record of its own and is
+# its own baseline; compare it with its origin if one is ever used.
+top=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR ${!GIT_CONFIG*}; "$real" "${C[@]}" rev-parse --show-toplevel 2>/dev/null) ||
+  { gd=$("$real" "${g[@]}" rev-parse --absolute-git-dir 2>/dev/null); case $gd in */.git) top=${gd%/*} ;; *) top=$gd ;; esac; }
 base=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR ${!GIT_CONFIG*}; hooks_state "$top" 2>/dev/null) || base=
 b=${base%%$'\n'*}   # both real paths (--path-format=absolute): a symlinked folder reads as its target
 [[ $here == "$b" || $base != *$'\n'* ]] || deny "hooks folder $here, not $b"

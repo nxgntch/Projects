@@ -114,7 +114,7 @@ if [[ $INPUT =~ $re ]]; then
     API=1; SLUGS+=$s2$nl
   done
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quote-stripping, which is slow on a long command.
-  shopt -s nocasematch; [[ -n $COMMIT$API$QC || $J == *core.hookspath* ]] || pass; shopt -u nocasematch
+  shopt -s nocasematch; [[ -n $COMMIT$API$QC || $J == *core.hookspath* || $J == *git-commit* || $J == *git-push* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so it is dropped first (and kept
   # as part of its word in a third reading: git c''ommit, '--no-verify', core.hooks''Path, $'config'); `sub`
   # reaches git's subcommand past its own options, so `git log --grep commit -n 5` is no commit. A quoted word that starts
@@ -158,16 +158,20 @@ if [[ $INPUT =~ $re ]]; then
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)<>]|$)"
   # A relative hooks path is found from the work tree, so a commit or push with the work tree or git dir moved (from a
   # subfolder) runs no hook: any --work-tree or --git-dir on one, or a GIT_WORK_TREE, GIT_DIR, GIT_COMMON_DIR or GIT_CONFIG* variable (a
-  # config entry from the environment) starting a word in the call (unset GIT_DIR, grep GIT_DIR, GIT_CONFIG_NOSYSTEM=1 or a dotfiles repo's git --git-dir=~/.cfg --work-tree=~ commit too: false refusals). -c core.worktree=<path> on the commit is no move: git 2.43 runs the hook.
+  # config entry from the environment), HOME or XDG_CONFIG_HOME (git's global config) or XDG_CACHE_HOME (the session's records) starting a word in the call (unset GIT_DIR, grep GIT_DIR, GIT_CONFIG_NOSYSTEM=1 or a dotfiles repo's git --git-dir=~/.cfg --work-tree=~ commit too: false refusals). -c core.worktree=<path> on the commit is no move: git 2.43 runs the hook.
   # Run from inside the git dir (-C .git, a cd, pushd or env -C into .git or under it, or the shell already there), a push finds the path there.
   # shortcut: find -execdir, sudo -D or another command that picks git's folder is not seen here (hooks/git-wrapper/git, on Claude Code, sees the folder git runs in); add it to gd if one is used.
   # shortcut: a git dir not named .git (--separate-git-dir) or reached through a variable is seen nowhere; name it here if one is used.
-  wt="${sub}(--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)|-C[[:space:]]+([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])GIT_(WORK_TREE|DIR|COMMON_DIR|CONFIG[A-Z_]*)([^[:alnum:]_]|$)'
+  wt="${sub}(--(work-tree|git-dir)(=[^[:space:];&|]*|[[:space:]]+[^[:space:];&|]+)|-C[[:space:]]+([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?)${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"; genv='(^|[[:space:];&|(])(GIT_(WORK_TREE|DIR|COMMON_DIR|CONFIG[A-Z_]*)|HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|$)'
   gd='(^|[^[:alnum:]_.-])((cd|pushd)[[:space:]]+(-[^[:space:];&|]*[[:space:]]+)*|env([[:space:]]+((-u|--unset)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]*))*[[:space:]]+(-[[:alnum:]]*C|--chdir)(=|[[:space:]]*))([^[:space:];&|]*/)?\.git(/[^[:space:];&|]*)?([[:space:];&|)]|$)'; re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*[/\\])?\.git([/\\][^"]*)?"'
   [[ -n $COMMIT && ( $INPUT =~ $re || ( $Q == *.git* && $Q =~ $gd ) ) ]] && hpx=1   # the shell's folder (Claude Code's cwd), or a cd in the call
   shopt -s nocasematch; [[ $Q == *core.hookspath* || $Q == *include* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch; [[ -n $COMMIT && $Q =~ $genv ]] && hpx=1   # variable names are case-sensitive
+  # A dashed git-commit or git-push (git's own folder, git --exec-path) runs past hooks/git-wrapper/git: refused in any
+  # part but one that only names it (echo, printf, grep, rg, man, git, gh). shortcut: one inside $(…) in such a part is not seen.
+  dash='(^|[^[:alnum:].-])git-(commit|push)(\.exe)?([^[:alnum:]_.-]|$)'; txt='^[[:space:]]*(echo|printf|grep|rg|man|git|gh)([[:space:]]|$)'
+  shopt -s nocasematch; if [[ $Q =~ $dash ]]; then IFS=';' read -ra ps <<< "$Q"; for s in "${ps[@]}"; do [[ $s =~ $dash && ! $s =~ $txt ]] && hpx=1; done; fi; shopt -u nocasematch
   if [[ -n ${hpx-} ]] || [[ -n $COMMIT && ( $Q =~ $nv || $Q =~ $n || $Q =~ $wt ) ]]; then
-    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, or a moved work tree or git dir), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
+    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, a moved work tree or git dir, HOME or XDG_* on the call, or a dashed git-commit or git-push), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi
   ONE="[verification-before-completion] This command changes the repo's git hooks and commits or pushes in the same call, so the commit or push would skip them: change the hooks in a call of their own, or leave them. Nothing in this command ran. The part refused:"
