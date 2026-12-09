@@ -173,6 +173,21 @@ should fail for each realistic mutation:
 A mutation nothing catches marks the behavior as unprotected — or the
 test as tautological.
 
+## Threshold Tests
+
+A test with a bound (time, memory, size) proves only what its input is large enough to show.
+
+- **A measurement is not RED.** Timing or profiling the old code shows the problem; turn the measured shape into the test, sized so the unfixed path clearly fails, before you change the code.
+- **A surviving break may mean a small input.** When undoing a change leaves a threshold test passing, profile the step before deciding the change does nothing, and grow the input until the unfixed path exceeds the bound by a clear factor.
+- **Run it as the gate runs it.** A bound met alone on an idle machine can fail where the gate runs tests side by side: before a push, run the threshold test under the gate's own runner and load.
+
+## Tests for a Review Finding
+
+A reviewer's example is one member of a class.
+
+- **A bypass:** before the fix, list the ways the input can vary where the check reads it (a blank inside a quoted span, the other quote kind, an escaped quote, punctuation before or after a name), and put each in the RED test.
+- **A false refusal fixed by loosening a check:** the RED set holds the reported case passing and the threat the check exists for, in that same context, still refused. A loosening tested only on the first can open a bypass.
+
 ## Warning Signs
 
 - Setup and assertion share the same object, guaranteeing equality
