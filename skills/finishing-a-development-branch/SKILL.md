@@ -12,7 +12,7 @@ description: Use when implementation is complete, all tests pass, and you need t
 1. **If tests fail**, report the failures and stop — the menu comes after a green suite.
 2. Confirm the base branch before merging: merging into the wrong base is expensive to undo.
 3. Present exactly the menu in Step 4; never add options or offer discard. Wait for the answer; the integration decision is your human partner's.
-4. A rejected push means the remote moved: investigate; force-push only on your human partner's explicit request.
+4. A rejected push means the remote moved: investigate; force-push only on your human partner's explicit request. Before new work on a branch whose pull request merged, run `git ls-remote origin refs/heads/<branch>`. If it prints nothing (the host deleted it), restart from the base branch, run `git fetch --prune` and push normally. If it is still there, ask before any force-push, and never merge the old head in to avoid one.
 5. Discard only on an explicit request to throw the work away, and only after the typed confirmation `discard`.
 6. Clean up only a worktree projects:using-git-worktrees created (Step 6). Never clean up any other worktree, however stale it looks.
 7. If worktree removal is refused, never `--force` on your own initiative.
