@@ -89,8 +89,8 @@ gd=$("$real" "${g[@]}" rev-parse --path-format=absolute --is-inside-work-tree --
 # absolute core.hooksPath, which commit finds too, is refused the same; read its form if that is ever used.
 [ "$sub" != commit ] || [ "$iw" = true ] || [ -z "$now" ] || deny "run outside its work tree, which moves a relative hooks folder"
 # The folder this call runs against the repo's own, from two tops, each looked up with no -c, --git-dir, --work-tree
-# or GIT_* variable: the repo the call runs in (only its -C options; inside a git dir, a .git folder's parent, else the
-# git dir), so a copy of .git named by GIT_DIR or --git-dir counts against it (pushing another repo that way from
+# or GIT_* variable: the repo the call runs in (only its -C options; inside a git dir, its main repo: a .git folder's
+# parent, else the git dir, a bare repo), so a copy of .git named by GIT_DIR or --git-dir counts against it (pushing another repo that way from
 # inside this one is refused too), and the call's own git dir's (a .git folder's parent, a linked worktree's from its
 # gitdir file, else the git dir itself: a bare repo), so another repo's git dir counts against its own. shortcut: a
 # shell inside a copy of a git dir not named .git (cp -r .git g; cd g) is its own baseline, with no record; compare it
@@ -98,7 +98,7 @@ gd=$("$real" "${g[@]}" rev-parse --path-format=absolute --is-inside-work-tree --
 case $gd in */.git) t2=${gd%/*} ;; *) t2=$gd ;; esac
 if [ -f "$gd/gitdir" ]; then read -r t < "$gd/gitdir"; case $t in /*|[A-Za-z]:[/\\]*) ;; *) t=$gd/$t ;; esac; t2=${t%/*}; fi
 case $gc in */.git) t3=${gc%/*} ;; *) t3=$gc ;; esac   # the main work tree: a session started there recorded the hooks a linked worktree owes
-top=$(unset ${!GIT_*}; "$real" "${C[@]}" rev-parse --absolute-git-dir --show-toplevel 2>/dev/null)   # inside a git dir only the first prints
+top=$(unset ${!GIT_*}; "$real" "${C[@]}" rev-parse --path-format=absolute --git-common-dir --show-toplevel 2>/dev/null)   # inside a git dir only the first prints
 case $top in *$'\n'*) top=${top#*$'\n'} ;; */.git) top=${top%/*} ;; '') top=$t2 ;; esac
 for t0 in "$top" "$t2"; do
   base=$(unset ${!GIT_*}; hooks_state "$t0" 2>/dev/null) || base=
@@ -107,14 +107,17 @@ for t0 in "$top" "$t2"; do
   [ "$t2" != "$top" ] || break
 done
 # Weaker than this session's record (PWF_SESSION_ID, exported with the PATH) of one of those repos: each recorded hook,
-# by name and content, in the folder this call runs; by name only for the main work tree's, whose branch may differ.
+# by name and content, in the folder this call runs; for the main work tree's, a linked worktree's hook may instead be
+# as its own branch committed it (an uncommitted edit is not).
 owed() {
-  local f t x rec= names
+  local f t x y rec= names
   for f in "$HOOK_CACHE/pwf-hooks/$PWF_SESSION_ID"/*; do [ -f "$f" ] && read -r t < "$f" && [ "$t" = "$1" ] && rec=$f; done
   [ -n "$rec" ] || return 0
   { read -r _; read -r _; names=$(cat); } < "$rec"
-  while IFS= read -r x; do [ -z "${2-}" ] || x=${x%% *}
-    [ -z "$x" ] || [[ $'\n'$now$'\n' == *$'\n'"$x"[$' \n']* ]] || deny "${x%% *} changed or gone since the session started"   # a name-only line: an older record
+  while IFS= read -r x; do
+    [ -z "$x" ] || [[ $'\n'$now$'\n' == *$'\n'"$x"[$' \n']* ]] ||   # a name-only line: an older record
+      { [ -n "${2-}" ] && y=$(unset ${!GIT_*}; "$real" -C "$top" rev-parse -q --verify "HEAD:./${here#"$top"/}/${x%% *}" 2>/dev/null) &&
+        [[ $'\n'$now$'\n' == *$'\n'"${x%% *} $y"$'\n'* ]]; } || deny "${x%% *} changed or gone since the session started"
   done <<< "$names"
 }
 owed "$top"; owed "$t2"; owed "$t3" names

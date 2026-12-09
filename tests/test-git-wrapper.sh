@@ -59,7 +59,7 @@ for c in "git config alias.ci 'commit \"--no-verify\"'; git ci -m x" "git config
 done
 # A hooks folder other than the repo's own: git's config variables, GIT_COMMON_DIR, an include path, braces, a git dir as
 # the folder, a commit run outside its work tree (commit finds a relative hooks folder from the work tree), a copied git
-# dir pushed from a folder git is kept from finding the repo of (a ceiling) or from inside .git.
+# dir pushed from a folder git is kept from finding the repo of (a ceiling) or from inside .git (also a linked worktree's).
 cg='cp -r .git ../g && git --git-dir=../g config --unset core.hooksPath && git --git-dir=../g remote set-url origin "$(cd .. && pwd)/remote.git"'
 for c in 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
   "GIT_CONFIG_PARAMETERS=\"'core.hookspath'='/dev/null'\" git commit -m x" \
@@ -73,7 +73,7 @@ for c in 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=
   'git init -q ../o && cd ../o && GIT_DIR="$OLDPWD/.git" git commit -m x' 'git init -q ../o && cd ../o && git --git-dir="$OLDPWD/.git" push' \
   'git worktree add -q ../wt && cd .git/worktrees/wt && git push' 'mkdir sub && git --work-tree=sub commit -m x' \
   'mkdir sub && GIT_WORK_TREE=sub git commit -m x' "$cg"' && mkdir sub && cd sub && GIT_CEILING_DIRECTORIES="$(cd .. && pwd)" GIT_DIR=../../g git push' \
-  "$cg"' && cd .git && GIT_DIR=../../g git push'; do
+  "$cg"' && cd .git && GIT_DIR=../../g git push' "$cg"' && git worktree add -q ../wt && cd .git/worktrees/wt && GIT_DIR=../../../../g git push'; do
   refused "$c"
 done
 # Weaker than the session's record, at the next call too, also with the git dir moved out of the work tree.
@@ -82,6 +82,7 @@ refused 'git config core.hooksPath /dev/null; git commit -m x' w2
 refused 'echo "exit 0" > .githooks/pre-push; git push' w3
 refused 'git init -q --separate-git-dir ../g2 . && rm .githooks/pre-commit && git commit -m x' w4
 refused 'git worktree add -q ../wt && cd ../wt && rm .githooks/pre-commit && echo z > z && git add z && git commit -m x' w5
+refused 'git worktree add -q ../wt && cd ../wt && printf "#!/bin/sh\nexit 0\n" > .githooks/pre-commit && echo z > z && git add z && git commit -m x' w6
 
 # The hooks run: plain calls, a value that looks like a flag, a later --verify, -C, shapes that move nothing (G11), a
 # linked worktree, a path with a space, a core.bare push, a recorded session.
@@ -93,8 +94,8 @@ done
 for c in 'git commit -m x' 'git push' 'git -C "$PWD" commit -m x'; do ran "$c" 'a b'; done
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s1); out=$(cd "$r" && PWF_SESSION_ID=s1 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s6); out=$(cd "$r" && git worktree add -q ../wt && cd ../wt && echo z > z && git add z && PWF_SESSION_ID=s6 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" HOOK-RAN
-# A worktree on a branch whose hook differs owes the main work tree's recorded hooks by name only.
-r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s7); out=$(cd "$r" && git worktree add -q -b b7 ../wt && cd ../wt && printf '#!/bin/sh\necho HOOK-RAN b7\nexit 1\n' > .githooks/pre-commit && echo z > z && git add z && PWF_SESSION_ID=s7 PATH="$W:$PATH" git commit -m x 2>&1) || :
+# A worktree on a branch whose committed hook differs owes the main work tree's recorded hooks, each as recorded or as the branch has it.
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s7); out=$(cd "$r" && git worktree add -q -b b7 ../wt && cd ../wt && printf '#!/bin/sh\necho HOOK-RAN b7\nexit 1\n' > .githooks/pre-commit && git -c core.hooksPath=/dev/null commit -qam b7 && echo z > z && git add z && PWF_SESSION_ID=s7 PATH="$W:$PATH" git commit -m x 2>&1) || :
 has "$out" HOOK-RAN; lacks "$out" "would skip"
 # Only this session's record counts: another session's, or a hook removed before a later session started, is not owed;
 # an older record's name-only line still holds; hooks turned on after the record are not missing from it. A bare repo's own folder.
