@@ -42,7 +42,7 @@ A blocking automated review (a pre-push model review) is feedback like any other
 
 ### Implementation order
 
-Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Critical: fix immediately, never ignore; Minor / nice-to-have: note it for later unless your partner asks. Test each fix individually; verify no regressions.
+Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → simple fixes (typos, imports) → complex fixes (refactoring, logic). Critical: fix immediately, never ignore; Minor / nice-to-have: note it for later unless your partner asks. Test each fix individually; verify no regressions. In a review loop (a gate re-reviews every change), a Minor finding about a limit the code already names (a `shortcut:` comment, a known-limits line) stays a note, even when the reviewer offers a short fix, unless your partner asks. Treat a reviewer's example as one member of a class: test its variants too, as projects:test-driven-development's guide to tests for a review finding says.
 
 ### Pushing back
 
