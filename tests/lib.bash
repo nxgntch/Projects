@@ -6,6 +6,8 @@ set -eE   # E: a check failing inside a helper function is named too
 on_err() { [ "$BASH_SUBSHELL" != 0 ] || echo "FAIL: ${0##*/}:$1: ${2%%$'\n'*}"; }
 trap 'on_err "$LINENO" "$BASH_COMMAND"' ERR
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT"
+# The session's git wrapper (hooks/git-wrapper) leaves PATH: tests commit with --no-verify in throwaway copies; test-git-wrapper.sh puts it back.
+IFS=: read -ra ps <<< "$PATH"; PATH=; for d in "${ps[@]}"; do [ "${d##*/}" = git-wrapper ] || PATH+=${PATH:+:}$d; done
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 CONFIG_DUMP="$(python3 -I scripts/sync-config.py --dump)"
 get() { printf '%s\n' "$CONFIG_DUMP" | awk -F'\t' -v k="$1" '$1 == k { f = 1; sub(/^[^\t]*\t/, ""); print } END { exit !f }'; }

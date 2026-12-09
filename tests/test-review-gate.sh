@@ -14,6 +14,9 @@ out=$(merge s1 plain 7); has "$out" "$deny"; has "$out" requesting-code-review
 has "$(merge s1 plain 8)" "$deny"
 has "$(merge s1 plain 7 other)" "$deny"
 has "$(merge s1 plain 7 r pullNumber other)" "$deny"   # same repo and number, another owner
+# A tool that is no merge passes, whatever reaches the hook (a TaskStop call did).
+o=$(printf '{"session_id":"t1","transcript_path":"%s","tool_name":"TaskStop","tool_input":{"task_id":"b1"}}' "$T/plain.jsonl" | bash "$ROOT/hooks/review-gate.sh")
+[ "$o" = "{}" ] || fail "review-gate asked about a TaskStop call: $o"
 has "$(merge s1 plain 9 r pull_number)" "$deny"; [ "$(merge s1 plain 9 r pull_number)" = "{}" ] || fail "pull_number was not remembered"
 cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line requesting-code-review >> "$T/slash.jsonl"
 [ "$(merge s3 slash 7)" = "{}" ] || fail "the gate denied a merge after the slash command loaded the skill"

@@ -3,7 +3,8 @@
 # Lives beside planning-with-files hooks; does not replace plan injection.
 # A start after /clear or a compaction removes that session's gate marks (hooks/json.sh gate_asked), no-plan nudge marks
 # and observer stop ask, and records the transcript's length (pwf-cut) for skill_gate_open; every start removes those
-# records and marks older than 30 days, and the first one records the session's git hooks for verify-gate.sh.
+# records and marks older than 30 days, and the first one records the session's git hooks for verify-gate.sh; in Claude
+# Code each start also puts git-wrapper/git first on the Bash tool's PATH (CLAUDE_ENV_FILE).
 
 set -euo pipefail
 
@@ -69,6 +70,9 @@ hooks_record() {
   done
 }
 ! input_sid || hooks_record 2>/dev/null || :
+# Claude Code: git-wrapper/git goes first on the Bash tool's PATH, so a commit or push is checked after bash has parsed
+# it, against this session's hooks record.
+[ -z "${CLAUDE_ENV_FILE:-}" ] || printf 'export PATH=%q:"$PATH" PWF_SESSION_ID=%q\n' "$SCRIPT_DIR/git-wrapper" "${SID-}" >> "$CLAUDE_ENV_FILE" 2>/dev/null || :
 observe_status="$({ [[ $input =~ \"source\"[[:space:]]*:[[:space:]]*\"(clear|compact)\" ]] || sync_start; "$BASH" "$SCRIPT_DIR/observe.sh" status 2>/dev/null; })" || observe_status=""
 [ -z "$observe_status" ] || contract_content="${contract_content}"$'\n\n'"${observe_status}"
 

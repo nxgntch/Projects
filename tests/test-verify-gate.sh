@@ -157,6 +157,10 @@ echo 'echo changed' >> "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks ch
 git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"   # staged too: the edited hook would run on its own commit or push
 git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 mkdir -p "$H/p/sub"; git -C "$H/p" config core.worktree "$H/p/sub"; has "$(hrun h1)" "git hooks changed"; git -C "$H/p" config --unset core.worktree   # a work tree moved down: a relative hooks path moves with it
+D=$(mktemp -d "$TMP/XXXXXX"); git init -q "$D/r"; printf '#!/bin/sh\n' > "$D/r/.git/hooks/pre-commit"; chmod +x "$D/r/.git/hooks/pre-commit"; start "$D/r" h3
+mkdir -p "$D/r/sub"; git -C "$D/r" config core.worktree "$D/r/sub"   # git's default .git/hooks stays in the git dir when the work tree moves
+o=$(printf '{"session_id":"h3","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$D/r" gate)
+[ "$o" = "{}" ] || fail "default .git/hooks read as changed after core.worktree moved: ${o:0:120}"
 git -C "$H/p" config core.bare true; rm "$H/p/.githooks/pre-push"; has "$(hrun h1)" "git hooks changed"; git -C "$H/p" config core.bare false; hooks_on   # no work tree to place the hooks from: the recorded top still counts
 for b in 'git -C "$H/p" config --unset core.hooksPath' 'mkdir -p "$H/empty"; git -C "$H/p" config core.hooksPath "$H/empty"' 'rm "$H/p/.githooks/pre-push"' 'chmod -x "$H/p/.githooks/pre-commit"'; do
   eval "$b"; out=$(hrun h1); has "$out" "$deny"; has "$out" "git hooks changed since this session started"; hooks_on
@@ -337,6 +341,30 @@ done
 for c in 'git --shallow-file x push --no-verify' 'git --shallow-file x commit -n -m x' 'git {fd}>/dev/null push --no-verify' 'git {fd}>&2 commit -n -m x'; do
   for k in "run s114 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
 done
+# A unique prefix of --no-verify is --no-verify to git (--no-ver is ambiguous); git's config variables, GIT_COMMON_DIR and an
+# include path on the call can each drop the hooks path.
+for c in 'git commit --no-verif -m x' 'git push --no-veri' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
+  "GIT_CONFIG_PARAMETERS=\\\"'core.hookspath'='/dev/null'\\\" git commit -m x" 'GIT_COMMON_DIR=/tmp/g git push' 'git -c include.path=/tmp/inc commit -m x' \
+  'git -c includeIf.onbranch:main.path=/tmp/inc push' 'env -u X -C .git git push'; do
+  for k in "run s115 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+for c in 'git push --verbose' 'git commit -m x --no-edit' 'git commit -m \"git_config_count\"'; do
+  for k in "run s115 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
+done
+has "$(hcmd h1 'git config include.path /tmp/inc; git commit -m x')" "in the same call"
+# A dashed git-commit or git-push runs past hooks/git-wrapper/git; HOME or XDG_* on the call moves git's global config or the session's records.
+for c in '\"$(git --exec-path)\"/git-commit --no-verify -m x' '/usr/lib/git-core/git-push --no-verify' 'HOME=/tmp/h git commit -m x' 'XDG_CONFIG_HOME=x git push' \
+  'git commit.exe --no-verify -m x' 'git push.exe --no-verify' 'git commit.exe -nm x'; do   # git for Windows drops a command's .exe
+  for k in "run s117 verified" "hcmd h1"; do has "$($k "$c")" "skips the repo's git hooks"; done
+done
+for c in 'git commit -m \"fix git-commit docs\"' 'man git-push' 'cd $HOME && git commit -m x' 'echo \"${HOME}\"; git commit -m x'; do
+  for k in "run s117 verified" "hcmd h1"; do o=$($k "$c"); [ "$o" = "{}" ] || fail "refused: $k: $c: $o"; done
+done
+# An empty hooks path (git cannot resolve it, and runs no hook) reads as changed hooks.
+git -C "$H/p" config core.hooksPath ''; has "$(hcmd h1 'git commit -m x')" "git hooks changed"; hooks_on
+# The parts check fails closed: a grep that fails (exit 2) refuses, as the record loop does.
+fg=$(mktemp -d "$TMP/XXXXXX"); printf '#!/bin/sh\ncase "$*" in *hookspath\\|worktree*) exit 2 ;; esac\nexec %s "$@"\n' "$(command -v grep)" > "$fg/grep"; chmod +x "$fg/grep"
+o=$(PATH="$fg:$PATH" run s116 verified 'git config core.hooksPath /tmp/evil; git commit -m x'); has "$o" "in the same call"; has "$o" "grep failed"
 has "$(hcmd h1 'git pu\\sh --no-verify')" "skips the repo's git hooks"
 for c in 'ls .githooks >/dev/null 2>&1\ngit commit -m x' 'ls .githooks >/dev/null 2>&1&& git commit -m x'; do
   o=$(hcmd h1 "$c"); [ "$o" = "{}" ] || fail "the gate called this a same-call hook change: $c: $o"
@@ -529,7 +557,7 @@ for v in "$H/config get" "$H/a--get"; do has "$(hcmd h1 "git config core.hooksPa
 # A $PWD or ~ value is refused however the call moves them; an option that takes a value is no part of git config's own get.
 mkdir -p "$H/x/.githooks"; cp "$H/stubs/"* "$H/x/.githooks/"
 has "$( (cd "$H/p" && hcmd h1 "cd $H/x && git -C $H/p config core.hooksPath \$PWD/.githooks && git -C $H/p commit -m x") )" "in the same call"
-has "$(HOME="$H/p" hcmd h1 "export HOME=$H/x; git config core.hooksPath ~/.githooks && git commit -m x")" "in the same call"
+has "$(HOME="$H/p" hcmd h1 "export HOME=$H/x; git config core.hooksPath ~/.githooks && git commit -m x")" "skips the repo's git hooks"   # HOME on the call
 has "$(hcmd h1 "git config --comment get core.hooksPath $H/stubs && git commit -m x")" "in the same call"
 # A --get inside a shell comment is no read.
 has "$(hcmd h1 "git config core.hooksPath $H/stubs # --get
@@ -628,7 +656,8 @@ git -C "$H/p" rm -q --cached .githooks/pre-push; hooks_on
 has "$(hcmd h1 'git diff --output=.githooks/pre-commit && git commit -m x')" "in the same call"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s90 verified 'grep -r api.github.com/repos/O/r/contents/ docs')" = "{}" ] || fail "a grep naming the API URL was refused"
 has "$(hcmd h1 'git diff --output .githooks/pre-commit && git commit -m x')" "in the same call"   # diff, log and show can write through an option
-# A Windows drive path (C:/hooks, what Git Bash's git prints for one) is absolute too.
+# git before 2.31 echoes --path-format (a fake git here): hooks_state falls back, and a Windows drive path (C:/hooks, what Git Bash's git prints for one) is absolute too.
 W=$(mktemp -d "$TMP/XXXXXX"); git init -q "$W/r"; git -C "$W/r" config core.hooksPath 'C:/hooks'
-[ "$(cd / && . "$ROOT/hooks/json.sh" && hooks_state "$W/r" | head -n 1)" = "C:/hooks" ] || fail "hooks_state made a drive path relative"
+printf '#!/bin/bash\na=(); for x; do if [ "$x" = --path-format=absolute ]; then echo "$x"; else a+=("$x"); fi; done\nexec %s "${a[@]}"\n' "$(command -v git)" > "$W/git"; chmod +x "$W/git"
+[ "$(cd / && PATH="$W:$PATH" && . "$ROOT/hooks/json.sh" && hooks_state "$W/r" | head -n 1)" = "C:/hooks" ] || fail "hooks_state made a drive path relative, or missed git before 2.31"
 echo PASS
