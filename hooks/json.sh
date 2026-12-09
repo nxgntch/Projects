@@ -80,9 +80,14 @@ project_dir() {
 }
 
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
-# so it reads no transcript (a long session's runs to tens of MB).
+# so it reads no transcript (a long session's runs to tens of MB), and PWF_ASK_WINDOW seconds have passed since,
+# so the calls of the batch it asked in are refused too. An empty mark (written before marks held a time) or one
+# dated after now (a clock moved back) counts as passed.
 gate_asked() {
-  input_sid && [ -e "$HOOK_CACHE/$1/$SID" ]
+  local t d
+  input_sid && [ -e "$HOOK_CACHE/$1/$SID" ] || return 1
+  t=$(cat "$HOOK_CACHE/$1/$SID" 2>/dev/null); d=$(( ${EPOCHSECONDS:-$(date +%s)} - ${t:-0} ))
+  [ "$d" -lt 0 ] || [ "$d" -ge "${PWF_ASK_WINDOW:-5}" ]
 }
 
 # pass: prints the PreToolUse reply that lets the call through, and ends the hook.
@@ -93,9 +98,10 @@ deny_tool() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(escape_for_json "$1")"
 }
 
-# gate_deny <dir> <message>: marks $SID's session asked in <cache>/<dir>, which gate_asked reads, then denies the call.
+# gate_deny <dir> <message>: marks $SID's session asked in <cache>/<dir> with the time, which gate_asked reads, then
+# denies the call; a refused resend keeps the first ask's time, so the window never moves.
 gate_deny() {
-  { mkdir -p "$HOOK_CACHE/$1" && : > "$HOOK_CACHE/$1/$SID"; } 2>/dev/null
+  { mkdir -p "$HOOK_CACHE/$1" && { [ -e "$HOOK_CACHE/$1/$SID" ] || echo "${EPOCHSECONDS:-$(date +%s)}" > "$HOOK_CACHE/$1/$SID"; }; } 2>/dev/null
   deny_tool "$2"
 }
 

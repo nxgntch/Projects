@@ -185,6 +185,7 @@ sk() { printf '{"session_id":"%s","transcript_path":"%s","tool_input":{"skill":"
 loaded() { printf '{"name":"Skill","input":{"skill":"%s"}}\n' "$N:$2" >> "$T/$1.jsonl"; }
 out=$(sk n1 other-thing); has "$out" "$deny"
 has "$(echo "$out" | json '["hookSpecificOutput"]["permissionDecisionReason"]')" 'load projects:task-observer'
+echo $(( $(date +%s) - 10 )) > "$XDG_CACHE_HOME/pwf-observer-gate/n1"   # past the ask's window (test-code-gate.sh tests it)
 [ "$(sk n1 other-thing)" = '{}' ] || fail "the Skill gate asked twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
 rm -f "$T/n1.jsonl"; mkfifo "$T/n1.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/n1.jsonl" ) & w=$!
