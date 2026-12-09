@@ -13,7 +13,6 @@ Environment variables, set before you start your coding tool.
 | `PWF_INJECT` | Plan shape the hooks inject: a compact summary (title, goal, phase count, the in-progress phase in full, next step, last 3 decisions) by default; full injects the first 50 lines. |
 | `PWF_INJECT_BYTES` | Most bytes the hooks inject from task_plan.md; default 16384. |
 | `PWF_REMIND_MINUTES` | Minutes after a progress.md update during which edits get no update-progress reminder; default 10, 0 reminds after every edit. |
-| `PWF_ASK_WINDOW` | Seconds after a gate's one ask (code, verification, observer) during which it refuses every call, so a refused batch is refused whole; default 5. 0 asks once and passes the next call, as before. |
 | `PWF_OBSERVE_ROOT` | Absolute path of the folder that holds the task-observer log (skill-observations/) and staged skill updates (skill-updates/); default $HOME/.projects. Use one path for every tool and project; a relative path is refused; a redirect file in it naming another absolute path moves the log there. |
 | `PWF_REVIEW_DAYS` | Days after the last task-observer review before session start offers the next one; default 7. |
 | `PWF_OBSERVE_REMOTE` | Git URL of a repo that holds the task-observer log: set, the hooks clone or pull it into PWF_OBSERVE_CLONE at session start and push new observations at stop; unset, no sync. |

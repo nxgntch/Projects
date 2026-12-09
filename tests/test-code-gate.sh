@@ -9,14 +9,7 @@ printf '%s\n' '{"type":"user","message":{"content":"add it"}}' > "$T/plain.jsonl
 { cat "$T/ponytail.jsonl"; skill_line test-driven-development; } > "$T/both.jsonl"
 edit() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"%s","tool_input":{"file_path":"%s"}}' "$1" "$T/$2.jsonl" "${4:-Edit}" "$3" | bash "$ROOT/hooks/code-gate.sh"; }
 out=$(edit s1 plain src/app.py); has "$out" "$deny"; has "$out" projects:ponytail; has "$out" projects:test-driven-development
-# The ask covers the batch it arrives in: a call within PWF_ASK_WINDOW seconds is refused too and keeps the ask's time;
-# after it, or with a mark from before (empty), dated after now (a clock moved back) or a window of 0, the next call passes.
-m=$XDG_CACHE_HOME/pwf-code-gate; t0=$(( $(date +%s) - 2 )); echo "$t0" > "$m/s1"   # 2s ago: still in the window
-has "$(PWF_ASK_WINDOW=60 edit s1 plain src/app.py)" "$deny"; [ "$(cat "$m/s1")" = "$t0" ] || fail "a refused resend moved the gate's window"
-echo $(( $(date +%s) - 10 )) > "$m/s1"; [ "$(edit s1 plain src/app.py)" = "{}" ] || fail "the gate still refused after its window"
-: > "$m/s40"; [ "$(edit s40 plain src/app.py)" = "{}" ] || fail "an empty mark (written before the window) refused"
-echo $(( $(date +%s) + 3600 )) > "$m/s41"; [ "$(edit s41 plain src/app.py)" = "{}" ] || fail "a mark dated after now refused"
-has "$(PWF_ASK_WINDOW=0 edit s42 plain src/app.py)" "$deny"; [ "$(PWF_ASK_WINDOW=0 edit s42 plain src/app.py)" = "{}" ] || fail "PWF_ASK_WINDOW=0 refused the next call"
+[ "$(edit s1 plain src/app.py)" = "{}" ] || fail "the gate denied twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
 mkfifo "$T/fifo.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/fifo.jsonl" ) & w=$!
 out=$(edit s1 fifo src/app.py); kill "$w" 2>/dev/null || :

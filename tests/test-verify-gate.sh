@@ -15,7 +15,6 @@ cp "$T/plain.jsonl" "$T/slash.jsonl"; slash_line verification-before-completion 
 gate() { bash "$ROOT/hooks/verify-gate.sh"; }
 run() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"x"}}' "$1" "$T/$2.jsonl" "$3" | gate; }
 out=$(run s1 plain 'git commit -m fix'); has "$out" "$deny"; has "$out" verification-before-completion; has "$out" "Nothing in this call ran"
-echo $(( $(date +%s) - 10 )) > "$XDG_CACHE_HOME/pwf-verify-gate/s1"   # past the ask's window (test-code-gate.sh tests it)
 [ "$(run s1 plain 'git push -u origin b')" = "{}" ] || fail "the gate denied twice in one session"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
 mkfifo "$T/fifo.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/fifo.jsonl" ) & w=$!
@@ -138,7 +137,6 @@ get hooks.matcher | grep -qF '(create_pull_request|push_files|create_or_update_f
 P=$(mktemp -d "$TMP/XXXXXX"); git init -q "$P"; git -C "$P" remote add origin https://github.com/O/r.git
 api() { printf '{"session_id":"%s","transcript_path":"%s","tool_name":"mcp__github__%s","tool_input":{"owner":"%s","repo":"r","branch":"b"}}' "$1" "$T/$2.jsonl" "$3" "${4:-o}" | CLAUDE_PROJECT_DIR="${5:-$P}" gate; }
 has "$(api s50 plain push_files)" "load projects:verification-before-completion"
-echo $(( $(date +%s) - 10 )) > "$XDG_CACHE_HOME/pwf-verify-gate/s50"
 [ "$(api s50 plain push_files)" = "{}" ] || fail "the gate asked twice about a GitHub file tool"
 git -C "$P" config core.hooksPath .githooks
 for t in push_files create_or_update_file delete_file; do out=$(api s51 verified "$t"); has "$out" "$deny"; has "$out" "git hooks never run"; done
