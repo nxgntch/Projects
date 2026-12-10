@@ -13,7 +13,7 @@ Turn the user's goal ("make it 20x faster", "try 50 recursive optimizations", "g
 1. Start with what the user needs to accomplish, then choose the benchmark. A request to improve correctness or quality need not become a speed optimization. Reuse an existing adequate regression check for a one-off fix; do not add a search loop without a reason.
 2. Do not optimize until these exist:
    - the user task, the operation being optimized, and the desired outcome;
-   - the success threshold and the correctness gate that must stay green, with any other quality, safety or behavior constraints;
+   - the success threshold, and the correctness gate with any other quality, safety or behavior constraints, all of which must stay green;
    - the primary metric, its direction and definition: for example wall time, p95 latency, rows/sec, cost/run (or per resolved task), memory, error rate, task completion rate, discrepancy amount, rubric score;
    - representative inputs, with independent expected results or a calibrated rubric;
    - the current baseline, with the implementation, input, evaluator and environment versions needed to rerun it;
