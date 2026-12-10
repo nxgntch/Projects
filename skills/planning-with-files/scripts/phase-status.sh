@@ -22,7 +22,8 @@
 # Usage:
 #   sh scripts/phase-status.sh <phase-number> <pending|in_progress|complete>
 #
-# Exits 1 with a message if the phase does not exist or the status is invalid.
+# Exits 1 with a message if the phase does not exist or the status is invalid;
+# 4, naming the item, when a phase marked complete still has an unchecked item.
 
 set -u
 
@@ -158,15 +159,21 @@ if [ "${lock_rc}" -ne 0 ]; then
 fi
 
 # Rewrite the status word of Phase N's Status line, the one PHASE_AWK reads;
-# its label and bullet stay, anything after the word goes.
+# its label and bullet stay, anything after the word goes. A phase with an
+# unchecked item is not complete: name the item and write nothing (exit 4).
 rewrite() {
-    awk -v target="${PHASE_NUM}" -v newstatus="${NEW_STATUS}" "${PHASE_AWK}"'
-        phase_line() == "status" && phase_no + 0 == target + 0 && !done {
+    awk -v target="${PHASE_NUM}" -v newstatus="${NEW_STATUS}" -v file="$1" "${PHASE_AWK}"'
+        { kind = phase_line(); ours = phase_no != "" && phase_no + 0 == target + 0 }
+        ours && unchecked && newstatus == "complete" && !open_line { open_line = FNR }
+        kind == "status" && ours && !done {
             sub(/(complete|in_progress|pending)([ \t].*|\r)?$/, newstatus)
             done = 1
         }
         { print }
-        END { if (!done) exit 3 }
+        END {
+            if (open_line) { printf "[phase-status] Phase %s has an unchecked item at line %d of %s; tick it or keep the phase in progress. Nothing was written.\n", target, open_line, file | "cat >&2"; exit 4 }
+            if (!done) exit 3
+        }
     ' "$1" > "$2"
 }
 
@@ -175,7 +182,8 @@ rewrite "${PLAN_FILE}" "${TMP_FILE}"
 rewrite_rc=$?
 if [ "${rewrite_rc}" -ne 0 ]; then
     rm -f "${TMP_FILE}" 2>/dev/null
-    # 3 is the rewrite's own "no such phase"; anything else is a write that failed (a full disk).
+    # 3 is the rewrite's own "no such phase", 4 an unchecked item it named; anything else is a write that failed (a full disk).
+    [ "${rewrite_rc}" -eq 4 ] && exit 4
     if [ "${rewrite_rc}" -eq 3 ]; then
         printf "[phase-status] Phase %s or its **Status:** line not found in %s.\n" "${PHASE_NUM}" "${PLAN_FILE}" >&2
     else

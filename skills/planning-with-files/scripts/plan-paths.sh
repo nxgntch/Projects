@@ -193,18 +193,21 @@ is_within_root() {
 # one), "phase" (a ### Phase N heading), "heading" (another heading: the phase
 # ends), "status" (the phase's first valid Status line) or "". It keeps the
 # current phase in phase_no ("" outside one), phase_status (an explicit Status
-# line wins over a heading [status]) and phase_heading (without "### "). On the
+# line wins over a heading [status]; an unchecked list item makes a complete
+# phase in_progress) and phase_heading (without "### "). On the
 # line that ends a phase it leaves that phase in ended_no, ended_status and
 # ended_heading (ended_no is "" otherwise); at END the last phase is current.
 PHASE_AWK='
 function phase_end() {
     if (phase_no != "") { ended_no = phase_no; ended_status = phase_status; ended_heading = phase_heading }
-    phase_no = ""; phase_status = ""; phase_heading = ""; status_seen = 0
+    phase_no = ""; phase_status = ""; phase_heading = ""; status_seen = 0; unchecked = 0
 }
 function phase_line(    line, trimmed, marker, run) {
     ended_no = ""
     if (FNR == 1) { fence = ""; phase_end() }
     line = $0
+    # A UTF-8 BOM (a Windows editor) would hide the first heading; length() keeps this right in byte and character awks.
+    if (FNR == 1 && index(line, "\357\273\277") == 1) line = substr(line, length("\357\273\277") + 1)
     sub(/\r$/, "", line)
     trimmed = line
     sub(/^ */, "", trimmed)
@@ -232,8 +235,12 @@ function phase_line(    line, trimmed, marker, run) {
     if (phase_no != "" && !status_seen && line ~ /^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+(complete|in_progress|pending)([ \t]|$)/) {
         sub(/^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+/, "", line)
         sub(/[ \t].*$/, "", line)
-        phase_status = line; status_seen = 1
+        phase_status = (line == "complete" && unchecked) ? "in_progress" : line; status_seen = 1
         return "status"
+    }
+    if (phase_no != "" && line ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]+\[ \]([ \t]|$)/) {
+        unchecked = 1
+        if (phase_status == "complete") phase_status = "in_progress"
     }
     return ""
 }
