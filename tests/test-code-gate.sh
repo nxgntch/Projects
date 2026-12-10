@@ -28,6 +28,11 @@ has "$(edit s61 plain src/app.py Edit toolu_E)" "$deny"; [ "$(edit s61 gone src/
 has "$(edit s62 plain src/app.py Edit call_1)" "$deny"; [ "$(edit s62 plain src/app.py Edit call_2)" = "{}" ] || fail "a call id that is not Claude Code's refused twice"
 mkdir -p "$XDG_CACHE_HOME/pwf-code-gate"; : > "$XDG_CACHE_HOME/pwf-code-gate/s63"
 [ "$(edit s63 plain src/app.py Edit toolu_G)" = "{}" ] || fail "an empty mark (written before marks held an id) refused"
+# A subagent's hook gets the session's transcript_path, but its results land in <session>/subagents/ (Claude Code 2.1.341).
+cp "$T/plain.jsonl" "$T/main.jsonl"; mkdir -p "$T/main/subagents"
+has "$(edit s64 main src/app.py Edit toolu_S)" "$deny"
+printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_S","is_error":true}]}}\n' > "$T/main/subagents/agent-a1.jsonl"
+[ "$(edit s64 main src/app.py Edit toolu_T)" = "{}" ] || fail "a refusal whose result is in a subagent's transcript kept the gate shut"
 [ "$(edit s2 plain docs/specs/x.md Write)" = "{}" ] || fail "the gate denied a Markdown file"
 for f in README.MD docs/page.mdx notes.markdown; do [ "$(edit s2 plain "$f")" = "{}" ] || fail "the gate denied a Markdown file: $f"; done
 has "$(edit s2 plain src/app.py Write)" "$deny"

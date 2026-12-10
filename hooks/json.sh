@@ -87,13 +87,14 @@ input_transcript() {
 
 # gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session
 # and that refusal reached the model: the mark is empty (then it reads no transcript; a long session's runs to tens of MB),
-# or the transcript holds the refused call's result or cannot be read, and the mark is emptied. The other calls of the
-# refused one's parallel batch come before its result is written (Claude Code 2.1.341), so they are refused too.
+# or the session's transcripts hold the refused call's result or the transcript cannot be read, and the mark is emptied.
+# The other calls of the refused one's parallel batch come before its result is written (Claude Code 2.1.341), so they
+# are refused too. A subagent's hook gets the session's transcript_path but its results land in <session>/subagents/.
 gate_asked() {
   local m id
   input_sid && m=$HOOK_CACHE/$1/$SID && [ -e "$m" ] || return 1
   id=$(cat "$m" 2>/dev/null); [ -n "$id" ] || return 0
-  { input_transcript && [ -r "$TRANSCRIPT" ]; } && ! grep -qF "\"tool_use_id\":\"$id\"" "$TRANSCRIPT" && return 1
+  { input_transcript && [ -r "$TRANSCRIPT" ]; } && ! grep -qF "\"tool_use_id\":\"$id\"" "$TRANSCRIPT" "${TRANSCRIPT%.jsonl}"/subagents/*.jsonl 2>/dev/null && return 1
   : > "$m" 2>/dev/null || :
 }
 
