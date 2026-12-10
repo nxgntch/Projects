@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # verify-gate.sh: the first commit, push or pull request in a session that never loaded verification-before-completion
-# is denied once, naming the skill; any other command, a second try, or a session that loaded the skill by a Skill call
+# is denied once, naming the skill; any other command, a second try (test-code-gate.sh tests the parallel batch), or a session that loaded the skill by a Skill call
 # or its slash command goes through. A commit or push that skips the git hooks is denied every time, and so are a git config
 # that turns the hooks path off and a GitHub file-tool write to a hooked checkout's repo; heredoc bodies and quoted text
 # are data, a commit on a later line of a multi-line command counts, only loads after the last typed /clear count, and a
