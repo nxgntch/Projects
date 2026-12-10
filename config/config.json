@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "projects",
-    "version": "1.15.149",
+    "version": "1.15.150",
     "displayName": "Projects",
     "description": "One workflow for coding agents: Superpowers process skills, planning-with-files durable plans, ponytail smallest-complete-change implementation, task-observer skill improvement from logged friction, terse replies, and ui-ux-pro-max offline UI/UX search.",
     "shortDescription": "Superpowers + planning-with-files + ponytail + task-observer + ui-ux-pro-max + terse",
@@ -98,7 +98,7 @@
         { "path": "skills/subagent-driven-development/SKILL.md", "chars": 10000 },
         { "path": "skills/ui-ux-pro-max/SKILL.md", "chars": 10000 },
         { "path": "skills/task-observer/SKILL.md", "chars": 11600 },
-        { "path": "skills/task-observer/references/review.md", "chars": 9100 },
+        { "path": "skills/task-observer/references/review.md", "chars": 9200 },
         { "path": "skills/executing-plans/SKILL.md", "chars": 10850 },
         { "path": "skills/writing-plans/SKILL.md", "chars": 12600 }
       ]

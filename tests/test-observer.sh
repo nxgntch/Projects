@@ -181,11 +181,15 @@ done
 
 # The Skill gate: once a session, another skill's load is refused until task-observer loads (the contract's start-of-task row).
 export XDG_CACHE_HOME="$T/cache"
-sk() { printf '{"session_id":"%s","transcript_path":"%s","tool_input":{"skill":"%s"}}' "$1" "$T/$1.jsonl" "$N:$2" | bash "$O" gate claude; }
+sk() { printf '{"session_id":"%s","transcript_path":"%s","tool_use_id":"%s","tool_input":{"skill":"%s"}}' "$1" "$T/$1.jsonl" "${3:-}" "$N:$2" | bash "$O" gate claude; }
 loaded() { printf '{"name":"Skill","input":{"skill":"%s"}}\n' "$N:$2" >> "$T/$1.jsonl"; }
 out=$(sk n1 other-thing); has "$out" "$deny"
 has "$(echo "$out" | json '["hookSpecificOutput"]["permissionDecisionReason"]')" 'load projects:task-observer'
 [ "$(sk n1 other-thing)" = '{}' ] || fail "the Skill gate asked twice in one session"
+# A Skill call in the refused one's batch is refused too; the resend after the refusal reached the transcript passes.
+: > "$T/n9.jsonl"; has "$(sk n9 other-thing toolu_P)" "$deny"; has "$(sk n9 more-thing toolu_Q)" "$deny"
+printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_P","is_error":true}]}}\n' >> "$T/n9.jsonl"
+[ "$(sk n9 other-thing toolu_R)" = '{}' ] || fail "the Skill gate refused the resend after its refusal reached the transcript"
 # Once asked, the gate reads no transcript: a read of this FIFO would block 5 s.
 rm -f "$T/n1.jsonl"; mkfifo "$T/n1.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/n1.jsonl" ) & w=$!
 out=$(sk n1 other-thing); kill "$w" 2>/dev/null || :

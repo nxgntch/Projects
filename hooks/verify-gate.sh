@@ -1,8 +1,8 @@
 #!/bin/bash
 # verification-before-completion: PreToolUse hook on Bash, on a pull request tool call and on a GitHub file tool
 # (push_files, create_or_update_file, delete_file). In a session that never loaded verification-before-completion, the
-# first git commit, git push, pull request, file-tool write or gh api commit is denied with one line naming the skill; a
-# second one goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
+# first git commit, git push, pull request, file-tool write or gh api commit is denied with one line naming the skill, and so is the
+# rest of its parallel batch; the next one after the refusal reached the transcript goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
 # whatever was loaded. Denied every time, loaded or not: a commit or push that skips the git hooks (--no-verify, commit's
 # -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push in the same
 # call as a change that weakens the hooks, a commit or push once the git hooks the session started with (or turned on since) are weaker

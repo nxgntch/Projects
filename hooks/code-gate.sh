@@ -1,7 +1,7 @@
 #!/bin/bash
 # ponytail + test-driven-development: PreToolUse hook on Write, Edit and NotebookEdit. In a session that never loaded both skills, the
-# first edit of a project file (a code notebook cell included) that is not Markdown is denied with one line naming them; a second one
-# goes through. Codex reads the same hooks.json, sends its edits as apply_patch, and has no Skill tool, so there it asks once per
+# first edit of a project file (a code notebook cell included) that is not Markdown is denied with one line naming them, and so is the rest of
+# its parallel batch; the next one after the refusal reached the transcript goes through. Codex reads the same hooks.json, sends its edits as apply_patch, and has no Skill tool, so there it asks once per
 # session whatever was loaded. Always exits 0.
 . "$(dirname "$0")/json.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"

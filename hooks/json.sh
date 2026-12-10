@@ -43,9 +43,9 @@ input_sid() {
 # text, not a tool result quoting the tag) and the length a clear or compact start recorded (pwf-cut/<sid>) count: either
 # empties or condenses the context while keeping the session id and transcript.
 skill_gate_open() {
-  local re t n c
+  local t n c
   input_sid || return 0
-  re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || return 0; t=${BASH_REMATCH[1]//\\\\/\\}
+  input_transcript || return 0; t=$TRANSCRIPT
   n=$(grep -nF -e '"role":"user","content":"<command-name>/clear</command-name>' -e '"role":"user","content":"<command-name>/reset</command-name>' -e '"role":"user","content":"<command-name>/new</command-name>' "$t" 2>/dev/null | tail -n 1); n=${n%%:*}   # /reset and /new: the host's other names for /clear
   c=$(cat "$HOOK_CACHE/pwf-cut/$SID" 2>/dev/null); [ "${c:-0}" -le "${n:-0}" ] 2>/dev/null || n=$c   # a later clear or compact start
   tail -n "+$(( ${n:-0} + 1 ))" "$t" 2>/dev/null | grep -qE "\"name\":\"Skill\",\"input\":\\{\"skill\":\"([a-z0-9-]+:)?$1\"|<command-name>/?([a-z0-9-]+:)?$1<"
@@ -79,10 +79,23 @@ project_dir() {
   elif [[ $INPUT =~ $re ]]; then printf '%s\n' "${BASH_REMATCH[1]//\\\\/\\}"; fi
 }
 
-# gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session,
-# so it reads no transcript (a long session's runs to tens of MB).
+# input_transcript: sets TRANSCRIPT to the transcript_path $INPUT carries; fails when it names none.
+input_transcript() {
+  local re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
+  [[ $INPUT =~ $re ]] && TRANSCRIPT=${BASH_REMATCH[1]//\\\\/\\}
+}
+
+# gate_asked <dir>: succeeds when the gate keeping its once-a-session marks in <cache>/<dir> already asked $INPUT's session
+# and that refusal reached the model: the mark is empty (then it reads no transcript; a long session's runs to tens of MB),
+# or the session's transcripts hold the refused call's result or the transcript cannot be read, and the mark is emptied.
+# The other calls of the refused one's parallel batch come before its result is written (Claude Code 2.1.341), so they
+# are refused too. A subagent's hook gets the session's transcript_path but its results land in <session>/subagents/.
 gate_asked() {
-  input_sid && [ -e "$HOOK_CACHE/$1/$SID" ]
+  local m id
+  input_sid && m=$HOOK_CACHE/$1/$SID && [ -e "$m" ] || return 1
+  id=$(cat "$m" 2>/dev/null); [ -n "$id" ] || return 0
+  { input_transcript && [ -r "$TRANSCRIPT" ]; } && ! grep -qF "\"tool_use_id\":\"$id\"" "$TRANSCRIPT" "${TRANSCRIPT%.jsonl}"/subagents/*.jsonl 2>/dev/null && return 1
+  : > "$m" 2>/dev/null || :
 }
 
 # pass: prints the PreToolUse reply that lets the call through, and ends the hook.
@@ -93,9 +106,13 @@ deny_tool() {
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(escape_for_json "$1")"
 }
 
-# gate_deny <dir> <message>: marks $SID's session asked in <cache>/<dir>, which gate_asked reads, then denies the call.
+# gate_deny <dir> <message>: marks $SID's session asked in <cache>/<dir>, which gate_asked reads, then denies the call. The
+# mark holds the call's Claude Code id (toolu_...), so gate_asked can tell when the refusal reached the transcript; other
+# ids (Codex) leave it empty: asked once. A mark already there is kept, so a batch's first refusal decides.
 gate_deny() {
-  { mkdir -p "$HOOK_CACHE/$1" && : > "$HOOK_CACHE/$1/$SID"; } 2>/dev/null
+  local re='"tool_use_id"[[:space:]]*:[[:space:]]*"(toolu_[A-Za-z0-9]+)"' id=
+  [[ $INPUT =~ $re ]] && id=${BASH_REMATCH[1]}
+  { mkdir -p "$HOOK_CACHE/$1" && { [ -e "$HOOK_CACHE/$1/$SID" ] || printf '%s' "$id" > "$HOOK_CACHE/$1/$SID"; }; } 2>/dev/null
   deny_tool "$2"
 }
 
