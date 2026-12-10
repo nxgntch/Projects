@@ -37,7 +37,7 @@ done
 # changes, and an empty BASE..HEAD unless the ledger holds a ruling for it.
 "${BASH:-bash}" "$sdd/task-brief" "$plan" "$n" "$dir/task-${n}-brief.md" >/dev/null || exit $?
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "uncommitted changes; commit first" >&2; exit 2; }
-if [ -z "$(git rev-list "$base..HEAD")" ] && ! grep -q "^Task $n: Ruling:" "$ledger" 2>/dev/null; then
+if [ -z "$(git rev-list "$base..HEAD")" ] && ! grep -q "^Task ${n//./[.]}: Ruling:" "$ledger" 2>/dev/null; then
   echo "no commits since BASE ($base); record a 'Task $n: Ruling:' line in $ledger if the task needed no commit" >&2; exit 2
 fi
 

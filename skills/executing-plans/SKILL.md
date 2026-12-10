@@ -25,6 +25,8 @@ record that survives your own forgetting.
 
 ## Method
 
+Run scripts by full path from the repo; paths start in this skill's dir.
+
 ### Choosing inline
 
 A fully specified plan runs well inline on a mid-tier session model; the most
@@ -76,8 +78,8 @@ the whole plan.
 
 #### 1. Take the task
 
-- Run this skill's `bash scripts/task-start PLAN_FILE N`. It prints the brief
-  path and BASE (the commit the task's range is cut from) in one call.
+- Run `scripts/task-start PLAN_FILE N`. It prints the brief
+  path and BASE (the commit the task's range is cut from).
   Read the brief for every task, including ones you remember: the brief
   has the exact values, signatures, and test cases.
 - Mark the task's todo in_progress.
@@ -123,7 +125,7 @@ the claim. If any item is missing, the task is not complete: finish it.
 
 #### 4. Complete the task
 
-Run this skill's `bash scripts/task-done PLAN_FILE N BASE -- <test command>`
+Run `scripts/task-done PLAN_FILE N BASE -- <test command>`
 with the test command the brief names for the whole task. It runs the
 tests, keeps the full output in the workspace, prints the tail, and — only
 if they pass — appends the completion line to the ledger:
@@ -135,7 +137,7 @@ mark the todo complete and take the next task.
 
 ### Final review
 
-Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
+Run `../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
 (MERGE_BASE = the commit the branch started from, e.g.
 `git merge-base main HEAD`) and review from the file it prints.
 
