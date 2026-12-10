@@ -94,6 +94,9 @@ case $out in *Traceback*) fail "an --output-dir that is a file gave a traceback:
 has "$out" "could not save"
 # A long project name is cut to fit, so the ASCII box keeps its right edge.
 python3 "$S" "saas" --design-system -p "$long" | python3 -c 'import sys; w = {len(l.rstrip("\n")) for l in sys.stdin if l[:1] in "║│"}; sys.exit(len(w) != 1)' || fail "a long -p broke the ASCII box's right edge"
+# Wide (CJK) text is padded by the columns it fills, so the box keeps its edge, and a bad hex in a true-color terminal is no swatch, not a crash.
+python3 "$S" "日本語 ダッシュボード" --design-system -p "$(printf '日本語%.0s' $(seq 30))" | python3 -c 'import sys, unicodedata as u; w = {sum(2 if u.east_asian_width(c) in "WF" else 1 for c in l.rstrip("\n")) for l in sys.stdin if l[:1] in "║│"}; sys.exit(len(w) != 1)' || fail "CJK text broke the ASCII box's right edge"
+[ "$(cd "${S%/*}" && COLORTERM=truecolor python3 -I -B -c 'import sys; sys.path.insert(0, "."); from design_system import hex_to_ansi; print(repr(hex_to_ansi("#ZZZZZZ")))' 2>&1)" = "''" ] || fail "a bad hex crashed the true-color swatch"
 
 # --variance keeps the product's own style (the mid tier once emptied it), and every Decision_Rules value parses.
 dsj() { (cd "$T" && python3 "$S" "$@" --design-system --json); }
@@ -116,14 +119,27 @@ d=$(dsj "saas dashboard dark")
 [ "$(echo "$d" | json '["design_system"]["colors"]["background"]')" != "#F8FAFC" ] || fail "'saas dashboard dark' kept a light background"
 lacks "$d" "Dark mode by default"
 bg=$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')
-python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
+light() { python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$1"; }
+light "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
+# "without dark mode" is no dark request, and an explicit light mode gets light surfaces and a style that suits them.
+for q in "saas dashboard without dark mode" "fintech app light mode"; do
+  d=$(dsj "$q"); bg=$(echo "$d" | json '["design_system"]["colors"]["background"]')
+  light "$bg" || fail "'$q' got a dark background ($bg)"
+  [ "$(echo "$d" | json '["design_system"]["style"]["light_mode"]')" != not-recommended ] || fail "'$q' got a style not meant for light mode"
+done
+# A dense internal tool gets an app shell, not a landing pattern or a blur style; a marketing page keeps its landing pattern.
+shell() { d=$(dsj "$@"); has "$(echo "$d" | json '["design_system"]["pattern"]["name"]')" "App Shell"; lacks "$(echo "$d" | json '["design_system"]["style"]["name"]')" "Glass"; }
+shell "logistics operations admin dashboard" --density 8
+shell "freight dispatch admin console"
+shell "inventory tracker" --density 7
+lacks "$(dsj "SaaS product marketing landing page" | json '["design_system"]["pattern"]["name"]')" "App Shell"
 # Each dark word counts only as a whole word, and "dark-patterns" is the anti-pattern too.
 python3 -I -B - "${S%/*}" <<'PY' || fail "a query was read the wrong way as asking for a dark theme"
 import sys
 sys.path.insert(0, sys.argv[1])
 from design_system import _query_wants_dark as w
-bad = [q for q in ("dark", "oled app", "night mode", "midnight blue", "darkmode toggle") if not w(q)]
-bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights") if w(q)]
+bad = [q for q in ("dark", "oled app", "AMOLED black banking dashboard", "night mode", "midnight blue", "darkmode toggle") if not w(q)]
+bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights", "saas without dark mode", "no dark theme") if w(q)]
 sys.exit(print("misread:", bad) or 1 if bad else 0)
 PY
 
@@ -141,6 +157,16 @@ for fmt in "" "-f markdown"; do
 done
 ds -p A --page waitlist
 ! grep -q 'Search Results' "$O/$DS/a/pages/waitlist.md" || fail "'waitlist' was typed as Search Results"
+# A plural page word types the page too, and a number starting a word ("3d", "2fa") is no framework version.
+python3 -I -B - "${S%/*}" <<'PY' || fail "a page or stack query was misread (above)"
+import sys
+sys.path.insert(0, sys.argv[1])
+from design_system import _detect_page_type
+from core import _stack_query_requests_legacy as legacy
+bad = [] if _detect_page_type("products", []) == "Product Detail" else ["products"]
+bad += [q for s, q in (("react", "react 3d canvas effect cleanup"), ("html-tailwind", "tailwind 2xl breakpoint"), ("angular", "angular 2fa login form")) if legacy(q, s)]
+sys.exit(print("misread:", bad) or 1 if bad else 0)
+PY
 
 # A data CSV that is not UTF-8 must not crash --design-system (search already carries on).
 for f in styles.csv ui-reasoning.csv landing.csv; do
@@ -172,5 +198,13 @@ out=$(sr "preconnect fonts"); has "$out" "**Domain:** ux"; has "$out" "Found:** 
 has "$(sr "touch target safe area")" "**Domain:** web"
 refuses sr modal -p Foo --domain ux
 refuses sr "x" --stack react --domain color
+# The data carries upstream's later rows: maps and GIS products, IME and form-error rules, Apple Native, ambient motion, Nuxt UI 4.12, PySide6.
+[ "$(dsj "web map for city parcels" | json '["design_system"]["category"]')" = "GIS / Web Map Dashboard" ] || fail "a web map query found no GIS product"
+[ "$(dsj "earth observation satellite imagery viewer" | json '["design_system"]["category"]')" = "Earth Observation / Satellite Imagery Viewer" ] || fail "a satellite imagery query found no Earth observation product"
+for q in "IME Composition Enter" "Map Attribution Visible" "Never Block Paste"; do has "$(sr "$q" --domain ux -n 1)" "**Issue:** $q"; done
+has "$(sr "apple native experience" --domain style -n 1)" "Apple Native Experience"
+has "$(sr "ambient continuous decoration" --domain gsap -n 1)" "Ambient / Continuous Decoration"
+has "$(sr "UApp" --stack nuxt-ui -n 1)" "nuxt-ui 4.12.0"
+has "$(sr "theme stylesheet" --stack pyside6-qss -n 1)" "pyside6-qss 6.12"
 [ ! -e skills/ui-ux-pro-max/scripts/__pycache__ ] || fail "the test left skills/ui-ux-pro-max/scripts/__pycache__"
 echo PASS

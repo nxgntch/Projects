@@ -20,6 +20,7 @@ import re
 import sys
 import io
 import tempfile
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from core import search, CSV_CONFIG, DATA_DIR, _load_rows_or_empty, _row_identities, _STYLE_IDENTITY_FIELDS, _LANDING_IDENTITY_FIELDS
@@ -113,6 +114,91 @@ def _resolve_dial(dial_name: str, value) -> dict:
             return {**info, "value": value}
 
 
+# ============ DENSE / INTERNAL APP-SHELL COHERENCE ============
+_HIGH_DENSITY_THRESHOLD = 7
+
+_INTERNAL_TOOL_QUERY_MARKERS = (
+    "admin", "back-office", "back office", "backoffice", "operations",
+    "dispatch", "erp", "internal tool", "console", "workbench",
+    "control panel",
+)
+
+_LANDING_QUERY_MARKERS = (
+    "landing", "landing page", "marketing", "homepage", "home page",
+    "waitlist", "coming soon",
+)
+
+_BLUR_HEAVY_STYLE_MARKERS = (
+    "glassmorphism", "liquid glass", "spatial ui", "frosted glass",
+    "backdrop blur", "backdrop-blur", "optical glass",
+)
+
+_DENSE_APP_STYLE_PRIORITY = [
+    "Data-Dense Dashboard",
+    "Flat Design",
+    "Minimalism & Swiss Style",
+    "Real-Time Monitoring",
+]
+
+_LANDING_PATTERN_MARKERS = (
+    "landing", "hero", "cta", "conversion", "funnel", "waitlist",
+    "lead magnet", "webinar", "pricing",
+)
+
+_APP_SHELL_PATTERN = {
+    "Pattern Name": "App Shell (Sidebar + Filterable Data Table + Detail Panel)",
+    "Section Order": (
+        "Sidebar / Top Navigation > Filter & Search Bar > KPI / Status Strip > "
+        "Primary Data Table > Detail Panel"
+    ),
+    "Primary CTA Placement": "Toolbar action buttons (no marketing hero or trial CTA)",
+    "Color Strategy": "High-contrast neutral surfaces, crisp 1px borders, semantic status badges",
+    "Conversion Optimization": (
+        "Internal application workflow — optimize for scan speed, keyboard navigation, "
+        "and data density rather than marketing conversion."
+    ),
+}
+
+
+def _matches_phrase(text: str, markers: tuple) -> bool:
+    if not text:
+        return False
+    lower = text.lower()
+    return any(re.search(r"\b" + re.escape(m) + r"\b", lower) for m in markers)
+
+
+def _query_wants_app_shell(query: str, density=None) -> bool:
+    """True when the density dial (>=7) or internal-tool query terms signal a dense internal app."""
+    if density is not None and density >= _HIGH_DENSITY_THRESHOLD:
+        return True
+    if _matches_phrase(query, _LANDING_QUERY_MARKERS):
+        return False
+    return _matches_phrase(query, _INTERNAL_TOOL_QUERY_MARKERS)
+
+
+def _style_is_blur_heavy(style: dict) -> bool:
+    """True when a style relies on glass/blur translucency unsuitable for dense tables."""
+    if not style:
+        return False
+    haystack = " ".join(
+        str(style.get(field, "") or "")
+        for field in ("Style Category", "Style ID", "Keywords", "Effects & Animation")
+    ).lower()
+    return any(marker in haystack for marker in _BLUR_HEAVY_STYLE_MARKERS)
+
+
+def _pattern_is_landing(pattern_row: dict, fallback_name: str = "") -> bool:
+    """True when a pattern row describes a marketing/landing structure."""
+    haystack = " ".join(
+        str(v or "")
+        for v in (
+            (pattern_row or {}).get("Pattern Name", fallback_name),
+            (pattern_row or {}).get("Section Order", ""),
+        )
+    ).lower()
+    return any(marker in haystack for marker in _LANDING_PATTERN_MARKERS)
+
+
 # ============ COLOR MODE RESOLUTION ============
 # Style, palette and anti-patterns are resolved from separate CSVs. Without a
 # shared notion of "which mode did we land on", a dark-primary style can be
@@ -120,10 +206,19 @@ def _resolve_dial(dial_name: str, value) -> dict:
 
 # Query phrases that are an explicit request for a dark theme.
 _DARK_QUERY_RE = re.compile(
-    r"(?<!\w)(?:dark(?![\s-]+patterns?(?!\w))|darkmode|night mode|midnight|oled)(?!\w)")
+    r"(?<!\w)(?:dark(?![\s-]+patterns?(?!\w))|darkmode|night mode|midnight|oled|amoled)(?!\w)")
+
+# A light or dark theme request, and whether it is negated ("without dark mode").
+_THEME_QUERY_RE = re.compile(
+    r"\b(?:(?P<negated>no|not|without|avoid)\s+(?:(?:use|using|a)\s+)?)?"
+    r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
+    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b",
+    re.IGNORECASE,
+)
 
 # Anti-pattern clauses that contradict a resolved dark mode.
 _DARK_ANTI_PATTERN_MARKERS = ("dark mode", "dark modes", "dark theme")
+_LIGHT_DEFAULT_ANTI_PATTERNS = {"light mode", "light mode default", "light mode by default"}
 
 # Relative luminance below which a Background hex counts as a dark surface.
 # 1F2937 (the lightest dark background in colors.csv) sits at ~0.0215 and
@@ -179,9 +274,34 @@ def _style_is_dark_primary(style: dict) -> bool:
     return False
 
 
+def _is_negated_dark(match) -> bool:
+    return bool(match["negated"]) and not match["light"]
+
+
+def _strip_negated_dark(query: str) -> str:
+    """Drop "without dark mode"-style phrases so they do not read as a dark request."""
+    if not query or not any(_is_negated_dark(match) for match in _THEME_QUERY_RE.finditer(query)):
+        return query
+    return " ".join(_THEME_QUERY_RE.sub(
+        lambda match: " " if _is_negated_dark(match) else match.group(0), query).split())
+
+
 def _query_wants_dark(query: str) -> bool:
     """True when the query explicitly asks for a dark theme."""
-    return bool(_DARK_QUERY_RE.search((query or "").lower()))
+    return bool(_DARK_QUERY_RE.search((_strip_negated_dark(query) or "").lower()))
+
+
+def _light_mode_search_query(query: str):
+    """Separate an explicit light-only request from the product search terms (None when there is none)."""
+    query = query or ""
+    requests = [match for match in _THEME_QUERY_RE.finditer(query) if not match["negated"]]
+    if not requests or any(not match["light"] for match in requests):
+        return None
+    return _THEME_QUERY_RE.sub(" ", query).strip()
+
+
+def _style_suits_light_mode(style: dict) -> bool:
+    return not _style_is_dark_primary(style) and style.get("Light Mode ✓") != "not-recommended"
 
 
 def _resolve_color_mode(query: str, style: dict) -> str:
@@ -218,12 +338,29 @@ def _derive_dark_palette(palette: dict) -> dict:
     return derived
 
 
+def _derive_light_palette(palette: dict) -> dict:
+    """Keep the product colors and replace dark semantic surfaces with light ones."""
+    return {
+        **palette,
+        "Background": "#F8FAFC",
+        "Foreground": "#0F172A",
+        "Card": "#FFFFFF",
+        "Card Foreground": "#0F172A",
+        "Muted": "#E2E8F0",
+        "Muted Foreground": "#334155",
+        "Border": "#CBD5E1",
+        "Ring": "#2563EB",
+        "Notes": "Light surfaces with the product palette's accent colors",
+        "_mode_derivation": "derived-light",
+    }
+
+
 def _select_palette_for_mode(palettes: list, mode: str,
-                             category: str = None) -> dict:
+                             category: str = None, *, explicit_light: bool = False) -> dict:
     """Pick the highest-ranked palette matching the resolved mode.
 
-    Only the dark case filters. Light is left on the existing "top hit wins"
-    behaviour so queries that never mention a mode keep their current palette.
+    Explicit light requests need light surfaces. Implicit light keeps the
+    existing top-hit behavior.
     Falls back to the top hit when the data has no matching ramp.
     """
     if not palettes:
@@ -233,6 +370,11 @@ def _select_palette_for_mode(palettes: list, mode: str,
          if palette.get("Product Type") == category),
         None,
     )
+    if explicit_light:
+        palette = category_palette or next(
+            (row for row in palettes if not _palette_is_dark(row)), palettes[0]
+        )
+        return _derive_light_palette(palette) if _palette_is_dark(palette) else palette
     if category_palette:
         if mode == "dark" and not _palette_is_dark(category_palette):
             return _derive_dark_palette(category_palette)
@@ -244,8 +386,14 @@ def _select_palette_for_mode(palettes: list, mode: str,
     return palettes[0]
 
 
-def _filter_anti_patterns_for_mode(anti_patterns: str, mode: str) -> str:
-    """Drop "avoid dark mode" advice once dark mode is the resolved answer."""
+def _filter_anti_patterns_for_mode(anti_patterns: str, mode: str, *,
+                                   explicit_light: bool = False) -> str:
+    """Drop advice that directly contradicts the chosen color mode."""
+    if explicit_light:
+        return " + ".join(
+            clause.strip() for clause in (anti_patterns or "").split("+")
+            if clause.strip() and clause.strip().lower() not in _LIGHT_DEFAULT_ANTI_PATTERNS
+        )
     if mode != "dark" or not anti_patterns:
         return anti_patterns
     kept = [
@@ -399,8 +547,11 @@ class DesignSystemGenerator:
             "severity": rule.get("Severity", "MEDIUM")
         }
 
-    def _select_best_match(self, results: list, priority_keywords: list) -> dict:
+    def _select_best_match(self, results: list, priority_keywords: list,
+                           exclude_blur: bool = False) -> dict:
         """Select best matching result based on priority keywords."""
+        if exclude_blur:
+            results = [r for r in results if not _style_is_blur_heavy(r)] or results
         if not priority_keywords:
             return results[0] if results else {}
 
@@ -410,6 +561,8 @@ class DesignSystemGenerator:
         for priority in priority_keywords:
             resolved = self._resolve_style(priority)
             if resolved and resolved.get("Status", "active") != "deprecated":
+                if exclude_blur and _style_is_blur_heavy(resolved):
+                    continue
                 return dict(resolved)
 
         return results[0] if results else {}
@@ -425,9 +578,12 @@ class DesignSystemGenerator:
         variance_info = _resolve_dial("variance", variance)
         motion_info = _resolve_dial("motion", motion)
         density_info = _resolve_dial("density", density)
+        light_mode_query = _light_mode_search_query(query)
+        explicit_light = light_mode_query is not None
+        search_query = light_mode_query if explicit_light else _strip_negated_dark(query)
 
         # Step 1: First search product to get category; mode words ("dark mode") pick a style, not a product.
-        product_query = re.sub(r"\b(dark|light|mode)\b", " ", query, flags=re.I).strip() or query
+        product_query = re.sub(r"\b(dark|light|mode)\b", " ", search_query, flags=re.I).strip() or search_query
         product_result = search(product_query, "product", 1)
         product_results = product_result.get("results", [])
         category = "General"
@@ -444,29 +600,55 @@ class DesignSystemGenerator:
         if variance_info:
             effective_style_priority = variance_info["style_keywords"] + style_priority
 
+        dense_app_mode = _query_wants_app_shell(query, density=density_info["value"] if density_info else None)
+        if dense_app_mode:
+            # Drop blur-heavy priorities, keeping the product's other ones ahead of dense/flat/minimal fallbacks.
+            effective_style_priority = [
+                kw for kw in effective_style_priority
+                if not _style_is_blur_heavy(self._resolve_style(kw) or {"Style Category": kw})
+            ] + _DENSE_APP_STYLE_PRIORITY
+        if explicit_light:
+            effective_style_priority = [
+                keyword for keyword in effective_style_priority
+                if _style_suits_light_mode(self._resolve_style(keyword))
+            ]
+
         # Step 3: Multi-domain search with style priority hints
         search_results = self._multi_domain_search(
-            query, category, reasoning, effective_style_priority)
+            search_query, category, reasoning, effective_style_priority)
         search_results["product"] = product_result  # Reuse product search
 
         # Step 4: Select best matches from each domain using priority
         style_results = search_results.get("style", {}).get("results", [])
+        if explicit_light:
+            style_results = [style for style in style_results if _style_suits_light_mode(style)]
+            if not style_results:
+                style_results = [self._resolve_style("minimalism-and-swiss-style")]
         color_results = search_results.get("color", {}).get("results", [])
         typography_results = search_results.get("typography", {}).get("results", [])
         landing_results = search_results.get("landing", {}).get("results", [])
 
-        best_style = self._select_best_match(style_results, effective_style_priority)
+        best_style = self._select_best_match(
+            style_results, effective_style_priority, exclude_blur=dense_app_mode)
         # Resolve the mode from the style + query first, then pick a palette that
         # agrees with it. Ranking colors independently is what let a dark-primary
         # style ship with a light background.
-        color_mode = reasoning.get("preferred_mode") or _resolve_color_mode(query, best_style)
-        best_color = _select_palette_for_mode(color_results, color_mode, category)
+        color_mode = "light" if explicit_light else (
+            reasoning.get("preferred_mode") or _resolve_color_mode(query, best_style)
+        )
+        best_color = _select_palette_for_mode(
+            color_results, color_mode, category, explicit_light=explicit_light)
         best_typography = typography_results[0] if typography_results else {}
         best_landing = next(
             (row for row in landing_results
              if row.get("Pattern Name") == reasoning.get("pattern")),
             landing_results[0] if landing_results else {},
         )
+        pattern_derivation = None
+        resolved_pattern = best_landing
+        if dense_app_mode and _pattern_is_landing(best_landing, reasoning.get("pattern", "")):
+            resolved_pattern = _APP_SHELL_PATTERN
+            pattern_derivation = "app_shell"
 
         # MOTION_INTENSITY dial: pull a matching GSAP skeleton from motion.csv
         # (its domain key is "gsap").
@@ -490,11 +672,11 @@ class DesignSystemGenerator:
             "project_name": project_name or query.upper(),
             "category": category,
             "pattern": {
-                "name": best_landing.get("Pattern Name", reasoning.get("pattern", "Hero + Features + CTA")),
-                "sections": best_landing.get("Section Order", "Hero > Features > CTA"),
-                "cta_placement": best_landing.get("Primary CTA Placement", "Above fold"),
-                "color_strategy": best_landing.get("Color Strategy", ""),
-                "conversion": best_landing.get("Conversion Optimization", "")
+                "name": resolved_pattern.get("Pattern Name", reasoning.get("pattern", "Hero + Features + CTA")),
+                "sections": resolved_pattern.get("Section Order", "Hero > Features > CTA"),
+                "cta_placement": resolved_pattern.get("Primary CTA Placement", "Above fold"),
+                "color_strategy": resolved_pattern.get("Color Strategy", ""),
+                "conversion": resolved_pattern.get("Conversion Optimization", "")
             },
             "style": {
                 "id": best_style.get("Style ID", "minimalism-and-swiss-style"),
@@ -537,7 +719,7 @@ class DesignSystemGenerator:
             },
             "key_effects": combined_effects,
             "anti_patterns": _filter_anti_patterns_for_mode(
-                reasoning.get("anti_patterns", ""), color_mode
+                reasoning.get("anti_patterns", ""), color_mode, explicit_light=explicit_light
             ),
             "decision_rules": reasoning.get("decision_rules", {}),
             "activated_rules": reasoning.get("activated_rules", []),
@@ -553,6 +735,7 @@ class DesignSystemGenerator:
             },
             "source_derivations": {
                 "color_mode": best_color.get("_mode_derivation"),
+                "pattern": pattern_derivation,
             },
             "severity": reasoning.get("severity", "MEDIUM"),
             "dials": {
@@ -582,22 +765,62 @@ def hex_to_ansi(hex_color: str) -> str:
     hex_color = hex_color.lstrip('#')
     if len(hex_color) != 6:
         return ""
-    r, g, b = int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+    try:
+        r, g, b = int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+    except ValueError:
+        return ""
     return f"\033[38;2;{r};{g};{b}m██\033[0m "
 
 
+_ANSI_ESCAPE_RE = re.compile(r"\033\[[0-9;]*[A-Za-z]")
+
+
+def _char_display_width(ch: str) -> int:
+    """Return terminal display column width for a single Unicode character."""
+    if unicodedata.category(ch) in ("Mn", "Me", "Cf", "Cc"):
+        return 0
+    if unicodedata.east_asian_width(ch) in ("W", "F"):
+        return 2
+    return 1
+
+
+def display_width(text: str) -> int:
+    """Measure terminal display columns, ignoring ANSI escapes and combining marks."""
+    return sum(_char_display_width(ch) for ch in _ANSI_ESCAPE_RE.sub("", text))
+
+
 def ansi_ljust(s: str, width: int) -> str:
-    """Like str.ljust but accounts for zero-width ANSI escape sequences."""
-    visible_len = len(re.sub(r'\033\[[0-9;]*m', '', s))
-    pad = width - visible_len
+    """Pad string with spaces to terminal display width, ignoring ANSI escapes."""
+    pad = width - display_width(s)
     return s + (" " * max(0, pad))
 
 
 def section_header(name: str, width: int) -> str:
     """Create a Unicode section separator: ├─── NAME ───...┤"""
     label = f"─── {name} "
-    fill = "─" * (width - len(label) - 1)
+    fill = "─" * max(0, width - display_width(label) - 1)
     return f"├{label}{fill}┤"
+
+
+def _split_word_to_width(word: str, max_width: int) -> list:
+    """Split a long word into display-width-bounded chunks without breaking combining marks."""
+    if max_width <= 0:
+        return [word]
+    chunks = []
+    chunk = []
+    chunk_width = 0
+    for ch in word:
+        ch_width = _char_display_width(ch)
+        if chunk and chunk_width + ch_width > max_width:
+            chunks.append("".join(chunk))
+            chunk = [ch]
+            chunk_width = ch_width
+        else:
+            chunk.append(ch)
+            chunk_width += ch_width
+    if chunk:
+        chunks.append("".join(chunk))
+    return chunks
 
 
 def _category_line(design_system: dict) -> str:
@@ -620,29 +843,39 @@ def format_ascii_box(design_system: dict) -> str:
     motion_snippet = design_system.get("motion_snippet", {})
 
     def wrap_text(text: str, prefix: str, width: int) -> list:
-        """Wrap long text into multiple lines, splitting tokens (URLs) wider than a line."""
+        """Wrap long text into multiple lines, splitting tokens wider than a line by display width."""
         if not text:
             return []
-        room = width - 2 - len(prefix)
+        prefix_width = display_width(prefix)
+        room = width - 2 - prefix_width
         words = []
         for word in text.split():
-            words.extend(word[i:i + room] for i in range(0, len(word), room))
+            if room > 0 and display_width(word) > room:
+                words.extend(_split_word_to_width(word, room))
+            else:
+                words.append(word)
         lines = []
         current_line = prefix
+        current_width = prefix_width
         for word in words:
-            if len(current_line) + len(word) + 1 <= width - 2:
-                current_line += (" " if current_line != prefix else "") + word
+            word_width = display_width(word)
+            sep = " " if current_line != prefix else ""
+            sep_width = 1 if sep else 0
+            if current_width + sep_width + word_width <= width - 2:
+                current_line += sep + word
+                current_width += sep_width + word_width
             else:
                 if current_line != prefix:
                     lines.append(current_line)
                 current_line = prefix + word
+                current_width = prefix_width + word_width
         if current_line != prefix:
             lines.append(current_line)
         return lines
 
     def add_wrapped(text: str, prefix: str = "│     ") -> None:
         for line in wrap_text(text, prefix, BOX_WIDTH):
-            lines.append(line.ljust(BOX_WIDTH) + "│")
+            lines.append(ansi_ljust(line, BOX_WIDTH) + "│")
 
     # Build sections from pattern
     sections = pattern.get("sections", "").split(" > ")
@@ -655,7 +888,7 @@ def format_ascii_box(design_system: dict) -> str:
     # Header with double-line box
     lines.append("╔" + "═" * w + "╗")
     room = BOX_WIDTH - len("║  TARGET:  - RECOMMENDED DESIGN SYSTEM ")  # a longer name is cut so the box keeps its edge
-    name = project if len(project) <= room else project[:room - 3] + "..."
+    name = project if display_width(project) <= room else _split_word_to_width(project, room - 3)[0] + "..."
     lines.append(ansi_ljust(f"║  TARGET: {name} - RECOMMENDED DESIGN SYSTEM", BOX_WIDTH) + "║")
     lines.append(ansi_ljust(f"║  {_category_line(design_system)}", BOX_WIDTH) + "║")
     lines.append("╚" + "═" * w + "╝")
@@ -1518,7 +1751,7 @@ def _detect_page_type(context: str, style_results: list) -> str:
     ]
     
     for keywords, page_type in page_patterns:
-        if any(re.search(r"(?<!\w)" + re.escape(kw) + r"(?!\w)", context_lower) for kw in keywords):
+        if any(re.search(r"(?<!\w)" + re.escape(kw) + r"s?(?!\w)", context_lower) for kw in keywords):
             return page_type
     
     # Fallback: try to infer from style results
