@@ -8,7 +8,8 @@
 #   BASE is the SHA task-start printed; the completion line records BASE..HEAD.
 # Exit: the test command's exit status; 2 for no commits since BASE (unless the
 # ledger has a "Task N: Ruling:" line) or uncommitted tracked changes; 3 when the
-# plan has no Task N.
+# plan has no Task N; 4 when an unclosed code fence would run Task N's brief on
+# into later tasks (task-brief's refusal).
 set -euo pipefail
 
 if [ $# -lt 5 ] || [ "$4" != "--" ]; then

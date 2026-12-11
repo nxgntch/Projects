@@ -42,10 +42,13 @@ trap 'rm -f "$out.tmp.$$"' EXIT
 # is a sub-task and stays in the brief. A fence that never closes hides every
 # Task heading after it: when it hides one while the task is being captured,
 # the brief would run on through later tasks, so refuse (exit 4); when it
-# hides the asked-for heading, say so before the not-found error.
+# hides the asked-for heading, say so before the not-found error; a hidden
+# heading that would end the task is named in the warning.
 awk -v n="$n" '
   {
     sub(/\r$/, "")   # CRLF plans: match and print without the carriage return
+    # A UTF-8 BOM (a Windows editor) would hide a first-line heading; length() keeps this right in byte and character awks.
+    if (NR == 1 && index($0, "\357\273\277") == 1) $0 = substr($0, length("\357\273\277") + 1)
     isfence = 0
     line = $0; sub(/^ */, "", line)
     if (length($0) - length(line) < 4 && line ~ /^(```|~~~)/) {
@@ -54,6 +57,7 @@ awk -v n="$n" '
       else if (ch == fch && run >= flen && substr(line, run + 1) ~ /^[ \t]*$/) { fch = ""; isfence = 1 }
     }
     if (fch && !isfence && /^#+[ \t]+Task[ \t]/) hidden = 1
+    if (fch && !isfence && intask && !swallowed && match($0, /^#+[ \t]/) && RLENGTH - 1 <= level) swallowed = NR
     id = $0; sub(/^#+[ \t]+Task[ \t]+/, "", id)
     istask = $0 ~ /^#+[ \t]+Task[ \t]/ && match(id, /^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*/) && substr(id, 1, RLENGTH) ~ /[0-9]/
     if (istask) id = substr(id, 1, RLENGTH)
@@ -78,7 +82,8 @@ awk -v n="$n" '
     if (fch && hidden && (intask || !found)) {
       print where ", so no Task heading after it can be seen; close that fence in the plan and rerun" | "cat >&2"
       if (intask) exit 4
-    } else if (fch && intask) print where "; it hides no Task heading, so this brief is complete (warning)" | "cat >&2"
+    } else if (fch && intask && swallowed) print where "; the heading at line " swallowed " would end the task, so this brief runs on past it; close that fence in the plan and rerun (warning)" | "cat >&2"
+    else if (fch && intask) print where "; it hides no Task heading, so this brief is complete (warning)" | "cat >&2"
     if (found && cons != "") printf "\n%s", cons
   }
 ' "$plan" > "$out.tmp.$$"
