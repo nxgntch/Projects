@@ -50,4 +50,4 @@ deny='"permissionDecision":"deny"'
 phase_plan() { printf '### Phase 1\n**Status:** %s\n' "$1"; }   # a one-phase plan with that status
 plan_in() { local d; d=$(mktemp -d "$TMP/XXXXXX"); phase_plan "$1" > "$d/task_plan.md"; echo "$d"; }   # its folder
 finish_plan() { sed 's/\*\*Status:\*\* [a-z_]*/**Status:** complete/' "$1" > "$1.new" && mv "$1.new" "$1" && tick "$1"; }   # every phase complete, its items ticked
-tick() { for f; do sed 's/^\([[:space:]]*[-*+][[:space:]]\)\[ \]/\1[x]/' "$f" > "$f.new" && mv "$f.new" "$f"; done; }   # tick every unchecked list item, as finishing a phase does
+tick() { for f; do sed -E 's/^([[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+)\[ \]/\1[x]/' "$f" > "$f.new" && mv "$f.new" "$f"; done; }   # tick every unchecked list item (bullet or numbered), as finishing a phase does

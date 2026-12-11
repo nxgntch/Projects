@@ -121,11 +121,16 @@ printf '### Phase 1: A\n- [x] one\n- [ ] two\n- **Status:** complete\n### Phase 
 [ "$( ( . "$PWF/plan-paths.sh"; phase_counts "$F/open-item.md" ) | cut -f1-4 | tr '\t' ' ')" = "2 0 2 0" ] || fail "a phase with an unchecked item counts as complete"
 printf '### Phase 1: A\n- [x] one\n1. [X] two\n- **Status:** complete\n```\n- [ ] example\n```\n' > "$F/done-items.md"
 [ "$( ( . "$PWF/plan-paths.sh"; phase_counts "$F/done-items.md" ) | cut -f1-4 | tr '\t' ' ')" = "1 1 0 0" ] || fail "checked items or a fenced example kept a phase open"
+printf '### Phase 1: A\n1. [ ] one\n2) [ ] two\n- **Status:** complete\n' > "$F/numbered.md"; tick "$F/numbered.md"
+[ "$( ( . "$PWF/plan-paths.sh"; phase_counts "$F/numbered.md" ) | cut -f1-4 | tr '\t' ' ')" = "1 1 0 0" ] || fail "tick left a numbered item unchecked"
 # phase-status names the unchecked item instead of marking its phase complete, and writes nothing.
 OI="$F/oi"; mkdir "$OI"; printf '### Phase 1: A\n- [x] one\n- [ ] two\n- **Status:** in_progress\n' > "$OI/task_plan.md"
 exits 4 env PWF_PLAN_ROOT="$OI" sh "$PWF/phase-status.sh" 1 complete; has "$out" "unchecked item at line 3"
 grep -q 'Status:\*\* in_progress' "$OI/task_plan.md" || fail "phase-status marked a phase with an unchecked item complete"
 PWF_PLAN_ROOT="$OI" sh "$PWF/phase-status.sh" 1 pending >/dev/null || fail "phase-status refused a non-complete status on a phase with an open item"
+# phase-status keeps a CRLF plan's line endings on the line it rewrites.
+CR="$F/cr"; mkdir "$CR"; printf '### Phase 1: A\r\n- **Status:** pending\r\n' > "$CR/task_plan.md"
+PWF_PLAN_ROOT="$CR" sh "$PWF/phase-status.sh" 1 in_progress >/dev/null; [ "$(grep -c $'in_progress\r$' "$CR/task_plan.md")" = 1 ] || fail "phase-status dropped the carriage return of the Status line it rewrote"
 # A phase marked complete with an unchecked item says why it counts as open: the report, the gate, the stop hook, the summary and list-plans.
 why="marked complete with unchecked checklist items"
 UT="$F/ut/.planning/2026-01-01-u"; mkdir -p "$UT"; printf '# Task Plan: U\n### Phase 1: A\n- [ ] two\n- **Status:** complete\n### Phase 2: B\n- [x] one\n- **Status:** complete\n' > "$UT/task_plan.md"

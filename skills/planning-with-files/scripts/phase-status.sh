@@ -166,7 +166,8 @@ rewrite() {
         { kind = phase_line(); ours = phase_no != "" && phase_no + 0 == target + 0 }
         ours && unchecked && newstatus == "complete" && !open_line { open_line = FNR }
         kind == "status" && ours && !done {
-            sub(/(complete|in_progress|pending)([ \t].*|\r)?$/, newstatus)
+            cr = /\r$/ ? "\r" : ""   # a CRLF plan keeps its line ending
+            sub(/(complete|in_progress|pending)([ \t].*|\r)?$/, newstatus cr)
             done = 1
         }
         { print }

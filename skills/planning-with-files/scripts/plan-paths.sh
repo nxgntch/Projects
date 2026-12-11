@@ -14,6 +14,9 @@ plan_sha256() {
     printf '%s\n' "${_pwf_sum#\\}"
 }
 
+# A value for a message, control characters as '?': a newline in it cannot forge a status line.
+shown() { printf '%s' "$1" | LC_ALL=C tr '[:cntrl:]' '?'; }
+
 # Plan-id safe-identifier check. Rejects whitespace, path separators, leading
 # dots, and empty strings; accepts the YYYY-MM-DD-<slug> shape from
 # init-session.sh as well as legacy hand-created names like "alpha" or

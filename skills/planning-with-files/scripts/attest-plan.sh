@@ -104,8 +104,7 @@ plan_file="$(resolve_plan_file)" || {
     # PLAN_ID used to attest a DIFFERENT plan at rc=0, and an operator
     # who now sees a generic not-found is likely to go looking for the wrong
     # problem. The selectors are bindings, so say which one refused.
-    # Control characters print as '?', so a newline in a selector cannot forge a status line.
-    shown() { printf '%s' "$1" | LC_ALL=C tr '[:cntrl:]' '?'; }
+    # Control characters print as '?' (plan-paths.sh's shown), so a newline in a selector cannot forge a status line.
     if [ -n "${target:-}" ]; then
         printf "[plan-attest] --target %s did not resolve to a plan. An explicit target is a binding: nothing was attested and no other plan was substituted.\n" "$(shown "${target}")" >&2
     elif [ -n "${PLAN_ID:-}" ]; then
