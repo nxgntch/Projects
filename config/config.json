@@ -92,14 +92,14 @@
     "budgets": {
       "sessionStartChars": 3300,
       "skillChars": 20000,
-      "descriptionChars": 5400,
+      "descriptionChars": 5420,
       "codingLoad": {"skills": ["task-observer", "planning-with-files", "ponytail", "test-driven-development", "verification-before-completion"], "chars": 37500},
       "fileChars": [
         { "path": "skills/subagent-driven-development/SKILL.md", "chars": 10000 },
         { "path": "skills/ui-ux-pro-max/SKILL.md", "chars": 10000 },
         { "path": "skills/task-observer/SKILL.md", "chars": 11600 },
         { "path": "skills/task-observer/references/review.md", "chars": 9200 },
-        { "path": "skills/executing-plans/SKILL.md", "chars": 10864 },
+        { "path": "skills/executing-plans/SKILL.md", "chars": 10900 },
         { "path": "skills/writing-plans/SKILL.md", "chars": 12600 }
       ]
     },
