@@ -210,7 +210,7 @@ _DARK_QUERY_RE = re.compile(
 
 # A light or dark theme request, and whether it is negated ("without dark mode", "dark mode not needed").
 _THEME_QUERY_RE = re.compile(
-    r"\b(?:(?<!n't\s)(?<!n’t\s)(?<!dont\s)(?<!doesnt\s)(?<!wont\s)(?<!not\s)(?<!never\s)(?P<negated>no|not|never|skip|without|avoid|don['’]?t|doesn['’]?t|won['’]?t)\s+(?:(?:use|using|want|need|for|a|the|any)\s+)*)?"
+    r"\b(?:(?<!n't\s)(?<!n’t\s)(?<!dont\s)(?<!doesnt\s)(?<!wont\s)(?<!not\s)(?<!never\s)(?<!ever\s)(?P<negated>no|not|never|skip|without|avoid|don['’]?t|doesn['’]?t|won['’]?t)\s+(?:(?:use|using|want|need|for|a|the|any)\s+)*)?"
     r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
     r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b(?P<toggle>\s+toggle\b)?"
     r"(?P<negated_after>(?:\s+(?:toggle|support))?:?\s+(?:is\s+not|isn['’]?t|not)\s+(?:needed|wanted|required|necessary))?",
@@ -285,6 +285,7 @@ def _is_negated_dark(match) -> bool:
 
 def _strip_negated_dark(query: str) -> str:
     """Drop "without dark mode"-style phrases so they do not read as a dark request."""
+    query = " ".join((query or "").split())  # the lookbehinds see one space: "don't  skip"
     if not query or not any(_is_negated_dark(match) for match in _THEME_QUERY_RE.finditer(query)):
         return query
     return " ".join(_THEME_QUERY_RE.sub(
@@ -298,7 +299,7 @@ def _query_wants_dark(query: str) -> bool:
 
 def _light_mode_search_query(query: str):
     """Separate an explicit light-only request ("light mode", "without dark mode") from the product search terms (None when there is none)."""
-    query = query or ""
+    query = " ".join((query or "").split())  # the lookbehinds see one space: "don't  skip"
     # Light unless negated, dark when negated: each match asks for light (True) or dark (False).
     # Beside a light request, a dark mode toggle is an extra, not the base ("light theme with dark mode toggle").
     matches = list(_THEME_QUERY_RE.finditer(query))
