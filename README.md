@@ -20,6 +20,8 @@ artifact with `map.html` (the detailed map), `map.json`, `code-graph.html`
 | JuliusBrussee/caveman | 1564f48 | terse: short replies that keep every technical fact; adapted from Caveman, unofficial (Apache-2.0) |
 | affaan-m/ECC | 4adeee6 | benchmark-optimization-loop, secure-coding, inherit-legacy-style (MIT); the high-risk questions in writing-plans (from change-impact) and the two-reviewer gate in requesting-code-review (from santa-method by Ronald Skelton) |
 
+_Reviewed through_: the upstream commit (7-character ID) this repo's copy was last compared against; upstream changes after it are not reviewed yet.
+
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is
 [`hooks/contract.md`](hooks/contract.md), injected at every session start.
