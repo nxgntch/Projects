@@ -210,9 +210,10 @@ _DARK_QUERY_RE = re.compile(
 
 # A light or dark theme request, and whether it is negated ("without dark mode", "dark mode not needed").
 _THEME_QUERY_RE = re.compile(
-    r"\b(?:(?<!n't\s)(?<!n’t\s)(?<!dont\s)(?<!doesnt\s)(?<!wont\s)(?<!not\s)(?<!never\s)(?<!\bever\s)(?P<negated>no|not|never|skip|without|avoid|don['’]?t|doesn['’]?t|won['’]?t)\s+(?:(?:use|using|want|need|for|a|the|any)\s+)*)?"
-    r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
-    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b(?P<toggle>\s+toggle\b)?"
+    r"\b(?:(?<!n't\s)(?<!n’t\s)(?<!dont\s)(?<!doesnt\s)(?<!wont\s)(?<!not\s)(?<!never\s)(?<!\bever\s)(?P<negated>no|not|never|skip|without|avoid|don['’]?t|doesn['’]?t|won['’]?t)\s+(?:(?:use|using|want|need|for|a|the|any|ever)\s+)*)?"
+    r"(?P<toggle_pre>(?:toggles?|switch(?:es)?)\s+(?:for|to)\s+)?"
+    r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui)|light\s+(?:and|&)\s+dark[\s-]*(?:modes?|themes?)(?=\s+(?:toggles?|switch(?:es)?)\b))|"
+    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b(?P<toggle>\s+(?:toggles?|switch(?:es)?)\b)?"
     r"(?P<negated_after>(?:\s+(?:toggle|support))?:?\s+(?:is\s+not|isn['’]?t|not)\s+(?:needed|wanted|required|necessary))?",
     re.IGNORECASE,
 )
@@ -304,7 +305,7 @@ def _light_mode_search_query(query: str):
     # Beside a light request, a dark mode toggle is an extra, not the base ("light theme with dark mode toggle").
     matches = list(_THEME_QUERY_RE.finditer(query))
     wants_light = any(match["light"] and not _is_negated(match) for match in matches)
-    requests = [bool(match["light"]) != _is_negated(match) or bool(wants_light and match["toggle"]) for match in matches]
+    requests = [bool(match["light"]) != _is_negated(match) or bool(wants_light and (match["toggle"] or match["toggle_pre"])) for match in matches]
     if not requests or not all(requests):
         return None
     # Only "no dark mode" phrases: a dark word elsewhere ("dark music app") still asks for dark.
