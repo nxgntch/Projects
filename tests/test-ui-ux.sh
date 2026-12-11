@@ -122,7 +122,7 @@ bg=$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["
 light() { python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$1"; }
 light "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
 # "without dark mode" asks for light even where the product defaults to dark, and an explicit light mode gets light surfaces and a style that suits them.
-for q in "saas dashboard without dark mode" "fintech app light mode" "admin dashboard without dark mode" "admin dashboard, dark mode not needed"; do
+for q in "saas dashboard without dark mode" "fintech app light mode" "admin dashboard without dark mode" "admin dashboard, dark mode not needed" "saas dashboard doesn't need dark mode"; do
   d=$(dsj "$q"); bg=$(echo "$d" | json '["design_system"]["colors"]["background"]')
   light "$bg" || fail "'$q' got a dark background ($bg)"
   [ "$(echo "$d" | json '["design_system"]["style"]["light_mode"]')" != not-recommended ] || fail "'$q' got a style not meant for light mode"
@@ -137,9 +137,10 @@ lacks "$(dsj "SaaS product marketing landing page" | json '["design_system"]["pa
 python3 -I -B - "${S%/*}" <<'PY' || fail "a query was read the wrong way as asking for a dark theme"
 import sys
 sys.path.insert(0, sys.argv[1])
-from design_system import _query_wants_dark as w
-bad = [q for q in ("dark", "oled app", "AMOLED black banking dashboard", "night mode", "midnight blue", "darkmode toggle") if not w(q)]
-bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights", "saas without dark mode", "no dark theme", "saas don't use dark mode", "saas dont want dark mode", "saas without the dark mode", "saas without any dark mode", "saas dark mode not needed") if w(q)]
+from design_system import _query_wants_dark as w, _light_mode_search_query as l
+bad = [q for q in ("dark", "oled app", "AMOLED black banking dashboard", "night mode", "midnight blue", "darkmode toggle", "saas dark mode toggle", "dark mode support") if not w(q)]
+bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights", "saas without dark mode", "no dark theme", "saas don't use dark mode", "saas dont want dark mode", "saas without the dark mode", "saas without any dark mode", "saas dark mode not needed", "saas doesn't need dark mode", "saas doesnt need dark mode", "saas no need for dark mode", "saas won't need dark mode", "saas skip dark mode", "saas never dark mode", "saas dark mode toggle not needed", "saas dark mode is not necessary", "saas dark mode: not needed", "saas dark mode not necessary", "saas does not need dark mode", "saas dark mode isn't needed") if w(q)]
+bad += [q for q in ("light theme with dark mode toggle",) if l(q) is not None]
 sys.exit(print("misread:", bad) or 1 if bad else 0)
 PY
 

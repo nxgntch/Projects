@@ -210,10 +210,10 @@ _DARK_QUERY_RE = re.compile(
 
 # A light or dark theme request, and whether it is negated ("without dark mode", "dark mode not needed").
 _THEME_QUERY_RE = re.compile(
-    r"\b(?:(?P<negated>no|not|without|avoid|don['’]?t)\s+(?:(?:use|using|want|need|a|the|any)\s+)*)?"
+    r"\b(?:(?P<negated>no|not|never|skip|without|avoid|don['’]?t|doesn['’]?t|won['’]?t)\s+(?:(?:use|using|want|need|for|a|the|any)\s+)*)?"
     r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
     r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b"
-    r"(?P<negated_after>\s+(?:is\s+not|isn['’]?t|not)\s+(?:needed|wanted|required))?",
+    r"(?P<negated_after>(?:\s+(?:toggle|support))?:?\s+(?:is\s+not|isn['’]?t|not)\s+(?:needed|wanted|required|necessary))?",
     re.IGNORECASE,
 )
 
