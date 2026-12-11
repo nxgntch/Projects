@@ -53,7 +53,7 @@ awk -v n="$n" '
     line = $0; sub(/^ */, "", line)
     if (length($0) - length(line) < 4 && line ~ /^(```|~~~)/) {
       ch = substr(line, 1, 1); run = match(line, "[^" ch "]"); run = run ? run - 1 : length(line)
-      if (!fch) { fch = ch; flen = run; isfence = 1; fence_line = NR; hidden = 0 }
+      if (!fch) { fch = ch; flen = run; isfence = 1; fence_line = NR; hidden = 0; swallowed = 0 }
       else if (ch == fch && run >= flen && substr(line, run + 1) ~ /^[ \t]*$/) { fch = ""; isfence = 1 }
     }
     if (fch && !isfence && /^#+[ \t]+Task[ \t]/) hidden = 1

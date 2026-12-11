@@ -29,6 +29,8 @@ printf '### Task 1: a\none\n```\n' > docs/a/stray.md
 exits 0 bash "$SDD/task-brief" docs/a/stray.md 1 "$TMP/s1.md"; has "$out" "is complete"; grep -q one "$TMP/s1.md" || fail "an unclosed fence that hides no Task heading lost the brief"
 printf '### Task 1: a\none\n```\n## Notes\nlater\n' > docs/a/swallow.md
 exits 0 bash "$SDD/task-brief" docs/a/swallow.md 1 "$TMP/w1.md"; has "$out" "heading at line 4"; lacks "$out" "is complete"
+printf '### Task 1: a\n```bash\n# install deps\n```\none\n```\n' > docs/a/closed.md
+exits 0 bash "$SDD/task-brief" docs/a/closed.md 1 "$TMP/c1.md"; has "$out" "is complete"
 # A UTF-8 BOM (a Windows editor) does not hide a first-line Task heading.
 printf '\357\273\277### Task 1: a\none\n' > docs/a/bom.md
 bash "$SDD/task-brief" docs/a/bom.md 1 "$TMP/bom.md" >/dev/null && grep -q one "$TMP/bom.md" || fail "a BOM hid the first Task heading"
