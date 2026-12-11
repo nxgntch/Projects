@@ -82,7 +82,7 @@ if [ ! -f "$PLAN_FILE" ]; then
 fi
 
 # One status per phase, the same count every planning script uses.
-IFS="$(printf '\t')" read -r TOTAL COMPLETE IN_PROGRESS PENDING _ <<EOF_COUNTS
+IFS="$(printf '\t')" read -r TOTAL COMPLETE IN_PROGRESS PENDING UNTICKED _ <<EOF_COUNTS
 $(phase_counts "$PLAN_FILE")
 EOF_COUNTS
 : "${TOTAL:=0}" "${COMPLETE:=0}" "${IN_PROGRESS:=0}" "${PENDING:=0}"
@@ -102,6 +102,9 @@ advisory_report() {
         echo "[planning-with-files] ALL PHASES COMPLETE ($COMPLETE/$TOTAL). If the user has additional work, add new phases to task_plan.md before starting."
     else
         echo "[planning-with-files] Task in progress ($COMPLETE/$TOTAL phases complete). Update progress.md before stopping."
+        if [ "${UNTICKED:-0}" -gt 0 ]; then
+            echo "[planning-with-files] $UNTICKED phase(s) $UNTICKED_WHY: tick them or set the status back."
+        fi
         if [ "$IN_PROGRESS" -gt 0 ]; then
             echo "[planning-with-files] $IN_PROGRESS phase(s) still in progress."
         fi
@@ -182,12 +185,15 @@ fi
 first_in_progress_phase() {
     awk "${PHASE_AWK}"'
         { phase_line() }
-        ended_no != "" && ended_status == "in_progress" { print ended_heading; found = 1; exit }
-        END { if (!found && phase_status == "in_progress") print phase_heading }
+        ended_no != "" && ended_status == "in_progress" { print ended_unticked " " ended_heading; found = 1; exit }
+        END { if (!found && phase_status == "in_progress") print phase_unticked " " phase_heading }
     ' "$PLAN_FILE"
 }
 
 PHASE_NAME="$(first_in_progress_phase)"
+PHASE_STATE="is in_progress"
+case "${PHASE_NAME}" in 1\ *) PHASE_STATE="is $UNTICKED_WHY" ;; esac
+PHASE_NAME="${PHASE_NAME#[01] }"
 if [ -z "${PHASE_NAME}" ]; then
     PHASE_NAME="unknown phase"
 fi
@@ -201,6 +207,6 @@ done
 NEW_BLOCKS=$((BLOCKS + 1))
 { printf "%s\n" "${NEW_BLOCKS}" > "${BLOCKS_FILE}" && printf "%s\n" "${LEDGER_NOW}" > "${LEDGER_FILE}"; } 2>/dev/null || gate_off
 
-printf "[planning-with-files] Gated plan incomplete: phase '%s' is in_progress (%s/%s complete, gate block %s/%s). Finish or update the plan, then stop.\n" \
-    "${PHASE_NAME}" "${COMPLETE}" "${TOTAL}" "${NEW_BLOCKS}" "${CAP}"
+printf "[planning-with-files] Gated plan incomplete: phase '%s' %s (%s/%s complete, gate block %s/%s). Finish or update the plan, then stop.\n" \
+    "${PHASE_NAME}" "${PHASE_STATE}" "${COMPLETE}" "${TOTAL}" "${NEW_BLOCKS}" "${CAP}"
 exit 0

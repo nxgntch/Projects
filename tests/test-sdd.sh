@@ -8,12 +8,32 @@ mkdir -p docs/a docs/b
 printf '# P\n\n### Task 1: One\n\nfirst\n\n### Task 2: Two\n\nsecond\n\n## Final review\n\nnot a task\n' > docs/a/plan.md
 cp docs/a/plan.md docs/b/plan.md
 
-# The last task ends at the next heading of its level or higher; the task number is digits only.
+# The last task ends at the next heading of its level or higher; a task ID is letters and digits with a digit, dot-separated.
 bash "$SDD/task-brief" docs/a/plan.md 2 "$TMP/b2.md" >/dev/null
 grep -q second "$TMP/b2.md" || fail "task 2's brief lost its text"
 ! grep -q 'Final review' "$TMP/b2.md" || fail "the last task's brief swallowed a later section"
-refuses bash "$SDD/task-brief" docs/a/plan.md '*' "$TMP/x.md"
-refuses bash "$SDD/task-brief" docs/a/plan.md 1x "$TMP/x.md"
+for bad in '*' 1. .1 1..2 x; do exits 2 bash "$SDD/task-brief" docs/a/plan.md "$bad" "$TMP/x.md"; done
+exits 3 bash "$SDD/task-brief" docs/a/plan.md 1x "$TMP/x.md"
+# An ID matches only itself (Task 6 is not 6b); a deeper heading that extends the ID (#### Task 7a) stays in Task 7.
+printf '### Task 6: s\nsix\n### Task 6b: sb\nsix-b\n### Task A1: a\nay-one\n### Task 2.1: t\ntwo-one\n### Task 7: v\nseven\n#### Task 7a: va\nseven-a\n### Task 8: e\neight\n' > docs/a/ids.md
+bash "$SDD/task-brief" docs/a/ids.md 6 "$TMP/i6.md" >/dev/null; ! grep -q six-b "$TMP/i6.md" || fail "task 6's brief took in task 6b"
+for id in 6b:six-b A1:ay-one 2.1:two-one; do
+  bash "$SDD/task-brief" docs/a/ids.md "${id%%:*}" "$TMP/id.md" >/dev/null && grep -q "${id#*:}" "$TMP/id.md" || fail "task ${id%%:*}'s brief lost its text"
+done
+bash "$SDD/task-brief" docs/a/ids.md 7 "$TMP/i7.md" >/dev/null; grep -q seven-a "$TMP/i7.md" || fail "task 7 lost its sub-task 7a"; ! grep -q eight "$TMP/i7.md" || fail "task 7 took in task 8"
+# A fence that never closes hides every later Task heading: refuse the brief it would run on, name the fence when it hides the asked-for one, warn when it hides none, and name a swallowed line that would start a new section if the fence closed before it.
+printf '### Task 1: a\none\n### Task 2: b\n```bash\necho open\n### Task 3: c\nthree\n' > docs/a/open.md
+exits 4 bash "$SDD/task-brief" docs/a/open.md 2 "$TMP/o2.md"; has "$out" "never closes"; [ ! -e "$TMP/o2.md" ] || fail "a refused brief left its OUTFILE"
+exits 3 bash "$SDD/task-brief" docs/a/open.md 3 "$TMP/o3.md"; has "$out" "never closes"
+printf '### Task 1: a\none\n```\n' > docs/a/stray.md
+exits 0 bash "$SDD/task-brief" docs/a/stray.md 1 "$TMP/s1.md"; has "$out" "is complete"; grep -q one "$TMP/s1.md" || fail "an unclosed fence that hides no Task heading lost the brief"
+printf '### Task 1: a\none\n```\n## Notes\nlater\n' > docs/a/swallow.md
+exits 0 bash "$SDD/task-brief" docs/a/swallow.md 1 "$TMP/w1.md"; has "$out" "line 4 would start a new section if the fence closed before it"; lacks "$out" "is complete"
+printf '### Task 1: a\n```bash\n# install deps\n```\none\n```\n' > docs/a/closed.md
+exits 0 bash "$SDD/task-brief" docs/a/closed.md 1 "$TMP/c1.md"; has "$out" "is complete"
+# A UTF-8 BOM (a Windows editor) does not hide a first-line Task heading.
+printf '\357\273\277### Task 1: a\none\n' > docs/a/bom.md
+bash "$SDD/task-brief" docs/a/bom.md 1 "$TMP/bom.md" >/dev/null && grep -q one "$TMP/bom.md" || fail "a BOM hid the first Task heading"
 # Task 1's brief stops before Task 10, and a task the plan lacks is exit 3, so task-start never hands over an empty brief.
 printf '### Task 1: a\none\n### Task 10: b\nten\n' > docs/a/ten.md
 bash "$SDD/task-brief" docs/a/ten.md 1 "$TMP/b1.md" >/dev/null; ! grep -q ten "$TMP/b1.md" || fail "task 1's brief took in task 10"
@@ -59,7 +79,13 @@ echo x > tracked.txt; git add tracked.txt; git commit -q -m t; echo y > tracked.
 exits 2 bash "$EP/task-done" docs/a/plan.md 2 "$base" -- true; has "$out" "uncommitted changes"
 git checkout -q tracked.txt
 exits 3 bash "$EP/task-done" docs/a/plan.md 9 "$base" -- true
+exits 4 bash "$EP/task-done" docs/a/open.md 2 "$base" -- true; has "$out" "never closes"
 [ "$(cat "$wa/progress.md")" = "$before" ] || fail "a refused task-done changed the ledger"
+# A ruling counts for its own task ID only: a dot in an ID is not a wildcard.
+wi=$(bash "$SDD/sdd-workspace" docs/a/ids.md); echo "Task 2x1: Ruling: other task" >> "$wi/progress.md"
+exits 2 bash "$EP/task-done" docs/a/ids.md 2.1 "$(git rev-parse HEAD)" -- true; has "$out" "no commits since BASE"
+echo "Task 2.1: Ruling: no commit needed" >> "$wi/progress.md"
+bash "$EP/task-done" docs/a/ids.md 2.1 "$(git rev-parse HEAD)" -- true >/dev/null || fail "task-done refused task 2.1's own ruling"
 echo "Task 2: Ruling: already done" >> "$wa/progress.md"
 bash "$EP/task-done" docs/a/plan.md 2 "$(git rev-parse HEAD)" -- true >/dev/null || fail "task-done refused a ruled empty range"
 git reset -q --hard "$head"

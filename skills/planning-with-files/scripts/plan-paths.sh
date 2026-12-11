@@ -14,6 +14,9 @@ plan_sha256() {
     printf '%s\n' "${_pwf_sum#\\}"
 }
 
+# A value for a message, control characters as '?': a newline in it cannot forge a status line.
+shown() { printf '%s' "$1" | LC_ALL=C tr '[:cntrl:]' '?'; }
+
 # Plan-id safe-identifier check. Rejects whitespace, path separators, leading
 # dots, and empty strings; accepts the YYYY-MM-DD-<slug> shape from
 # init-session.sh as well as legacy hand-created names like "alpha" or
@@ -193,18 +196,21 @@ is_within_root() {
 # one), "phase" (a ### Phase N heading), "heading" (another heading: the phase
 # ends), "status" (the phase's first valid Status line) or "". It keeps the
 # current phase in phase_no ("" outside one), phase_status (an explicit Status
-# line wins over a heading [status]) and phase_heading (without "### "). On the
-# line that ends a phase it leaves that phase in ended_no, ended_status and
-# ended_heading (ended_no is "" otherwise); at END the last phase is current.
+# line wins over a heading [status]; an unchecked list item makes a complete
+# phase in_progress and sets phase_unticked) and phase_heading (without "### "). On the
+# line that ends a phase it leaves that phase in ended_no, ended_status,
+# ended_heading and ended_unticked (ended_no is "" otherwise); at END the last phase is current.
 PHASE_AWK='
 function phase_end() {
-    if (phase_no != "") { ended_no = phase_no; ended_status = phase_status; ended_heading = phase_heading }
-    phase_no = ""; phase_status = ""; phase_heading = ""; status_seen = 0
+    if (phase_no != "") { ended_no = phase_no; ended_status = phase_status; ended_heading = phase_heading; ended_unticked = phase_unticked }
+    phase_no = ""; phase_status = ""; phase_heading = ""; status_seen = 0; unchecked = 0; phase_unticked = 0
 }
 function phase_line(    line, trimmed, marker, run) {
     ended_no = ""
     if (FNR == 1) { fence = ""; phase_end() }
     line = $0
+    # A UTF-8 BOM (a Windows editor) would hide the first heading; length() keeps this right in byte and character awks.
+    if (FNR == 1 && index(line, "\357\273\277") == 1) line = substr(line, length("\357\273\277") + 1)
     sub(/\r$/, "", line)
     trimmed = line
     sub(/^ */, "", trimmed)
@@ -232,28 +238,37 @@ function phase_line(    line, trimmed, marker, run) {
     if (phase_no != "" && !status_seen && line ~ /^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+(complete|in_progress|pending)([ \t]|$)/) {
         sub(/^ ? ? ?(-[ \t]+)?\*\*(Status:|Estado:|الحالة:|状态：|狀態：)\*\*[ \t]+/, "", line)
         sub(/[ \t].*$/, "", line)
-        phase_status = line; status_seen = 1
+        phase_unticked = (line == "complete" && unchecked)
+        phase_status = phase_unticked ? "in_progress" : line; status_seen = 1
         return "status"
+    }
+    if (phase_no != "" && line ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]+\[ \]([ \t]|$)/) {
+        unchecked = 1
+        if (phase_status == "complete") { phase_status = "in_progress"; phase_unticked = 1 }
     }
     return ""
 }
 '
 
+# Why a phase whose Status says complete counts as in progress; every report names it.
+UNTICKED_WHY='marked complete with unchecked checklist items'
+
 # One status per phase for each FILE, in one awk run. Prints
-# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>FILE per file.
+# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>UNTICKED<TAB>FILE per file (FILE last: a path may hold a tab)
+# (UNTICKED: the in_progress phases whose Status says complete).
 phase_counts() {
     awk "${PHASE_AWK}"'
-        function tally(s) { if (s == "complete") c++; else if (s == "in_progress") i++; else if (s == "pending") p++ }
-        function flush() { printf "%d\t%d\t%d\t%d\t%s\n", t, c, i, p, file; t = c = i = p = 0 }
+        function tally(s, un) { if (s == "complete") c++; else if (s == "in_progress") i++; else if (s == "pending") p++; u += un }
+        function flush() { printf "%d\t%d\t%d\t%d\t%d\t%s\n", t, c, i, p, u, file; t = c = i = p = u = 0 }
         {
             kind = phase_line()
-            if (ended_no != "") tally(ended_status)
+            if (ended_no != "") tally(ended_status, ended_unticked)
             if (FNR == 1) { if (NR > 1) flush(); file = FILENAME; seen[FILENAME] = 1 }
             if (kind == "phase") t++
         }
         END {
-            if (NR > 0) { if (phase_no != "") tally(phase_status); flush() }
-            for (n = 1; n < ARGC; n++) if (!(ARGV[n] in seen)) printf "0\t0\t0\t0\t%s\n", ARGV[n]
+            if (NR > 0) { if (phase_no != "") tally(phase_status, phase_unticked); flush() }
+            for (n = 1; n < ARGC; n++) if (!(ARGV[n] in seen)) printf "0\t0\t0\t0\t0\t%s\n", ARGV[n]
         }
     ' "$@"
 }

@@ -27,7 +27,7 @@ fi
 plan_tracked "$PLAN_FILE" && exit 0
 
 # The skill's one phase count (plan-paths.sh, loaded by planning-env.sh).
-IFS=$'\t' read -r TOTAL COMPLETE IN_PROGRESS _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
+IFS=$'\t' read -r TOTAL COMPLETE IN_PROGRESS _ UNTICKED _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
 : "${TOTAL:=0}" "${COMPLETE:=0}"
 
 # No "### Phase" headings -> not phase-structured. Avoid the false
@@ -63,7 +63,8 @@ SUM="$(awk "${PHASE_AWK}"'{ phase_line(); if (ended_no != "") printf "%s=%s ", e
 PREV=''; { IFS= read -r PREV < "$STALL"; } 2>/dev/null
 [ "$SUM" = "$PREV" ] && exit 0
 { mkdir -p "$STALL_DIR" && printf '%s\n' "$SUM" > "$STALL"; } 2>/dev/null
-MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}). Update progress.md, then read task_plan.md and continue working on the in-progress phase. If you are waiting for the user's answer or approval, say so in one line and stop."
+WHY=''; [ "${UNTICKED:-0}" -gt 0 ] && WHY=" $UNTICKED phase(s) $UNTICKED_WHY: tick them or set the status back."
+MSG="[planning-with-files] Task incomplete ($COMPLETE/$TOTAL phases done, plan: ${PLAN_FILE#"$PWD"/}).$WHY Update progress.md, then read task_plan.md and continue working on the in-progress phase. If you are waiting for the user's answer or approval, say so in one line and stop."
 # Block the stop: Claude Code gets a block decision, Cursor a followup_message that auto-continues
 hook_block "${1:-cursor}" "$MSG"
 exit 0
