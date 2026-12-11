@@ -43,7 +43,7 @@ trap 'rm -f "$out.tmp.$$"' EXIT
 # Task heading after it: when it hides one while the task is being captured,
 # the brief would run on through later tasks, so refuse (exit 4); when it
 # hides the asked-for heading, say so before the not-found error; a hidden
-# line that would end the task if the fence closed before it is named in the warning.
+# line that would start a new section if the fence closed before it is named in the warning.
 awk -v n="$n" '
   {
     sub(/\r$/, "")   # CRLF plans: match and print without the carriage return

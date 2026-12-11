@@ -25,7 +25,7 @@ record that survives your own forgetting.
 
 ## Method
 
-Run scripts by full path; paths start in this skill's dir.
+Run scripts by full path from the repo; paths start in this skill's dir.
 
 ### Choosing inline
 
