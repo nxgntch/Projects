@@ -10,15 +10,15 @@ a contour map and reads `map.json` and `graph.json` when it loads. Build it with
 artifact with `map.html` (the detailed map), `map.json`, `code-graph.html`
 (every node and link) and `graph.json` as its files.
 
-| Source | Role |
-| --- | --- |
-| obra/superpowers | Process skills: brainstorming, writing-plans, TDD, debugging, review |
-| OthmanAdi/planning-with-files | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
-| DietrichGebert/ponytail | Smallest-complete-change implementation rules |
-| rebelytics/one-skill-to-rule-them-all | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
-| nextlevelbuilder/ui-ux-pro-max-skill | ui-ux-pro-max: offline UI/UX search and a persisted design system (MIT) |
-| JuliusBrussee/caveman | terse: short replies that keep every technical fact; adapted from Caveman, unofficial (Apache-2.0) |
-| affaan-m/ECC | benchmark-optimization-loop, secure-coding, inherit-legacy-style (MIT); the high-risk questions in writing-plans (from change-impact) and the two-reviewer gate in requesting-code-review (from santa-method by Ronald Skelton) |
+| Source | Reviewed through | Role |
+| --- | --- | --- |
+| obra/superpowers | 22f0b46 | Process skills: brainstorming, writing-plans, TDD, debugging, review |
+| OthmanAdi/planning-with-files | e400c9c | Durable `task_plan.md` / `findings.md` / `progress.md` + lifecycle hooks |
+| DietrichGebert/ponytail | 2f9ecb8 | Smallest-complete-change implementation rules |
+| rebelytics/one-skill-to-rule-them-all | 407f624 | task-observer: logs friction and corrections, proposes skill fixes through a reviewed branch (CC BY 4.0) |
+| nextlevelbuilder/ui-ux-pro-max-skill | 95b29e8 | ui-ux-pro-max: offline UI/UX search and a persisted design system (MIT) |
+| JuliusBrussee/caveman | 1564f48b | terse: short replies that keep every technical fact; adapted from Caveman, unofficial (Apache-2.0) |
+| affaan-m/ECC | 4adeee67 | benchmark-optimization-loop, secure-coding, inherit-legacy-style (MIT); the high-risk questions in writing-plans (from change-impact) and the two-reviewer gate in requesting-code-review (from santa-method by Ronald Skelton) |
 
 **Contract:** Superpowers picks the _process_; planning files own _what/when_;
 ponytail owns _how little code_. The full contract is

@@ -195,6 +195,8 @@ done < <(sed -n '/^## Default workflow/,/^## /p' hooks/contract.md | grep -E '^\
 for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`'); do
   [ -e "$p" ] || fail "README layout lists missing $p"
 done
+# Every README Source row names the upstream commit it was last compared against (AGENTS.md, Integrating an upstream repo, step 6).
+! sed -n '/^| Source |/,/^$/p' README.md | grep -vE '^\| (Source|---) |^$' | grep -vE '^\| [^|]+ \| [0-9a-f]{7,40} \|' || fail "README Source rows above have no reviewed-through commit (AGENTS.md, Integrating an upstream repo, step 6)"
 
 # Every tracked file outside the repo root sits under a path in the README's Layout table (only that table), so the repo map's folder rows count it.
 LAYOUT=$(sed -n '/^## Layout/,/^## /p' README.md | grep -E '^\| `' | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`')
@@ -245,8 +247,16 @@ done
 
 # The orchestrator's plan step reads writing-plans whole, so its task template names no test runner: a plan takes the project's own.
 ! grep -nE 'Run: `[^<]' skills/writing-plans/SKILL.md || fail "writing-plans' task template names a test runner; use a <placeholder>"
-# A skill doc runs a skill script through its interpreter: some unpackers strip exec bits (task-brief's comment). A Files list item only names it.
-! grep -rnE '`(\.\./[a-z-]+/)?scripts/[A-Za-z0-9_.-]+ [^`]' skills --include='*.md' | grep -vE ':[0-9]+:- `' || fail "a skill doc above runs a script without bash or sh"
+# A skill doc runs a skill script through its interpreter: some unpackers strip exec bits (task-brief's comment).
+# Caught: an inline `scripts/x arg` (bare, ./, ../<skill>/ or skills/<skill>/) and a fenced line starting with one; a `## Files` list item only names it.
+# A fence closes on a run of at least as many backticks as opened it, so a ```` block holding ``` lines stays one fence.
+! find skills -name '*.md' -exec awk '
+  FNR == 1 { sec = ""; fence = 0 }
+  /^[ \t]*```/ { t = $0; sub(/^[ \t]*/, "", t); match(t, /^`+/); if (!fence) fence = RLENGTH; else if (RLENGTH >= fence && t !~ /[^` \t]/) fence = 0; next }
+  fence { if ($0 ~ /^[ \t]*(\.\/|\.\.\/[a-z-]+\/|skills\/[a-z-]+\/)?scripts\/[A-Za-z0-9_.-]+/) print FILENAME ":" FNR ": " $0; next }
+  /^## / { sec = $0 }
+  /`(\.\/|\.\.\/[a-z-]+\/|skills\/[a-z-]+\/)?scripts\/[A-Za-z0-9_.-]+ [^`]/ && !(sec == "## Files" && /^- `/) { print FILENAME ":" FNR ": " $0 }
+' {} + | grep . || fail "a skill doc above runs a script without bash or sh"
 
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"
