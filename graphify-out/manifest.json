@@ -222,16 +222,16 @@
     "semantic_hash": "1ca491e71ba5cd84570cc7662300482f"
   },
   "skills/executing-plans/scripts/task-done": {
-    "mtime": 1796943191.2524028,
-    "seen": 1796945106.4773731,
-    "ast_hash": "332c2573d8499f95c5fd2033cd859ba1",
-    "semantic_hash": "332c2573d8499f95c5fd2033cd859ba1"
+    "mtime": 1796960829.7874627,
+    "seen": 1796960951.8411858,
+    "ast_hash": "7a25c171a0ffed2723dd7529809619b3",
+    "semantic_hash": "7a25c171a0ffed2723dd7529809619b3"
   },
   "skills/executing-plans/scripts/task-start": {
-    "mtime": 1796942373.6453378,
-    "seen": 1796945106.4773738,
-    "ast_hash": "2f1aaccec5dcc8d37204f8c411de59eb",
-    "semantic_hash": "2f1aaccec5dcc8d37204f8c411de59eb"
+    "mtime": 1796960829.7871227,
+    "seen": 1796960951.841187,
+    "ast_hash": "51b6d9b9339490e8149fa659ad586b39",
+    "semantic_hash": "51b6d9b9339490e8149fa659ad586b39"
   },
   "skills/planning-with-files/scripts/attest-plan.sh": {
     "mtime": 1796943523.2753484,
@@ -342,10 +342,10 @@
     "semantic_hash": "6af269f7de9c01827a32b3f921a19649"
   },
   "skills/ui-ux-pro-max/scripts/core.py": {
-    "mtime": 1796944551.4705224,
-    "seen": 1796945106.477401,
-    "ast_hash": "179230c7c5715d23c41d5ad45d9ae849",
-    "semantic_hash": "179230c7c5715d23c41d5ad45d9ae849"
+    "mtime": 1796960817.089645,
+    "seen": 1796960951.8412082,
+    "ast_hash": "9695b1eeef624a5cda7b692c4b92156b",
+    "semantic_hash": "9695b1eeef624a5cda7b692c4b92156b"
   },
   "skills/ui-ux-pro-max/scripts/design_system.py": {
     "mtime": 1796944446.925725,
@@ -384,10 +384,10 @@
     "semantic_hash": "37aff9079e55ee614700a8f463bac9d8"
   },
   "tests/test-drift.sh": {
-    "mtime": 1796942373.6543317,
-    "seen": 1796945106.4774132,
-    "ast_hash": "0af1cd8ba97542a8ebc5c138fb45bd52",
-    "semantic_hash": "0af1cd8ba97542a8ebc5c138fb45bd52"
+    "mtime": 1796960778.046725,
+    "seen": 1796960951.841218,
+    "ast_hash": "7b7f2fa6e694db3df5501645cbd05332",
+    "semantic_hash": "7b7f2fa6e694db3df5501645cbd05332"
   },
   "tests/test-find-polluter.sh": {
     "mtime": 1796942373.6543317,
@@ -450,10 +450,10 @@
     "semantic_hash": "a373e37bab701c02e786b55e1f9d661c"
   },
   "tests/test-ui-ux.sh": {
-    "mtime": 1796944569.256605,
-    "seen": 1796945106.4774346,
-    "ast_hash": "a5271b6229ecbd19cbd7b1e91165fb99",
-    "semantic_hash": "a5271b6229ecbd19cbd7b1e91165fb99"
+    "mtime": 1796960817.0907037,
+    "seen": 1796960951.8412352,
+    "ast_hash": "a2e02e238d351e753de2fd9a649fc051",
+    "semantic_hash": "a2e02e238d351e753de2fd9a649fc051"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
@@ -582,10 +582,10 @@
     "semantic_hash": "00dbfe5ad2a387d600497e6267714908"
   },
   "skills/executing-plans/SKILL.md": {
-    "mtime": 1796943266.057266,
-    "seen": 1796945106.47744,
-    "ast_hash": "957f82d6420bc5b9496a8e90b2399da5",
-    "semantic_hash": "957f82d6420bc5b9496a8e90b2399da5"
+    "mtime": 1796960803.0740716,
+    "seen": 1796960951.8412368,
+    "ast_hash": "c8cb24262d4af56e7c3658a019fdeb58",
+    "semantic_hash": "c8cb24262d4af56e7c3658a019fdeb58"
   },
   "skills/executing-plans/references/example-workflow.md": {
     "mtime": 1793776455.045328,
@@ -624,10 +624,10 @@
     "semantic_hash": "dee7c2e16421f19e03e18e9eae4980c7"
   },
   "skills/planning-with-files/templates/loop.md": {
-    "mtime": 1793776455.044775,
-    "seen": 1793777423.834323,
-    "ast_hash": "2fb2c2021ce587af2cef4fdae3e08ba7",
-    "semantic_hash": "2fb2c2021ce587af2cef4fdae3e08ba7"
+    "mtime": 1796960829.7976165,
+    "seen": 1796960951.8412378,
+    "ast_hash": "b0f36b83a38f314dc394669c03350409",
+    "semantic_hash": "b0f36b83a38f314dc394669c03350409"
   },
   "skills/planning-with-files/templates/progress.md": {
     "mtime": 1794689557.673188,
@@ -726,10 +726,10 @@
     "semantic_hash": "ee57f2e3ec3e19b84d6db823e92cf03f"
   },
   "skills/subagent-driven-development/references/run-ledger.md": {
-    "mtime": 1793086460.3734586,
-    "seen": 1793086706.9781861,
-    "ast_hash": "c66c147b335aa64ceb4e3a1189cd1137",
-    "semantic_hash": "c66c147b335aa64ceb4e3a1189cd1137"
+    "mtime": 1796960784.2313657,
+    "seen": 1796960951.8412385,
+    "ast_hash": "0eefd257fe48ede404482de501c7e500",
+    "semantic_hash": "0eefd257fe48ede404482de501c7e500"
   },
   "skills/subagent-driven-development/task-reviewer-prompt.md": {
     "mtime": 1795324462.8114629,
@@ -816,10 +816,10 @@
     "semantic_hash": "952602c425be14a1c37319783c434c01"
   },
   "skills/ui-ux-pro-max/SKILL.md": {
-    "mtime": 1796944621.01835,
-    "seen": 1796945106.4774425,
-    "ast_hash": "cc255b3893d14c35a7545210944f16b1",
-    "semantic_hash": "cc255b3893d14c35a7545210944f16b1"
+    "mtime": 1796960817.0903351,
+    "seen": 1796960951.8412392,
+    "ast_hash": "ad76d33f15a44440df2ac1980c03ca0f",
+    "semantic_hash": "ad76d33f15a44440df2ac1980c03ca0f"
   },
   "skills/ui-ux-pro-max/references/design-system-options.md": {
     "mtime": 1796944621.0185874,
