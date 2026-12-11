@@ -21,7 +21,7 @@ for id in 6b:six-b A1:ay-one 2.1:two-one; do
   bash "$SDD/task-brief" docs/a/ids.md "${id%%:*}" "$TMP/id.md" >/dev/null && grep -q "${id#*:}" "$TMP/id.md" || fail "task ${id%%:*}'s brief lost its text"
 done
 bash "$SDD/task-brief" docs/a/ids.md 7 "$TMP/i7.md" >/dev/null; grep -q seven-a "$TMP/i7.md" || fail "task 7 lost its sub-task 7a"; ! grep -q eight "$TMP/i7.md" || fail "task 7 took in task 8"
-# A fence that never closes hides every later Task heading: refuse the brief it would run on, name the fence when it hides the asked-for one, warn when it hides none, and name a heading it swallows that would end the task.
+# A fence that never closes hides every later Task heading: refuse the brief it would run on, name the fence when it hides the asked-for one, warn when it hides none, and name a swallowed line that would start a new section if the fence closed before it.
 printf '### Task 1: a\none\n### Task 2: b\n```bash\necho open\n### Task 3: c\nthree\n' > docs/a/open.md
 exits 4 bash "$SDD/task-brief" docs/a/open.md 2 "$TMP/o2.md"; has "$out" "never closes"; [ ! -e "$TMP/o2.md" ] || fail "a refused brief left its OUTFILE"
 exits 3 bash "$SDD/task-brief" docs/a/open.md 3 "$TMP/o3.md"; has "$out" "never closes"
