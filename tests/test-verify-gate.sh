@@ -42,8 +42,8 @@ has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-
 has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 # A command that commits nothing costs no quote-stripping: 20000 quoted words took about 8 s when every command paid it.
 # EPOCHREALTIME needs bash 5; an older bash skips the timing, not the check.
-# The bound is the hook's own timeout: past it Claude Code stops the gate. 3 s failed pushes under load (3202 ms, observation 0122).
-limit_ms=$(python3 -I -c 'import json,sys; print(next(h["timeout"] for m in json.load(sys.stdin)["hooks"]["PreToolUse"] for h in m["hooks"] if "verify-gate.sh" in h["command"]) * 1000)' < hooks/hooks.json)
+# The bound is 90% of the hook's own timeout (past it Claude Code stops the gate), so a passing gate keeps headroom. 3 s failed pushes under load (3202 ms, observation 0122).
+limit_ms=$(python3 -I -c 'import json,sys; print(next(h["timeout"] for m in json.load(sys.stdin)["hooks"]["PreToolUse"] for h in m["hooks"] if "verify-gate.sh" in h["command"]) * 900)' < hooks/hooks.json)
 big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 [ "$(run s16 plain "echo$big")" = "{}" ] || fail "the gate refused a long echo"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on a command that commits nothing"; }
