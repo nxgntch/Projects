@@ -29,7 +29,7 @@ awk -v counts="$COUNTS" -v why="$UNTICKED_WHY" "${PHASE_AWK}"'
         if (c[1] + 0 == 0) exit 9
         if (title != "") print title
         printf "%s", keep
-        print "phases: " c[2] + 0 "/" c[1] " complete" (c[6] ? " (" c[6] " " why ")" : "")
+        print "phases: " c[2] + 0 "/" c[1] " complete" (c[5] ? " (" c[5] " " why ")" : "")
         if (act != "") { print ""; printf "%s", act }
         if (dhdr != "" && dn > 0) {
             print ""

@@ -254,12 +254,12 @@ function phase_line(    line, trimmed, marker, run) {
 UNTICKED_WHY='marked complete with unchecked checklist items'
 
 # One status per phase for each FILE, in one awk run. Prints
-# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>FILE<TAB>UNTICKED per file
+# TOTAL<TAB>COMPLETE<TAB>IN_PROGRESS<TAB>PENDING<TAB>UNTICKED<TAB>FILE per file (FILE last: a path may hold a tab)
 # (UNTICKED: the in_progress phases whose Status says complete).
 phase_counts() {
     awk "${PHASE_AWK}"'
         function tally(s, un) { if (s == "complete") c++; else if (s == "in_progress") i++; else if (s == "pending") p++; u += un }
-        function flush() { printf "%d\t%d\t%d\t%d\t%s\t%d\n", t, c, i, p, file, u; t = c = i = p = u = 0 }
+        function flush() { printf "%d\t%d\t%d\t%d\t%d\t%s\n", t, c, i, p, u, file; t = c = i = p = u = 0 }
         {
             kind = phase_line()
             if (ended_no != "") tally(ended_status, ended_unticked)
@@ -268,7 +268,7 @@ phase_counts() {
         }
         END {
             if (NR > 0) { if (phase_no != "") tally(phase_status, phase_unticked); flush() }
-            for (n = 1; n < ARGC; n++) if (!(ARGV[n] in seen)) printf "0\t0\t0\t0\t%s\t0\n", ARGV[n]
+            for (n = 1; n < ARGC; n++) if (!(ARGV[n] in seen)) printf "0\t0\t0\t0\t0\t%s\n", ARGV[n]
         }
     ' "$@"
 }

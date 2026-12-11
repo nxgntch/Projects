@@ -138,8 +138,12 @@ has "$(bash "$PWF/check-complete.sh" "$UT/task_plan.md")" "1 phase(s) $why"
 lacks "$(bash "$PWF/check-complete.sh" "$OI/task_plan.md")" "$why"
 has "$(sh "$PWF/plan-summary.sh" "$UT/task_plan.md")" "phases: 1/2 complete (1 $why)"
 has "$(PWF_PLAN_ROOT="$F/ut" sh "$PWF/list-plans.sh")" "- 2026-01-01-u - 1/2 complete, 1 in_progress, 0 pending, 1 $why"
-echo gate > "$UT/.mode"; has "$(echo '{}' | bash "$PWF/check-complete.sh" --gate "$UT/task_plan.md" 2>&1)" "phase 'Phase 1: A' has unchecked checklist items"; rm "$UT/.mode"
+echo gate > "$UT/.mode"; has "$(echo '{}' | bash "$PWF/check-complete.sh" --gate "$UT/task_plan.md" 2>&1)" "phase 'Phase 1: A' is $why"; rm "$UT/.mode"
 has "$(cd "$F/ut" && echo '{}' | PLAN_ID=2026-01-01-u bash "$H/stop.sh" claude)" "1 phase(s) $why"
+# A project path holding a tab still resolves and lists its plan (the file name is phase_counts' last field).
+TB="$F/tab$(printf '\t')dir"; mkdir -p "$TB/.planning/2026-01-01-a"; printf '### Phase 1: A\n- **Status:** in_progress\n' > "$TB/.planning/2026-01-01-a/task_plan.md"
+[ "$(cd "$TB" && sh "$PWF/resolve-plan-dir.sh" --plan-file)" = "$TB/.planning/2026-01-01-a/task_plan.md" ] || fail "a tab in the project path picked another plan"
+has "$(cd "$TB" && sh "$PWF/list-plans.sh")" "- 2026-01-01-a - 0/1 complete, 1 in_progress, 0 pending"
 # A fenced Status example is not a status: the summary, the gate and phase-status all skip it.
 FP="$F/fenced"; mkdir "$FP"; echo gate > "$FP/.mode"
 printf '# T\n## Phases\n### Phase 1: One\n```\n**Status:** in_progress\n```\n**Status:** complete\n### Phase 2: Two\n**Status:** in_progress\n' > "$FP/task_plan.md"

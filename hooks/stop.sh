@@ -27,7 +27,7 @@ fi
 plan_tracked "$PLAN_FILE" && exit 0
 
 # The skill's one phase count (plan-paths.sh, loaded by planning-env.sh).
-IFS=$'\t' read -r TOTAL COMPLETE IN_PROGRESS _ _ UNTICKED <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
+IFS=$'\t' read -r TOTAL COMPLETE IN_PROGRESS _ UNTICKED _ <<< "$(phase_counts "$PLAN_FILE" 2>/dev/null)"
 : "${TOTAL:=0}" "${COMPLETE:=0}"
 
 # No "### Phase" headings -> not phase-structured. Avoid the false

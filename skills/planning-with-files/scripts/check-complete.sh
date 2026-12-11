@@ -82,7 +82,7 @@ if [ ! -f "$PLAN_FILE" ]; then
 fi
 
 # One status per phase, the same count every planning script uses.
-IFS="$(printf '\t')" read -r TOTAL COMPLETE IN_PROGRESS PENDING _ UNTICKED <<EOF_COUNTS
+IFS="$(printf '\t')" read -r TOTAL COMPLETE IN_PROGRESS PENDING UNTICKED _ <<EOF_COUNTS
 $(phase_counts "$PLAN_FILE")
 EOF_COUNTS
 : "${TOTAL:=0}" "${COMPLETE:=0}" "${IN_PROGRESS:=0}" "${PENDING:=0}"
@@ -192,7 +192,7 @@ first_in_progress_phase() {
 
 PHASE_NAME="$(first_in_progress_phase)"
 PHASE_STATE="is in_progress"
-case "${PHASE_NAME}" in 1\ *) PHASE_STATE="has unchecked checklist items" ;; esac
+case "${PHASE_NAME}" in 1\ *) PHASE_STATE="is $UNTICKED_WHY" ;; esac
 PHASE_NAME="${PHASE_NAME#[01] }"
 if [ -z "${PHASE_NAME}" ]; then
     PHASE_NAME="unknown phase"
