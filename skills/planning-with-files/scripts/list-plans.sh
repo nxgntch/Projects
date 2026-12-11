@@ -44,8 +44,8 @@ list_plans() {
         return 0
     fi
     # One awk reads every plan; rows come back keyed by file, printed in listing order.
-    phase_counts "$@" | LIST_ORDER="$(printf '%s\n' "$@")" awk -F '\t' '
-        { row[$5] = sprintf("%d/%d complete, %d in_progress, %d pending", $2, $1, $3, $4) }
+    phase_counts "$@" | LIST_ORDER="$(printf '%s\n' "$@")" WHY="$UNTICKED_WHY" awk -F '\t' '
+        { row[$5] = sprintf("%d/%d complete, %d in_progress, %d pending", $2, $1, $3, $4) ($6 ? ", " $6 " " ENVIRON["WHY"] : "") }
         END {
             n = split(ENVIRON["LIST_ORDER"], f, "\n")
             for (k = 1; k <= n; k++) {

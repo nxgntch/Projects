@@ -126,6 +126,15 @@ OI="$F/oi"; mkdir "$OI"; printf '### Phase 1: A\n- [x] one\n- [ ] two\n- **Statu
 exits 4 env PWF_PLAN_ROOT="$OI" sh "$PWF/phase-status.sh" 1 complete; has "$out" "unchecked item at line 3"
 grep -q 'Status:\*\* in_progress' "$OI/task_plan.md" || fail "phase-status marked a phase with an unchecked item complete"
 PWF_PLAN_ROOT="$OI" sh "$PWF/phase-status.sh" 1 pending >/dev/null || fail "phase-status refused a non-complete status on a phase with an open item"
+# A phase marked complete with an unchecked item says why it counts as open: the report, the gate, the stop hook, the summary and list-plans.
+why="marked complete with unchecked checklist items"
+UT="$F/ut/.planning/2026-01-01-u"; mkdir -p "$UT"; printf '# Task Plan: U\n### Phase 1: A\n- [ ] two\n- **Status:** complete\n### Phase 2: B\n- [x] one\n- **Status:** complete\n' > "$UT/task_plan.md"
+has "$(bash "$PWF/check-complete.sh" "$UT/task_plan.md")" "1 phase(s) $why"
+lacks "$(bash "$PWF/check-complete.sh" "$OI/task_plan.md")" "$why"
+has "$(sh "$PWF/plan-summary.sh" "$UT/task_plan.md")" "phases: 1/2 complete (1 $why)"
+has "$(PWF_PLAN_ROOT="$F/ut" sh "$PWF/list-plans.sh")" "- 2026-01-01-u - 1/2 complete, 1 in_progress, 0 pending, 1 $why"
+echo gate > "$UT/.mode"; has "$(echo '{}' | bash "$PWF/check-complete.sh" --gate "$UT/task_plan.md" 2>&1)" "phase 'Phase 1: A' has unchecked checklist items"; rm "$UT/.mode"
+has "$(cd "$F/ut" && echo '{}' | PLAN_ID=2026-01-01-u bash "$H/stop.sh" claude)" "1 phase(s) $why"
 # A fenced Status example is not a status: the summary, the gate and phase-status all skip it.
 FP="$F/fenced"; mkdir "$FP"; echo gate > "$FP/.mode"
 printf '# T\n## Phases\n### Phase 1: One\n```\n**Status:** in_progress\n```\n**Status:** complete\n### Phase 2: Two\n**Status:** in_progress\n' > "$FP/task_plan.md"

@@ -93,7 +93,7 @@ if [ -z "${PLAN_ID:-}" ]; then
     done
     if [ "$#" -gt 0 ]; then
         _tab="$(printf '\t')"
-        while IFS="$_tab" read -r _t _c _i _p plan_candidate; do
+        while IFS="$_tab" read -r _t _c _i _p plan_candidate _u; do
             [ "$_t" -gt 0 ] && [ "$_c" -eq "$_t" ] && continue
             OPEN_PLAN="${plan_candidate%/task_plan.md}"
             PLAN_COUNT=$((PLAN_COUNT + 1))

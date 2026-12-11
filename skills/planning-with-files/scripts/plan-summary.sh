@@ -7,7 +7,7 @@
 # Usage: sh scripts/plan-summary.sh <task_plan.md>
 . "$(cd "$(dirname "$0")" && pwd)/plan-paths.sh"
 COUNTS="$(phase_counts "$1" 2>/dev/null)"
-awk -v counts="$COUNTS" "${PHASE_AWK}"'
+awk -v counts="$COUNTS" -v why="$UNTICKED_WHY" "${PHASE_AWK}"'
     { kind = phase_line(); sub(/\r$/, "") }
     ended_no != "" && ended_status == "in_progress" && act == "" { act = buf }
     kind == "phase" { buf = "" }
@@ -29,7 +29,7 @@ awk -v counts="$COUNTS" "${PHASE_AWK}"'
         if (c[1] + 0 == 0) exit 9
         if (title != "") print title
         printf "%s", keep
-        print "phases: " c[2] + 0 "/" c[1] " complete"
+        print "phases: " c[2] + 0 "/" c[1] " complete" (c[6] ? " (" c[6] " " why ")" : "")
         if (act != "") { print ""; printf "%s", act }
         if (dhdr != "" && dn > 0) {
             print ""
