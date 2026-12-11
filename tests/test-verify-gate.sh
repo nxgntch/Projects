@@ -450,8 +450,8 @@ x="echo $ea; git commit -m x --no-verify; echo \\\\"; for c in "run s78 verified
   s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on 60000 escapes: $c ${x: -12}"; }
 done
-# About 90 KB of redirect pairs, or 120 KB of short lines, ending in a lone backslash: the replacements run before the copies are made, lines turn into ; after repeats are dropped.
-for x in "git commit -m x --no-verify; echo $(printf '>&%.0s' $(seq 45000)) \\\\" "git commit -m x --no-verify $(printf 'a\\n%.0s' $(seq 60000))\\\\"; do
+# About 120 KB of redirect pairs or of short lines, ending in a lone backslash: the replacements run before the copies are made, lines turn into ; after repeats are dropped.
+for x in "git commit -m x --no-verify; echo $(printf '>&%.0s' $(seq 60000)) \\\\" "git commit -m x --no-verify $(printf 'a\\n%.0s' $(seq 60000))\\\\"; do
   for c in "run s76 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
     [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on many of ${x:27:9}: $c"; }
 done; done
