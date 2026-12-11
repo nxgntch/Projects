@@ -43,7 +43,7 @@ trap 'rm -f "$out.tmp.$$"' EXIT
 # Task heading after it: when it hides one while the task is being captured,
 # the brief would run on through later tasks, so refuse (exit 4); when it
 # hides the asked-for heading, say so before the not-found error; a hidden
-# heading that would end the task is named in the warning.
+# line that would end the task if the fence closed before it is named in the warning.
 awk -v n="$n" '
   {
     sub(/\r$/, "")   # CRLF plans: match and print without the carriage return
@@ -82,7 +82,7 @@ awk -v n="$n" '
     if (fch && hidden && (intask || !found)) {
       print where ", so no Task heading after it can be seen; close that fence in the plan and rerun" | "cat >&2"
       if (intask) exit 4
-    } else if (fch && intask && swallowed) print where "; the heading at line " swallowed " would end the task, so this brief runs on past it; close that fence in the plan and rerun (warning)" | "cat >&2"
+    } else if (fch && intask && swallowed) print where "; line " swallowed " would start a new section if the fence closed before it, so this brief may run on past the task; close that fence in the plan and rerun (warning)" | "cat >&2"
     else if (fch && intask) print where "; it hides no Task heading, so this brief is complete (warning)" | "cat >&2"
     if (found && cons != "") printf "\n%s", cons
   }

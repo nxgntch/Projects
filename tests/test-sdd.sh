@@ -28,7 +28,7 @@ exits 3 bash "$SDD/task-brief" docs/a/open.md 3 "$TMP/o3.md"; has "$out" "never 
 printf '### Task 1: a\none\n```\n' > docs/a/stray.md
 exits 0 bash "$SDD/task-brief" docs/a/stray.md 1 "$TMP/s1.md"; has "$out" "is complete"; grep -q one "$TMP/s1.md" || fail "an unclosed fence that hides no Task heading lost the brief"
 printf '### Task 1: a\none\n```\n## Notes\nlater\n' > docs/a/swallow.md
-exits 0 bash "$SDD/task-brief" docs/a/swallow.md 1 "$TMP/w1.md"; has "$out" "heading at line 4"; lacks "$out" "is complete"
+exits 0 bash "$SDD/task-brief" docs/a/swallow.md 1 "$TMP/w1.md"; has "$out" "line 4 would start a new section if the fence closed before it"; lacks "$out" "is complete"
 printf '### Task 1: a\n```bash\n# install deps\n```\none\n```\n' > docs/a/closed.md
 exits 0 bash "$SDD/task-brief" docs/a/closed.md 1 "$TMP/c1.md"; has "$out" "is complete"
 # A UTF-8 BOM (a Windows editor) does not hide a first-line Task heading.
