@@ -195,8 +195,10 @@ done < <(sed -n '/^## Default workflow/,/^## /p' hooks/contract.md | grep -E '^\
 for p in $(grep -E '^\| `' README.md | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`'); do
   [ -e "$p" ] || fail "README layout lists missing $p"
 done
-# Every README Source row names the upstream commit it was last compared against (AGENTS.md, Integrating an upstream repo, step 6).
-! sed -n '/^| Source |/,/^$/p' README.md | grep -vE '^\| (Source|---) |^$' | grep -vE '^\| [^|]+ \| [0-9a-f]{7,40} \|' || fail "README Source rows above have no reviewed-through commit (AGENTS.md, Integrating an upstream repo, step 6)"
+# Every README Source row names the upstream commit it was last compared against, as a 7-character ID (AGENTS.md, Integrating an upstream repo, step 6).
+rows=$(sed -n '/^| Source |/,/^$/p' README.md | grep -vE '^\| (Source|---) |^$' || true)
+[ -n "$rows" ] || fail "README has no '| Source |' table (AGENTS.md, Integrating an upstream repo, step 6)"
+! printf '%s\n' "$rows" | grep -vE '^\| [^|]+ \| [0-9a-f]{7} \|' || fail "README Source rows above have no 7-character reviewed-through commit ID (AGENTS.md, Integrating an upstream repo, step 6)"
 
 # Every tracked file outside the repo root sits under a path in the README's Layout table (only that table), so the repo map's folder rows count it.
 LAYOUT=$(sed -n '/^## Layout/,/^## /p' README.md | grep -E '^\| `' | cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`')
