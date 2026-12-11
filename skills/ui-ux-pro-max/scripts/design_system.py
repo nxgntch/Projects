@@ -208,11 +208,12 @@ def _pattern_is_landing(pattern_row: dict, fallback_name: str = "") -> bool:
 _DARK_QUERY_RE = re.compile(
     r"(?<!\w)(?:dark(?![\s-]+patterns?(?!\w))|darkmode|night mode|midnight|oled|amoled)(?!\w)")
 
-# A light or dark theme request, and whether it is negated ("without dark mode").
+# A light or dark theme request, and whether it is negated ("without dark mode", "dark mode not needed").
 _THEME_QUERY_RE = re.compile(
-    r"\b(?:(?P<negated>no|not|without|avoid)\s+(?:(?:use|using|a)\s+)?)?"
+    r"\b(?:(?P<negated>no|not|without|avoid|don['’]?t)\s+(?:(?:use|using|want|need|a|the|any)\s+)*)?"
     r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
-    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b",
+    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b"
+    r"(?P<negated_after>\s+(?:is\s+not|isn['’]?t|not)\s+(?:needed|wanted|required))?",
     re.IGNORECASE,
 )
 
@@ -274,8 +275,12 @@ def _style_is_dark_primary(style: dict) -> bool:
     return False
 
 
+def _is_negated(match) -> bool:
+    return bool(match["negated"] or match["negated_after"])
+
+
 def _is_negated_dark(match) -> bool:
-    return bool(match["negated"]) and not match["light"]
+    return _is_negated(match) and not match["light"]
 
 
 def _strip_negated_dark(query: str) -> str:
@@ -292,10 +297,11 @@ def _query_wants_dark(query: str) -> bool:
 
 
 def _light_mode_search_query(query: str):
-    """Separate an explicit light-only request from the product search terms (None when there is none)."""
+    """Separate an explicit light-only request ("light mode", "without dark mode") from the product search terms (None when there is none)."""
     query = query or ""
-    requests = [match for match in _THEME_QUERY_RE.finditer(query) if not match["negated"]]
-    if not requests or any(not match["light"] for match in requests):
+    # Light unless negated, dark when negated: each match asks for light (True) or dark (False).
+    requests = [bool(match["light"]) != _is_negated(match) for match in _THEME_QUERY_RE.finditer(query)]
+    if not requests or not all(requests):
         return None
     return _THEME_QUERY_RE.sub(" ", query).strip()
 
