@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1455 nodes · 2785 edges · 97 communities (86 shown, 11 thin omitted)
+- 1455 nodes · 2786 edges · 97 communities (86 shown, 11 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 144 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `878be196`
+- Built from commit: `539caf3c`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -80,7 +80,7 @@
 - dispatching-parallel-agents skill
 - using-git-worktrees skill
 - subagent-driven-development skill
-- ui-ux-pro-max markdown output (generate_design_system, format_markdown)
+- ui-ux-pro-max entry point and markdown output (generate_design_system)
 - using-superpowers skill
 - Orchestrator
 - planning-with-files skill (ledger-append.sh)
@@ -280,7 +280,7 @@ Cohesion: 0.16
 Nodes (12): scaffold.sh script, verification-gate-unmodified case config, scaffold.sh script, hooks_record(), reply(), reset_asks(), superpowers-session-start.sh script, sync_start() (+4 more)
 
 ### Community 27 - "ui-ux-pro-max query mode parsing (dark, light, app shell)"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (10): _is_negated(), _is_negated_dark(), _light_mode_search_query(), _matches_phrase(), _query_wants_app_shell(), _query_wants_dark(), _resolve_color_mode(), _strip_negated_dark() (+2 more)
 
 ### Community 28 - "Orchestrator Workers and Tools"
@@ -423,7 +423,7 @@ Nodes (5): using-git-worktrees skill, Verify worktree directory is git-ignored, 
 Cohesion: 0.32
 Nodes (7): Continuous execution, no check-ins, Final review: rule on Declined to judge, re-grade by effect, Finish: Rulings I made list, delete workspace, Five stop conditions, SDD progress ledger, sdd-workspace per-plan git-ignored directory, Run setup: isolated worktree, ledger identity line, task_plan pointer
 
-### Community 67 - "ui-ux-pro-max markdown output (generate_design_system, format_markdown)"
+### Community 67 - "ui-ux-pro-max entry point and markdown output (generate_design_system)"
 Cohesion: 0.25
 Nodes (4): _category_line(), format_markdown(), generate_design_system(), _mode_support_labels()
 
