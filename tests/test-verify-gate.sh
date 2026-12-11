@@ -435,10 +435,10 @@ done
 xs="$(for i in $(seq 4200); do printf 'git config -l core.worktree \\"\\" %d; ' "$i"; done)git commit -m x"
 s=${EPOCHREALTIME-}; s=${s/./}; o=$(run s109 verified "$xs"); [ "$o" = "{}" ] || fail "many config reads were refused: ${o:0:200}"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on 4200 distinct config reads"; }
-# 14000 git words in one part before a commit: commit detection scans each part once, not once per git.
-xs="echo$(printf ' git -C x%.0s' $(seq 14000)); git commit -m x"
-s=${EPOCHREALTIME-}; s=${s/./}; o=$(run s110 verified "$xs"); [ "$o" = "{}" ] || fail "14000 git words were refused: ${o:0:200}"
-[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on 14000 git words in one part"; }
+# 28000 git words in one part before a commit: commit detection scans each part once, not once per git.
+xs="echo$(printf ' git -C x%.0s' $(seq 28000)); git commit -m x"
+s=${EPOCHREALTIME-}; s=${s/./}; o=$(run s110 verified "$xs"); [ "$o" = "{}" ] || fail "28000 git words were refused: ${o:0:200}"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on 28000 git words in one part"; }
 # 60000 parts before a flag and a trailing backslash: the parts are split by tr, linear, not by a bash replacement.
 xs="$(printf 'x;%.0s' $(seq 60000))git commit -m x --no-verify \\\\"
 for c in "run s74 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$xs")" "skips the repo's git hooks"
