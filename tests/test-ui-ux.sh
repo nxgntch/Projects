@@ -198,13 +198,12 @@ out=$(sr "preconnect fonts"); has "$out" "**Domain:** ux"; has "$out" "Found:** 
 has "$(sr "touch target safe area")" "**Domain:** web"
 refuses sr modal -p Foo --domain ux
 refuses sr "x" --stack react --domain color
-# The data carries upstream's later rows: maps and GIS products, IME and form-error rules, Apple Native, ambient motion, Nuxt UI 4.12, PySide6.
+# The data carries upstream's later rows: maps and GIS products, IME and form-error rules, Apple Native, ambient motion, Nuxt UI 4.12.
 [ "$(dsj "web map for city parcels" | json '["design_system"]["category"]')" = "GIS / Web Map Dashboard" ] || fail "a web map query found no GIS product"
 [ "$(dsj "earth observation satellite imagery viewer" | json '["design_system"]["category"]')" = "Earth Observation / Satellite Imagery Viewer" ] || fail "a satellite imagery query found no Earth observation product"
 for q in "IME Composition Enter" "Map Attribution Visible" "Never Block Paste"; do has "$(sr "$q" --domain ux -n 1)" "**Issue:** $q"; done
 has "$(sr "apple native experience" --domain style -n 1)" "Apple Native Experience"
 has "$(sr "ambient continuous decoration" --domain gsap -n 1)" "Ambient / Continuous Decoration"
 has "$(sr "UApp" --stack nuxt-ui -n 1)" "nuxt-ui 4.12.0"
-has "$(sr "theme stylesheet" --stack pyside6-qss -n 1)" "pyside6-qss 6.12"
 [ ! -e skills/ui-ux-pro-max/scripts/__pycache__ ] || fail "the test left skills/ui-ux-pro-max/scripts/__pycache__"
 echo PASS

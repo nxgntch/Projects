@@ -245,6 +245,8 @@ done
 
 # The orchestrator's plan step reads writing-plans whole, so its task template names no test runner: a plan takes the project's own.
 ! grep -nE 'Run: `[^<]' skills/writing-plans/SKILL.md || fail "writing-plans' task template names a test runner; use a <placeholder>"
+# A skill doc runs a skill script through its interpreter: some unpackers strip exec bits (task-brief's comment). A Files list item only names it.
+! grep -rnE '`(\.\./[a-z-]+/)?scripts/[A-Za-z0-9_.-]+ [A-Z]' skills --include='*.md' | grep -vE ':[0-9]+:- `' || fail "a skill doc above runs a script without bash or sh"
 
 for p in $(git grep -ohE 'docs/[a-z]+/' -- README.md hooks/contract.md docs/README.md skills/brainstorming skills/writing-plans | sort -u); do
   [ "$p" = "$SPECS/" ] || [ "$p" = "$PLANS/" ] || fail "$p is neither paths.specs nor paths.plans"

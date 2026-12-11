@@ -48,7 +48,7 @@ tasks is the most expensive failure observed. Track progress in a ledger
 file, not only in todos: todos are a live view; the ledger is the record.
 
 - Each plan owns a workspace: at skill start, from the repo, run the subagent-driven-development skill's
-  `scripts/sdd-workspace PLAN_FILE` — it prints the plan's git-ignored directory
+  `bash scripts/sdd-workspace PLAN_FILE` — it prints the plan's git-ignored directory
   (`<repo-root>/.superpowers/sdd/<plan-basename>/`), home to every artifact
   for THIS plan: ledger, briefs, reports, review packages. Another plan's
   directory is never yours to read or write. Pass PLAN_FILE as an absolute

@@ -95,7 +95,7 @@ Domains, an example query for each, and when to pass `--domain` explicitly: [ref
 python3 -B scripts/search.py "<keyword>" --stack <stack>
 ```
 
-**Available stacks:** `react`, `nextjs`, `vue`, `svelte`, `astro`, `nuxtjs`, `nuxt-ui`, `angular`, `laravel`, `swiftui`, `react-native`, `flutter`, `jetpack-compose`, `html-tailwind`, `shadcn`, `threejs`, `javafx`, `wpf`, `winui`, `avalonia`, `uno`, `uwp`, `pyside6-qss`. Use the stack detected in Step 1.
+**Available stacks:** `react`, `nextjs`, `vue`, `svelte`, `astro`, `nuxtjs`, `nuxt-ui`, `angular`, `laravel`, `swiftui`, `react-native`, `flutter`, `jetpack-compose`, `html-tailwind`, `shadcn`, `threejs`, `javafx`, `wpf`, `winui`, `avalonia`, `uno`, `uwp`. Use the stack detected in Step 1.
 
 A worked example, `--design-system` output formats, and fixes for common problems: [references/search-guide.md](references/search-guide.md).
 
@@ -120,4 +120,4 @@ Tick the PRE-DELIVERY CHECKLIST that `--design-system` prints.
 - `LICENSE`: the upstream MIT license.
 
 Adapted from ui-ux-pro-max 2.15.0 by Next Level Builder (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT licensed (see LICENSE); search paths and description changed for this plugin.
-Synced to upstream main at 95b29e8 (2026-12-10) for its fixes and data rows; its RTL filter, preview page, token export, locale aliases and hex lookup are not taken.
+Synced to upstream main at 95b29e8 (2026-12-10) for its fixes and data rows; its RTL filter, preview page, token export, locale aliases and hex lookup are not taken, nor its PySide6 stack (most rows give the right code as Code Bad).

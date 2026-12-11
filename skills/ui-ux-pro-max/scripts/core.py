@@ -109,7 +109,6 @@ STACK_CONFIG = {
     "avalonia":         {"file": "stacks/avalonia.csv"},
     "uno":              {"file": "stacks/uno.csv"},
     "uwp":              {"file": "stacks/uwp.csv"},
-    "pyside6-qss":      {"file": "stacks/pyside6-qss.csv"},
 }
 
 # Common columns for all stacks
@@ -144,7 +143,6 @@ STACK_CURRENT_VERSIONS = {
     "javafx": (26,),
     "threejs": (0, 185),
     "laravel": (13,),
-    "pyside6-qss": (6, 12),
 }
 LEGACY_ONLY_STACKS = frozenset({"uwp"})
 _STACK_QUERY_NAMES = {
@@ -165,7 +163,6 @@ _STACK_QUERY_NAMES = {
     "winui": r"winui",
     "javafx": r"javafx",
     "threejs": r"three(?:\.js|js)?",
-    "pyside6-qss": r"(?:pyside6|pyqt6|qfluentwidgets|qt\s*qml)",
     "laravel": r"laravel",
 }
 

@@ -4,7 +4,7 @@
 # only if the command succeeded — append the completion line to the ledger.
 # A failing command records nothing: the task is not complete.
 #
-# Usage: task-done PLAN_FILE TASK_NUMBER BASE -- TEST_COMMAND [ARGS...]
+# Usage: task-done PLAN_FILE TASK_ID BASE -- TEST_COMMAND [ARGS...]
 #   BASE is the SHA task-start printed; the completion line records BASE..HEAD.
 # Exit: the test command's exit status; 2 for no commits since BASE (unless the
 # ledger has a "Task N: Ruling:" line) or uncommitted tracked changes; 3 when the
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 if [ $# -lt 5 ] || [ "$4" != "--" ]; then
-  echo "usage: task-done PLAN_FILE TASK_NUMBER BASE -- TEST_COMMAND [ARGS...]" >&2
+  echo "usage: task-done PLAN_FILE TASK_ID BASE -- TEST_COMMAND [ARGS...]" >&2
   exit 2
 fi
 
