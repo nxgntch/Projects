@@ -65,7 +65,7 @@ For recursive or hyperparameter work:
 
 - persist every run to a ledger;
 - compare against the prior accepted winner, not only the previous run;
-- keep a holdout or replay check; it is regression evidence, not an independent generalization check, so also keep independent acceptance cases where feasible, with their answers hidden from the search;
+- keep a holdout or replay check; a known replay check is regression evidence, not an independent generalization check, so also keep independent acceptance cases where feasible, with their answers hidden from the search;
 - once acceptance feedback informs further tuning, those cases become development evidence: get fresh independent cases for final acceptance;
 - stop when improvement is within noise, correctness or another hard constraint fails, cost exceeds the budget, or the search starts changing more variables than it can explain; keep the prior accepted winner and report the gap;
 - stop optional search once the requested goal is met.
