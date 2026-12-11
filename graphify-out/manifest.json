@@ -306,10 +306,10 @@
     "semantic_hash": "0faee5a45afc1d91588d96f4c5d7d253"
   },
   "skills/subagent-driven-development/scripts/task-brief": {
-    "mtime": 1796964287.598136,
-    "seen": 1796964309.5755095,
-    "ast_hash": "208d8fc9abcc10101f08325671760073",
-    "semantic_hash": "208d8fc9abcc10101f08325671760073"
+    "mtime": 1796964406.6113498,
+    "seen": 1796964422.639785,
+    "ast_hash": "1905f12cfcf608e461adbdb6a66006a2",
+    "semantic_hash": "1905f12cfcf608e461adbdb6a66006a2"
   },
   "skills/systematic-debugging/scripts/find-polluter.sh": {
     "mtime": 1796942373.647241,
@@ -906,10 +906,10 @@
     "semantic_hash": "fcf46db74349f212214ec1ebb471d4c9"
   },
   "tests/test-sdd.sh": {
-    "mtime": 1796964281.936352,
-    "seen": 1796964309.575555,
-    "ast_hash": "5aed8d2a25b69eaf0f14171e6fdf79af",
-    "semantic_hash": "5aed8d2a25b69eaf0f14171e6fdf79af"
+    "mtime": 1796964402.0463622,
+    "seen": 1796964422.6398184,
+    "ast_hash": "54552cf9e89b52649acb00f05892cfb2",
+    "semantic_hash": "54552cf9e89b52649acb00f05892cfb2"
   },
   "skills/task-observer/scripts/checkpoint.sh": {
     "mtime": 1796942373.6474934,
