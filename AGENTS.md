@@ -78,4 +78,4 @@ Write in the imperative; `###` parts are allowed in any section. The description
 3. Copy in only Markdown, bash or Python that passes the upstream-reach check. Anything with its own runtime, worker or network calls stays a separate plugin, covered by a README section.
 4. Run each command the copied skills give and test their claims, as above; fix or cut what fails.
 5. Rewrite each imported `SKILL.md` into the Skill format above, with its inventory and compare.
-6. Add its owner to `checks.upstreamOwners`, credit the source (check its trademark or naming policy first; a protected name gets a neutral skill name credited as "adapted from"), and bump `plugin.version` when shipped files change.
+6. Add its owner to `checks.upstreamOwners`, record the upstream commit you compared against in the README Source table's Reviewed through column (update it on every re-sync), credit the source (check its trademark or naming policy first; a protected name gets a neutral skill name credited as "adapted from"), and bump `plugin.version` when shipped files change.
