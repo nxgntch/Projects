@@ -50,9 +50,9 @@ big=$(printf ' \\"a\\"%.0s' $(seq 20000)); s=${EPOCHREALTIME-}; s=${s/./}
 # A commit with that many quoted words: its quotes are paired in one pass.
 s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$big")" = "{}" ] || fail "the gate refused a long commit"
 [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on a commit with 20000 quoted words"; }
-# And with 10000 escaped quotes outside quotes (\"a\"), none of which opens a span.
-esc=$(printf ' \\\\\\"a\\\\\\"%.0s' $(seq 10000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$esc")" = "{}" ] || fail "the gate refused a commit with escaped quotes"
-[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on a commit with 10000 escaped quotes"; }
+# And with 12000 escaped quotes outside quotes (\"a\"), none of which opens a span.
+esc=$(printf ' \\\\\\"a\\\\\\"%.0s' $(seq 12000)); s=${EPOCHREALTIME-}; s=${s/./}; [ "$(run s17 verified "git commit -m x$esc")" = "{}" ] || fail "the gate refused a commit with escaped quotes"
+[ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on a commit with 12000 escaped quotes"; }
 # Both again with a non-ASCII letter in a UTF-8 locale (most machines), where bash's pattern replacement took tens of seconds.
 if [ -n "$s" ] && utf8=$(locale -a 2>/dev/null | grep -im1 'utf-\{0,1\}8$'); then
   for c in "echo$big é" "git commit -m x$big é"; do s=${EPOCHREALTIME/./}
@@ -450,8 +450,8 @@ x="echo $ea; git commit -m x --no-verify; echo \\\\"; for c in "run s78 verified
   s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
   [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on 60000 escapes: $c ${x: -12}"; }
 done
-# About 90 KB of redirect pairs, or 120 KB of short lines, ending in a lone backslash: the replacements run before the copies are made, lines turn into ; after repeats are dropped.
-for x in "git commit -m x --no-verify; echo $(printf '>&%.0s' $(seq 45000)) \\\\" "git commit -m x --no-verify $(printf 'a\\n%.0s' $(seq 60000))\\\\"; do
+# About 90 KB of redirect pairs, or 160 KB of short lines, ending in a lone backslash: the replacements run before the copies are made, lines turn into ; after repeats are dropped.
+for x in "git commit -m x --no-verify; echo $(printf '>&%.0s' $(seq 45000)) \\\\" "git commit -m x --no-verify $(printf 'a\\n%.0s' $(seq 80000))\\\\"; do
   for c in "run s76 verified" "hcmd h1"; do s=${EPOCHREALTIME-}; s=${s/./}; has "$($c "$x")" "skips the repo's git hooks"
     [ -z "$s" ] || { ms=$(( (${EPOCHREALTIME/./} - s) / 1000 )); [ "$ms" -lt "$limit_ms" ] || fail "verify-gate took ${ms}ms on many of ${x:27:9}: $c"; }
 done; done
