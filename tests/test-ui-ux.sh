@@ -114,15 +114,16 @@ for r in csv.DictReader(open(sys.argv[1] + "/../data/ui-reasoning.csv", encoding
     parse_decision_rules(r["Decision_Rules"])
 PY
 
+light() { python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$1"; }
+dark() { [[ $1 =~ ^#[0-9A-Fa-f]{6}$ ]] && ! light "$1"; }   # a missing or malformed colour is neither
 # A bare "dark" asks for a dark theme, "dark patterns" does not.
 d=$(dsj "saas dashboard dark")
-[ "$(echo "$d" | json '["design_system"]["colors"]["background"]')" != "#F8FAFC" ] || fail "'saas dashboard dark' kept a light background"
+dark "$(echo "$d" | json '["design_system"]["colors"]["background"]')" || fail "'saas dashboard dark' kept a light background"
 lacks "$d" "Dark mode by default"
 bg=$(dsj "ecommerce without dark patterns" | json '["design_system"]["colors"]["background"]')
-light() { python3 -I -c 'import sys;c=sys.argv[1].lstrip("#");f=lambda v:(v/255/12.92) if v/255<=.03928 else ((v/255+.055)/1.055)**2.4;r,g,b=[f(int(c[i:i+2],16)) for i in (0,2,4)];sys.exit(0 if .2126*r+.7152*g+.0722*b>.18 else 1)' "$1"; }
 light "$bg" || fail "'dark patterns' switched to a dark background ($bg)"
 # "without dark mode" asks for light even where the product defaults to dark, and an explicit light mode gets light surfaces and a style that suits them.
-for q in "saas dashboard without dark mode" "fintech app light mode" "admin dashboard without dark mode" "admin dashboard, dark mode not needed" "saas dashboard doesn't need dark mode"; do
+for q in "saas dashboard without dark mode" "fintech app light mode" "admin dashboard without dark mode" "admin dashboard, dark mode not needed" "saas dashboard doesn't need dark mode" "light theme with dark mode toggle" "light theme with toggle for dark mode" "saas dashboard, light/dark mode toggle" "light theme with dark mode switcher" "best app ever without dark mode" "saas dashboard with a toggle between light and dark mode"; do
   d=$(dsj "$q"); bg=$(echo "$d" | json '["design_system"]["colors"]["background"]')
   light "$bg" || fail "'$q' got a dark background ($bg)"
   [ "$(echo "$d" | json '["design_system"]["style"]["light_mode"]')" != not-recommended ] || fail "'$q' got a style not meant for light mode"
@@ -130,7 +131,7 @@ done
 # Asking to keep dark mode, or a dark app that needs no toggle, keeps a dark background.
 for q in "music app, never skip dark mode" "dark music player app, dark mode toggle not needed"; do
   bg=$(dsj "$q" | json '["design_system"]["colors"]["background"]')
-  ! light "$bg" || fail "'$q' got a light background ($bg)"
+  dark "$bg" || fail "'$q' got a light background ($bg)"
 done
 # A dense internal tool gets an app shell, not a landing pattern or a blur style; a marketing page keeps its landing pattern.
 shell() { d=$(dsj "$@"); has "$(echo "$d" | json '["design_system"]["pattern"]["name"]')" "App Shell"; lacks "$(echo "$d" | json '["design_system"]["style"]["name"]')" "Glass"; }
@@ -143,11 +144,11 @@ python3 -I -B - "${S%/*}" <<'PY' || fail "a query was read the wrong way as aski
 import sys
 sys.path.insert(0, sys.argv[1])
 from design_system import _query_wants_dark as w, _light_mode_search_query as l
-bad = [q for q in ("dark", "oled app", "AMOLED black banking dashboard", "night mode", "midnight blue", "darkmode toggle", "saas dark mode toggle", "dark mode support", "saas dashboard, don't skip dark mode", "banking app, do not skip dark mode support", "music app, never skip dark mode", "must not skip dark mode", "saas dont skip dark mode", "saas doesnt skip dark mode", "saas wont skip dark mode", "saas don't\tskip dark mode") if not w(q)]
-bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights", "saas without dark mode", "no dark theme", "saas don't use dark mode", "saas dont want dark mode", "saas without the dark mode", "saas without any dark mode", "saas dark mode not needed", "saas doesn't need dark mode", "saas doesnt need dark mode", "saas no need for dark mode", "saas won't need dark mode", "saas skip dark mode", "saas never dark mode", "saas dark mode toggle not needed", "saas dark mode is not necessary", "saas dark mode: not needed", "saas dark mode not necessary", "saas does not need dark mode", "saas dark mode isn't needed", "fintech payment no dark mode") if w(q)]
-bad += [q for q in ("light theme with dark mode toggle", "saas dashboard, don't skip dark mode", "banking app, do not skip dark mode support", "music app, never skip dark mode", "must not skip dark mode", "saas dont skip dark mode", "dark music player app, dark mode toggle not needed") if l(q) is not None]
+bad = [q for q in ("dark", "oled app", "AMOLED black banking dashboard", "night mode", "midnight blue", "darkmode toggle", "saas dark mode toggle", "dark mode support", "saas dashboard, don't skip dark mode", "banking app, do not skip dark mode support", "music app, never skip dark mode", "must not skip dark mode", "saas dont skip dark mode", "saas doesnt skip dark mode", "saas wont skip dark mode", "saas don't\tskip dark mode", "saas don't  skip dark mode", "saas don't ever skip dark mode", "saas never ever skip dark mode", "saas dark mode switch", "saas don't ever avoid dark mode") if not w(q)]
+bad += [q for q in ("water-cooled pc shop", "no dark-patterns", "avoid dark patterns", "darker", "fondled", "midnights", "saas without dark mode", "no dark theme", "saas don't use dark mode", "saas dont want dark mode", "saas without the dark mode", "saas without any dark mode", "saas dark mode not needed", "saas doesn't need dark mode", "saas doesnt need dark mode", "saas no need for dark mode", "saas won't need dark mode", "saas skip dark mode", "saas never dark mode", "saas dark mode toggle not needed", "saas dark mode is not necessary", "saas dark mode: not needed", "saas dark mode not necessary", "saas does not need dark mode", "saas dark mode isn't needed", "fintech payment no dark mode", "saas however skip dark mode", "clean saas dashboard however don't use dark mode", "saas don't ever use dark mode", "saas never ever use dark mode", "saas do not ever want dark mode", "best app ever without dark mode", "best timer ever no dark mode", "cleanest saas ever avoid dark mode", "coolest app ever never dark mode") if w(q)]
+bad += [q for q in ("saas dashboard, don't skip dark mode", "banking app, do not skip dark mode support", "music app, never skip dark mode", "must not skip dark mode", "saas dont skip dark mode", "dark music player app, dark mode toggle not needed", "saas don't  skip dark mode", "saas don't ever skip dark mode", "saas never ever skip dark mode", "saas dark mode switch", "light and dark modes", "light theme app, switch to dark mode", "dark music app, light and dark mode toggle", "light/dark mode", "light or dark mode", "light theme app, switches to dark mode at night", "dark music app, light or dark mode toggle", "light theme app, switching to dark mode at night", "dark music app, toggle between light and dark mode", "light-dark mode") if l(q) is not None]
 # An explicit light phrase still forces light beside a stray dark word.
-bad += [q for q in ("light theme with dark sidebar",) if l(q) is None]
+bad += [q for q in ("light theme with dark sidebar", "light theme with dark mode toggle", "light theme with dark mode toggles", "light theme with dark mode switch", "light theme with toggle for dark mode", "light and dark mode toggle", "light and dark mode toggles", "light and dark mode switch", "saas, light and dark mode toggle not needed", "saas dashboard, light/dark mode toggle", "banking dashboard, light or dark mode toggle", "light theme with toggles for dark mode", "light theme with switch for dark mode", "light theme with dark mode switcher", "light theme with dark mode switches", "app with a toggle for light and dark mode", "saas dashboard with a toggle between light and dark mode", "light theme with toggle between light and dark mode", "switch between light and dark modes", "light theme with switcher for dark mode", "light theme with toggle for the dark mode", "light theme with dark mode switchers", "light theme with dark mode toggling", "light and dark ui toggle", "light-dark mode toggle", "light vs dark mode toggle") if l(q) is None]
 sys.exit(print("misread:", bad) or 1 if bad else 0)
 PY
 
