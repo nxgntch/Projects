@@ -214,7 +214,7 @@ _TOGGLE_WORD = r"(?:toggl(?:es?|ers?|ing|ed|e?able)|switch(?:es|ers?|ing|able)?)
 # A light or dark theme request, and whether it is negated ("without dark mode", "dark mode not needed").
 _THEME_QUERY_RE = re.compile(
     r"\b(?:(?<!n't\s)(?<!n’t\s)(?<!dont\s)(?<!doesnt\s)(?<!wont\s)(?<!not\s)(?<!never\s)(?<!n't\sever\s)(?<!n’t\sever\s)(?<!dont\sever\s)(?<!doesnt\sever\s)(?<!wont\sever\s)(?<!not\sever\s)(?<!never\sever\s)(?P<negated>no|not|never|skip|without|avoid|don['’]?t|doesn['’]?t|won['’]?t)\s+(?:(?:use|using|want|need|for|a|the|any|ever)\s+)*)?"
-    r"(?P<toggle_pre>" + _TOGGLE_WORD + r"(?:\s+(?:for|between)\s+(?:(?:the|a)\s+)?|\s*[(:]\s*|\s+))?"
+    r"(?P<toggle_pre>" + _TOGGLE_WORD + r"(?:\s+(?:for|between)\s+(?:(?:the|a)\s+)?|\s*[(:]\s*|\s+)|switch(?:es|ing)\s+(?:to|into)\s+)?"
     r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|(?P<both>(?:light(?:\s+(?:and|&|or|vs\.?|versus)\s+|\s*[/-]\s*)dark|dark(?:\s+(?:and|&|or|vs\.?|versus)\s+|\s*[/-]\s*)light)[\s-]*(?:modes?|themes?|ui)(?(toggle_pre)|(?=,?\s+(?:with\s+(?:an?\s+)?)?" + _TOGGLE_WORD + r"\b)))|"
     r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b(?P<toggle>\s+" + _TOGGLE_WORD + r"\b)?"
     r"(?P<negated_after>(?:\s+support)?:?\s+(?:is\s+not|isn['’]?t|not)\s+(?:needed|wanted|required|necessary))?",
