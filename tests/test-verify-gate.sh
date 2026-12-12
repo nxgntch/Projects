@@ -46,7 +46,8 @@ has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
 limit_ms=$(python3 -I -c 'import json,sys; print(int(next(h["timeout"] for m in json.load(sys.stdin)["hooks"]["PreToolUse"] for h in m["hooks"] if "verify-gate.sh" in h["command"]) * 900))' < hooks/hooks.json)
 # cpu CMD...: runs CMD here with stdout in $T/out, and sets ms to its user+sys CPU (digits only, so a decimal comma works too).
 cpu() { local TIMEFORMAT='%3U %3S' u s; { time "$@" >"$T/out" 2>&3; } 3>&2 2>"$T/cpu"; read -r u s <"$T/cpu"; ms=$(( 10#${u//[!0-9]/} + 10#${s//[!0-9]/} )); }
-cpu bash -c 'i=0; while ((i<300000)); do ((i++)); done'; [ "$ms" -gt 100 ] || fail "a busy loop read ${ms}ms of CPU: this bash or OS reports no child CPU time, so every timing check would pass"
+busy() { bash -c 'i=0; while ((i<300000)); do ((i++)); done'; }; canary() { printf x | busy; }  # as deep as run | gate
+cpu canary; [ "$ms" -gt 100 ] || fail "a busy loop read ${ms}ms of CPU: this bash or OS reports no child CPU time, so every timing check would pass"
 big=$(printf ' \\"a\\"%.0s' $(seq 20000))
 cpu run s16 plain "echo$big"; [ "$(<"$T/out")" = "{}" ] || fail "the gate refused a long echo"
 [ "$ms" -lt "$limit_ms" ] || fail "verify-gate used ${ms}ms of CPU on a command that commits nothing"
