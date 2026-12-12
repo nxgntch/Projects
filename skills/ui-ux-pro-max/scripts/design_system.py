@@ -213,7 +213,7 @@ _TOGGLE_WORD = r"(?:toggl(?:es?|ers?|ing|ed|e?able)|switch(?:es|ers?|ing|able)?)
 
 # A double negative asks for what follows: "don't skip", "never, ever avoid", "don't you ever skip" ("want no" has no apostrophe, so stays a negation).
 _DOUBLE_NEGATIVE_RE = re.compile(
-    r"\b(?:\w+n['’]t|dont|doesnt|wont|cannot|not|never)(?:,?\s+(?:you\s+)?ever|\s+even)*,?\s+(?:no|not|never|skip|without|avoid)\b",
+    r"\b(?:\w+n['’]t|dont|doesnt|wont|cannot|not|never)(?:,?\s+(?:you\s+)?ever|\s+even)*\s+(?:no|not|never|skip|without|avoid)\b",
     re.IGNORECASE,
 )
 

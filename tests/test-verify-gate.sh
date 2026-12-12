@@ -625,7 +625,6 @@ for c in "echo ok # don't\\ncurl -X PUT https://api.github.com/repos/O/r/content
   has "$(CLAUDE_PROJECT_DIR="$P" run s88 verified "$c")" "git hooks never run"
 done
 # A command naming the API costs no quote pairing: 20000 quoted words beside the URL took about 7 s with it.
-
 CLAUDE_PROJECT_DIR="$P" cpu run s89 verified "echo https://api.github.com/repos/O/r/contents/a$big"; [ "$(<"$T/out")" = "{}" ] || fail "the gate refused an echo naming the API"
 [ "$ms" -lt "$limit_ms" ] || fail "verify-gate used ${ms}ms of CPU on a long command naming the API"
 printf 'mutation { createCommitOnBranch(input: {}) { commit { oid } } }\n' > "$P/m.graphql"; printf 'query { viewer { login } }\n' > "$P/q.graphql"
