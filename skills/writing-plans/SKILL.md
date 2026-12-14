@@ -167,18 +167,18 @@ Rule 2 names both ways a step goes wrong.
 
 ### Execution handoff
 
-After saving and self-reviewing, link the plan for your human partner. If
-they already explicitly chose an execution method, ask only for review, wait
-for it before implementation, then use that method. Otherwise ask them to
-review and choose a method before implementation.
+After saving and self-reviewing, link the plan for your human partner. Without
+a go-ahead (below), if they already explicitly chose an execution method, ask
+only for review, wait for it before implementation, then use that method;
+otherwise ask them to review and choose a method before implementation.
 
 A go-ahead that names no task ("fix all", "begin", or a request that already
 says to start once the plan exists) covers the plan's routine tasks: link the
-plan and start them, with the method you would recommend, without waiting for
-review. It never covers a task that removes or replaces a safeguard or rule
-your human partner chose, or one you flagged as needing their OK. Ask about
-that task by name, in one line, before implementing it; build the rest
-meanwhile.
+plan and start them, with the method they chose, else the one you would
+recommend, without waiting for review. It never covers a task that removes or
+replaces a safeguard or rule your human partner chose, or one you flagged as
+needing their OK. Ask about that task by name, in one line, before
+implementing it; build the rest meanwhile.
 
 If the plan's path is git-ignored (`git check-ignore -q <path>` exits 0) and
 the workspace is discarded when the session ends (a cloud session:

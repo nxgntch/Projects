@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # task-observer hooks. Always exits 0: a hook must never stop a session.
 #   observe.sh status          session start: one line on the log's review state, or nothing
-#   observe.sh skill claude   after a Skill call (hook JSON on stdin): the skill's open observations, else {}
+#   observe.sh skill claude    after a Skill call (hook JSON on stdin): the skill's open observations, else {}
 #   observe.sh gate            before a Skill call (hook JSON on stdin): once a session, deny another skill until
 #                              task-observer loads
 #   observe.sh stop [claude]   Stop (hook JSON on stdin): once a session, block when the reply mentions an
