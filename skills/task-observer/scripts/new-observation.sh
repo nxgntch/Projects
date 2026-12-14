@@ -34,7 +34,7 @@ if [ -z "$slug" ]; then
   echo "usage: new-observation.sh <slug>  (log root: PWF_OBSERVE_ROOT)" >&2; exit 1
 fi
 case $slug in
-  (*[!a-z0-9-]*|-*|*-|*--*|"")
+  (*[!a-z0-9-]*|-*|*-|*--*)
     echo "slug must be kebab-case (a-z, 0-9, single hyphens): got '$slug'" >&2; exit 1 ;;
 esac
 case $slug in

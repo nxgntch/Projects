@@ -44,7 +44,7 @@ fi
 
 # Validate phase number is a positive integer.
 case "${PHASE_NUM}" in
-    ''|*[!0-9]*)
+    *[!0-9]*)
         printf "[phase-status] phase number must be a positive integer, got '%s'.\n" "${PHASE_NUM}" >&2
         exit 1
         ;;
@@ -78,7 +78,7 @@ LOCK_TOKEN=""
 LOCK_ACQUIRED=0
 
 release_lock() {
-    if [ "${LOCK_ACQUIRED}" -ne 1 ] || [ -z "${LOCK_TOKEN}" ]; then
+    if [ "${LOCK_ACQUIRED}" -ne 1 ]; then
         return 0
     fi
     owner_file="${LOCK_DIR}/.owner"

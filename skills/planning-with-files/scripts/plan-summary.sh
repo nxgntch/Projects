@@ -35,7 +35,7 @@ awk -v counts="$COUNTS" -v why="$UNTICKED_WHY" "${PHASE_AWK}"'
             print ""
             print "## Decisions Made (last 3)"
             print dhdr
-            if (dsep != "") print dsep
+            print dsep
             s = dn - 2; if (s < 1) s = 1
             for (i = s; i <= dn; i++) print drow[i]
         }

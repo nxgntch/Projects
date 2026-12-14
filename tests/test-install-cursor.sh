@@ -5,7 +5,7 @@
 . "$(dirname "$0")/lib.bash"
 mkdir -p "$HOME/.cursor" "$HOME/other-plugin/hooks"; touch "$HOME/other-plugin/hooks/stop.sh"
 OTHER="bash \"$HOME/other-plugin/hooks/stop.sh\""
-echo '{"version":1,"hooks":{"stop":[{"command":"echo foreign"},{"command":"bash \"'"$HOME"'/other-plugin/hooks/stop.sh\""},{"command":"bash \"/old/clone/hooks/stop.sh\""}]}}' > "$HOME/.cursor/hooks.json"
+echo '{"version":1,"hooks":{"stop":[{"command":"echo foreign"},{"command":"bash \"'"$HOME"'/other-plugin/hooks/stop.sh\""},{"command":"bash \"/old/clone/hooks/stop.sh\""}],"postToolUse":[{"command":"bash \"'"$ROOT"'/hooks/observe.sh\" skill","matcher":"Skill"}]}}' > "$HOME/.cursor/hooks.json"
 mkdir -p "$HOME/.cursor/skills"; ln -s /old/clone/skills/gone "$HOME/.cursor/skills/gone"
 mkdir -p "$HOME/other/brainstorming"; ln -s "$HOME/other/brainstorming" "$HOME/.cursor/skills/brainstorming"
 ln -s /nonexistent/myskill "$HOME/.cursor/skills/myskill"
@@ -21,6 +21,7 @@ assert "echo foreign" in cmds and sys.argv[3] in cmds, cmds
 for s in set(sys.argv[4:]):  # one entry per config row, so a script with two rows (observe.sh) has two
     assert sum(f"{root}/hooks/{s}" in c for c in cmds)==sys.argv[4:].count(s), (s,cmds)
 assert not any("/old/clone/" in c for c in cmds), cmds
+assert not any(e.get("matcher") == "Skill" for v in h.values() for e in v), h  # Cursor has no Skill tool: an old Skill hook goes too
 PY
 [ ! -L "$HOME/.cursor/skills/gone" ]
 [ "$(readlink -f "$HOME/.cursor/skills/ponytail")" = "$ROOT/skills/ponytail" ]
