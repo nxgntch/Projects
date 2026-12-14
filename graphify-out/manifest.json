@@ -450,10 +450,10 @@
     "semantic_hash": "a373e37bab701c02e786b55e1f9d661c"
   },
   "tests/test-ui-ux.sh": {
-    "mtime": 1797207901.5596712,
-    "seen": 1797207981.4309578,
-    "ast_hash": "27089c31aa108139096e1a9c7b500b0a",
-    "semantic_hash": "27089c31aa108139096e1a9c7b500b0a"
+    "mtime": 1797213157.6181426,
+    "seen": 1797213210.9068508,
+    "ast_hash": "eefee324d2e0fcbf9eccb94f03a2cd04",
+    "semantic_hash": "eefee324d2e0fcbf9eccb94f03a2cd04"
   },
   "CLAUDE.md": {
     "mtime": 1792074189.3056402,
