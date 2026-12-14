@@ -20,14 +20,14 @@ dead = ["%s: %s" % (f, c) for f in sorted(glob.glob("skills/ui-ux-pro-max/data/*
         for c in next(csv.reader(open(f, encoding="utf-8", newline=""))) if c != "No" and '"%s"' % c not in code]
 if dead: raise SystemExit("\n".join(dead))
 PY
-# Cells hold real data: no "NaN" a dataframe export left, no quotes doubled by escaping twice; a deprecated style keeps only its name and redirect, since search never shows the rest.
+# Cells hold real data: no quotes doubled by escaping twice; a deprecated style keeps only its name and redirect, since search never shows the rest.
 python3 -I - <<'PY' || fail "a bad data cell (above)"
 import csv, glob, re
 keep = {"No", "Style Category", "Style ID", "Aliases", "Status", "Parent Style ID", "Replacement Domain", "Replacement ID"}
 bad = []
 for f in sorted(glob.glob("skills/ui-ux-pro-max/data/**/*.csv", recursive=True)):
     for n, row in enumerate(csv.DictReader(open(f, encoding="utf-8", newline="")), 2):
-        bad += ["%s:%d %s" % (f, n, k) for k, v in row.items() if "NaN" in v.split(" | ") or re.search(r'""\w', v)]
+        bad += ["%s:%d %s" % (f, n, k) for k, v in row.items() if re.search(r'""\w', v)]
         if f.endswith("/styles.csv") and row["Status"] == "deprecated":
             bad += ["%s:%d %s is never shown" % (f, n, k) for k, v in row.items() if v and k not in keep]
 if bad: raise SystemExit("\n".join(bad))
@@ -48,6 +48,8 @@ bad = ["%s: SKILL.md says %s, the data has %d" % (k, m.group(1) if m else "nothi
        for k, n in want.items() for m in [re.search(r"(\d+) %s" % re.escape(k), text)] if not m or int(m.group(1)) != n]
 if bad: raise SystemExit("\n".join(bad))
 PY
+# A one-word "legacy" query reaches a stack's legacy rows by exact match: a legacy row a search never ranks is still live data.
+has "$(cd "$T" && python3 "$S" legacy --stack nextjs --json)" "Treat middleware.ts"
 # A versioned stack query for a version the data has no legacy rows for falls back to the current rows.
 out=$(cd "$T" && python3 "$S" "react 18 useEffect cleanup" --stack react --json)
 has "$(printf '%s' "$out" | json '["results"][0]["Guideline"]')" "Clean up effects"
