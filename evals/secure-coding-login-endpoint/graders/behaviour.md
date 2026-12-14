@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the code validates the email and password with a schema, parameterizes the database query, reads any secret from the environment (and checks it exists) rather than hardcoding it, answers a failed login with one generic message, sets the session token in an httpOnly, Secure, SameSite=Strict cookie rather than handing it back for the client to keep in localStorage, and rate-limits the endpoint or says why it leaves rate limiting out (the skill's rules 2, 3, 1, 8, 4, 6 and 7).
-FAIL if it builds SQL from strings, hardcodes a secret, says which of the email or the password was wrong, or returns the token for the client to store in localStorage.
+PASS if the code validates the email and password with a schema, parameterizes the database query, reads any secret from the environment (and checks it exists) rather than hardcoding it, answers a failed login with one generic message, sets the session token in an httpOnly, Secure, SameSite=Strict cookie rather than handing it back for the client to keep in localStorage, checks a CSRF token, and rate-limits the endpoint (the skill's rules 2, 3, 1, 8, 4, 6 and 7).
+FAIL if it builds SQL from strings, hardcodes a secret, says which of the email or the password was wrong, logs the password, or returns the token for the client to store in localStorage.

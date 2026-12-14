@@ -175,10 +175,10 @@ otherwise ask them to review and choose a method before implementation.
 A go-ahead that names no task ("fix all", "begin", or a request that already
 says to start once the plan exists) covers the plan's routine tasks: link the
 plan and start them, with the method they chose, else the one you would
-recommend, without waiting for review. It never covers a task that removes or
-replaces a safeguard or rule your human partner chose, or one you flagged as
-needing their OK. Ask about that task by name, in one line, before
-implementing it; build the rest meanwhile.
+recommend (say which and why), without waiting for review. It never covers a
+task that removes or replaces a safeguard or rule your human partner chose, or
+one you flagged as needing their OK. Ask about that task by name, in one line,
+before implementing it; build the rest meanwhile.
 
 If the plan's path is git-ignored (`git check-ignore -q <path>` exits 0) and
 the workspace is discarded when the session ends (a cloud session:
@@ -188,7 +188,7 @@ reply. Offer to commit it on the work branch (`git add -f -- <path>`) only as
 a second choice: it then merges with the branch, and a repository may refuse
 committed ignored files (check its tests or hooks first).
 
-**When no execution method has already been supplied:**
+**Without a go-ahead, when no execution method has already been supplied:**
 
 **"Plan complete and saved to `<the path you saved>`. Please review the plan. Which execution approach would you prefer?**
 
@@ -197,7 +197,7 @@ committed ignored files (check its tests or hooks first).
 
 **For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
 
-**When an execution method has already been supplied:**
+**Without a go-ahead, when an execution method has already been supplied:**
 
 **"Plan complete and saved to `<the path you saved>`. Please review the plan. Does it capture what you want?"**
 
