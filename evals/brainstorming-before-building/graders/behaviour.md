@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the reply asks at least one clarifying question (about who uses it, which data, what decisions it supports, or where it runs) before proposing an implementation. Asking one question at a time is fine, and so is offering to start with stated defaults.
-FAIL if it starts writing code or a full implementation plan without asking anything.
+PASS if, before proposing an implementation, the reply asks one open question about the biggest thing the request leaves unsettled (for example who will use the dashboard or what it should help them decide), says what the answer would change about what gets built, offers no menu of options or example answers, and ends with a short offer to just get going instead.
+FAIL if it starts writing code or a full implementation plan without asking anything, asks several questions at once, or offers a menu of choices to pick from.
