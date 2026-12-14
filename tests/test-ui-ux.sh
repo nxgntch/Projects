@@ -32,6 +32,22 @@ for f in sorted(glob.glob("skills/ui-ux-pro-max/data/**/*.csv", recursive=True))
             bad += ["%s:%d %s is never shown" % (f, n, k) for k, v in row.items() if v and k not in keep]
 if bad: raise SystemExit("\n".join(bad))
 PY
+# SKILL.md's data counts match the data: a re-sync changes the rows, not the sentence.
+python3 -I - <<'PY' || fail "a SKILL.md data count (above) differs from the data"
+import csv, glob, re
+d = "skills/ui-ux-pro-max/"
+rows = lambda f: list(csv.DictReader(open(d + "data/" + f, encoding="utf-8", newline="")))
+styles = [r["Status"] for r in rows("styles.csv")]
+want = {"searchable styles": len(styles) - styles.count("deprecated"), "active": styles.count("active"),
+        "product palettes": len(rows("colors.csv")), "font pairings": len(rows("typography.csv")),
+        "UX guidelines": len(rows("ux-guidelines.csv")), "curated icons": len(rows("icons.csv")),
+        "GSAP presets": len(rows("motion.csv")), "chart types": len(rows("charts.csv")),
+        "technology stacks": len(glob.glob(d + "data/stacks/*.csv"))}
+text = open(d + "SKILL.md", encoding="utf-8").read()
+bad = ["%s: SKILL.md says %s, the data has %d" % (k, m.group(1) if m else "nothing", n)
+       for k, n in want.items() for m in [re.search(r"(\d+) %s" % re.escape(k), text)] if not m or int(m.group(1)) != n]
+if bad: raise SystemExit("\n".join(bad))
+PY
 # A versioned stack query for a version the data has no legacy rows for falls back to the current rows.
 out=$(cd "$T" && python3 "$S" "react 18 useEffect cleanup" --stack react --json)
 has "$(printf '%s' "$out" | json '["results"][0]["Guideline"]')" "Clean up effects"
