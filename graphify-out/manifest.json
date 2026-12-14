@@ -876,10 +876,10 @@
     "semantic_hash": "b389e8d8d4d818bd4137a525ae16b1dc"
   },
   "skills/writing-plans/SKILL.md": {
-    "mtime": 1797277989.06824,
-    "seen": 1797278144.048578,
-    "ast_hash": "93fd2d4c746e05ef6da4b2e1b7ad6fd4",
-    "semantic_hash": "93fd2d4c746e05ef6da4b2e1b7ad6fd4"
+    "mtime": 1797288247.462768,
+    "seen": 1797288300.5419872,
+    "ast_hash": "a6de2aa9018f1cd84cb0deb1229cadb6",
+    "semantic_hash": "a6de2aa9018f1cd84cb0deb1229cadb6"
   },
   "tests/test-observe-sync.sh": {
     "mtime": 1796969531.9476552,
