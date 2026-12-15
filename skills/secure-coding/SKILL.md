@@ -18,7 +18,7 @@ Each area's checks. The FAIL and PASS code for rules 1–9 is in [references/pat
 <!-- Do not write a literal dollar-sign-N placeholder anywhere in this file: invoking this skill with arguments
      substitutes it away, so an SQL placeholder written that way renders as concatenated SQL -- the exact
      anti-pattern rule 3 warns against. Use "?" and name the Postgres form in prose. -->
-4. **Authentication and authorization:** tokens stored in httpOnly cookies (not localStorage); authorization checks before sensitive operations; Row Level Security enabled in Supabase; role-based access control implemented; session management secure.
+4. **Authentication and authorization:** passwords stored only as a slow, salted hash (Argon2id, scrypt or bcrypt) from a maintained library and checked with its verify call, never as plain text, encrypted or with a fast hash (MD5, SHA-*); tokens stored in httpOnly cookies (not localStorage); authorization checks before sensitive operations; Row Level Security enabled in Supabase; role-based access control implemented; session management secure.
 5. **XSS:** user-provided HTML sanitized; CSP headers configured, starting strict and loosened only with a documented removal plan (never default to `'unsafe-inline'` or `'unsafe-eval'`: they neutralize much of CSP's protection and are temporary compatibility debt); no unvalidated dynamic content rendering; React's built-in XSS protection used.
 6. **CSRF:** CSRF tokens on state-changing operations; SameSite=Strict on all cookies; double-submit cookie pattern implemented.
 7. **Rate limiting:** on all API endpoints; stricter limits on expensive operations; IP-based; user-based (authenticated).
@@ -46,6 +46,7 @@ Before ANY production deployment:
 - [ ] **SQL Injection**: All queries parameterized
 - [ ] **XSS**: User content sanitized
 - [ ] **CSRF**: Protection enabled
+- [ ] **Passwords**: Hashed with Argon2id, scrypt or bcrypt
 - [ ] **Authentication**: Proper token handling
 - [ ] **Authorization**: Role checks in place
 - [ ] **Rate Limiting**: Enabled on all endpoints

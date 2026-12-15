@@ -101,6 +101,18 @@ await db.query(
 ```
 ### 4. Authentication & Authorization
 
+#### Password Storage
+```typescript
+// FAIL: WRONG: plain text, or a fast hash (MD5, SHA-*)
+if (user.password === password) { /* ... */ }
+const hash = createHash('sha256').update(password).digest('hex')
+
+// PASS: CORRECT: a slow, salted hash (argon2's hash() defaults to Argon2id)
+import argon2 from 'argon2'
+const passwordHash = await argon2.hash(password)            // on signup: store this
+const ok = await argon2.verify(user.passwordHash, password) // on login
+```
+
 #### JWT Token Handling
 ```typescript
 // FAIL: WRONG: localStorage (vulnerable to XSS)
