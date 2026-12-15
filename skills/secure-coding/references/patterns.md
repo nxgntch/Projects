@@ -112,6 +112,16 @@ const hash = createHash('sha256').update(password).digest('hex')
 import * as argon2 from 'argon2'
 const passwordHash = await argon2.hash(password)            // on signup: store this
 const ok = await argon2.verify(user.passwordHash, password) // on login
+
+// PASS: CORRECT: Node's built-in scrypt, no dependency. It only derives: store the salt
+// with the hash and compare in constant time. N=2^17 needs a larger maxmem (the default throws).
+import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto'
+const scryptHash = (password: string, salt: Buffer) => new Promise<Buffer>((resolve, reject) =>
+  scrypt(password, salt, 64, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 ** 2 },
+    (err, key) => (err ? reject(err) : resolve(key))))
+const salt = randomBytes(16)
+const saltedHash = await scryptHash(password, salt)                                 // on signup: store salt and hash
+const matches = timingSafeEqual(await scryptHash(password, user.salt), user.passwordHash) // on login
 ```
 
 #### JWT Token Handling
