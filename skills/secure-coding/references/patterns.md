@@ -108,8 +108,8 @@ if (user.password === password) { /* ... */ }
 const hash = createHash('sha256').update(password).digest('hex')
 
 // PASS: CORRECT: a slow, salted hash (argon2's hash() defaults to Argon2id,
-// m=64 MiB, t=3, p=4: above OWASP's minimum; never lower it)
-import argon2 from 'argon2'
+// m=64 MiB, t=3, p=4: above OWASP's minimum; never lower it below that)
+import * as argon2 from 'argon2'
 const passwordHash = await argon2.hash(password)            // on signup: store this
 const ok = await argon2.verify(user.passwordHash, password) // on login
 ```
