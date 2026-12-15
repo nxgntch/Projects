@@ -18,7 +18,7 @@ Each area's checks. The FAIL and PASS code for rules 1–9 is in [references/pat
 <!-- Do not write a literal dollar-sign-N placeholder anywhere in this file: invoking this skill with arguments
      substitutes it away, so an SQL placeholder written that way renders as concatenated SQL -- the exact
      anti-pattern rule 3 warns against. Use "?" and name the Postgres form in prose. -->
-4. **Authentication and authorization:** passwords stored only as a slow, salted hash from a maintained library, at or above OWASP's minimum cost (Argon2id m=19 MiB, t=2, p=1; else scrypt N=2^17, r=8, p=1; bcrypt cost 10+, passwords at most 72 bytes, only on legacy systems; PBKDF2-HMAC-SHA-256 600,000+ iterations where FIPS-140 requires it or the framework's built-in hasher uses it), and checked with its verify (bcrypt: compare) call; never plain text, encryption or a fast hash (MD5, a single SHA-*); tokens stored in httpOnly cookies (not localStorage); authorization checks before sensitive operations; Row Level Security enabled in Supabase; role-based access control implemented; session management secure.
+4. **Authentication and authorization:** passwords stored only as a slow, salted hash from a maintained library, at or above OWASP's minimum cost (Argon2id m=19 MiB, t=2, p=1; else scrypt N=2^17, r=8, p=1; bcrypt cost 10+, passwords at most 72 bytes, only on legacy systems; PBKDF2-HMAC-SHA-256 600,000+ or HMAC-SHA-512 220,000+ iterations where FIPS-140 requires it or the framework's built-in hasher uses it; or an equal-strength row of OWASP's table for that algorithm, such as Argon2id m=46 MiB, t=1), and checked with its verify (bcrypt: compare) call; never plain text, encryption or a fast hash (MD5, a single SHA-*); tokens stored in httpOnly cookies (not localStorage); authorization checks before sensitive operations; Row Level Security enabled in Supabase; role-based access control implemented; session management secure.
 5. **XSS:** user-provided HTML sanitized; CSP headers configured, starting strict and loosened only with a documented removal plan (never default to `'unsafe-inline'` or `'unsafe-eval'`: they neutralize much of CSP's protection and are temporary compatibility debt); no unvalidated dynamic content rendering; React's built-in XSS protection used.
 6. **CSRF:** CSRF tokens on state-changing operations; SameSite=Strict on all cookies; double-submit cookie pattern implemented.
 7. **Rate limiting:** on all API endpoints; stricter limits on expensive operations; IP-based; user-based (authenticated).
@@ -46,7 +46,7 @@ Before ANY production deployment:
 - [ ] **SQL Injection**: All queries parameterized
 - [ ] **XSS**: User content sanitized
 - [ ] **CSRF**: Protection enabled
-- [ ] **Passwords**: Hashed with Argon2id, scrypt, bcrypt or PBKDF2 at OWASP's minimum cost or above
+- [ ] **Passwords**: Hashed with Argon2id, scrypt, bcrypt or PBKDF2 at OWASP's minimum cost or an equal-strength row of its table
 - [ ] **Authentication**: Proper token handling
 - [ ] **Authorization**: Role checks in place
 - [ ] **Rate Limiting**: Enabled on all endpoints
