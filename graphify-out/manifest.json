@@ -510,10 +510,10 @@
     "semantic_hash": "de3857b895caa1e39275492e8d32a93b"
   },
   "evals/README.md": {
-    "mtime": 1797446684.5309355,
-    "seen": 1797447205.7443123,
-    "ast_hash": "89c4fbb57cf045bb381bea552b72fa59",
-    "semantic_hash": "89c4fbb57cf045bb381bea552b72fa59"
+    "mtime": 1797447568.9973,
+    "seen": 1797447774.584647,
+    "ast_hash": "1fe5ed4f743bc33d3f9124461521267b",
+    "semantic_hash": "1fe5ed4f743bc33d3f9124461521267b"
   },
   "hooks/contract.md": {
     "mtime": 1793043767.720279,
@@ -576,16 +576,16 @@
     "semantic_hash": "b139664921da66ed927f05f45b2ee2d3"
   },
   "skills/dispatching-parallel-agents/SKILL.md": {
-    "mtime": 1797446684.528543,
-    "seen": 1797447205.744314,
-    "ast_hash": "22e41e0ea73afb911d749f8f2047b560",
-    "semantic_hash": "22e41e0ea73afb911d749f8f2047b560"
+    "mtime": 1797447568.9931962,
+    "seen": 1797447774.5846481,
+    "ast_hash": "e481f6f391a15a6a98d99ea589137d96",
+    "semantic_hash": "e481f6f391a15a6a98d99ea589137d96"
   },
   "skills/executing-plans/SKILL.md": {
-    "mtime": 1797446740.5339463,
-    "seen": 1797447205.7443156,
-    "ast_hash": "17ad06d75839fda61f09d9432d09d192",
-    "semantic_hash": "17ad06d75839fda61f09d9432d09d192"
+    "mtime": 1797447568.9921215,
+    "seen": 1797447774.5846493,
+    "ast_hash": "f90d05cdd66a2a177ca9d57327f4b797",
+    "semantic_hash": "f90d05cdd66a2a177ca9d57327f4b797"
   },
   "skills/executing-plans/references/example-workflow.md": {
     "mtime": 1793776455.045328,
@@ -810,10 +810,10 @@
     "semantic_hash": "70cf90eef721113b1cbf9bb5d54f3061"
   },
   "skills/test-driven-development/writing-good-tests.md": {
-    "mtime": 1797446684.5281088,
-    "seen": 1797447205.7443256,
-    "ast_hash": "468a1928f2bb6acc17a37c69eeedbf52",
-    "semantic_hash": "468a1928f2bb6acc17a37c69eeedbf52"
+    "mtime": 1797447568.9927263,
+    "seen": 1797447774.584651,
+    "ast_hash": "e1e9de65b298522056a43c4ecc97221f",
+    "semantic_hash": "e1e9de65b298522056a43c4ecc97221f"
   },
   "skills/ui-ux-pro-max/SKILL.md": {
     "mtime": 1797207907.0458236,
@@ -996,10 +996,10 @@
     "semantic_hash": "8cb5edeb18c756f08c01b0ce584ae957"
   },
   ".githooks/review.md": {
-    "mtime": 1797446684.5310948,
-    "seen": 1797447205.7443109,
-    "ast_hash": "717f4e27dc3637f00510c320f1c49f2a",
-    "semantic_hash": "717f4e27dc3637f00510c320f1c49f2a"
+    "mtime": 1797447568.991789,
+    "seen": 1797447774.584645,
+    "ast_hash": "f5df5e9be8b1fac3cf9645b69ba70945",
+    "semantic_hash": "f5df5e9be8b1fac3cf9645b69ba70945"
   },
   ".githooks/pre-commit": {
     "mtime": 1796969531.924985,
