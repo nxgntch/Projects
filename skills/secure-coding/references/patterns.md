@@ -124,8 +124,9 @@ const scryptHash = (password: string, salt: Buffer) => new Promise<Buffer>((reso
 const salt = randomBytes(16)
 const saltedHash = await scryptHash(password, salt)                                 // on signup: store salt and hash
 const DUMMY_SALT = randomBytes(16), DUMMY_SCRYPT_HASH = await scryptHash(randomBytes(32).toString('hex'), DUMMY_SALT) // once, at startup
-const matches = timingSafeEqual(await scryptHash(password, user?.salt || DUMMY_SALT), user?.passwordHash || DUMMY_SCRYPT_HASH)
-  && Boolean(user?.passwordHash)                                                      // on login
+const known = user?.passwordHash?.length ? user : undefined                          // an account with a stored hash
+const matches = timingSafeEqual(await scryptHash(password, known?.salt ?? DUMMY_SALT), known?.passwordHash ?? DUMMY_SCRYPT_HASH)
+  && Boolean(known)                                                                   // on login
 ```
 
 #### JWT Token Handling
