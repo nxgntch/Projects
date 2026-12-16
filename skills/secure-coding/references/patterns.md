@@ -112,19 +112,20 @@ if (!user) return unauthorized() // answers before hashing: the delay shows whic
 // m=64 MiB, t=3, p=4: above OWASP's minimum; never lower it below that)
 import * as argon2 from 'argon2'
 const passwordHash = await argon2.hash(password)            // on signup: store this
-const DUMMY_HASH = await argon2.hash(crypto.randomUUID())                            // once, at startup: a password nobody knows
+const DUMMY_HASH = await argon2.hash(crypto.randomUUID())                            // once, at startup: same settings, a password nobody knows
 const ok = (await argon2.verify(user?.passwordHash || DUMMY_HASH, password)) && Boolean(user?.passwordHash) // on login
 
 // PASS: CORRECT: Node's built-in scrypt, no dependency. It only derives: store the salt
 // with the hash and compare in constant time. N=2^17 needs a larger maxmem (the default throws).
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto'
+const KEY_LEN = 64
 const scryptHash = (password: string, salt: Buffer) => new Promise<Buffer>((resolve, reject) =>
-  scrypt(password, salt, 64, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 ** 2 },
+  scrypt(password, salt, KEY_LEN, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 ** 2 },
     (err, key) => (err ? reject(err) : resolve(key))))
 const salt = randomBytes(16)
-const saltedHash = await scryptHash(password, salt)                                 // on signup: store salt and hash
-const DUMMY_SALT = randomBytes(16), DUMMY_SCRYPT_HASH = await scryptHash(randomBytes(32).toString('hex'), DUMMY_SALT) // once, at startup
-const known = user?.passwordHash?.length ? user : undefined                          // an account with a stored hash
+const saltedHash = await scryptHash(password, salt)                                 // on signup: store salt and hash as raw bytes (bytea, BLOB), not text
+const DUMMY_SALT = randomBytes(16), DUMMY_SCRYPT_HASH = await scryptHash(randomBytes(32).toString('hex'), DUMMY_SALT) // once, at startup: same settings
+const known = user?.passwordHash?.byteLength === KEY_LEN ? user : undefined           // an account with a stored hash (bytes)
 const matches = timingSafeEqual(await scryptHash(password, known?.salt ?? DUMMY_SALT), known?.passwordHash ?? DUMMY_SCRYPT_HASH)
   && Boolean(known)                                                                   // on login
 ```
