@@ -103,7 +103,7 @@ await db.query(
 
 #### Password Storage
 ```typescript
-// FAIL: WRONG: plain text, or a fast hash (MD5, SHA-*)
+// FAIL: WRONG: plain text, a fast hash (MD5, SHA-*), or answering before hashing
 if (user.password === password) { /* ... */ }
 const hash = createHash('sha256').update(password).digest('hex')
 if (!user) return unauthorized() // answers before hashing: the delay shows which emails exist

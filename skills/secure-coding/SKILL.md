@@ -46,7 +46,7 @@ Before ANY production deployment:
 - [ ] **SQL Injection**: All queries parameterized
 - [ ] **XSS**: User content sanitized
 - [ ] **CSRF**: Protection enabled
-- [ ] **Passwords**: Hashed with Argon2id, scrypt, bcrypt or PBKDF2 at OWASP's minimum cost or an equal-strength row of its table
+- [ ] **Passwords**: Hashed with Argon2id, scrypt, bcrypt or PBKDF2 at OWASP's minimum cost or above, or an equal-strength row of its table
 - [ ] **Authentication**: Proper token handling
 - [ ] **Authorization**: Role checks in place
 - [ ] **Rate Limiting**: Enabled on all endpoints
