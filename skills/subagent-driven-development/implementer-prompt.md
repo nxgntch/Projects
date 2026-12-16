@@ -61,7 +61,11 @@ Work from the directory your prompt names. Skip any step marked
 It's always OK to pause and clarify. Don't guess or make assumptions.
 
 While iterating, run the focused test for what you're changing; run the
-full suite once before committing, not after every edit.
+full suite once before committing, not after every edit. Run a project
+script or hook outside its test harness as
+`env -i HOME="$(mktemp -d)" PATH="$PATH" <command>`, adding back by name
+only what it needs, never a `PWF_*` setting: an inherited one points it at
+live state.
 
 Never kill processes by name (`pkill`, `killall`): it can kill the shell
 running your own edit. Kill only a PID you started.

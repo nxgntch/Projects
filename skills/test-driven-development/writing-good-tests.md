@@ -185,7 +185,7 @@ A test with a bound (time, memory, size) proves only what its input is large eno
 
 ## Tests for a Pattern
 
-A near-miss you notice is a test case before it is a reason to move on: a word that contains the guarded word, the guard's context on its other side, and each branch of a new alternation with its negated form. A word guard starts at a word boundary.
+A near-miss you notice is a test case before it is a reason to move on: a word that contains the guarded word, the guard's context on its other side (a guard written for "don't ever skip dark mode" must still read "best app ever without dark mode" as negated), and each branch of a new alternation with its negated form. A word guard starts at a word boundary.
 
 ## Tests for a Review Finding
 
