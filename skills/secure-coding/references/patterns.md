@@ -113,7 +113,7 @@ if (!user) return unauthorized() // answers before hashing: the delay shows whic
 import * as argon2 from 'argon2'
 const passwordHash = await argon2.hash(password)            // on signup: store this
 const DUMMY_HASH = await argon2.hash(crypto.randomUUID())                            // once, at startup: a password nobody knows
-const ok = (await argon2.verify(user?.passwordHash ?? DUMMY_HASH, password)) && Boolean(user?.passwordHash) // on login
+const ok = (await argon2.verify(user?.passwordHash || DUMMY_HASH, password)) && Boolean(user?.passwordHash) // on login
 
 // PASS: CORRECT: Node's built-in scrypt, no dependency. It only derives: store the salt
 // with the hash and compare in constant time. N=2^17 needs a larger maxmem (the default throws).
@@ -124,7 +124,7 @@ const scryptHash = (password: string, salt: Buffer) => new Promise<Buffer>((reso
 const salt = randomBytes(16)
 const saltedHash = await scryptHash(password, salt)                                 // on signup: store salt and hash
 const DUMMY_SALT = randomBytes(16), DUMMY_SCRYPT_HASH = await scryptHash(randomBytes(32).toString('hex'), DUMMY_SALT) // once, at startup
-const matches = timingSafeEqual(await scryptHash(password, user?.salt ?? DUMMY_SALT), user?.passwordHash ?? DUMMY_SCRYPT_HASH)
+const matches = timingSafeEqual(await scryptHash(password, user?.salt || DUMMY_SALT), user?.passwordHash || DUMMY_SCRYPT_HASH)
   && Boolean(user?.passwordHash)                                                      // on login
 ```
 
