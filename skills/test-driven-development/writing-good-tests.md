@@ -179,7 +179,7 @@ A test with a bound (time, memory, size) proves only what its input is large eno
 
 - **A measurement is not RED.** Timing or profiling the old code shows the problem; turn the measured shape into the test, sized so the unfixed path clearly fails, before you change the code.
 - **A surviving break may mean a small input.** When undoing a change leaves a threshold test passing, profile the step before deciding the change does nothing, and grow the input until the unfixed path exceeds the bound by a clear factor.
-- **Measure the ratio at two sizes first.** Time the unfixed and fixed paths at two input sizes: a bigger input separates them only when the unfixed one grows faster. A flat ratio below the gate's load slowdown cannot be split by a wall-clock bound: assert something load-independent (CPU time, an operation count, a bound relative to a reference run in the same process), or keep the size and name the gap in the commit.
+- **Measure the ratio at two sizes before growing an input.** Time the unfixed and fixed paths at two input sizes: a bigger input separates them only when the unfixed one grows faster. A flat ratio below the gate's load slowdown cannot be split by a wall-clock bound: assert something load-independent (CPU time, an operation count, a bound relative to a reference run in the same process), or keep the size and name the gap in the commit.
 - **A changed bound re-times every check.** When a bound moves, run each check's unfixed path against the new bound, not only the inputs you resized: a check left at its size can stop failing.
 - **Run it as the gate runs it.** A bound met alone on an idle machine can fail where the gate runs tests side by side: before a push, run the threshold test under the gate's own runner and load.
 

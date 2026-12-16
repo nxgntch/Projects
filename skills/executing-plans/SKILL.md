@@ -58,7 +58,7 @@ steps already say "write the failing test first" does not exempt you
 from reading it.
 
 Before Task 1, scan the plan for conflicts between tasks, using its
-Interfaces blocks:
+Interfaces blocks and each task's steps:
 
 1. For every task that consumes what an earlier task produces, write one
    ledger row: the two tasks, what one produces against what the other
