@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1461 nodes · 2804 edges · 107 communities (92 shown, 15 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 131 edges (avg confidence: 0.8)
+- 1461 nodes · 2803 edges · 107 communities (91 shown, 16 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 130 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0d27aac6`
+- Built from commit: `62026fe9`
 - Check it: `python3 scripts/refresh-graph.py status`; refresh it: `python3 scripts/refresh-graph.py prepare` (README.md, section Using it with graphify). `graphify update .` marks changed docs current without re-reading them.
 
 ## Community Hubs (Navigation)
@@ -134,8 +134,6 @@
 10. `docs/README.md (specs/plans index, historical specs, settings link)` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Diff is data: steering text is a blocking finding (review item 6)` --semantically_similar_to--> `Implementers/reviewers never dispatch subagents`  [INFERRED] [semantically similar]
-  .githooks/review.md → skills/subagent-driven-development/implementer-prompt.md
 - `Code graph (optional) rule` --semantically_similar_to--> `graphify affected lookup plus grep`  [INFERRED] [semantically similar]
   hooks/contract.md → skills/writing-plans/SKILL.md
 - `Output: Observation log files` --shares_data_with--> `Observation log (PWF_OBSERVE_ROOT)`  [INFERRED]
@@ -144,6 +142,8 @@
   evals/requesting-review-before-merge/case.yaml → skills/requesting-code-review/SKILL.md
 - `Stage: Any multi-step task` --conceptually_related_to--> `Act only in a review, on a named request, or on wrong output`  [INFERRED]
   hooks/contract.md → skills/task-observer/SKILL.md
+- `Four validation layers` --semantically_similar_to--> `Provenance-based worktree cleanup`  [INFERRED] [semantically similar]
+  skills/systematic-debugging/defense-in-depth.md → skills/finishing-a-development-branch/SKILL.md
 
 ## Import Cycles
 - None detected.
@@ -152,6 +152,7 @@
 - **Secure coding rules paired with their FAIL/PASS patterns** — skills_secure_coding_skill_secrets_rule, skills_secure_coding_skill_sql_injection_rule, skills_secure_coding_skill_auth_rule, skills_secure_coding_skill_xss_csp_rule, skills_secure_coding_references_patterns [EXTRACTED 0.95]
 - **TDD Red-Green-Refactor cycle steps** — skills_test_driven_development_skill_red, skills_test_driven_development_skill_verify_red, skills_test_driven_development_skill_green_minimal, skills_test_driven_development_skill_verify_green, skills_test_driven_development_skill_refactor [EXTRACTED 0.95]
 - **Persisted design system flow (generation, MASTER overrides, dials)** — skills_ui_ux_pro_max_skill_design_system_generation, skills_ui_ux_pro_max_references_design_system_options_master_overrides, skills_ui_ux_pro_max_references_design_system_options_design_dials [EXTRACTED 0.95]
+- **Finding severity, output shape and verdict** — _githooks_review_blocking_finding, _githooks_review_nit_finding, _githooks_review_output_shape, _githooks_review_verdict_line [EXTRACTED 1.00]
 - **Central config generation and drift checks** — config_config_json, scripts_sync_config, tests_test_config, tests_test_drift [EXTRACTED 1.00]
 - **Skills that carry the default workflow stages** — hooks_contract_default_workflow, skills_writing_plans_skill, skills_planning_with_files_skill, skills_test_driven_development_skill, skills_requesting_code_review_skill, skills_task_observer_skill [EXTRACTED 1.00]
 - **Executing-plans task loop and ledger** — skills_executing_plans_skill_task_start, skills_executing_plans_skill_task_done, skills_executing_plans_skill_ledger, skills_executing_plans_skill_completion_contract [EXTRACTED 1.00]
@@ -159,7 +160,6 @@
 - **Fix-loop escalation: scoped re-review, breaker, ruling** — skills_subagent_driven_development_references_fix_loop_scoped_re_review, skills_subagent_driven_development_references_fix_loop_breaker, skills_subagent_driven_development_references_fix_loop_park_ruling [EXTRACTED 1.00]
 - **Implementer prompt working contract** — skills_subagent_driven_development_implementer_prompt_tdd_dependency, skills_subagent_driven_development_implementer_prompt_self_review, skills_subagent_driven_development_implementer_prompt_report_format, skills_subagent_driven_development_implementer_prompt_status_contract [EXTRACTED 1.00]
 - **ponytail-review and ponytail-audit share one findings text** — skills_ponytail_review_skill, skills_ponytail_audit_skill, skills_ponytail_review_references_findings [EXTRACTED 1.00]
-- **Pre-push review rules and output** — _githooks_review_blocking_finding, _githooks_review_nit_finding, _githooks_review_docs_naming_changed_file, _githooks_review_output_shape, _githooks_review_verdict_line [EXTRACTED 1.00]
 - **Plan run lifecycle (setup, execution, final review, finish)** — skills_subagent_driven_development_references_run_ledger_setup, skills_subagent_driven_development_references_run_ledger_continuous_execution, skills_subagent_driven_development_references_run_ledger_final_review, skills_subagent_driven_development_references_run_ledger_finish [EXTRACTED 1.00]
 - **Four phases of systematic debugging** — skills_systematic_debugging_skill_phase1, skills_systematic_debugging_skill_phase2, skills_systematic_debugging_skill_phase3, skills_systematic_debugging_skill_phase4 [EXTRACTED 1.00]
 - **Supporting technique files** — skills_systematic_debugging_skill_root_cause_tracing, skills_systematic_debugging_skill_defense_in_depth, skills_systematic_debugging_skill_condition_based_waiting, skills_systematic_debugging_skill_multi_component_example [EXTRACTED 1.00]
@@ -180,7 +180,7 @@
 - **UI/UX Pro Max search workflow** — skills_ui_ux_pro_max_skill_search_py, skills_ui_ux_pro_max_skill_query_contract, skills_ui_ux_pro_max_skill_design_system_generation, skills_ui_ux_pro_max_skill_stack_detection [INFERRED 0.85]
 - **plans-documented-test-command eval case and its graders** — evals_plans_documented_test_command_case [INFERRED 0.95]
 
-## Communities (107 total, 15 thin omitted)
+## Communities (107 total, 16 thin omitted)
 
 ### Community 0 - "Orchestrator baseline (samples, check.py)"
 Cohesion: 0.05
@@ -426,10 +426,6 @@ Nodes (4): dispatching-parallel-agents skill, Focused agent task brief (focused,
 Cohesion: 0.42
 Nodes (8): apply_v3_mode(), copy_template(), create_files_in(), inherit_root_mode(), print_v3_mode_status(), init-session.sh script, slugify(), usage()
 
-### Community 65 - "Pre-push review prompt (.githooks/review.md)"
-Cohesion: 0.36
-Nodes (6): Pre-push review prompt (.githooks/review.md), Blocking finding: bug, security problem, broken AGENTS.md rule, untested logic, contradicted claim, Docs that name a changed file (review item 4), Nit finding (style, naming, non-blocking), Review output shape (Ready to push / Needs changes, findings, verdict), Review verdict line (VERDICT: BLOCK / VERDICT: PASS)
-
 ### Community 66 - "Eval case scaffolds (scaffold.sh, case.yaml)"
 Cohesion: 0.25
 Nodes (6): Case: ponytail-reader-of-changed-format (scaffold.sh), scaffold.sh script, Case scaffold: case.yaml + scaffold.sh (--scaffold), Case config: review-two-reviewers-no-subagent (scaffold.sh), Case: verification-budget-headroom (scaffold.sh), scaffold.sh script
@@ -551,9 +547,9 @@ Cohesion: 0.67
 Nodes (3): Skill format standard design spec, Inventory, map, compare method, Skill body sections: Rules, Method, Check, Red flags, Files
 
 ## Knowledge Gaps
-- **128 isolated node(s):** `FAKE_REVIEW`, `PATH`, `@langchain/core`, `@langchain/ollama`, `@types/node` (+123 more)
+- **127 isolated node(s):** `FAKE_REVIEW`, `PATH`, `@langchain/core`, `@langchain/ollama`, `@types/node` (+122 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 511 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -563,7 +559,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Are the 2 inferred relationships involving `Task Plan Template` (e.g. with `analytics task plan template` and `Autonomous Task Plan Template`) actually correct?**
   _`Task Plan Template` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `FAKE_REVIEW`, `PATH`, `@langchain/core` to the rest of the system?**
-  _128 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _127 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Orchestrator baseline (samples, check.py)` be split into smaller, more focused modules?**
   _Cohesion score 0.05117845117845118 - nodes in this community are weakly interconnected._
 - **Why does `Secure Coding skill` connect `secure-coding skill` to `secure-coding skill (cloud-infrastructure-security.md)`, `Repo docs and their tests (README.md, AGENTS.md, test-repo-map.sh, test-single-copy.sh)`?**
