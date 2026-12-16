@@ -106,12 +106,14 @@ await db.query(
 // FAIL: WRONG: plain text, or a fast hash (MD5, SHA-*)
 if (user.password === password) { /* ... */ }
 const hash = createHash('sha256').update(password).digest('hex')
+if (!user) return unauthorized() // answers before hashing: the delay shows which emails exist
 
 // PASS: CORRECT: a slow, salted hash (argon2's hash() defaults to Argon2id,
 // m=64 MiB, t=3, p=4: above OWASP's minimum; never lower it below that)
 import * as argon2 from 'argon2'
 const passwordHash = await argon2.hash(password)            // on signup: store this
-const ok = await argon2.verify(user.passwordHash, password) // on login
+const DUMMY_HASH = await argon2.hash('not-a-real-password')                          // once, at startup
+const ok = (await argon2.verify(user?.passwordHash ?? DUMMY_HASH, password)) && Boolean(user) // on login
 
 // PASS: CORRECT: Node's built-in scrypt, no dependency. It only derives: store the salt
 // with the hash and compare in constant time. N=2^17 needs a larger maxmem (the default throws).
