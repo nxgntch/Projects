@@ -63,9 +63,11 @@ Interfaces blocks:
 1. For every task that consumes what an earlier task produces, write one
    ledger row: the two tasks, what one produces against what the other
    consumes, and what you found.
-2. Tasks that share nothing get no row; a plan whose tasks share nothing
+2. For every task that adds a rule, write one row per example or line an
+   earlier task adds in that area: does it obey the rule?
+3. Tasks that share nothing get no row; a plan whose tasks share nothing
    gets the single line `Pre-flight: no shared interfaces`.
-3. Rule on each conflict a row surfaces, with the spec as the binding
+4. Rule on each conflict a row surfaces, with the spec as the binding
    authority, record the ruling beside its row, and start Task 1.
 
 Each task's own text is checked when you read its brief, not here.
@@ -186,10 +188,6 @@ Follow the Finish in
 [run-ledger.md](../subagent-driven-development/references/run-ledger.md),
 and also list every `minor (deferred)` ledger line under "Deferred minors"
 in your final message — like the rulings, it is exhaustive.
-
-A full worked run (pre-flight, a ruling, completion lines, final-review
-fix, final message) — read when unsure of the output shape:
-[references/example-workflow.md](references/example-workflow.md).
 
 ## Check
 

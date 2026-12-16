@@ -108,7 +108,7 @@ When writing or changing any test, read [writing-good-tests.md](writing-good-tes
 - Assert on real behavior, never on mock behavior
 - Keep test-only code in test utilities, out of production classes
 - Understand a dependency's side effects before mocking it
-- Threshold (timing) tests and tests for a review finding: their own sections there
+- Threshold (timing) tests, tests for a pattern and tests for a review finding: their own sections there
 
 ### When stuck
 

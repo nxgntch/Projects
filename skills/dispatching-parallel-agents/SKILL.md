@@ -23,7 +23,7 @@ description: Use when facing 2+ independent tasks that can be worked on without 
    - **Focused:** one problem domain ("Fix agent-tool-abort.test.ts", not "Fix all the tests").
    - **Self-contained:** paste the error messages and test names; the agent doesn't know where to look.
    - **Constrained:** e.g. "Do NOT change production code" or "Fix tests only", or it may refactor everything.
-   - **Isolated:** an agent that runs the project's scripts or hooks runs them with the project's settings unset and HOME and caches in a temp folder (or through the project's test harness); "don't edit files" does not stop a script from writing the live state its environment points at.
+   - **Isolated:** an agent that runs the project's scripts or hooks runs them with the project's settings unset and HOME and caches in a temp folder: `env -i HOME="$(mktemp -d)" PATH="$PATH" <command>` (or through the project's test harness); a temp HOME alone leaves inherited settings such as `PWF_OBSERVE_ROOT` pointing at live state; "don't edit files" does not stop a script from writing the live state its environment points at.
    - **Restartable:** the agent writes its work to disk as it goes, so one killed by a rate limit resumes from what is there instead of starting over.
    - **Specific about output:** ask for the root cause and the changes, not just "fix it".
 

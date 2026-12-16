@@ -52,6 +52,8 @@ The scan's output is a table, not a verdict:
 - **One row per task:** whether its own text agrees with itself — the tests
   it specifies against the code it specifies, the files it creates against
   the files it later touches.
+- **One row per task that adds a rule:** each example or line an earlier
+  task adds in that area, and whether it obeys the rule.
 
 "The scan is clean" without those rows is not a scan you ran.
 

@@ -100,7 +100,7 @@
         { "path": "skills/task-observer/SKILL.md", "chars": 11600 },
         { "path": "skills/task-observer/references/review.md", "chars": 9200 },
         { "path": "skills/executing-plans/SKILL.md", "chars": 10900 },
-        { "path": "skills/writing-plans/SKILL.md", "chars": 12800 }
+        { "path": "skills/writing-plans/SKILL.md", "chars": 13100 }
       ]
     },
     "prePush": {"skipUnless": {"tests/test-orchestrator.sh": ["orchestrator/", "config/", "skills/", "docs/README.md", ".githooks/", "tests/test-orchestrator.sh"]}},

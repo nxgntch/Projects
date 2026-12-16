@@ -225,6 +225,8 @@ After writing the complete plan, check it against the spec with fresh eyes. This
 
 **7. Tool facts:** every flag, path, syntax or behaviour of another tool a step or test relies on comes from that tool's help, docs or source read while planning, named with its version in the plan; a pattern's test cases come from that source, not from the pattern. A remembered fact is a question to check, not a step.
 
+**8. The plan's own text:** a task that adds a rule: list every example or line the plan adds in that area, earlier tasks included, and fix each that breaks it. A step that rewrites a line: keep each clause of the old line, or name its removal in the step.
+
 Fix issues inline; no re-review. A spec requirement with no task gets a task.
 
 ## Files
