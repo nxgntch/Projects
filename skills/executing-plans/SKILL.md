@@ -66,7 +66,7 @@ Interfaces blocks and each task's steps:
 2. For every task that adds a rule, write one row per example or line an
    earlier task adds in that area: does it obey the rule?
 3. For every task changing the git hooks (`git config core.hooksPath`), one
-   row, ruled as writing-plans File structure says.
+   row, ruled as writing-plans Task right-sizing says.
 4. Tasks that share nothing get no row; a plan whose tasks share nothing
    gets the single line `Pre-flight: no shared interfaces`.
 5. Rule on each conflict a row surfaces, with the spec as the binding

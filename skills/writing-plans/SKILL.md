@@ -37,8 +37,6 @@ If `graphify-out/graph.json` exists, run `graphify affected "<symbol>"` for each
 
 For a change to data, an interface or a release (a schema or migration, an API, file format or CLI others consume, a deploy), the map also names each consumer and provider, the deployment order and how long old and new must work side by side, and each step's rollback command or that it cannot be undone. A missing item is a question for your human partner, not a gap the plan leaves.
 
-A task changing the repo's git hooks (`git config core.hooksPath`) comes last, is `(needs OK)`, and ends with a patch your human partner applies and commits: this plugin's verification gate refuses every commit and push once a hook changes.
-
 - One clear responsibility and a well-defined interface per file; prefer small, focused files over large ones that do too much.
 - Files that change together live together: split by responsibility, not by technical layer.
 - In existing codebases, follow established patterns and don't unilaterally restructure; splitting a file you modify that has grown unwieldy is reasonable.
@@ -53,6 +51,10 @@ fresh reviewer's gate. When drawing task boundaries:
 - Split only where a reviewer could meaningfully reject one task while
   approving its neighbor.
 - Each task ends with an independently testable deliverable.
+- A task changing the repo's git hooks (`git config core.hooksPath`) comes
+  last, is `(needs OK)`, and ends with a patch your human partner applies and
+  commits: this plugin's verification gate refuses every commit and push once
+  a hook changes.
 
 ### Plan document header
 
