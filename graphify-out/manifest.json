@@ -1152,10 +1152,10 @@
     "semantic_hash": "b04a6bb86037f6b967bd6c5829d05adb"
   },
   "skills/secure-coding/references/patterns.md": {
-    "mtime": 1797632050.477608,
-    "seen": 1797632752.4838805,
-    "ast_hash": "0048563fc93717d29cfc6b8fe77a6209",
-    "semantic_hash": "0048563fc93717d29cfc6b8fe77a6209"
+    "mtime": 1797632879.784273,
+    "seen": 1797632969.8795385,
+    "ast_hash": "caac30f440a2f89040561ae76d332b0e",
+    "semantic_hash": "caac30f440a2f89040561ae76d332b0e"
   },
   "evals/ponytail-reader-of-changed-format/scaffold.sh": {
     "mtime": 1797473208.022742,
