@@ -1240,5 +1240,11 @@
     "seen": 1797474026.808318,
     "ast_hash": "e401158f64ebd00c247e3c68f7ee6d00",
     "semantic_hash": "e401158f64ebd00c247e3c68f7ee6d00"
+  },
+  "docs/specs/2026-12-18-review-cost-by-size-design.md": {
+    "mtime": 1797556881.4671347,
+    "seen": 1797556954.9807222,
+    "ast_hash": "4868c8a5a268a0659a93dd7aad5c55ce",
+    "semantic_hash": "4868c8a5a268a0659a93dd7aad5c55ce"
   }
 }
