@@ -117,10 +117,11 @@ REVIEW_SKILL = "skills/requesting-code-review/SKILL.md"
 
 def review_size(text, review):
     """text with its one **Size:** paragraph written from config review (the skill ships to projects without this config)."""
-    line = ("**Size:** count added plus deleted lines with `git diff --numstat --no-renames $BASE_SHA HEAD`, leaving out generated files "
+    line = ("**Size:** count added plus deleted lines with `git diff --numstat --no-renames [BASE_SHA] HEAD`, leaving out generated files "
             "(lock files, build output, a generated graph). Small is at most %d lines and touches no code that runs on commit, push or "
-            "deploy (hooks, CI configuration, build or deploy scripts); anything else, or a size you cannot measure, is big. "
-            "Name each reviewer's model: `%s` for small, `%s` for big.") % (review["smallMaxLines"], review["models"]["small"], review["models"]["large"])
+            "deploy (hooks, CI configuration, build or deploy scripts) and no file under %s; anything else, or a size you cannot measure, is big. "
+            "Name each reviewer's model: `%s` for small, `%s` for big.") % (review["smallMaxLines"], ", ".join("`%s`" % p for p in review["largePaths"]),
+                                                                          review["models"]["small"], review["models"]["large"])
     new, n = re.subn(r"(?m)^\*\*Size:\*\*.*$", lambda m: line, text)
     if n != 1:
         raise SystemExit("%s needs exactly one paragraph starting **Size:** (found %d)" % (REVIEW_SKILL, n))

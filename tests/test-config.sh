@@ -9,6 +9,9 @@ python3 -I -c 'import json, sys; p = json.load(open(".claude/settings.json")).ge
 # requesting-code-review ships to projects without this config: sync writes config review's cutoff and models into its Size paragraph.
 s=$(cat skills/requesting-code-review/SKILL.md)
 has "$s" "at most $(get review.smallMaxLines) lines"; has "$s" "\`$(get review.models.small)\` for small"; has "$s" "\`$(get review.models.large)\` for big"
+# The Size command runs in a new shell, so it names step 1's echoed SHA, not a shell variable; every path the hook counts as big is named.
+has "$s" 'git diff --numstat --no-renames [BASE_SHA] HEAD'; lacks "$s" 'no-renames $BASE_SHA'
+while IFS= read -r p; do has "$s" "\`$p\`"; done < <(get review.largePaths)
 
 copy_repo
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak
