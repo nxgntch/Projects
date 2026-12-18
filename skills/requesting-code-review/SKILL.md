@@ -25,7 +25,9 @@ HEAD_SHA=$(git rev-parse HEAD)
 echo "BASE_SHA=$BASE_SHA HEAD_SHA=$HEAD_SHA"  # fill [BASE_SHA] and [HEAD_SHA] from this line: the next Bash call is a new shell
 ```
 
-**2. Dispatch** a `general-purpose` subagent. **Prompt:** the short prompt at the top of [code-reviewer.md](code-reviewer.md), with its placeholders (listed under the template) filled. The reviewer reads the rest of that file from its path, so never paste it.
+**Size:** count added plus deleted lines with `git diff --numstat --no-renames [BASE_SHA] HEAD`, leaving out generated files (lock files, build output, a generated graph). Small is at most 200 lines and touches no code that runs on commit, push or deploy (hooks, CI configuration, build or deploy scripts) and no file under `hooks/`, `scripts/`, `.githooks/`, `skills/*/scripts/`, `orchestrator/src/`; anything else, or a size you cannot measure, is big. Name each reviewer's model: `sonnet` for small, `opus` for big.
+
+**2. Dispatch** a `general-purpose` subagent on the Size model, named explicitly (an omitted model inherits the session's). **Prompt:** the short prompt at the top of [code-reviewer.md](code-reviewer.md), with its placeholders (listed under the template) filled. The reviewer reads the rest of that file from its path, so never paste it.
 
 **Without a subagent tool:** for an unattended merge, rule 6 applies; do not review it yourself. Otherwise, read code-reviewer.md and perform that review yourself against the diff (in a plan run, the review package), as a separate pass after the work is done (in a plan run, after the last task's ledger line, writing `Final review: self-review (no subagent tool)` to the ledger). Say so in your reply or final message: a self-review by the author is weaker than a fresh reviewer, and your human partner decides whether that is enough before merge.
 
@@ -33,7 +35,7 @@ echo "BASE_SHA=$BASE_SHA HEAD_SHA=$HEAD_SHA"  # fill [BASE_SHA] and [HEAD_SHA] f
 
 ## Check
 
-The reviewer got the filled prompt and a BASE that is not `HEAD~1`; every Critical issue is fixed, every Important one is fixed before you proceed, and every disagreement was answered with technical reasoning, code/tests that prove it works, or a request for clarification; an unattended merge had two independent passes.
+The reviewer got the filled prompt and a BASE that is not `HEAD~1`; every Critical issue is fixed, every Important one is fixed before you proceed, and every disagreement was answered with technical reasoning, code/tests that prove it works, or a request for clarification; an unattended merge had two independent passes, each reviewer on its Size model.
 
 ## Files
 
