@@ -54,6 +54,8 @@ The scan's output is a table, not a verdict:
   the files it later touches.
 - **One row per task that adds a rule:** each example or line an earlier
   task adds in that area, and whether it obeys the rule.
+- **One row per task changing the git hooks** (`git config core.hooksPath`),
+  ruled as writing-plans Task right-sizing says.
 
 "The scan is clean" without those rows is not a scan you ran.
 

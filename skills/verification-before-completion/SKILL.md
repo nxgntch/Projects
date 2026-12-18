@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, merged or passing, or to say whether a check will pass, or to remove a guard so a check runs, or when asked to tell anyone it is done, merged or in main, tests pass or a branch is green, before a commit, push or PR
+description: Use when about to claim work is complete, fixed, merged or passing, or code or data dead or unreachable, or to say whether a check will pass, or to remove a guard so a check runs, or when asked to tell anyone it is done, merged or in main, tests pass or a branch is green, before a commit, push or PR
 ---
 
 # Verification Before Completion

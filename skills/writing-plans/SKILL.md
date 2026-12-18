@@ -51,6 +51,10 @@ fresh reviewer's gate. When drawing task boundaries:
 - Split only where a reviewer could meaningfully reject one task while
   approving its neighbor.
 - Each task ends with an independently testable deliverable.
+- A task changing the repo's git hooks (`git config core.hooksPath`) comes
+  last, is `(needs OK)`, and ends with a patch your human partner applies and
+  commits: this plugin's verification gate refuses every commit and push once
+  a hook changes.
 
 ### Plan document header
 
@@ -151,12 +155,14 @@ from it: unambiguous, not complete. Each kind carries only that:
 - **A verification step:** the command and the output that means it passed. The
   command is the test command the project documents (README, package.json
   scripts, a Makefile) or the runner its test files already use, never a runner
-  the project does not declare. When a task
+  the project does not declare. A command written for others to copy (skill
+  text, docs) is run as they will: a new shell, placeholders filled. When a task
   moves or removes text a rule keeps verbatim, it is a containment check:
   `git diff -U0 BASE HEAD -- old.md | sed -n '/^@@/,$s/^-//p' | grep -vxF -f new.md`
   prints nothing.
 - **A step only the executor takes:** dispatching a subagent (a reviewer
-  included), writing the observation log, or an outward action (publish,
+  included), writing the observation log (with
+  `../task-observer/scripts/new-observation.sh`), or an outward action (publish,
   push, open a PR). Mark it `(controller)`: implementers never dispatch
   subagents or write the observation log, and outward actions are the
   executor's to ask about.
