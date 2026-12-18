@@ -37,6 +37,8 @@ If `graphify-out/graph.json` exists, run `graphify affected "<symbol>"` for each
 
 For a change to data, an interface or a release (a schema or migration, an API, file format or CLI others consume, a deploy), the map also names each consumer and provider, the deployment order and how long old and new must work side by side, and each step's rollback command or that it cannot be undone. A missing item is a question for your human partner, not a gap the plan leaves.
 
+A task changing the repo's git hooks (`git config core.hooksPath`) comes last, is `(needs OK)`, and ends with a patch your human partner applies and commits: this plugin's verification gate refuses every commit and push once a hook changes.
+
 - One clear responsibility and a well-defined interface per file; prefer small, focused files over large ones that do too much.
 - Files that change together live together: split by responsibility, not by technical layer.
 - In existing codebases, follow established patterns and don't unilaterally restructure; splitting a file you modify that has grown unwieldy is reasonable.
@@ -151,12 +153,14 @@ from it: unambiguous, not complete. Each kind carries only that:
 - **A verification step:** the command and the output that means it passed. The
   command is the test command the project documents (README, package.json
   scripts, a Makefile) or the runner its test files already use, never a runner
-  the project does not declare. When a task
+  the project does not declare. A command written for others to copy (skill
+  text, docs) is run as they will: a new shell, placeholders filled. When a task
   moves or removes text a rule keeps verbatim, it is a containment check:
   `git diff -U0 BASE HEAD -- old.md | sed -n '/^@@/,$s/^-//p' | grep -vxF -f new.md`
   prints nothing.
 - **A step only the executor takes:** dispatching a subagent (a reviewer
-  included), writing the observation log, or an outward action (publish,
+  included), writing the observation log (with
+  `../task-observer/scripts/new-observation.sh`), or an outward action (publish,
   push, open a PR). Mark it `(controller)`: implementers never dispatch
   subagents or write the observation log, and outward actions are the
   executor's to ask about.

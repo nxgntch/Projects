@@ -65,9 +65,11 @@ Interfaces blocks and each task's steps:
    consumes, and what you found.
 2. For every task that adds a rule, write one row per example or line an
    earlier task adds in that area: does it obey the rule?
-3. Tasks that share nothing get no row; a plan whose tasks share nothing
+3. For every task changing the git hooks (`git config core.hooksPath`), one
+   row, ruled as writing-plans File structure says.
+4. Tasks that share nothing get no row; a plan whose tasks share nothing
    gets the single line `Pre-flight: no shared interfaces`.
-4. Rule on each conflict a row surfaces, with the spec as the binding
+5. Rule on each conflict a row surfaces, with the spec as the binding
    authority, record the ruling beside its row, and start Task 1.
 
 Each task's own text is checked when you read its brief, not here.
