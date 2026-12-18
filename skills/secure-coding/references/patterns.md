@@ -141,6 +141,61 @@ res.setHeader('Set-Cookie',
   `token=${token}; HttpOnly; Secure; SameSite=Strict; Max-Age=3600`)
 ```
 
+#### Login Endpoint (rules 1–4 and 6–8 together)
+```typescript
+// Every rule a login touches, in one Express endpoint: secrets from the
+// environment (1), a schema (2), a parameterized query (3), verify against a
+// dummy hash and an httpOnly session cookie (4), a double-submit CSRF check (6),
+// a rate limit (7), one generic message and nothing secret in logs or errors (8).
+import express from 'express'
+import cookieParser from 'cookie-parser'
+import { rateLimit } from 'express-rate-limit'
+import { z } from 'zod'
+import * as argon2 from 'argon2'
+import mysql, { type RowDataPacket } from 'mysql2/promise'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL not configured')
+const db = mysql.createPool(process.env.DATABASE_URL)
+const DUMMY_HASH = await argon2.hash(randomBytes(32).toString('hex'))   // same settings, a password nobody knows
+const LoginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(1024) })
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, message: { error: 'Too many login attempts' } })
+const FAILED = { error: 'Invalid email or password' }   // one message: never say which was wrong
+
+const app = express()
+app.use(express.json(), cookieParser())
+
+// The login page fetches this first, then sends the value back in an X-CSRF-Token header
+app.get('/csrf', (req, res) => {
+  const csrf = randomBytes(32).toString('hex')
+  res.cookie('csrf', csrf, { secure: true, sameSite: 'strict' })
+  res.json({ csrf })
+})
+
+const sameToken = (a: unknown, b: unknown) => typeof a === 'string' && typeof b === 'string'
+  && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+
+app.post('/login', loginLimiter, async (req, res) => {
+  if (!sameToken(req.cookies?.csrf, req.get('X-CSRF-Token'))) return res.status(403).json({ error: 'Invalid CSRF token' })
+  const input = LoginSchema.safeParse(req.body)
+  if (!input.success) return res.status(400).json(FAILED)
+  try {
+    const [rows] = await db.execute<RowDataPacket[]>('SELECT id, password_hash FROM users WHERE email = ?', [input.data.email]) // Postgres numbers its placeholders
+    const user = rows[0]
+    const ok = (await argon2.verify(user?.password_hash || DUMMY_HASH, input.data.password).catch(() => false))
+      && Boolean(user?.password_hash)   // an unknown email pays for the same verify, then fails
+    if (!ok) return res.status(401).json(FAILED)
+    const session = randomBytes(32).toString('base64url')
+    await db.execute('INSERT INTO sessions (token, user_id) VALUES (?, ?)', [session, user.id])
+    res.cookie('session', session, { httpOnly: true, secure: true, sameSite: 'strict', maxAge: 60 * 60 * 1000 })
+    return res.status(204).end()   // the token stays in the cookie, never in the body
+  } catch (error) {
+    console.error('Login error:', error)   // details in server logs only; never the password or token
+    return res.status(500).json({ error: 'An error occurred. Please try again.' })
+  }
+})
+```
+
 #### Authorization Checks
 ```typescript
 export async function deleteUser(userId: string, requesterId: string) {
