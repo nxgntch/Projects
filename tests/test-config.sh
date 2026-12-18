@@ -6,6 +6,9 @@ python3 -I scripts/sync-config.py --check
 # The repo's own settings pre-approve no repo attach and deny reading secret files.
 python3 -I -c 'import json, sys; p = json.load(open(".claude/settings.json")).get("permissions", {}); sys.exit("mcp__claude-code-remote__add_repo" in p.get("allow", []) or not {"Read(.env)", "Read(.env.*)", "Read(~/.ssh/**)", "Read(~/.aws/**)"} <= set(p.get("deny", [])))' ||
   fail ".claude/settings.json pre-approves add_repo or lacks the secret deny rules"
+# requesting-code-review ships to projects without this config: sync writes config review's cutoff and models into its Size paragraph.
+s=$(cat skills/requesting-code-review/SKILL.md)
+has "$s" "at most $(get review.smallMaxLines) lines"; has "$s" "\`$(get review.models.small)\` for small"; has "$s" "\`$(get review.models.large)\` for big"
 
 copy_repo
 sed -i.bak 's/"version": "[^"]*"/"version": "9.9.9"/' .codex-plugin/plugin.json && rm .codex-plugin/plugin.json.bak

@@ -112,6 +112,21 @@ def pinned_files(cfg, files):
     return out
 
 
+REVIEW_SKILL = "skills/requesting-code-review/SKILL.md"
+
+
+def review_size(text, review):
+    """text with its one **Size:** paragraph written from config review (the skill ships to projects without this config)."""
+    line = ("**Size:** count added plus deleted lines with `git diff --numstat --no-renames $BASE_SHA HEAD`, leaving out generated files "
+            "(lock files, build output, a generated graph). Small is at most %d lines and touches no code that runs on commit, push or "
+            "deploy (hooks, CI configuration, build or deploy scripts); anything else, or a size you cannot measure, is big. "
+            "Name each reviewer's model: `%s` for small, `%s` for big.") % (review["smallMaxLines"], review["models"]["small"], review["models"]["large"])
+    new, n = re.subn(r"(?m)^\*\*Size:\*\*.*$", lambda m: line, text)
+    if n != 1:
+        raise SystemExit("%s needs exactly one paragraph starting **Size:** (found %d)" % (REVIEW_SKILL, n))
+    return new
+
+
 def repo_settings(p, settings):
     """This repo's .claude/settings.json with its own marketplace and plugin entry taken from config; the rest is kept."""
     old = list(settings.get("extraKnownMarketplaces", {}))
@@ -168,6 +183,8 @@ def render(cfg):
         "docs/settings.md": settings_md(cfg["settings"]),
         "README.md": readme(p),
     }
+    if "review" in cfg:   # a config from before the section (origin's, in test-config.sh) leaves the skill as it is
+        files[REVIEW_SKILL] = review_size((ROOT / REVIEW_SKILL).read_text(encoding="utf-8"), cfg["review"])
     files[".claude/settings.json"] = repo_settings(p, json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8")))
     files.update(pinned_files(cfg, files))
     return files
