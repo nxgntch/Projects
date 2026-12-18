@@ -30,7 +30,7 @@ Each area's checks. The FAIL and PASS code for rules 1–9 is in [references/pat
 
 Activate when the code implements authentication or authorization, handles user input or file uploads, creates API endpoints, works with secrets or credentials, implements payment features, stores or transmits sensitive data, or integrates third-party APIs.
 
-1. For each area the change touches (an endpoint touches several: a login touches rules 1–4 and 6–8), apply its rule above, using the pattern in `references/patterns.md` as the model.
+1. For each area the change touches, apply its rule above, using the pattern in `references/patterns.md` as the model.
 2. Dependencies (rule 9): `npm audit` checks for vulnerabilities, `npm audit fix` fixes the automatically fixable ones, `npm update` updates, `npm outdated` lists outdated packages.
 3. Security tests: "10. Security Testing" in the patterns shows automated tests for authentication (401 without credentials), authorization (403 for a non-admin), input validation (400 for invalid input) and rate limiting (429 once the limit is passed).
 4. Cloud, infrastructure or CI/CD work: also follow [references/cloud-infrastructure-security.md](references/cloud-infrastructure-security.md).
