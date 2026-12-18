@@ -132,8 +132,9 @@ const matches = timingSafeEqual(await scryptHash(password, known?.salt ?? DUMMY_
 
 #### JWT Token Handling
 ```typescript
-// FAIL: WRONG: localStorage (vulnerable to XSS)
+// FAIL: WRONG: localStorage (vulnerable to XSS), or a token in the response body, which the client then keeps where scripts read it
 localStorage.setItem('token', token)
+res.json({ token })
 
 // PASS: CORRECT: httpOnly cookies
 res.setHeader('Set-Cookie',
