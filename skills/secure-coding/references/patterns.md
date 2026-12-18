@@ -172,8 +172,11 @@ app.get('/csrf', (req, res) => {
   res.json({ csrf })
 })
 
-const sameToken = (a: unknown, b: unknown) => typeof a === 'string' && typeof b === 'string'
-  && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+const sameToken = (a: unknown, b: unknown) => {
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const x = Buffer.from(a), y = Buffer.from(b)   // compare byte lengths: one character can be several bytes
+  return x.length === y.length && timingSafeEqual(x, y)
+}
 
 app.post('/login', loginLimiter, async (req, res) => {
   if (!sameToken(req.cookies?.csrf, req.get('X-CSRF-Token'))) return res.status(403).json({ error: 'Invalid CSRF token' })
