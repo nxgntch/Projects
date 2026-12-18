@@ -582,10 +582,10 @@
     "semantic_hash": "3ef6903a384006089f418d84bcbd5c3f"
   },
   "skills/executing-plans/SKILL.md": {
-    "mtime": 1797607835.1215081,
-    "seen": 1797608265.9670286,
-    "ast_hash": "ef00c88b3df8228ed33ae898de11b33f",
-    "semantic_hash": "ef00c88b3df8228ed33ae898de11b33f"
+    "mtime": 1797611576.828106,
+    "seen": 1797611721.524661,
+    "ast_hash": "61625057bf348ddbe231c62378de7c5d",
+    "semantic_hash": "61625057bf348ddbe231c62378de7c5d"
   },
   "skills/executing-plans/references/example-workflow.md": {
     "mtime": 1793776455.045328,
@@ -690,10 +690,10 @@
     "semantic_hash": "7fde1b865503ee9b301a37f691212a63"
   },
   "skills/subagent-driven-development/SKILL.md": {
-    "mtime": 1797607835.1217003,
-    "seen": 1797608265.967032,
-    "ast_hash": "df750d6adb78caf57af5e2436c4af1ae",
-    "semantic_hash": "df750d6adb78caf57af5e2436c4af1ae"
+    "mtime": 1797611576.8282785,
+    "seen": 1797611721.5246625,
+    "ast_hash": "e682b8815d2036e912a85c72c1b904ce",
+    "semantic_hash": "e682b8815d2036e912a85c72c1b904ce"
   },
   "skills/subagent-driven-development/implementer-prompt.md": {
     "mtime": 1797448132.5135887,
@@ -876,10 +876,10 @@
     "semantic_hash": "9ce57afe92b15f49503a386613f40b8b"
   },
   "skills/writing-plans/SKILL.md": {
-    "mtime": 1797607835.1212847,
-    "seen": 1797608265.9670343,
-    "ast_hash": "a34befd892a939ca45febb007a86b122",
-    "semantic_hash": "a34befd892a939ca45febb007a86b122"
+    "mtime": 1797611576.827795,
+    "seen": 1797611721.5246634,
+    "ast_hash": "626ecf71dd55454a63430a782a03d64d",
+    "semantic_hash": "626ecf71dd55454a63430a782a03d64d"
   },
   "tests/test-observe-sync.sh": {
     "mtime": 1797473208.0574517,
