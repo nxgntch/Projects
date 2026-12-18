@@ -19,7 +19,7 @@ Reviews cost too much and take too long. The same change is reviewed up to three
 
 ## Anti-goals
 
-- A big change, or any change to code that runs on commit, push or deploy, reviewed on the small model.
+- A big change, or any change under `largePaths` (the code that runs on commit, push or deploy), reviewed on the small model. Tests and config are left out on purpose: nearly every branch changes them (each shipped change raises the version in `config/config.json`), so they count by size (owner's choice, 2026-12-18, after both merge reviewers raised it).
 - A blocked review's findings lost or unchecked on the next push.
 - A merge gate counting a pre-push pass that reviewed a different head.
 
