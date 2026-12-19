@@ -1,6 +1,6 @@
 ---
 name: terse
-description: "You MUST use this before replying whenever the user asks for shorter answers (\"keep it short\", \"be brief\", \"terse mode\", \"less tokens\", /projects:terse): terse voice, answer first, fluff gone, every technical fact kept."
+description: "You MUST use this before any reply, even one line, when asked for shorter answers (\"keep it short\", \"be brief\", \"terse mode\", \"less tokens\", /projects:terse): terse voice, answer first, fluff gone, every technical fact kept."
 ---
 
 # terse
