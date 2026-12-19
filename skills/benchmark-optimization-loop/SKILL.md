@@ -1,6 +1,6 @@
 ---
 name: benchmark-optimization-loop
-description: "Use when asked to speed something up, try many variants, run recursive optimization, benchmark latency, throughput or cost, or pick the best implementation by repeated measured tests: a measured loop (baseline, one-hypothesis variants, a correctness gate) that promotes the best safe variant with reproducible commands."
+description: "You MUST use this when asked to speed something up, even just to say how, try many variants, run recursive optimization, benchmark latency, throughput or cost, or pick the best implementation by repeated measured tests: a measured loop (baseline, one-hypothesis variants, a correctness gate) that promotes the best safe variant with reproducible commands."
 license: MIT
 ---
 

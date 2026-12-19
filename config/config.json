@@ -98,7 +98,7 @@
     "budgets": {
       "sessionStartChars": 3300,
       "skillChars": 20000,
-      "descriptionChars": 5451,
+      "descriptionChars": 5487,
       "codingLoad": {"skills": ["task-observer", "planning-with-files", "ponytail", "test-driven-development", "verification-before-completion"], "chars": 37800},
       "fileChars": [
         { "path": "skills/subagent-driven-development/SKILL.md", "chars": 10100 },
