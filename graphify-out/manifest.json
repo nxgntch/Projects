@@ -36,10 +36,10 @@
     "semantic_hash": "f30b03d83c2e6cd880a002c1f4e941a9"
   },
   "config/config.json": {
-    "mtime": 1797632699.2779737,
-    "seen": 1797632752.48376,
-    "ast_hash": "ce04606bf706041f32bbda0641fcdc8a",
-    "semantic_hash": "ce04606bf706041f32bbda0641fcdc8a"
+    "mtime": 1797668129.3283482,
+    "seen": 1797668290.88405,
+    "ast_hash": "d11c4109c57b24e064f33f3f3b5f513c",
+    "semantic_hash": "d11c4109c57b24e064f33f3f3b5f513c"
   },
   "hooks/hooks.json": {
     "mtime": 1797632699.382641,
@@ -798,10 +798,10 @@
     "semantic_hash": "228a1766b9ae219dbc007dcd84e48322"
   },
   "skills/terse/SKILL.md": {
-    "mtime": 1793574406.4626434,
-    "seen": 1793574878.8593743,
-    "ast_hash": "ccdacb9337911b2512e155dd5bd0163d",
-    "semantic_hash": "ccdacb9337911b2512e155dd5bd0163d"
+    "mtime": 1797668118.7339272,
+    "seen": 1797668290.8841603,
+    "ast_hash": "43af8e3ee173dc0efef93ab97d70803e",
+    "semantic_hash": "43af8e3ee173dc0efef93ab97d70803e"
   },
   "skills/test-driven-development/SKILL.md": {
     "mtime": 1797446693.0587769,
