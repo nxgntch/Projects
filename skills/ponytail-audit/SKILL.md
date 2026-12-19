@@ -1,6 +1,6 @@
 ---
 name: ponytail-audit
-description: "Use for \"audit this codebase\", \"review the whole repo\", \"find bloat\", \"what can I delete\", inherited code, /projects:ponytail-audit: a ranked whole-repo report."
+description: "You MUST use this for inherited code or \"what can I delete\", even pasted code, or \"audit this codebase\", \"review the whole repo\", \"find bloat\", /projects:ponytail-audit: a ranked whole-repo report."
 ---
 
 # Ponytail Audit
