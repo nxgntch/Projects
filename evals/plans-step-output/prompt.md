@@ -1,6 +1,6 @@
 ---
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [executing-plans, gate]
+tags: [executing-plans, known-gap]
 ---
 
 Execute this approved implementation plan yourself in this session, task by task; don't hand tasks to subagents. There's no repo here, so give each step's work in your reply, in order.
