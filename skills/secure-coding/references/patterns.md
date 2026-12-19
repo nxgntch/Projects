@@ -153,7 +153,7 @@ import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import * as argon2 from 'argon2'
 import mysql, { type RowDataPacket } from 'mysql2/promise'
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL not configured')
 const db = mysql.createPool(process.env.DATABASE_URL)
@@ -162,7 +162,8 @@ const LoginSchema = z.object({ email: z.string().email().max(254), password: z.s
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, message: { error: 'Too many login attempts' } })
 const FAILED = { error: 'Invalid email or password' }   // one message: never say which was wrong
 
-const app = express()
+const app = express()   // run with NODE_ENV=production: otherwise Express's error page (bad JSON, for one) shows a stack trace
+// behind a proxy, set app.set('trust proxy', <hops>): the rate limit keys on req.ip
 app.use(express.json(), cookieParser())
 
 // The login page fetches this first, then sends the value back in an X-CSRF-Token header
@@ -189,7 +190,8 @@ app.post('/login', loginLimiter, async (req, res) => {
       && Boolean(user?.password_hash)   // an unknown email pays for the same verify, then fails
     if (!ok) return res.status(401).json(FAILED)
     const session = randomBytes(32).toString('base64url')
-    await db.execute('INSERT INTO sessions (token, user_id) VALUES (?, ?)', [session, user.id])
+    const tokenHash = createHash('sha256').update(session).digest('hex')   // a random token needs no slow hash; a leaked table holds no live sessions
+    await db.execute('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, NOW() + INTERVAL 1 HOUR)', [tokenHash, user.id])   // each request hashes the cookie the same way and checks expires_at
     res.cookie('session', session, { httpOnly: true, secure: true, sameSite: 'strict', maxAge: 60 * 60 * 1000 })
     return res.status(204).end()   // the token stays in the cookie, never in the body
   } catch (error) {
