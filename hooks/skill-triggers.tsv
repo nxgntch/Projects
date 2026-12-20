@@ -2,6 +2,4 @@
 projects:terse	(^|[^a-z])keep (it|answers|replies|responses) (short|brief)
 projects:terse	(^|[^a-z])be (brief|terse)([^a-z]|$)
 projects:terse	(^|[^a-z])terse mode
-projects:terse	(^|[^a-z])(less|fewer) tokens
-projects:terse	(^|[^a-z])shorter (answers|replies)
-projects:executing-plans	(^|[^a-z])(execute|carry out) (this|the|my|our) ([a-z-]+ ){0,2}plan([^a-z]|$)
+projects:executing-plans	(^|[^a-z])(execute|carry out) (this|the|my|our) ((approved|implementation|attached|above|following|whole) ){0,2}plan([^a-z]|$)

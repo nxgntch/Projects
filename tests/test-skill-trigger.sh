@@ -15,13 +15,16 @@ for p in 'Why does my script raise IndexError?' 'Speed up this loop' "/$P:terse"
 done
 # Every branch of every pattern fires...
 expect() { local skill=$1 miss=; shift; for p in "$@"; do out=$(send "$p"); [[ $out == *"$P:$skill"* ]] || miss+=" [$p]"; done; [ -z "$miss" ] || fail "$skill trigger missed:$miss"; }
-expect terse 'Keep answers short' 'keep replies brief' 'Keep responses short.' 'Be terse.' 'terse mode, please' 'Use fewer tokens' 'less tokens please' 'Shorter answers, please' 'shorter replies'
-expect executing-plans 'Carry out the plan.' 'execute my plan' 'Execute our migration rollout plan now'
+expect terse 'Keep answers short' 'keep replies brief' 'Keep responses short.' 'Be terse.' 'terse mode, please'
+expect executing-plans 'Carry out the plan.' 'execute my plan' 'Execute our whole attached plan now' 'execute the above plan' 'execute the following implementation plan'
 # ...each word guard alone keeps a word that contains the phrase quiet...
 quiet() { local loud=; for p in "$@"; do out=$(send "$p"); [ -z "$out" ] || loud+=" [$p]"; done; [ -z "$loud" ] || fail "fired on a near-miss:$loud"; }
-quiet 'upkeep it short' 'maybe brief' 'be briefer' 'be terser' 'miscarry out the plan' 'execute this very long rollout plan' 'nonterse mode' 'useless tokens' 'xshorter answers' 'reexecute this plan' 'execute this planner'
+quiet 'upkeep it short' 'maybe brief' 'be briefer' 'be terser' 'miscarry out the plan' 'execute the approved implementation attached plan' 'nonterse mode' 'reexecute this plan' 'execute this planner'
+# ...a technical question that only mentions a plan or answer length stays quiet...
+quiet 'How does Postgres execute the query plan so slowly?' 'Why does terraform apply not execute the terraform plan I saved?' \
+  'Can you execute the test plan in docs/test-plan.md?' 'Why does the new model use fewer tokens than the old one?' 'Why do newer models give shorter answers?'
 # ...and a negated request still fires (ERE can't tell a negation), with the line saying a negation rules the skill out.
-for p in "Don't keep it short" 'no need to be brief' "Don't be terse" 'no terse mode' "don't use fewer tokens" 'no shorter answers' "Don't execute this plan" "don't carry out the plan"; do
+for p in "Don't keep it short" 'no need to be brief' "Don't be terse" 'no terse mode' "Don't execute this plan" "don't carry out the plan"; do
   out=$(send "$p"); has "$out" 'unless the prompt negates the trigger'
 done
 exits 0 bash "$H" <<< 'not json'; [ -z "$out" ] || fail "bad JSON printed: $out"
