@@ -1152,10 +1152,10 @@
     "semantic_hash": "b04a6bb86037f6b967bd6c5829d05adb"
   },
   "skills/secure-coding/references/patterns.md": {
-    "mtime": 1797733332.8956525,
-    "seen": 1797733994.3990862,
-    "ast_hash": "c69b77ccc2b6b86d729ff328cf37fd56",
-    "semantic_hash": "c69b77ccc2b6b86d729ff328cf37fd56"
+    "mtime": 1797734252.3094914,
+    "seen": 1797734401.5956113,
+    "ast_hash": "5ec9eac365ea45c044295f1a42d55d69",
+    "semantic_hash": "5ec9eac365ea45c044295f1a42d55d69"
   },
   "evals/ponytail-reader-of-changed-format/scaffold.sh": {
     "mtime": 1797473208.022742,
@@ -1260,15 +1260,15 @@
     "semantic_hash": "76f85bd2ad589ffc01bc4a9393d37f1b"
   },
   "hooks/skill-trigger.sh": {
-    "mtime": 1797733494.2098544,
-    "seen": 1797733994.3989642,
-    "ast_hash": "5d41f91cc4aabe22881d3806bbd0e25f",
-    "semantic_hash": "5d41f91cc4aabe22881d3806bbd0e25f"
+    "mtime": 1797734246.8001568,
+    "seen": 1797734401.595496,
+    "ast_hash": "3d9c21e9c8fb940346545ba61ee31d01",
+    "semantic_hash": "3d9c21e9c8fb940346545ba61ee31d01"
   },
   "tests/test-skill-trigger.sh": {
-    "mtime": 1797733444.7741153,
-    "seen": 1797733994.3990822,
-    "ast_hash": "48eb1ab563091bc45a39d7a406ad4700",
-    "semantic_hash": "48eb1ab563091bc45a39d7a406ad4700"
+    "mtime": 1797734240.8434427,
+    "seen": 1797734401.595602,
+    "ast_hash": "c32f74201572838a37f4ed486f93efec",
+    "semantic_hash": "c32f74201572838a37f4ed486f93efec"
   }
 }
