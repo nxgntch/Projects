@@ -19,7 +19,7 @@ expect terse 'Keep answers short' 'keep replies brief' 'Keep responses short.' '
 expect executing-plans 'Carry out the plan.' 'execute my plan' 'Execute our migration rollout plan now'
 # ...each word guard alone keeps a word that contains the phrase quiet...
 quiet() { local loud=; for p in "$@"; do out=$(send "$p"); [ -z "$out" ] || loud+=" [$p]"; done; [ -z "$loud" ] || fail "fired on a near-miss:$loud"; }
-quiet 'upkeep it short' 'maybe brief' 'be briefer' 'nonterse mode' 'useless tokens' 'xshorter answers' 'reexecute this plan' 'execute this planner'
+quiet 'upkeep it short' 'maybe brief' 'be briefer' 'be terser' 'miscarry out the plan' 'execute this very long rollout plan' 'nonterse mode' 'useless tokens' 'xshorter answers' 'reexecute this plan' 'execute this planner'
 # ...and a negated request still fires (ERE can't tell a negation), with the line saying a negation rules the skill out.
 for p in "Don't keep it short" 'no need to be brief' "Don't be terse" 'no terse mode' "don't use fewer tokens" 'no shorter answers' "Don't execute this plan" "don't carry out the plan"; do
   out=$(send "$p"); has "$out" 'unless the prompt negates the trigger'
