@@ -21,7 +21,7 @@ while IFS=$'\t' read -r skill pattern; do
   case $seen in *" $skill "*) continue ;; esac
   if [[ $prompt =~ $pattern ]]; then
     seen+="$skill "
-    printf 'This prompt carries the trigger of %s: load it with the Skill tool before replying, unless its description rules this prompt out.\n' "$skill"
+    printf 'This prompt carries the trigger of %s: load it with the Skill tool before replying, unless the prompt negates the trigger (as with "do not" or "no need to") or its description rules this prompt out.\n' "$skill"
   fi
 done < "$SCRIPT_DIR/skill-triggers.tsv"
 exit 0

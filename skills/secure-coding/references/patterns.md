@@ -111,8 +111,8 @@ if (!user) return unauthorized() // answers before hashing: the delay shows whic
 // PASS: CORRECT: a slow, salted hash (argon2's hash() defaults to Argon2id,
 // m=64 MiB, t=3, p=4: above OWASP's minimum; never lower it below that)
 import * as argon2 from 'argon2'
-const passwordHash = await argon2.hash(password)            // on signup: store this
 // top-level await: an ES module (.mts, or "type": "module"); in CommonJS set it in an async start-up function before listen
+const passwordHash = await argon2.hash(password)            // on signup: store this
 const DUMMY_HASH = await argon2.hash(crypto.randomUUID())                            // once, at startup: same settings, a password nobody knows
 const ok = (await argon2.verify(user?.passwordHash || DUMMY_HASH, password).catch(() => false)) && Boolean(user?.passwordHash) // a damaged stored hash throws: count it as no match // on login
 

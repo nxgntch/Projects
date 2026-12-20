@@ -4,7 +4,7 @@
 H="$ROOT/hooks/skill-trigger.sh"; P=$(get plugin.name)
 send() { printf '{"session_id":"s","hook_event_name":"UserPromptSubmit","prompt":"%s"}' "$1" | bash "$H"; }
 out=$(send 'Keep it short for the rest of this chat. Why does items[len(items)] fail?'); has "$out" "$P:terse"; lacks "$out" "$P:executing-plans"
-has "$out" 'unless its description rules this prompt out'
+has "$out" 'or its description rules this prompt out'
 out=$(send 'BE BRIEF: what is a mutex?'); has "$out" "$P:terse"
 out=$(send 'Execute this approved implementation plan yourself, task by task.'); has "$out" "$P:executing-plans"
 out=$(send 'Say \"hi\" and keep it short'); has "$out" "$P:terse"       # the extractor reads past an escaped quote
@@ -12,6 +12,17 @@ out=$(send 'Why?\nBe brief.'); has "$out" "$P:terse"                      # deco
 out=$(send 'Be brief and keep it short'); [ "$(grep -o "$P:terse" <<< "$out" | wc -l)" -eq 1 ] || fail "named more than once: $out"
 for p in 'Why does my script raise IndexError?' 'Speed up this loop' "/$P:terse" 'Explain the query planner' 'Could you maybe briefly explain X?'; do
   out=$(send "$p"); [ -z "$out" ] || fail "no trigger in '$p', yet: $out"
+done
+# Every branch of every pattern fires...
+expect() { local skill=$1 miss=; shift; for p in "$@"; do out=$(send "$p"); [[ $out == *"$P:$skill"* ]] || miss+=" [$p]"; done; [ -z "$miss" ] || fail "$skill trigger missed:$miss"; }
+expect terse 'Keep answers short' 'keep replies brief' 'Keep responses short.' 'Be terse.' 'terse mode, please' 'Use fewer tokens' 'less tokens please' 'Shorter answers, please' 'shorter replies'
+expect executing-plans 'Carry out the plan.' 'execute my plan' 'Execute our migration rollout plan now'
+# ...each word guard alone keeps a word that contains the phrase quiet...
+quiet() { local loud=; for p in "$@"; do out=$(send "$p"); [ -z "$out" ] || loud+=" [$p]"; done; [ -z "$loud" ] || fail "fired on a near-miss:$loud"; }
+quiet 'upkeep it short' 'maybe brief' 'be briefer' 'nonterse mode' 'useless tokens' 'xshorter answers' 'reexecute this plan' 'execute this planner'
+# ...and a negated request still fires (ERE can't tell a negation), with the line saying a negation rules the skill out.
+for p in "Don't keep it short" 'no need to be brief' "Don't be terse" 'no terse mode' "don't use fewer tokens" 'no shorter answers' "Don't execute this plan" "don't carry out the plan"; do
+  out=$(send "$p"); has "$out" 'unless the prompt negates the trigger'
 done
 exits 0 bash "$H" <<< 'not json'; [ -z "$out" ] || fail "bad JSON printed: $out"
 mkdir "$TMP/h"; cp "$H" "$ROOT/hooks/json.sh" "$TMP/h/"
