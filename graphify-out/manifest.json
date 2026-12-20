@@ -1266,9 +1266,9 @@
     "semantic_hash": "3d9c21e9c8fb940346545ba61ee31d01"
   },
   "tests/test-skill-trigger.sh": {
-    "mtime": 1797734240.8434427,
-    "seen": 1797734401.595602,
-    "ast_hash": "c32f74201572838a37f4ed486f93efec",
-    "semantic_hash": "c32f74201572838a37f4ed486f93efec"
+    "mtime": 1797734512.7932339,
+    "seen": 1797734532.3591826,
+    "ast_hash": "21cdc200b8a314864eae490e41bf0484",
+    "semantic_hash": "21cdc200b8a314864eae490e41bf0484"
   }
 }
