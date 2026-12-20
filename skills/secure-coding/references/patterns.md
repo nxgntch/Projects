@@ -112,6 +112,7 @@ if (!user) return unauthorized() // answers before hashing: the delay shows whic
 // m=64 MiB, t=3, p=4: above OWASP's minimum; never lower it below that)
 import * as argon2 from 'argon2'
 const passwordHash = await argon2.hash(password)            // on signup: store this
+// top-level await: an ES module (.mts, or "type": "module"); in CommonJS set it in an async start-up function before listen
 const DUMMY_HASH = await argon2.hash(crypto.randomUUID())                            // once, at startup: same settings, a password nobody knows
 const ok = (await argon2.verify(user?.passwordHash || DUMMY_HASH, password).catch(() => false)) && Boolean(user?.passwordHash) // a damaged stored hash throws: count it as no match // on login
 
@@ -146,7 +147,7 @@ res.setHeader('Set-Cookie',
 // Every rule a login touches, in one Express endpoint: secrets from the
 // environment (1), a schema (2), a parameterized query (3), verify against a
 // dummy hash and an httpOnly session cookie (4), a double-submit CSRF check (6),
-// a rate limit (7), one generic message and nothing secret in logs or errors (8).
+// rate limits (7), one generic message and nothing secret in logs or errors (8).
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import { rateLimit } from 'express-rate-limit'
@@ -157,14 +158,16 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL not configured')
 const db = mysql.createPool(process.env.DATABASE_URL)
+// top-level await: an ES module (.mts, or "type": "module"); in CommonJS set it in an async start-up function before listen
 const DUMMY_HASH = await argon2.hash(randomBytes(32).toString('hex'))   // same settings, a password nobody knows
 const LoginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(1024) })
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, message: { error: 'Too many login attempts' } })
+const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 })
 const FAILED = { error: 'Invalid email or password' }   // one message: never say which was wrong
 
 const app = express()   // run with NODE_ENV=production: otherwise Express's error page (bad JSON, for one) shows a stack trace
 // behind a proxy, set app.set('trust proxy', <hops>): the rate limit keys on req.ip
-app.use(express.json(), cookieParser())
+app.use(apiLimiter, express.json(), cookieParser())   // every route (7); the login route adds its stricter limit
 
 // The login page fetches this first, then sends the value back in an X-CSRF-Token header
 app.get('/csrf', (req, res) => {
@@ -176,7 +179,7 @@ app.get('/csrf', (req, res) => {
 const sameToken = (a: unknown, b: unknown) => {
   if (typeof a !== 'string' || typeof b !== 'string') return false
   const x = Buffer.from(a), y = Buffer.from(b)   // compare byte lengths: one character can be several bytes
-  return x.length === y.length && timingSafeEqual(x, y)
+  return x.length > 0 && x.length === y.length && timingSafeEqual(x, y)
 }
 
 app.post('/login', loginLimiter, async (req, res) => {
