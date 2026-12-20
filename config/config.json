@@ -25,9 +25,14 @@
     { "event": "PreToolUse", "matcher": "Skill", "run": "observe.sh gate", "timeout": 5 },
     { "event": "Stop", "run": "observe.sh stop claude", "cursorRun": "observe.sh stop", "timeout": 5 },
     { "event": "Stop", "run": "observe-sync.sh stop", "cursorRun": "observe-sync.sh stop", "timeout": 60 },
-    { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 }
+    { "event": "Stop", "run": "stop.sh claude", "cursorRun": "stop.sh", "timeout": 10, "cursorLoopLimit": 3 },
+    { "event": "UserPromptSubmit", "run": "skill-trigger.sh", "timeout": 5 }
   ],
   "retiredHookScripts": ["user-prompt-submit.sh"],
+  "skillTriggers": {
+    "terse": ["(^|[^a-z])keep (it|answers|replies|responses) (short|brief)", "(^|[^a-z])be (brief|terse)([^a-z]|$)", "(^|[^a-z])terse mode", "(^|[^a-z])(less|fewer) tokens", "(^|[^a-z])shorter (answers|replies)"],
+    "executing-plans": ["(^|[^a-z])(execute|carry out) (this|the|my|our) ([a-z-]+ ){0,2}plan([^a-z]|$)"]
+  },
   "integrity": {"mermaid": "sha384-rbtjAdnIQE/aQJGEgXrVUlMibdfTSa4PQju4HDhN3sR2PmaKFzhEafuePsl9H/9I", "vis-network": "sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"},
   "excludeNewer": {"graphifyy": "2026-10-21"},
   "versions": {"graphifyy": "0.9.93", "mermaid": "11.4.1", "vis-network": "9.1.6"},

@@ -56,6 +56,10 @@ ONLY=$(grep -F 'Claude Code and Codex only' README.md || true)
 for s in $(python3 -I -c 'import json; print(" ".join(sorted({r["run"].split()[0] for r in json.load(open("config/config.json"))["hooks"] if "cursorRun" not in r})))'); do
   has "$ONLY" "\`$s\`"
 done
+# ...and every skill config skillTriggers names exists: skill-trigger.sh would name a skill nobody can load.
+for s in $(python3 -I -c 'import json; print(" ".join(json.load(open("config/config.json")).get("skillTriggers", {})))'); do
+  [ -f "skills/$s/SKILL.md" ] || fail "skillTriggers names $s, which is not a skill in skills/"
+done
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
