@@ -5,6 +5,7 @@ H="$ROOT/hooks/skill-trigger.sh"; P=$(get plugin.name)
 send() { printf '{"session_id":"s","hook_event_name":"UserPromptSubmit","prompt":"%s"}' "$1" | bash "$H"; }
 out=$(send 'Keep it short for the rest of this chat. Why does items[len(items)] fail?'); has "$out" "$P:terse"; lacks "$out" "$P:executing-plans"
 has "$out" 'or its description rules this prompt out'
+has "$out" 'with no Skill tool, read its SKILL.md'   # Codex runs this hook but has no Skill tool
 out=$(send 'BE BRIEF: what is a mutex?'); has "$out" "$P:terse"
 out=$(send 'Execute this approved implementation plan yourself, task by task.'); has "$out" "$P:executing-plans"
 out=$(send 'Say \"hi\" and keep it short'); has "$out" "$P:terse"       # the extractor reads past an escaped quote
