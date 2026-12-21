@@ -60,6 +60,17 @@ done
 for s in $(python3 -I -c 'import json; print(" ".join(json.load(open("config/config.json")).get("skillTriggers", {})))'); do
   [ -f "skills/$s/SKILL.md" ] || fail "skillTriggers names $s, which is not a skill in skills/"
 done
+# ...and the rendered file goes with its key (sync-config leaves it in place when the key is gone), each line a pattern
+# bash can compile: the hook's =~ returns 2 on a bad one, which reads as no match.
+if [ -f hooks/skill-triggers.tsv ]; then
+  python3 -I -c 'import json, sys; sys.exit("skillTriggers" not in json.load(open("config/config.json")))' ||
+    fail "hooks/skill-triggers.tsv remains but config has no skillTriggers key: delete the file"
+  while IFS=$'\t' read -r s p; do
+    case $s in '#'*|'') continue ;; esac
+    rc=0; [[ x =~ $p ]] || rc=$?
+    [ "$rc" -ne 2 ] || fail "skillTriggers pattern for $s is not a bash ERE: $p"
+  done < hooks/skill-triggers.tsv
+fi
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
