@@ -297,7 +297,7 @@ EDIT
   rm -f "$T/graphify-out/graph.html" "$T/graphify-out/cost.json"
   echo '/docs/README.md' >> "$T/.graphifyignore"   # a graphed doc newly ignored leaves the graph in the same refresh
   (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1 || { cat "$O"; fail "a change that removes code and deletes a doc did not refresh"; }
-  [ -s "$T/_site/index.html" ] || fail "finish did not build the site"
+  [ -s "$T/$(get paths.site)/index.html" ] || fail "finish did not build the site"
   if grep -q '^needs a name\|^check the name\|^name used twice' "$O"; then   # asks print last, and status waits for names
     tail -n 1 "$O" | grep -q 'refresh-graph.py names' || fail "finish's naming asks are not its last line: $(tail -n 1 "$O")"
     [ -e "$T/graphify-out/.graphify_names_pending" ] || fail "finish asked for names but left no record for status"

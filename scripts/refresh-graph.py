@@ -11,7 +11,7 @@ map shows"). It runs itself with graphify's interpreter:
       defines) or a link was lost,
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
-      community names, name regrouped ones by owner (auto_names), build _site/ to publish and end with any naming asks
+      community names, name regrouped ones by owner (auto_names), build the site (paths.site) to publish and end with any naming asks
   python3 scripts/refresh-graph.py names
       after naming communities in graphify-out/.graphify_labels.json: re-cluster with them (graphify cluster-only)
       and clear finish's naming asks
@@ -649,8 +649,9 @@ def finish(dropped=(), kept=()):
     print("%d community name(s) carried over." % len(carried))
     print("graph: %d nodes, %d links, %d communities; self-loops %d; %d link(s) moved or removed safely"
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
-    subprocess.check_call([sys.executable, str(ROOT / "scripts" / "repo-map.py"), "_site"], cwd=str(ROOT))
-    print("Next: commit graphify-out/; publish _site/index.html as the repo map artifact, with its other files beside it.")
+    site = json.loads((ROOT / "config" / "config.json").read_text(encoding="utf-8"))["paths"]["site"]
+    subprocess.check_call([sys.executable, str(ROOT / "scripts" / "repo-map.py"), site], cwd=str(ROOT))
+    print("Next: commit graphify-out/; publish %s/index.html as the repo map artifact, with its other files beside it." % site)
     if asks:  # last, so a caller reading only the tail still sees it
         print("First name or confirm the %d item(s) above in graphify-out/.graphify_labels.json and run python3 scripts/refresh-graph.py names" % len(asks))
     return 0

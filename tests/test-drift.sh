@@ -326,6 +326,9 @@ python3 -I -c 'import sys; sys.exit(sys.version_info[:2] < tuple(map(int, sys.ar
 
 # The planning folder (paths.planning) is git-ignored (plan-paths.sh takes its name from config: the guard above).
 grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNING/"
+# The repo map's build folder (paths.site) stays out of commits.
+SITE=$(get paths.site) || fail "config has no paths.site"
+grep -qxF "/$SITE/" .gitignore || fail ".gitignore does not ignore /$SITE/"
 # A path renamed in config/config.json leaves no file still using its old name.
 while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests config orchestrator .githooks README.md AGENTS.md docs/README.md docs/settings.md .gitignore ||

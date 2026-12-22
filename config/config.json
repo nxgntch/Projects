@@ -36,7 +36,7 @@
   "integrity": {"mermaid": "sha384-rbtjAdnIQE/aQJGEgXrVUlMibdfTSa4PQju4HDhN3sR2PmaKFzhEafuePsl9H/9I", "vis-network": "sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"},
   "excludeNewer": {"graphifyy": "2026-10-21"},
   "versions": {"graphifyy": "0.9.93", "mermaid": "11.4.1", "vis-network": "9.1.6"},
-  "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd", "designSystem": "design-system" },
+  "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd", "designSystem": "design-system", "site": "_site" },
   "limits": { "planNudgeEdits": 5, "hookCacheDays": 30, "observeSyncSeconds": 40, "skillLoadNames": 5 },
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",
