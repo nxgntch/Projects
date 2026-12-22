@@ -530,6 +530,14 @@ for c in "gh api '-XDELETE' repos/O/r/git/refs/heads/x" 'gh api \"--method=PUT\"
   'gh api -X PUT repos/O/r/contents/a -f message=\"document -X HEAD\"' 'gh api -X PUT repos/O/r/contents/a -f message=\"see -X GET now\"' 'gh api repos/O/r/git/refs -f ref=x -q -XGET' 'gh api repos/O/r/contents/a --jq \".a | .b\" -X PUT' "gh api repos/O/r/contents/a --jq '.a; .b' -X PUT" "echo don't; gh api repos/O/r/contents/a -X PUT -f m='x'"; do
   has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
 done
+# A quote or backslash inside a quoted value opens nothing, and a "$(…)" is read as the command it runs, nested ones too.
+for c in 'gh api repos/O/r/contents/a -t \"it'"'"'s {{.a | .b}}\" -X PUT' "gh api repos/O/r/contents/a -t 'say \\\"{{.a | .b}}' -X PUT" "gh api repos/O/r/contents/a -t 'a\\\\\\\\ | b' -X PUT" \
+  "out=\\\"\$(gh api repos/O/r/contents/a --jq '.a | .b' -X PUT)\\\"" "echo \\\"n \$(cd \\\"\$(pwd)\\\" && gh api repos/O/r/contents/a --jq '(.a) | .b' -X PUT) m\\\""; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
+done
+for c in "out=\\\"\$(gh api repos/O/r/contents/a --jq '.a | .b')\\\"; echo \\\"-X PUT\\\"" "echo \\\"gh api repos/O/r/contents/a -X PUT\\\""; do
+  [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain "$c")" = "{}" ] || fail "a gh api read, or text naming a write, was asked about: $c"
+done
 # Every flag gh api takes a value for (gh 2.89 api --help): the write after it still counts, its own value is no method, and alone it writes nothing; every field flag writes.
 ( . hooks/json.sh; p=repos/O/r/contents/a
 for f in -H -iH -p -q -t --cache --header --hostname --jq --preview --template; do

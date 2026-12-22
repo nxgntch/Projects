@@ -30,20 +30,24 @@ unescape_json() {
 GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
 
 # quoted_words <command>: the command with each quoted span one part of its word: quotes dropped, and a blank, newline or
-# ; & | < > inside one, or after a backslash, as _; an empty quoted word as _ too. A continued line joins. shortcut: a stray quote (an apostrophe in a
+# ; & | < >, quote or backslash inside one, or after a backslash, as _; an empty quoted word as _ too. The command in a
+# double-quoted $(…) is read as one. A continued line joins. shortcut: a stray quote (an apostrophe in a
 # comment) opens a span too, so a caller reads the command as written as well.
 quoted_words() {
-  printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); q = ""; span = len = 0
+  printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); q = ""; span = len = up = 0
     for (i = 1; i <= n; i++) { c = a[i]
       if (c == "\\" && q != "\047") { c = a[++i]; if (c == "\n") continue }
       else if (q != "" && c == q) { q = ""; continue }
+      else if (q == "\"" && c == "$" && a[i + 1] == "(") { q = ""; open[++up] = 0; printf "$("; i++; len = 1; continue }
       else if (q == "") {
         if (c == "\047" || c == "\"") { q = c; span = 1; continue }
+        if (up && c == "(") open[up]++
+        if (up && c == ")" && !open[up]--) { up--; q = "\""; printf ")"; len = 1; continue }
         if (c == "$" && (a[i + 1] == "\047" || a[i + 1] == "\"")) continue
         if (c ~ /[ \t\r\n]/) { if (span && !len) printf "_"; span = 0; len = -1 }
         printf "%s", c; len++
         continue }
-      len++; printf "%s", c ~ /[ \t\r\n;&|<>]/ ? "_" : c } }'
+      len++; printf "%s", c ~ /[ \t\r\n;&|<>\047"\\]/ ? "_" : c } }'
 }
 
 # gh_writes <gh api call>: succeeds unless the call is a read: every method it names is GET or HEAD, and with a field or
