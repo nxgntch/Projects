@@ -76,7 +76,7 @@ fi
 while IFS= read -r m; do
   mk=${m##*config:}; mk=${mk//[[:space:]]/}
   get "$mk" >/dev/null || fail "a # config: line names $mk, which config/config.json lacks: $m"
-done < <(git grep -nE '=.*#[[:space:]]*config:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*$' -- . ':!tests' ':!config' ':!graphify-out' ":!$SPECS" ":!$PLANS" || true)
+done < <(git grep -nE '=.*#[[:space:]]*config:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*$' -- . ':!tests' ':!config' ':!graphify-out' ":!$DATED" ":!$PLANS" || true)
 # Hooks and shell skill scripts spell a configured path only on its own "# config: paths.<key>" line (comments aside).
 # Python scripts are left out: "design-system" is also search.py's --design-system option; the paths.designSystem check below covers their mentions.
 CODE=$(git ls-files hooks 'skills/*/scripts/*' | grep -vE '\.(py|md|csv|json|tsv)$')
@@ -266,7 +266,7 @@ done
 # Every doc is linked from README.md, docs/README.md, AGENTS.md or its skill's SKILL.md, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools,
 # and a dated spec, a test or a script naming a path is no link.
 orphan=$(SPECS=$SPECS python3 -I - <<'PY'
-import os, re, subprocess
+import os, posixpath, re, subprocess
 files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if f and os.path.isfile(f)]
 texts = {}
 for f in files:
@@ -279,11 +279,36 @@ exempt = re.compile(r"README\.md$|" + re.escape(os.environ["SPECS"]) + r"/\d|eva
 for d in files:
     linkers = ("README.md", "docs/README.md", "AGENTS.md", "/".join(d.split("/")[:2]) + "/SKILL.md")
     if d.endswith(".md") and not exempt.match(d) and not any(
-            f != d and f in linkers and (d in t or os.path.relpath(d, os.path.dirname(f) or ".") in t) for f, t in texts.items()):
+            f != d and f in linkers and (d in t or posixpath.relpath(d, posixpath.dirname(f) or ".") in t) for f, t in texts.items()):
         print(d)
 PY
 )
 [ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is linked from none of README.md, docs/README.md, AGENTS.md or its skill's SKILL.md"
+
+# Every relative link in a living doc resolves to a tracked file or folder (dated specs record their day, so a later move needs no edit there).
+broken=$(SPECS=$SPECS python3 -I - <<'PY'
+import os, posixpath, re, subprocess
+files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if f]
+known = set(files) | {"."}
+for f in files:
+    d = posixpath.dirname(f)   # posixpath: git's paths have / on Windows too, where os.path would answer with a backslash
+    while d:
+        known.add(d)
+        d = posixpath.dirname(d)
+dated = re.compile(re.escape(os.environ["SPECS"]) + r"/\d")
+for f in files:
+    if not f.endswith(".md") or dated.match(f) or not os.path.isfile(f):
+        continue
+    # Code is not a link: fenced blocks (``` or ~~~, indented or on a list item too, closed by the same character at least as long) and inline spans go first.
+    text = re.sub(r"`[^`\n]*`", "", re.sub(r"(?ms)^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?((`|~)\2\2+)[^`\n]*$.*?^[ \t]*\1\2*[ \t]*$", "", open(f, encoding="utf-8").read()))
+    for target in re.findall(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)', text) + re.findall(r"(?m)^[ \t]{0,3}\[(?!\^)[^\]]+\]:[ \t]*(\S+)", text):
+        path = target.split("#")[0]
+        if path and not re.match(r"[a-z][a-z0-9+.-]*:", path) and not path.startswith("/") and \
+                posixpath.normpath(posixpath.join(posixpath.dirname(f), path)) not in known:
+            print(f + " links " + target)
+PY
+)
+[ -z "$broken" ] || fail "$(echo "$broken" | head -1), which is not in the repo"
 
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
@@ -351,7 +376,7 @@ while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests config orchestrator .githooks README.md AGENTS.md docs/README.md docs/settings.md .gitignore ||
     fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
-# A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs is left out: dated records, and the benchmark record names no hook or script).
+# A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs is left out: dated specs and the benchmark record's past runs are records, which a later deletion must not change).
 # Retired hook scripts stay named in config on purpose; a name other files share (SKILL.md, LICENSE) is checked by its path.
 for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' ':(glob)skills/*/*' 'scripts/*'); do
   echo "$RETIRED" | grep -qx "${f##*/}" && continue

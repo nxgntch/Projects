@@ -49,12 +49,13 @@ out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$befor
 has "$out" "GRAPHDATA"; lacks "$out" " changed, "   # nothing excluded: all shown, and no --stat of every file
 xp graphify-out/
 # Docs that name a changed file reach the review, so a stale line outside the diff is checked; dated specs are records.
-mkdir -p docs/specs scripts; echo 'Run tool.sh to build.' > docs/guide.md; echo 'tool.sh was planned.' > docs/specs/old.md
+mkdir -p docs/specs scripts; echo 'Run tool.sh to build.' > docs/guide.md; echo 'tool.sh was planned.' > docs/specs/2026-01-01-old.md; echo 'Build with tool.sh.' > docs/specs/living.md
 echo 'tool.sh' > graphify-out/GRAPH_REPORT.md; echo 'Use my tool.sh.' > docs/spaces.md; echo 'echo 1' > scripts/tool.sh; echo 'echo 1' > "scripts/my tool.sh"; git add -A; git commit -qm docs
 echo 'echo 2' > scripts/tool.sh; echo 'echo 2' > "scripts/my tool.sh"; git add -A; git commit -qm tool
 out=$(bash "$ROOT/.githooks/pre-push" 2>&1) || fail "pre-push failed: $out"
 has "$out" "Docs that name a changed file:"; has "$out" "docs/guide.md: scripts/tool.sh"
-has "$out" "docs/spaces.md: scripts/my tool.sh"; lacks "$out" "docs/specs/old.md: "   # the diff itself names old.md
+has "$out" "docs/spaces.md: scripts/my tool.sh"; lacks "$out" "docs/specs/2026-01-01-old.md: "   # the diff itself names old.md
+has "$out" "docs/specs/living.md: scripts/tool.sh"   # an undated spec (the benchmark record) is kept current, so it is checked
 lacks "$out" "graphify-out/GRAPH_REPORT.md: "   # generated text is not a doc to check
 FAKE_REVIEW=$'x\n**VERDICT: BLOCK**' exits 1 bash "$ROOT/.githooks/pre-push"
 FAKE_REVIEW=$'x\nVERDICT: BLOCK.' exits 1 bash "$ROOT/.githooks/pre-push"

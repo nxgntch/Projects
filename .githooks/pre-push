@@ -42,7 +42,7 @@ else
   fi
   # Docs naming a changed file (dated specs are records), so the review also checks a stale line outside the diff.
   docs=$(git diff -z --name-only "$from"...HEAD -- . ':(exclude)*.md' "${xp[@]/#/:(exclude)}" | while IFS= read -r -d '' f; do
-    git grep -l -z -F -e "${f##*/}" -- '*.md' ":(exclude)$specs" "${xp[@]/#/:(exclude)}" | while IFS= read -r -d '' d; do echo "$d: $f"; done
+    git grep -l -z -F -e "${f##*/}" -- '*.md' ":(exclude)$specs/[0-9]*" "${xp[@]/#/:(exclude)}" | while IFS= read -r -d '' d; do echo "$d: $f"; done
   done | sort -u)
   # config review: the model follows the whole branch's size (never one push's), so a few lines on a big branch stay big.
   # Lines added plus deleted, excludePaths left out, a binary file 0; a rename counts as a delete plus an add (--no-renames).
