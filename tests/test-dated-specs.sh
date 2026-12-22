@@ -16,6 +16,11 @@ dated() {   # a new dated spec, linked from nowhere, may carry every break
 }
 plant() { printf '%s\n' "$1" >> "$REC"; exits 1 bash "${3:-tests/test-drift.sh}"; has "$out" "FAIL: $2"; }
 unlinked() { grep -vF 'specs/benchmarks.md' docs/README.md > readme.tmp; mv readme.tmp docs/README.md; exits 1 bash tests/test-drift.sh; has "$out" "FAIL: $REC is linked from none of"; }
+windows() {   # Windows' os.path joins with a backslash, while git lists paths with /: the path checks give the same answer there
+  awk '{ print } /^import os, .*re, subprocess$/ { print "import ntpath, types; os = types.SimpleNamespace(path=ntpath, environ=os.environ)" }' tests/test-drift.sh > tests/win.tmp
+  [ "$(grep -c 'path=ntpath' tests/win.tmp)" = 2 ] || fail "the orphan and link checks no longer start with one import line"
+  exits 0 bash tests/win.tmp
+}
 
 pids=(); names=()
 run() { local name=$1; shift; ( copy_repo; "$@" ) > "$TMP/$name.log" 2>&1 & pids+=($!); names+=("$name"); }
@@ -30,6 +35,10 @@ run link plant $'Write `[text](not-a-file.md)` for a link.\n- item\n\n  ```\n  [
 run tilde plant $'~~~md\n[x](not-a-file.md)\n~~~\n\nSee [gone](no-such-file.md).' "$broken"
 run nested plant $'````md\n```sh\n[x](not-a-file.md)\n```\n````\n\nSee [gone](no-such-file.md).' "$broken"
 run inline plant $'```x``` is code.\nSee [gone](no-such-file.md).\n\n```\n[x](not-a-file.md)\n```' "$broken"
+run listed plant $'- ```sh\n  x\n  ```\n\nSee [gone](no-such-file.md).\n\n```\nx\n```' "$broken"   # a list item's fence closes on its own last line
+run longer plant $'```\n[x](not-a-file.md)\n````\n\nSee [gone](no-such-file.md).' "$broken"
+run unclosed plant $'```\nSee [gone](no-such-file.md).' "$broken"   # an unclosed fence hides nothing
+run windows windows
 run reference plant '[gone]: no-such-file.md' "$broken"
 run unlinked unlinked
 run copied plant "$copied" "skills/ponytail/SKILL.md copied into: $REC" tests/test-single-copy.sh
