@@ -76,7 +76,7 @@ fi
 while IFS= read -r m; do
   mk=${m##*config:}; mk=${mk//[[:space:]]/}
   get "$mk" >/dev/null || fail "a # config: line names $mk, which config/config.json lacks: $m"
-done < <(git grep -nE '=.*#[[:space:]]*config:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*$' -- . ':!tests' ':!config' ':!graphify-out' ":!$SPECS" ":!$PLANS" || true)
+done < <(git grep -nE '=.*#[[:space:]]*config:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*$' -- . ':!tests' ':!config' ':!graphify-out' ":!$DATED" ":!$PLANS" || true)
 # Hooks and shell skill scripts spell a configured path only on its own "# config: paths.<key>" line (comments aside).
 # Python scripts are left out: "design-system" is also search.py's --design-system option; the paths.designSystem check below covers their mentions.
 CODE=$(git ls-files hooks 'skills/*/scripts/*' | grep -vE '\.(py|md|csv|json|tsv)$')
