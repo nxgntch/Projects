@@ -76,6 +76,7 @@ printf '(delete) %s refs/heads/x %s\n' "$zero" "$other" | bash "$ROOT/.githooks/
 b=$(get plugin.branch); main=$(git rev-parse "origin/$b"); git update-ref refs/remotes/origin/y HEAD~1
 out=$(printf 'refs/heads/y %s refs/heads/y %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "re-pushed a deleted branch's history before its merge was fetched: $out"
 has "$out" "git rebase --onto origin/$b $(git rev-parse HEAD~1)"
+has "$out" "git remote prune origin"   # the way out when y was never pushed: a new cloud session can start with a ref for its own branch
 git update-ref refs/remotes/origin/y "$main"
 merge=$(git commit-tree -p "$main" -m merge "$(git rev-parse "$main^{tree}")"); git update-ref "refs/remotes/origin/$b" "$merge"
 out=$(printf 'refs/heads/y %s refs/heads/y %s\n' "$(git rev-parse HEAD)" "$zero" | bash "$ROOT/.githooks/pre-push" 2>&1) && fail "re-pushed a merged branch's history: $out"
