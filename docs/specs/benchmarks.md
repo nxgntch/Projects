@@ -23,7 +23,7 @@ Default model (`claude-code:claude-sonnet-5-5`), one run per sample. Tokens in i
 
 ## Previous: 2026-10-16, with every hook off in steps
 
-Steps now start `claude` with `disableAllHooks`. No call was refused. One run per sample; its model is not recorded (the runs before it used the default, as Initial says).
+Steps now start `claude` with `disableAllHooks`. No call was refused. One run per sample; its model is not recorded (Initial and the run after it used the default).
 
 | Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
