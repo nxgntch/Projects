@@ -1,12 +1,12 @@
 # Benchmarks
 
-The living record of the orchestrator baseline ([`orchestrator/baseline/README.md`](../../orchestrator/baseline/README.md)): the first run, kept for reference, the run before the latest, and the latest. Unlike the dated specs beside it, this file is updated after every recorded run.
+The living record of the orchestrator baseline ([`orchestrator/baseline/README.md`](../../orchestrator/baseline/README.md)): the first run, kept for reference, the last kept run before the latest, and the latest. Unlike the dated specs beside it, this file is updated after every recorded run.
 
 ## Updating it
 
 1. Run the baseline as its README says, three runs per sample, and compare the per-sample medians, not single runs.
 2. Move the Previous section into Earlier runs, keeping them newest first, and the Current section to Previous.
-3. Put the new run under Current: its date and what changed in the heading, then the commit it ran on, the model and its table. The runs before this file existed recorded no commit.
+3. Put the new run under Current: its date and what changed in the heading, then the commit it ran on, the model, the runs per sample and its table. The runs before this file existed recorded no commit.
 4. Never change Initial. A reverted experiment goes to Earlier runs, not Current.
 
 The timing runner ([`orchestrator/benchmark/README.md`](../../orchestrator/benchmark/README.md)) has no recorded run yet; its first gets Initial, Previous and Current headings of its own, kept the same way.
@@ -23,7 +23,7 @@ Default model (`claude-code:claude-sonnet-5-5`), one run per sample. Tokens in i
 
 ## Previous: 2026-10-16, with every hook off in steps
 
-Steps now start `claude` with `disableAllHooks`. No call was refused.
+Steps now start `claude` with `disableAllHooks`. No call was refused. One run per sample; its model is not recorded (Initial and the run after it used the default).
 
 | Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ Only critical or important review findings start a fix round, and the review dif
 
 ### 2026-10-16, after refused steps are retried once
 
-Same samples and model, one run per sample.
+Same samples and model as Initial, one run per sample.
 
 | Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- |

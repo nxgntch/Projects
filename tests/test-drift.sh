@@ -7,6 +7,7 @@ NAME=$(get plugin.name)
 RUNS=$(get hooks.run)
 CURSOR_RUNS=$(get hooks.cursorRun)
 SPECS=$(get paths.specs)
+DATED="$SPECS/[0-9]*"   # dated specs record their day; an undated file there (the benchmark record) is kept current, so it is checked
 PLANS=$(get paths.plans)
 SHIPPED=$(get checks.shipped)
 HOST_COMMANDS=$(get checks.hostCommands || true)
@@ -115,7 +116,7 @@ for f in hooks/*.sh; do s=${f#hooks/}
 done
 
 for s in $(grep -ohE "\`($NAME:)?[a-z]+(-[a-z]+)*\`" hooks/contract.md | tr -d '`' | sed "s/^$NAME://") \
-         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$SPECS" ":!$PLANS" | sed "s/^$NAME://"); do
+         $(git grep -ohE "$NAME:[a-z]+(-[a-z]+)*" -- '*.md' ":!$DATED" ":!$PLANS" | sed "s/^$NAME://"); do
   [ -d "skills/$s" ] || fail "skill $s is named in the docs but missing"
 done
 # A plugin-prefixed skill mention uses this plugin's name.
@@ -124,8 +125,8 @@ for t in $(git grep -ohE "\b[a-z]+(-[a-z]+)*:($(ls skills | paste -sd'|'))\b" --
 done
 
 # This plugin ships no commands: a backticked /command is /<plugin>:<skill>, a bare skill, or a host built-in.
-# Every tracked doc but dated specs and plans, the graph and eval cases (a case prompt's `POST /login` is no command).
-COMMANDS=$(grep -ohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' $(git ls-files '*.md' ":!$SPECS" ":!$PLANS" ':!graphify-out' ':!evals/*/*') | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
+# Every tracked doc but dated specs, plans, the graph and eval cases (a case prompt's `POST /login` is no command).
+COMMANDS=$(grep -ohE '(^|[[:space:]`("])/([a-z]+:)?[a-z][a-z-]*([^a-z/.:-]|$)' $(git ls-files '*.md' ":!$DATED" ":!$PLANS" ':!graphify-out' ':!evals/*/*') | grep -oE '/([a-z]+:)?[a-z][a-z-]*' | tr -d '/' | sort -u)
 for c in $COMMANDS; do
   case "$c" in
     "$NAME":*) [ -d "skills/${c#*:}" ] || fail "/$c is not a skill of this plugin" ;;
@@ -264,17 +265,17 @@ done
 
 # Every doc is linked from README.md, docs/README.md, AGENTS.md or its skill's SKILL.md, so a new one is findable; dated specs, eval cases and orchestrator samples are found by their tools,
 # and a dated spec, a test or a script naming a path is no link.
-orphan=$(python3 -I - <<'PY'
+orphan=$(SPECS=$SPECS python3 -I - <<'PY'
 import os, re, subprocess
 files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if f and os.path.isfile(f)]
 texts = {}
 for f in files:
-    if f.endswith(".md") and not f.startswith(("graphify-out/", "docs/specs/")):
+    if f.endswith(".md") and not f.startswith(("graphify-out/", os.environ["SPECS"] + "/")):
         try:
             texts[f] = open(f, encoding="utf-8").read()
         except (UnicodeDecodeError, OSError):
             pass
-exempt = re.compile(r"README\.md$|docs/specs/|evals/[^/]+/|orchestrator/baseline/samples/|graphify-out/")
+exempt = re.compile(r"README\.md$|" + re.escape(os.environ["SPECS"]) + r"/\d|evals/[^/]+/|orchestrator/baseline/samples/|graphify-out/")
 for d in files:
     linkers = ("README.md", "docs/README.md", "AGENTS.md", "/".join(d.split("/")[:2]) + "/SKILL.md")
     if d.endswith(".md") and not exempt.match(d) and not any(
@@ -326,8 +327,8 @@ $stale"
 grep -qF "DESIGN_SYSTEM_DIR = \"$DS\"" skills/ui-ux-pro-max/scripts/design_system.py && grep -qF 'base_dir / DESIGN_SYSTEM_DIR' skills/ui-ux-pro-max/scripts/design_system.py || fail "design_system.py does not write to paths.designSystem ($DS)"
 for f in $(git ls-files -ci --exclude-standard); do fail "$f is committed but .gitignore ignores it"; done
 
-# Every orchestrator setting a doc names exists (specs and plans record their own date).
-for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ":!$SPECS" ":!$PLANS" | cut -d. -f2 | sort -u); do
+# Every orchestrator setting a doc names exists (dated specs and plans record their own date).
+for k in $(git grep -ohE '`orchestrator\.[A-Za-z]+' -- '*.md' ":!$DATED" ":!$PLANS" | cut -d. -f2 | sort -u); do
   get "orchestrator.$k" >/dev/null || fail "a doc names orchestrator.$k, which config/config.json lacks"
 done
 
@@ -350,7 +351,7 @@ while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests config orchestrator .githooks README.md AGENTS.md docs/README.md docs/settings.md .gitignore ||
     fail "paths.$k was $old on origin/$BRANCH; the lines above still use it"
 done < <(git show "$base:config/config.json" | python3 -I -c 'import json,sys; [print(k, v) for k, v in json.load(sys.stdin)["paths"].items()]')
-# A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs are dated records, left out).
+# A hook or script deleted since origin/$BRANCH is no longer named by any shipped file, test or doc (docs/specs is left out: dated records, and the benchmark record names no hook or script).
 # Retired hook scripts stay named in config on purpose; a name other files share (SKILL.md, LICENSE) is checked by its path.
 for f in $(git diff --no-renames --name-only --diff-filter=D "$base" -- 'hooks/*' 'skills/*/scripts/*' ':(glob)skills/*/*' 'scripts/*'); do
   echo "$RETIRED" | grep -qx "${f##*/}" && continue
