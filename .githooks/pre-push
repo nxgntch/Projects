@@ -19,7 +19,7 @@ done
 # shortcut: a pruned tracking ref gets through (a merged branch the remote kept is caught below); a fetch here would catch it.
 if [ -n "$NEW" ] && old=$(git rev-parse -q --verify "refs/remotes/${1:-origin}/$NEW") && git merge-base --is-ancestor "$old" HEAD 2>/dev/null &&
   ! { git merge-base --is-ancestor "$old" "origin/$branch" && git merge-base --is-ancestor "origin/$branch" HEAD; } 2>/dev/null; then
-  echo "pre-push: the remote no longer has $NEW, last pushed at $old (its pull request merged or closed): fetch origin/$branch, then git rebase --onto origin/$branch $old if $old is now in origin/$branch (merged), else git rebase origin/$branch (closed), and open a new pull request."; exit 1
+  echo "pre-push: the remote no longer has $NEW, last pushed at $old (its pull request merged or closed): fetch origin/$branch, then git rebase --onto origin/$branch $old if $old is now in origin/$branch (merged), else git rebase origin/$branch (closed), and open a new pull request. No pull request was ever opened from $NEW? Then this record is a leftover (a new cloud session can start with one): git remote prune ${1:-origin}, then push again."; exit 1
 fi
 # The remote kept the branch after its pull request merged: its last push came into origin/$branch through a merge (not
 # on origin/$branch's own line, as a branch just cut from it is), so new commits on it reach no pull request.
