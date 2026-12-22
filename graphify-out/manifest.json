@@ -30,8 +30,8 @@
     "semantic_hash": "97cb8957f6f19f3a08a9b2d02290a88a"
   },
   ".githooks/pre-push": {
-    "mtime": 1797923199.5976043,
-    "seen": 1797923381.7707822,
+    "mtime": 1797967773.33872,
+    "seen": 1797969025.413163,
     "ast_hash": "83f5a29270abd405357ab13033cf4abe",
     "semantic_hash": "83f5a29270abd405357ab13033cf4abe"
   },
@@ -384,10 +384,10 @@
     "semantic_hash": "37aff9079e55ee614700a8f463bac9d8"
   },
   "tests/test-drift.sh": {
-    "mtime": 1797958728.1248207,
-    "seen": 1797958780.1655498,
-    "ast_hash": "603fe38032baba2e5869c422f85a5362",
-    "semantic_hash": "603fe38032baba2e5869c422f85a5362"
+    "mtime": 1797968980.2347834,
+    "seen": 1797969025.4133446,
+    "ast_hash": "3c58179cedeed8a6c71b53a0ccf783c2",
+    "semantic_hash": "3c58179cedeed8a6c71b53a0ccf783c2"
   },
   "tests/test-find-polluter.sh": {
     "mtime": 1797923199.6252105,
@@ -444,10 +444,10 @@
     "semantic_hash": "b178f068f0cb2a1c1cb1229f86706a80"
   },
   "tests/test-single-copy.sh": {
-    "mtime": 1797923199.6252105,
-    "seen": 1797923381.7709324,
-    "ast_hash": "a373e37bab701c02e786b55e1f9d661c",
-    "semantic_hash": "a373e37bab701c02e786b55e1f9d661c"
+    "mtime": 1797968954.4276805,
+    "seen": 1797969025.4133747,
+    "ast_hash": "cfad8ca031ca6e2f04ad9b6a38073761",
+    "semantic_hash": "cfad8ca031ca6e2f04ad9b6a38073761"
   },
   "tests/test-ui-ux.sh": {
     "mtime": 1797923199.6252105,
@@ -942,8 +942,8 @@
     "semantic_hash": "594212fe4b193490fe727d428509388a"
   },
   "tests/test-pre-push.sh": {
-    "mtime": 1797923243.6591408,
-    "seen": 1797923381.7709243,
+    "mtime": 1797967773.34272,
+    "seen": 1797969025.413365,
     "ast_hash": "d95b589aad9ab14d741739fc9d461d04",
     "semantic_hash": "d95b589aad9ab14d741739fc9d461d04"
   },
@@ -1282,5 +1282,11 @@
     "seen": 1797958780.1655877,
     "ast_hash": "89960ed4c7992c8c5c9ac97dbdc4ab7c",
     "semantic_hash": "89960ed4c7992c8c5c9ac97dbdc4ab7c"
+  },
+  "tests/test-dated-specs.sh": {
+    "mtime": 1797968875.7027855,
+    "seen": 1797969025.4133427,
+    "ast_hash": "c12aef5a03089013f0d73ab2bb1dc480",
+    "semantic_hash": "c12aef5a03089013f0d73ab2bb1dc480"
   }
 }
