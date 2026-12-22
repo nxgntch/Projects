@@ -12,7 +12,8 @@ NEW= PUSHED=; [ -t 0 ] || while read -r _ sha rref rsha; do
 done
 # The review runs on the pusher's own Claude Code login, so it needs no secret; without one, the tests are the gate.
 # Hooks off: a plugin's session-start plan or stop block would otherwise replace the review's reply and its VERDICT line.
-{ read -r branch; read -r specs; } < <(python3 -I -c 'import json; c = json.load(open("config/config.json")); print(c["plugin"]["branch"]); print(c["paths"]["specs"])')
+# config review.excludePaths (generated files): named in the review, never shown, and no doc to check.
+{ read -r branch; read -r specs; xp=(); while IFS= read -r p; do xp+=("$p"); done; } < <(python3 -I -c 'import json; c = json.load(open("config/config.json")); print(c["plugin"]["branch"]); print(c["paths"]["specs"]); [print(p) for p in c.get("review", {}).get("excludePaths", [])]')
 # HEAD built on the last push of a branch the remote no longer has (its pull request merged or closed; git push never
 # fetches the merge) needs a force-push once moved onto origin/$branch, unless it is already rebuilt there.
 # shortcut: a pruned tracking ref gets through (a merged branch the remote kept is caught below); a fetch here would catch it.
@@ -31,14 +32,49 @@ rf=; BASE=${PUSHED:-$(git merge-base HEAD "origin/$branch" 2>/dev/null)}
 if ! command -v claude >/dev/null || [ -z "$BASE" ] || git diff --quiet "$BASE" HEAD; then
   skip="pre-push: review skipped (needs Claude Code, origin/$branch and a change against it)."
 else
+  # After a BLOCK on this branch and base, a push that only adds commits re-reviews those, with the earlier review to
+  # check its findings; anything else (another branch, rewritten history, no VERDICT, no saved review) is a full review.
+  saved=$(git rev-parse --absolute-git-dir)/pre-push-review.md; mode=full; from=$BASE
+  if [ -f "$saved" ] && [ "$(sed -n 's/^Branch: //p' "$saved" | head -n 1)" = "$(git rev-parse --abbrev-ref HEAD)" ] &&
+    [ "$(sed -n 's/^Base: //p' "$saved" | head -n 1)" = "$BASE" ] && grep -o 'VERDICT: [A-Z]*' "$saved" | tail -n 1 | grep -qx 'VERDICT: BLOCK'; then
+    old=$(sed -n 's/^Head: //p' "$saved" | head -n 1)
+    [ -z "$old" ] || [ "$old" = "$(git rev-parse HEAD)" ] || ! git merge-base --is-ancestor "$old" HEAD 2>/dev/null || { mode=re-review; from=$old; }
+  fi
   # Docs naming a changed file (dated specs are records), so the review also checks a stale line outside the diff.
-  docs=$(git diff -z --name-only "$BASE"...HEAD -- . ':(exclude)*.md' ':(exclude)graphify-out' | while IFS= read -r -d '' f; do
-    git grep -l -z -F -e "${f##*/}" -- '*.md' ":(exclude)$specs" ':(exclude)graphify-out' | while IFS= read -r -d '' d; do echo "$d: $f"; done
+  docs=$(git diff -z --name-only "$from"...HEAD -- . ':(exclude)*.md' "${xp[@]/#/:(exclude)}" | while IFS= read -r -d '' f; do
+    git grep -l -z -F -e "${f##*/}" -- '*.md' ":(exclude)$specs" "${xp[@]/#/:(exclude)}" | while IFS= read -r -d '' d; do echo "$d: $f"; done
   done | sort -u)
+  # config review: the model follows the whole branch's size (never one push's), so a few lines on a big branch stay big.
+  # Lines added plus deleted, excludePaths left out, a binary file 0; a rename counts as a delete plus an add (--no-renames).
+  read -r tier model size < <(python3 -I - "$branch" <<'PY'
+import fnmatch, json, subprocess, sys
+r = json.load(open("config/config.json"))["review"]
+try:  # no merge base, or a diff it cannot read: a size you cannot measure is big
+    base = subprocess.run(["git", "merge-base", "HEAD", "origin/" + sys.argv[1]], capture_output=True, text=True).stdout.strip()
+    if not base:
+        raise LookupError("no merge base with origin/" + sys.argv[1])
+    out = subprocess.run(["git", "diff", "-z", "--numstat", "--no-renames", base, "HEAD"], capture_output=True, text=True, errors="replace", check=True).stdout
+    under = lambda path, prefixes: any(fnmatch.fnmatchcase(path, p + "*") for p in prefixes)
+    size, big = 0, False
+    for entry in filter(None, out.split("\0")):
+        added, deleted, path = entry.split("\t", 2)
+        if under(path, r["excludePaths"]):
+            continue
+        big = big or under(path, r["largePaths"])
+        size += sum(int(n) for n in (added, deleted) if n != "-")
+    tier = "big" if big or size > r["smallMaxLines"] else "small"
+except Exception:
+    tier, size = "big", "?"
+print(tier, r["models"]["large" if tier == "big" else "small"], size)
+PY
+)
+  [ -n "$model" ] || { tier=big; size='?'; }   # no review config to read: big, on Claude Code's own model
   # Started before the tests and run alongside them (it only reads the checkout); a failing test stops it.
   rf=$(mktemp); trap 'kill "$rp" 2>/dev/null; rm -f "$rf"' EXIT   # a failed or stopped run stops the review
-  { cat "$prompt"; echo "Base: $BASE"; git log "$BASE"..HEAD; git diff "$BASE"...HEAD -- . ':(exclude)graphify-out'; git diff --stat "$BASE"...HEAD -- graphify-out; echo "Docs that name a changed file:"; echo "${docs:-none}"; } |
-    claude -p --tools Read,Grep,Glob --settings '{"disableAllHooks":true}' >"$rf" 2>&1 & rp=$!
+  { cat "$prompt"; [ "$mode" = full ] || { cat "$(dirname "$prompt")/re-review.md"; }; echo "Base: $BASE"
+    [ "$mode" = full ] || { echo "Blocked head: $from"; echo "Earlier review:"; cat "$saved"; }
+    git log "$from"..HEAD; git diff "$from"...HEAD -- . "${xp[@]/#/:(exclude)}"; [ ${#xp[@]} = 0 ] || git diff --stat "$from"...HEAD -- "${xp[@]}"; echo "Docs that name a changed file:"; echo "${docs:-none}"; } |
+    claude -p --tools Read,Grep,Glob ${model:+--model "$model"} --settings '{"disableAllHooks":true}' >"$rf" 2>&1 & rp=$!
 fi
 # The tests write only to their own temp dirs, so they run side by side; none installs packages (run npm ci in orchestrator/ yourself).
 . "$(dirname "$prompt")/run-tests.sh"
@@ -65,9 +101,11 @@ wait "$rp" || {
   echo "pre-push: review skipped (Claude Code failed: $err)."; exit 0
 }
 review=$(cat "$rf")
-echo "$review"
+# The header names what was reviewed, so a merge gate can count this pass only for the same branch and head.
+header=$(printf 'Branch: %s\nBase: %s\nHead: %s\nMode: %s\nSize: %s lines (%s)\nModel: %s' "$(git rev-parse --abbrev-ref HEAD)" "$BASE" "$(git rev-parse HEAD)" "$mode" "$size" "$tier" "${model:-Claude Code default}")
+printf '%s\n\n%s\n' "$header" "$review"
 # Kept on disk, so a pipe filtered down to the verdict line still leaves the findings to read.
-saved=$(git rev-parse --absolute-git-dir)/pre-push-review.md; cp "$rf" "$saved"
+printf '%s\n\n%s\n' "$header" "$review" > "$saved"
 case "${review##*VERDICT: }" in
   PASS*) ;;
   BLOCK*) echo "pre-push: the review found blocking issues; push stopped. Read and answer them ($saved) before pushing again: a model review can pass the same commit next time."; exit 1 ;;
