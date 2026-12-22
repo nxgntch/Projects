@@ -48,10 +48,10 @@
     "semantic_hash": "6a820319b3c7be907e5a18e65dc08dbd"
   },
   "hooks/json.sh": {
-    "mtime": 1797981394.6887777,
-    "seen": 1797981632.101255,
-    "ast_hash": "7ac38a69ea519a675e937f7856dccb40",
-    "semantic_hash": "7ac38a69ea519a675e937f7856dccb40"
+    "mtime": 1797981878.7632942,
+    "seen": 1797982228.9298697,
+    "ast_hash": "ffd1d1b0ec2e744121d38ae1114defd5",
+    "semantic_hash": "ffd1d1b0ec2e744121d38ae1114defd5"
   },
   "hooks/observe.sh": {
     "mtime": 1797981286.7161372,
@@ -1038,16 +1038,16 @@
     "semantic_hash": "66a96519295e165f9987369fbb7879d9"
   },
   "hooks/review-gate.sh": {
-    "mtime": 1797981394.6892228,
-    "seen": 1797981632.1012595,
-    "ast_hash": "8aebe2c9fc6f34abe8c1feefa0bd3f57",
-    "semantic_hash": "8aebe2c9fc6f34abe8c1feefa0bd3f57"
+    "mtime": 1797982108.0639856,
+    "seen": 1797982228.9298775,
+    "ast_hash": "3a2787de70061ac1b89dae179f55d463",
+    "semantic_hash": "3a2787de70061ac1b89dae179f55d463"
   },
   "tests/test-review-gate.sh": {
-    "mtime": 1797981361.7624757,
-    "seen": 1797981632.101323,
-    "ast_hash": "cb745e6fb9a9885c778fc62230e14d8e",
-    "semantic_hash": "cb745e6fb9a9885c778fc62230e14d8e"
+    "mtime": 1797981862.7095542,
+    "seen": 1797982228.9300032,
+    "ast_hash": "527428f0559e26c4026bd94086bc4fb2",
+    "semantic_hash": "527428f0559e26c4026bd94086bc4fb2"
   },
   "evals/plans-flagged-task-asks/case.yaml": {
     "mtime": 1793044985.9511914,
@@ -1068,16 +1068,16 @@
     "semantic_hash": "19d61ec7746e8029be4690570595670a"
   },
   "hooks/verify-gate.sh": {
-    "mtime": 1797981394.6895318,
-    "seen": 1797981632.1012635,
-    "ast_hash": "7fc43b15a6a8456700cb4922b905d479",
-    "semantic_hash": "7fc43b15a6a8456700cb4922b905d479"
+    "mtime": 1797982124.9095974,
+    "seen": 1797982228.929884,
+    "ast_hash": "00d75a782f15c9830573eb28ad9d80d0",
+    "semantic_hash": "00d75a782f15c9830573eb28ad9d80d0"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1797981361.762206,
-    "seen": 1797981632.101328,
-    "ast_hash": "0bcf9e632a9f21f940839b0f797c732b",
-    "semantic_hash": "0bcf9e632a9f21f940839b0f797c732b"
+    "mtime": 1797982119.793149,
+    "seen": 1797982228.93001,
+    "ast_hash": "7d7546e35a90d719032649a56a1607ea",
+    "semantic_hash": "7d7546e35a90d719032649a56a1607ea"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1797981286.7106652,
