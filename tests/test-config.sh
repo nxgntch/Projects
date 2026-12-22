@@ -135,6 +135,34 @@ sed -i.bak "s/\"plugin\": {/\"plugin\": { \"$mk\": 7,/" config/config.json && rm
 has "$(dead_keys)" "$mk"
 echo "D=7  # config: plugin.$mk" >> hooks/json.sh
 lacks "$(dead_keys)" "$mk"
+
+# Config values reach the hooks: each limit and the plugin name, changed in config and synced, changes what the hook does.
+copy_repo; C=$PWD
+python3 -I - <<'PY'
+import json
+c = json.load(open("config/config.json"))
+c["limits"] = {"planNudgeEdits": 2, "hookCacheDays": 5, "observeSyncSeconds": 2, "skillLoadNames": 1}
+c["plugin"]["name"] = "zz"
+open("config/config.json", "w").write(json.dumps(c, indent=2))
+PY
+python3 -I scripts/sync-config.py >/dev/null
+P=$(mktemp -d "$TMP/XXXXXX"); git -C "$P" init -q
+edit() { echo "{\"session_id\":\"$1\",\"tool_input\":{\"file_path\":\"a.md\"}}" | (cd "$P" && bash "$C/hooks/post-tool-use.sh" claude); }
+[ "$(edit cfg1)" = "{}" ] || fail "nudged before limits.planNudgeEdits"
+has "$(edit cfg1)" "2 edits and no plan"
+has "$(echo '{"session_id":"cfg1"}' | (cd "$P" && bash "$C/hooks/stop.sh" claude))" '"decision":"block"'
+( export PWF_OBSERVE_ROOT="$TMP/cfg-obs"; S="$C/skills/task-observer/scripts"; bash "$S/init-workspace.sh" >/dev/null
+  for i in 1 2 3; do printf -- '---\nid:\ntitle: t\nstatus: open\nskill: [many]\nsiblings_checked: "none"\n---\n' | bash "$S/new-observation.sh" "many-$i" - >/dev/null; done
+  has "$(echo '{"tool_input":{"skill":"many"}}' | bash "$C/hooks/observe.sh" skill claude)" "and 2 older" )
+mkdir -p "$XDG_CACHE_HOME/pwf-nudge"; touch "$XDG_CACHE_HOME/pwf-nudge/cfg-aged"
+python3 -I -c 'import os, sys, time; os.utime(sys.argv[1], (time.time() - 10 * 86400,) * 2)' "$XDG_CACHE_HOME/pwf-nudge/cfg-aged"
+bash "$C/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
+[ ! -e "$XDG_CACHE_HOME/pwf-nudge/cfg-aged" ] || fail "a session start kept a mark older than limits.hookCacheDays"
+mkdir "$TMP/cfg-slow"; printf '#!/bin/sh\nexec sleep 30\n' > "$TMP/cfg-slow/git"; chmod +x "$TMP/cfg-slow/git"
+c=$(echo '{"source":"startup"}' | PATH="$TMP/cfg-slow:$PATH" PWF_OBSERVE_REMOTE="$TMP/none.git" PWF_OBSERVE_ROOT="$TMP/cfg-sync" bash "$C/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
+has "$c" "sync still running after 2s"
+printf '%s\n' '{"type":"user","message":{"content":"add it"}}' > "$P/plain.jsonl"
+has "$(printf '{"session_id":"cfg1","transcript_path":"%s","tool_name":"Edit","tool_use_id":"","tool_input":{"file_path":"src/app.py"}}' "$P/plain.jsonl" | (cd "$P" && bash "$C/hooks/code-gate.sh"))" "load zz:ponytail"
 # --bump (the pre-commit hook's): a staged shipped file with plugin.version not above origin's raises its last number
 # once and stages what that rewrites; an unshipped change, a raised version or a written file with unstaged edits stops it.
 copy_repo; git config core.hooksPath /dev/null

@@ -1,6 +1,12 @@
 # Sourced by hooks that print JSON: escape_for_json <text> prints it safe for a JSON string.
 # HOOK_CACHE: the folder every hook keeps its per-session marks in.
 HOOK_CACHE=${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}
+# Values from config/config.json: sync-config.py writes each "# config:" line; change the config, never these lines.
+CFG_PLUGIN=projects  # config: plugin.name
+CFG_NUDGE_EDITS=5  # config: limits.planNudgeEdits
+CFG_CACHE_DAYS=30  # config: limits.hookCacheDays
+CFG_SYNC_SECONDS=40  # config: limits.observeSyncSeconds
+CFG_SKILL_LOAD_NAMES=5  # config: limits.skillLoadNames
 escape_for_json() {
   local s="$1"
   s="${s//[$'\001'-$'\010'$'\013'$'\014'$'\016'-$'\037']/}"

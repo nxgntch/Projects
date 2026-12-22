@@ -37,6 +37,7 @@
   "excludeNewer": {"graphifyy": "2026-10-21"},
   "versions": {"graphifyy": "0.9.93", "mermaid": "11.4.1", "vis-network": "9.1.6"},
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "planning": ".planning", "sdd": ".superpowers/sdd", "designSystem": "design-system" },
+  "limits": { "planNudgeEdits": 5, "hookCacheDays": 30, "observeSyncSeconds": 40, "skillLoadNames": 5 },
   "orchestrator": {
     "model": "claude-code:claude-sonnet-5-5",
     "python": "python3",

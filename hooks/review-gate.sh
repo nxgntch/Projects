@@ -35,5 +35,5 @@ fi
 ASKED="$HOOK_CACHE/pwf-review-gate/$SID"
 grep -qxF "$PR" "$ASKED" 2>/dev/null && pass
 { mkdir -p "${ASKED%/*}" && echo "$PR" >> "$ASKED"; } 2>/dev/null
-deny_tool "[requesting-code-review] Merging your own work: load projects:requesting-code-review first, so a fresh reviewer checks it against its requirements (the pre-push review checks the diff, not the requirements). Merging someone else's pull request, or reviewed another way: say so and merge again. Asked once per pull request."
+deny_tool "[requesting-code-review] Merging your own work: load $CFG_PLUGIN:requesting-code-review first, so a fresh reviewer checks it against its requirements (the pre-push review checks the diff, not the requirements). Merging someone else's pull request, or reviewed another way: say so and merge again. Asked once per pull request."
 exit 0

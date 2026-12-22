@@ -76,7 +76,7 @@ if [ -f "$PLAN_FILE" ]; then
     # The compact summary unless PWF_INJECT=full or the plan has no phases,
     # capped at PWF_INJECT_BYTES so one huge line can't flood the session.
     # progress.md and findings.md are named, not injected: read them on demand.
-    INJECT_BYTES="${PWF_INJECT_BYTES:-16384}"; case $INJECT_BYTES in ''|*[!0-9]*) INJECT_BYTES=16384 ;; esac
+    case ${PWF_INJECT_BYTES:-} in *[!0-9]*) PWF_INJECT_BYTES= ;; esac; INJECT_BYTES=${PWF_INJECT_BYTES:-16384}
     { [ "${PWF_INJECT:-}" != "full" ] && "$BASH" --posix "$SKILL_SCRIPTS/plan-summary.sh" "$PLAN_FILE" || head -50 "$PLAN_FILE"; } | head -c "$INJECT_BYTES"
     echo ""
     NEXT="Continue from the current phase."

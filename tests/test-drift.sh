@@ -84,6 +84,14 @@ while read -r pk pv; do
   [ -z "$bad" ] || fail "paths.$pk ($pv) typed outside its # config: line:
 $bad"
 done < <(python3 -I -c 'import json; [print(k, v) for k, v in json.load(open("config/config.json"))["paths"].items()]')
+# ...and name this plugin's skills through CFG_PLUGIN (hooks/json.sh), never a typed "<plugin.name>:".
+bad=$(grep -nE "(^|[^A-Za-z0-9_-])$NAME:" $CODE | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
+[ -z "$bad" ] || fail "$NAME: typed in hook or skill-script code; use \$CFG_PLUGIN: $bad"
+# Docs that restate a hook limit say the configured number.
+N=$(get limits.planNudgeEdits); grep -qF "($N+ tool calls" skills/planning-with-files/SKILL.md ||
+  fail "planning-with-files' description must say ($N+ tool calls: the no-plan nudge counts limits.planNudgeEdits edits"
+D=$(get limits.hookCacheDays); grep -qF "older than $D days" README.md ||
+  fail "README's superpowers-session-start.sh line must say older than $D days (limits.hookCacheDays)"
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||

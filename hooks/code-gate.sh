@@ -36,5 +36,5 @@ while IFS= read -r f; do
 done <<< "$files"
 [ -n "$code" ] || pass
 gate_asked pwf-code-gate || { skill_gate_open ponytail && skill_gate_open test-driven-development; } && pass
-gate_deny pwf-code-gate "[ponytail] Changing code: load projects:ponytail and projects:test-driven-development first and follow them (the contract's Implementation rule); Markdown files are never asked. The edit was not made: send it again. If the user turned ponytail off, or this is no code change, say so and send it again. Asked once per session."
+gate_deny pwf-code-gate "[ponytail] Changing code: load $CFG_PLUGIN:ponytail and $CFG_PLUGIN:test-driven-development first and follow them (the contract's Implementation rule); Markdown files are never asked. The edit was not made: send it again. If the user turned ponytail off, or this is no code change, say so and send it again. Asked once per session."
 exit 0

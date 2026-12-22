@@ -3,7 +3,7 @@
 # Lives beside planning-with-files hooks; does not replace plan injection.
 # A start after /clear or a compaction removes that session's gate marks (hooks/json.sh gate_asked), no-plan nudge marks
 # and observer stop ask, and records the transcript's length (pwf-cut) for skill_gate_open; every start removes those
-# records and marks older than 30 days, and the first one records the session's git hooks for verify-gate.sh; in Claude
+# records and marks older than limits.hookCacheDays, and the first one records the session's git hooks for verify-gate.sh; in Claude
 # Code each start also puts git-wrapper/git first on the Bash tool's PATH (CLAUDE_ENV_FILE).
 
 set -euo pipefail
@@ -31,7 +31,6 @@ fi
 
 # Sync the log first, so the status line counts what the remote holds; clear and compact keep the same log. $BASH: no PATH lookup.
 # A stalled sync must not cost the contract (the hook has a timeout): stop waiting after sync_limit seconds, under that timeout.
-sync_limit=${PWF_SYNC_LIMIT:-40}; case $sync_limit in ""|*[!0-9]*) sync_limit=40 ;; esac
 sync_start() {
   local f p w; f=$(mktemp) || return 0
   # Own process groups (set -m): the timer stops the sync and the git it started; the sync's end stops the timer and its sleep.
@@ -43,8 +42,9 @@ sync_start() {
 }
 input=; IFS= read -r -t 1 -d '' input || true
 . "$SCRIPT_DIR/json.sh"
+case ${PWF_SYNC_LIMIT:-} in *[!0-9]*) PWF_SYNC_LIMIT= ;; esac; sync_limit=${PWF_SYNC_LIMIT:-$CFG_SYNC_SECONDS}
 # Per-session marks of sessions long gone: a session whose mark goes this way is asked once more.
-find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" "$HOOK_CACHE/pwf-cut" -type f -mtime +30 -delete 2>/dev/null || :
+find "$HOOK_CACHE"/pwf-*-gate "$HOOK_CACHE/pwf-nudge" "$HOOK_CACHE/pwf-hooks" "$HOOK_CACHE/pwf-cut" -type f -mtime "+$CFG_CACHE_DAYS" -delete 2>/dev/null || :
 find "$HOOK_CACHE/pwf-hooks" -mindepth 1 -type d -empty -delete 2>/dev/null || :   # a record folder its files left, or a session with no repo
 # A /clear empties the context but can keep the session id: what the gates asked this session before it no longer holds.
 INPUT=$input

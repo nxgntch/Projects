@@ -31,12 +31,12 @@ if [ -f "$PLAN_FILE" ]; then
     fi
     MSG="[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."
 else
-    # The skill's "5+ tool calls" as a count, not a judgment: one line per edit, keyed by the session.
+    # The skill's "N+ tool calls" (limits.planNudgeEdits) as a count, not a judgment: one line per edit, keyed by the session.
     MSG=''
     if [ -n "$PLAN_FILE" ] && COUNT="$(nudge_file "${INPUT:-}")"; then
         { mkdir -p "${COUNT%/*}" && echo >> "$COUNT"; } 2>/dev/null
-        [ "$(wc -l < "$COUNT" 2>/dev/null)" -eq 5 ] 2>/dev/null &&
-            MSG="[planning-with-files] 5 edits and no plan: if this is multi-step work, start one now (task_plan.md, findings.md, progress.md). Skip in a subagent."
+        [ "$(wc -l < "$COUNT" 2>/dev/null)" -eq "$CFG_NUDGE_EDITS" ] 2>/dev/null &&
+            MSG="[planning-with-files] $CFG_NUDGE_EDITS edits and no plan: if this is multi-step work, start one now (task_plan.md, findings.md, progress.md). Skip in a subagent."
     fi
 fi
 
