@@ -54,7 +54,7 @@ tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0"
 src += "".join(".%s " % k for f in tracked if os.path.isfile(f) and not os.path.islink(f)
                for k in re.findall(r"(?m)=.*#[ \t]*config:[ \t]*([\w.]+)[ \t]*$", open(f, errors="ignore").read()) for k in k.split("."))
 keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"]) \
-    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"]) | set(cfg["orchestrator"])
+    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"]) | set(cfg["orchestrator"]) | set(cfg["limits"])
 print("\n".join(sorted(k for k in keys if not re.search(r"(?<=[\"'.])%s(?![\w-])" % re.escape(k), src))))
 PY
 }
@@ -161,6 +161,9 @@ sed -i.bak "s/\"plugin\": {/\"plugin\": { \"$mk\": 7,/" config/config.json && rm
 has "$(dead_keys)" "$mk"
 echo "D=7  # config: plugin.$mk" >> hooks/json.sh
 lacks "$(dead_keys)" "$mk"
+lk=unreadLimit   # a limit no hook reads is reported too
+sed -i.bak "s/\"limits\": {/\"limits\": { \"$lk\": 1,/" config/config.json && rm config/config.json.bak
+has "$(dead_keys)" "$lk"
 
 # Config values reach the hooks: each limit and the plugin name, changed in config and synced, changes what the hook does.
 copy_repo; C=$PWD

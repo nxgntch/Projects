@@ -48,13 +48,14 @@ done
 mkdir "$XDG_CACHE_HOME/pwf-code-gate/sd"
 has "$(echo '{"session_id":"sd","source":"clear"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude 2>/dev/null | json '["hookSpecificOutput"]["additionalContext"]')" "Default workflow"
 # Marks of sessions long gone do not pile up: a session start removes per-session marks, hook records and clear/compact
-# cuts older than 30 days, and nothing else.
-old() { python3 -I -c 'import os, sys, time; [os.utime(f, (time.time() - 40 * 86400,) * 2) for f in sys.argv[1:]]' "$@"; }
+# cuts older than limits.hookCacheDays, and nothing else.
+D=$(get limits.hookCacheDays)
+old() { python3 -I -c 'import os, sys, time; [os.utime(f, (time.time() - int(sys.argv[1]) * 86400,) * 2) for f in sys.argv[2:]]' "$((D + 10))" "$@"; }
 mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/elsewhere" "$XDG_CACHE_HOME/pwf-cut" "$XDG_CACHE_HOME/pwf-hooks/old"
 touch "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged" "$XDG_CACHE_HOME/pwf-verify-gate/fresh"
 old "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged"
 bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
-for f in pwf-cut/aged pwf-hooks/old/rec pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the 40-day-old mark $f"; done
+for f in pwf-cut/aged pwf-hooks/old/rec pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the $((D + 10))-day-old mark $f"; done
 [ -e "$XDG_CACHE_HOME/pwf-verify-gate/fresh" ] && [ -e "$XDG_CACHE_HOME/elsewhere/aged" ] || fail "a session start removed a fresh mark or a file that is not a mark"
 # An empty hook-record folder (its record aged out, or a session with no repo) does not stay behind.
 mkdir -p "$XDG_CACHE_HOME/pwf-hooks/gone"; bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null

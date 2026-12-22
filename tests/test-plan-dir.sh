@@ -210,25 +210,25 @@ out=$(echo '{"tool_input":{"file_path":"src/a.py"}}' | PWF_REMIND_MINUTES=0 bash
 lacks "$(bash "$ROOT/hooks/plan-inject.sh")" "Continue from the current phase"
 printf '### Phase 1\n**Status:** pending\n' > task_plan.md
 has "$(PWF_INJECT_BYTES=abc bash "$ROOT/hooks/plan-inject.sh")" "phases: 0/1 complete"
-# No plan: the 5th edit in a session nudges once to start one; fewer edits, a later edit or no session id stay silent.
-repo
+# No plan: edit number limits.planNudgeEdits in a session nudges once to start one; fewer edits, a later edit or no session id stay silent.
+repo; N=$(get limits.planNudgeEdits)
 edit() { echo "{\"session_id\":\"$1\",\"tool_input\":{\"file_path\":\"a.md\"}}" | bash "$ROOT/hooks/post-tool-use.sh" claude; }
-for i in 1 2 3 4; do [ "$(edit s1)" = "{}" ] || fail "nudged before the 5th edit"; done
+for ((i = 1; i < N; i++)); do [ "$(edit s1)" = "{}" ] || fail "nudged before edit $N"; done
 has "$(edit s1)" "planning-with-files"
 [ "$(edit s1)" = "{}" ] || fail "nudged twice in one session"
 [ "$(edit s2)" = "{}" ] || fail "another session shared the count"
 n=$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)
 [ "$(echo '{"tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ] || fail "an edit with no session id got a reply"
 [ "$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)" = "$n" ] || fail "an edit with no session id was counted"
-# Still no plan at a stop after 5 or more edits: the stop blocks once in that session; stop_hook_active and a session
+# Still no plan at a stop after limits.planNudgeEdits or more edits: the stop blocks once in that session; stop_hook_active and a session
 # with fewer edits pass.
 sstop() { echo "{\"session_id\":\"$1\"$2}" | bash "$ROOT/hooks/stop.sh" claude; }
 [ -z "$(sstop s1 ',"stop_hook_active":true')" ] || fail "a no-plan stop ignored stop_hook_active"
 out=$(sstop s1); has "$out" '"decision":"block"'; has "$out" "planning-with-files"
 [ -z "$(sstop s1)" ] || fail "a no-plan stop blocked twice in one session"
-[ -z "$(sstop s2)" ] || fail "a session with fewer than 5 edits was blocked"
+[ -z "$(sstop s2)" ] || fail "a session with fewer than $N edits was blocked"
 # Cursor: conversation_id keys the count, and the one ask is a followup_message.
-for i in 1 2 3 4 5; do echo '{"conversation_id":"c1","tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" >/dev/null; done
+for ((i = 1; i <= N; i++)); do echo '{"conversation_id":"c1","tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" >/dev/null; done
 has "$(echo '{"conversation_id":"c1"}' | bash "$ROOT/hooks/stop.sh")" followup_message
 # A repo can plant symlinks where the planning scripts write; none is written through, and the gate lets the session stop.
 repo sym; echo keep > "$TMP/victim"; printf 'autonomous gate\n' > .mode; ln -s "$TMP/victim" .stop_blocks
