@@ -16,4 +16,4 @@ bash orchestrator/benchmark/run.sh /tmp/projects-benchmark
 bash orchestrator/benchmark/run.sh /tmp/projects-benchmark --full   # adds the full suite
 ```
 
-Each case prints its status and seconds; the baseline writes its logs under `<out-dir>/orchestrator/`. A listed test that no longer exists stops the run before the baseline starts. Use an out-dir outside the repo so results are not committed.
+Each case prints its status and seconds; the baseline writes its logs under `<out-dir>/orchestrator/`. A listed test that no longer exists stops the run before the baseline starts. Use an out-dir outside the repo so the logs are not committed, and record the results in [`docs/specs/benchmarks.md`](../../docs/specs/benchmarks.md).
