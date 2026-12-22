@@ -299,8 +299,9 @@ dated = re.compile(re.escape(os.environ["SPECS"]) + r"/\d")
 for f in files:
     if not f.endswith(".md") or dated.match(f) or not os.path.isfile(f):
         continue
-    text = re.sub(r"(?ms)^```.*?^```", "", open(f, encoding="utf-8").read())
-    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+    # Code is not a link: fenced blocks (indented fences too) and inline spans go first.
+    text = re.sub(r"`[^`\n]*`", "", re.sub(r"(?ms)^[ \t]*```.*?^[ \t]*```", "", open(f, encoding="utf-8").read()))
+    for target in re.findall(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)', text) + re.findall(r"(?m)^[ \t]{0,3}\[(?!\^)[^\]]+\]:[ \t]*(\S+)", text):
         path = target.split("#")[0]
         if path and not re.match(r"[a-z][a-z0-9+.-]*:", path) and not path.startswith("/") and \
                 os.path.normpath(os.path.join(os.path.dirname(f), path)) not in known:
