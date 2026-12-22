@@ -5,7 +5,7 @@ The living record of the orchestrator baseline ([`orchestrator/baseline/README.m
 ## Updating it
 
 1. Run the baseline as its README says, three runs per sample, and compare the per-sample medians, not single runs.
-2. Move the Previous section to the top of Earlier runs, and the Current section to Previous.
+2. Move the Previous section into Earlier runs, keeping them newest first, and the Current section to Previous.
 3. Put the new run under Current: its date and what changed in the heading, then the commit it ran on, the model and its table. The runs before this file existed recorded no commit.
 4. Never change Initial. A reverted experiment goes to Earlier runs, not Current.
 
