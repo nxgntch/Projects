@@ -41,7 +41,7 @@ python3 -I -c 'import json, sys; s = json.load(open(".claude/settings.json")); s
 # Keys nothing reads, one per line: a key counts as read when a reader names it after a quote or a dot, outside comments.
 dead_keys() {
 python3 -I - <<'PY'
-import glob, json, re
+import glob, json, os, re, subprocess
 cfg = json.load(open("config/config.json"))
 files = [f for pat in ["scripts/*.py", "scripts/install-cursor.sh", "tests/*.sh", "tests/lib.bash", "orchestrator/src/*.ts"] for f in sorted(glob.glob(pat))]
 def code(f):
@@ -49,6 +49,10 @@ def code(f):
         if not re.match(r"\s*(#|//)", line):
             yield re.sub(r"\s#\s.*$", "", line)
 src = "".join(l for f in files for l in code(f))
+# A key sync-config writes onto a "# config: <key>" line (hooks, skill scripts) is read there.
+tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+src += "".join(".%s " % k for f in tracked if os.path.isfile(f) and not os.path.islink(f)
+               for k in re.findall(r"(?m)=.*#[ \t]*config:[ \t]*([\w.]+)[ \t]*$", open(f, errors="ignore").read()) for k in k.split("."))
 keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"]) \
     | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"]) | set(cfg["orchestrator"])
 print("\n".join(sorted(k for k in keys if not re.search(r"(?<=[\"'.])%s(?![\w-])" % re.escape(k), src))))
@@ -107,6 +111,30 @@ python3 -I scripts/sync-config.py >/dev/null
 grep -qF 'graphifyy==0.0.4' graphify-out/GRAPH_REPORT.md || fail "sync rewrote a pin under graphify-out/"
 grep -qF 'graphifyy==0.0.4' skills/ui-ux-pro-max/data/charts.csv || fail "sync rewrote a pin under skills/*/data/"
 ! grep -qF 'graphifyy==0.0.4' docs/README.md || fail "sync left a stale pin in docs/"
+
+# A line ending "# config: <key>" holds that key's value: sync writes it (keeping the line's quotes) and --check catches a
+# hand edit; a key the config lacks (origin's config, older than the key) leaves the line alone; a value that cannot sit
+# on such a line is refused; a key read only through such a line counts as read.
+copy_repo
+echo 'X=wrong  # config: plugin.name' >> hooks/json.sh
+echo 'Y = "wrong"  # config: paths.sdd' >> skills/ui-ux-pro-max/scripts/core.py
+echo 'Z=keep  # config: nope.key' >> hooks/json.sh
+out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "hand edit of a marker not caught"
+has "$out" 'stale: hooks/json.sh'; has "$out" 'stale: skills/ui-ux-pro-max/scripts/core.py'
+python3 -I scripts/sync-config.py >/dev/null
+grep -qxF "X=$(get plugin.name)  # config: plugin.name" hooks/json.sh || fail "a shell marker line was not written from config"
+grep -qxF "Y = \"$(get paths.sdd)\"  # config: paths.sdd" skills/ui-ux-pro-max/scripts/core.py || fail "a Python marker line lost its quotes or value"
+grep -qxF 'Z=keep  # config: nope.key' hooks/json.sh || fail "sync rewrote a marker whose key config lacks"
+python3 -I scripts/sync-config.py --check
+echo 'W=x  # config: paths' >> hooks/json.sh
+out=$(python3 -I scripts/sync-config.py 2>&1) && fail "a dict was written onto a marker line"
+has "$out" 'cannot go on a marker line'
+sed -i.bak '$d' hooks/json.sh && rm hooks/json.sh.bak
+mk=markOnly   # kept out of quotes and off a dot here: this file is itself a reader
+sed -i.bak "s/\"plugin\": {/\"plugin\": { \"$mk\": 7,/" config/config.json && rm config/config.json.bak
+has "$(dead_keys)" "$mk"
+echo "D=7  # config: plugin.$mk" >> hooks/json.sh
+lacks "$(dead_keys)" "$mk"
 # --bump (the pre-commit hook's): a staged shipped file with plugin.version not above origin's raises its last number
 # once and stages what that rewrites; an unshipped change, a raised version or a written file with unstaged edits stops it.
 copy_repo; git config core.hooksPath /dev/null

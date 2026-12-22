@@ -71,6 +71,11 @@ if [ -f hooks/skill-triggers.tsv ]; then
     [ "$rc" -ne 2 ] || fail "skillTriggers pattern for $s is not a bash ERE: $p"
   done < hooks/skill-triggers.tsv
 fi
+# Each "# config: <key>" line (sync-config writes its value) names a key config/config.json has: an unknown key stays as typed.
+while IFS= read -r m; do
+  k=${m##*config:}; k=${k//[[:space:]]/}
+  get "$k" >/dev/null || fail "a # config: line names $k, which config/config.json lacks: $m"
+done < <(git grep -nE '=.*#[[:space:]]*config:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*$' -- . ':!tests' ':!config' ':!graphify-out' ":!$SPECS" ":!$PLANS" || true)
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||

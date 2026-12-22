@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write every config file a tool reads from config/config.json, the one file to edit.
 
-  python3 scripts/sync-config.py          write the generated files
+  python3 scripts/sync-config.py          write the generated files, pinned versions and every `# config: <key>` line
   python3 scripts/sync-config.py --check  exit 1 if any generated file differs
   python3 scripts/sync-config.py --dump   print path<TAB>line for every config path (tests/lib.bash reads it)
   python3 scripts/sync-config.py --bump   the pre-commit hook's: with a shipped file staged and plugin.version not
@@ -101,8 +101,26 @@ def pin(text, versions, exclude_newer):
     return text
 
 
+MARK = re.compile(r"""^([^\n=]*=[ \t]*)(["']?)[^\s"'#]*\2([ \t]+#[ \t]*config:[ \t]*([\w.]+)[ \t]*)$""", re.M)
+
+
+def marks(text, cfg):
+    """text with every line ending `# config: <dotted.key>` holding that key's value after its `=` (hooks and skill
+    scripts cannot read this file at run time); a key config lacks (origin's older config) leaves the line as it is."""
+    def value(m):
+        v = cfg
+        for part in m.group(4).split("."):
+            if not isinstance(v, dict) or part not in v:
+                return m.group(0)
+            v = v[part]
+        if isinstance(v, bool) or not isinstance(v, (str, int)) or not re.match(r"""[^\s"'#\\$`]+\Z""", str(v)):
+            raise SystemExit("config value %s cannot go on a marker line: %r" % (m.group(4), v))
+        return m.group(1) + m.group(2) + str(v) + m.group(2) + m.group(3)
+    return MARK.sub(value, text)
+
+
 def pinned_files(cfg, files):
-    """Tracked files whose pins differ from config versions, as path -> text; config/, tests/, graphify-out/, skills/*/data/ and dated specs and plans keep what they say."""
+    """Tracked files whose pins or `# config:` lines differ from config, as path -> text; config/, tests/, graphify-out/, skills/*/data/ and dated specs and plans keep what they say."""
     skip = ("config/", "tests/", "graphify-out/", cfg["paths"]["specs"] + "/", cfg["paths"]["plans"] + "/")
     listed = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode("utf-8").split("\0")
     out = {}
@@ -113,7 +131,7 @@ def pinned_files(cfg, files):
             text = files[path] if path in files else (ROOT / path).read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             continue
-        new = pin(text, cfg["versions"], cfg["excludeNewer"])
+        new = marks(pin(text, cfg["versions"], cfg["excludeNewer"]), cfg)
         if new != text:
             out[path] = new
     return out
