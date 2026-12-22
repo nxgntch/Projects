@@ -530,6 +530,18 @@ for c in "gh api '-XDELETE' repos/O/r/git/refs/heads/x" 'gh api \"--method=PUT\"
   'gh api -X PUT repos/O/r/contents/a -f message=\"document -X HEAD\"' 'gh api -X PUT repos/O/r/contents/a -f message=\"see -X GET now\"' 'gh api repos/O/r/git/refs -f ref=x -q -XGET' 'gh api repos/O/r/contents/a --jq \".a | .b\" -X PUT' "gh api repos/O/r/contents/a --jq '.a; .b' -X PUT" "echo don't; gh api repos/O/r/contents/a -X PUT -f m='x'"; do
   has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
 done
+# Every flag gh api takes a value for (gh 2.89 api --help): the write after it still counts, its own value is no method, and alone it writes nothing; every field flag writes.
+( . hooks/json.sh; p=repos/O/r/contents/a
+for f in -H -iH -p -q -t --cache --header --hostname --jq --preview --template; do
+  for v in x "'a b'" "''" '""'; do gh_writes "gh api $p $f $v -X PUT" || fail "a write after $f $v was read as a read"; done
+  gh_writes "gh api $p -f a=b $f -XGET" || fail "the value of $f was read as the method"
+  ! gh_writes "gh api $p $f x" || fail "$f alone was read as a write"
+done
+for f in -i --include --paginate --silent --slurp --verbose; do gh_writes "gh api $p $f -X PUT" || fail "$f, which takes no value, hid the write after it"; done
+for f in '-f ' '-F ' -f -F '-if ' '--field ' --field= '--raw-field ' --raw-field= '--input ' --input=; do
+  gh_writes "gh api $p ${f}a=b" || fail "a call with ${f}a=b was read as a read"
+  ! gh_writes "gh api $p ${f}a=b --method GET" || fail "a GET with ${f}a=b was read as a write"
+done )
 # A long call is refused inside the hook's time limit too: past it Claude Code runs the command unchecked.
 CLAUDE_PROJECT_DIR="$P" cpu run s62 verified "gh api repos/O/r/contents/a -f m=x$big"; has "$(<"$T/out")" "git hooks never run"
 [ "$ms" -lt "$limit_ms" ] || fail "verify-gate used ${ms}ms of CPU on a long gh api call"

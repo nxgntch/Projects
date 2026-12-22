@@ -19,7 +19,7 @@ if [[ $INPUT =~ $re ]]; then
   nl=$'\n'; R=${CMD//$'\\\n'/}; [ "$R" = "$CMD" ] || CMD=$R$nl$CMD   # a continued line joins, or not after a # comment: both readings
   [[ $CMD != *gh*api* ]] || CMD=$(quoted_words "$CMD")$nl$CMD   # and with a quoted ; & | splitting nothing
   re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
-  api="(^|[(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]].*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
+  api="(^|[(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]].*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge.*"
   if [[ $CMD =~ $re ]]; then
     args=${BASH_REMATCH[${#BASH_REMATCH[@]}-3]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
     PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
@@ -29,7 +29,7 @@ if [[ $INPUT =~ $re ]]; then
     for s in "${calls[@]}"; do
       [[ $s == *api* && $s =~ $api ]] || continue
       n=${#BASH_REMATCH[@]}; pr="${BASH_REMATCH[n-3]}/${BASH_REMATCH[n-2]}/${BASH_REMATCH[n-1]}"
-      ! gh_writes "$s" || { PR=$pr; break; }
+      ! gh_writes "${BASH_REMATCH[0]}" || { PR=$pr; break; }
     done
     [ -n "$PR" ] || pass
   fi
