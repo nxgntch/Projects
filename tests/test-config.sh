@@ -130,6 +130,17 @@ echo 'W=x  # config: paths' >> hooks/json.sh
 out=$(python3 -I scripts/sync-config.py 2>&1) && fail "a dict was written onto a marker line"
 has "$out" 'cannot go on a marker line'
 sed -i.bak '$d' hooks/json.sh && rm hooks/json.sh.bak
+# Only letters, digits, . _ / - go on a marker line: hooks/json.sh is sourced by every hook.
+sed -i.bak 's/"name": "[^"]*"/"name": "a;b"/' config/config.json && rm config/config.json.bak
+out=$(python3 -I scripts/sync-config.py 2>&1) && fail "a shell metacharacter was written onto a marker line"
+has "$out" 'cannot go on a marker line'
+git checkout -q -- config/config.json
+# A hand edit sync cannot read back (a space, a quote) is caught, not skipped.
+sed -i.bak 's/^CFG_CACHE_DAYS=[0-9]* /CFG_CACHE_DAYS="3 0" /' hooks/json.sh && rm hooks/json.sh.bak
+grep -qF 'CFG_CACHE_DAYS="3 0"' hooks/json.sh || fail "the unreadable hand edit was not made"
+out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "a hand edit sync cannot read passed --check"
+has "$out" 'cannot read'
+git checkout -q -- hooks/json.sh
 mk=markOnly   # kept out of quotes and off a dot here: this file is itself a reader
 sed -i.bak "s/\"plugin\": {/\"plugin\": { \"$mk\": 7,/" config/config.json && rm config/config.json.bak
 has "$(dead_keys)" "$mk"

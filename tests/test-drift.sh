@@ -92,6 +92,21 @@ N=$(get limits.planNudgeEdits); grep -qF "($N+ tool calls" skills/planning-with-
   fail "planning-with-files' description must say ($N+ tool calls: the no-plan nudge counts limits.planNudgeEdits edits"
 D=$(get limits.hookCacheDays); grep -qF "older than $D days" README.md ||
   fail "README's superpowers-session-start.sh line must say older than $D days (limits.hookCacheDays)"
+grep -qF "or $N+ edits and no plan" README.md || fail "README's stop.sh line must say or $N+ edits and no plan (limits.planNudgeEdits)"
+# Each limit is a whole number of at least 1 (a word breaks the hooks' tests), and the sync limit stays under the
+# session-start hook's timeout, which would otherwise stop the hook before it prints the contract.
+bad=$(python3 -I - <<'PY'
+import json
+c = json.load(open("config/config.json"))
+for k, v in c["limits"].items():
+    if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+        print("limits.%s is %r, not a whole number of at least 1" % (k, v))
+t = [r["timeout"] for r in c["hooks"] if r["run"].split()[0] == "superpowers-session-start.sh"]
+if any(c["limits"]["observeSyncSeconds"] >= x for x in t if isinstance(c["limits"]["observeSyncSeconds"], int)):
+    print("limits.observeSyncSeconds must stay under the superpowers-session-start.sh timeout %s" % t)
+PY
+)
+[ -z "$bad" ] || fail "$bad"
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||

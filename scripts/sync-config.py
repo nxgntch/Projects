@@ -102,6 +102,7 @@ def pin(text, versions, exclude_newer):
 
 
 MARK = re.compile(r"""^([^\n=]*=[ \t]*)(["']?)[^\s"'#]*\2([ \t]+#[ \t]*config:[ \t]*([\w.]+)[ \t]*)$""", re.M)
+LOOSE_MARK = re.compile(r"^.*=.*#[ \t]*config:[ \t]*[\w.]+[ \t]*$", re.M)
 
 
 def marks(text, cfg):
@@ -113,9 +114,12 @@ def marks(text, cfg):
             if not isinstance(v, dict) or part not in v:
                 return m.group(0)
             v = v[part]
-        if isinstance(v, bool) or not isinstance(v, (str, int)) or not re.match(r"""[^\s"'#\\$`]+\Z""", str(v)):
+        if isinstance(v, bool) or not isinstance(v, (str, int)) or not re.match(r"[A-Za-z0-9._/-]+\Z", str(v)):
             raise SystemExit("config value %s cannot go on a marker line: %r" % (m.group(4), v))
         return m.group(1) + m.group(2) + str(v) + m.group(2) + m.group(3)
+    for line in LOOSE_MARK.findall(text):
+        if not MARK.match(line):
+            raise SystemExit("sync-config cannot read this # config: line (a hand edit?); put back NAME=value: %s" % line)
     return MARK.sub(value, text)
 
 
