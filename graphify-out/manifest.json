@@ -48,10 +48,10 @@
     "semantic_hash": "6a820319b3c7be907e5a18e65dc08dbd"
   },
   "hooks/json.sh": {
-    "mtime": 1797982426.1218698,
-    "seen": 1797982476.2697697,
-    "ast_hash": "425c4ce4353e09a0b70db4e05492c811",
-    "semantic_hash": "425c4ce4353e09a0b70db4e05492c811"
+    "mtime": 1797982797.0552304,
+    "seen": 1797982864.7106328,
+    "ast_hash": "06fc19eb84c272363d4c3ebfb6c7ba9c",
+    "semantic_hash": "06fc19eb84c272363d4c3ebfb6c7ba9c"
   },
   "hooks/observe.sh": {
     "mtime": 1797981286.7161372,
@@ -1044,10 +1044,10 @@
     "semantic_hash": "867cdcf558cf8058f33e9fa99a68dd34"
   },
   "tests/test-review-gate.sh": {
-    "mtime": 1797982366.8266118,
-    "seen": 1797982476.2698605,
-    "ast_hash": "ea6eb4b1f4fd7346fc2129a9350501ba",
-    "semantic_hash": "ea6eb4b1f4fd7346fc2129a9350501ba"
+    "mtime": 1797982796.1894991,
+    "seen": 1797982864.7107315,
+    "ast_hash": "32930ad6630e9683b31d325f92cbb582",
+    "semantic_hash": "32930ad6630e9683b31d325f92cbb582"
   },
   "evals/plans-flagged-task-asks/case.yaml": {
     "mtime": 1793044985.9511914,
@@ -1074,10 +1074,10 @@
     "semantic_hash": "00d75a782f15c9830573eb28ad9d80d0"
   },
   "tests/test-verify-gate.sh": {
-    "mtime": 1797982425.429351,
-    "seen": 1797982476.2698672,
-    "ast_hash": "1e831431a38d76ffea5a54371db3a9a6",
-    "semantic_hash": "1e831431a38d76ffea5a54371db3a9a6"
+    "mtime": 1797982796.190049,
+    "seen": 1797982864.7107372,
+    "ast_hash": "856cdb2550b8384a63202becc8639d73",
+    "semantic_hash": "856cdb2550b8384a63202becc8639d73"
   },
   "evals/plans-documented-test-command/scaffold.sh": {
     "mtime": 1797981286.7106652,
