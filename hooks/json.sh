@@ -29,12 +29,33 @@ unescape_json() {
 # GH_OPTS: gh's own options before its subcommand (gh -R o/r pr merge, gh --hostname h api, gh -X PUT api).
 GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
 
-# gh_writes <gh api call>: succeeds when the call names a method or a field and is no explicit GET or HEAD. gh takes a
-# flag stuck to its value (-fa=b), bundled after -i, and a method quoted or in any case.
+# quoted_words <command>: the command with each quoted span one part of its word: quotes dropped, and a blank, newline or
+# ; & | < > inside one, or after a backslash, as _. A continued line joins. shortcut: a stray quote (an apostrophe in a
+# comment) opens a span too, so a caller reads the command as written as well.
+quoted_words() {
+  printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); q = ""
+    for (i = 1; i <= n; i++) { c = a[i]
+      if (c == "\\" && q != "\047") { c = a[++i]; if (c == "\n") continue }
+      else if (q != "" && c == q) { q = ""; continue }
+      else if (q == "") {
+        if (c == "\047" || c == "\"") { q = c; continue }
+        if (c != "$" || (a[i + 1] != "\047" && a[i + 1] != "\"")) printf "%s", c
+        continue }
+      printf "%s", c ~ /[ \t\r\n;&|<>]/ ? "_" : c } }'
+}
+
+# gh_writes <gh api call>: succeeds unless the call is a read: every method it names is GET or HEAD, and with a field or
+# a body it names one. Read word by word, as gh does, so the value of another flag is no method.
 gh_writes() {
-  local w='[[:space:]](-i*[fFX]|--(method|field|raw-field|input)([[:space:]=]|$))' r
-  r="(-i*X|--method)[[:space:]=]*[\"']?([Gg][Ee][Tt]|[Hh][Ee][Aa][Dd])[\"']?([[:space:]]|\$)"
-  [[ " $1" =~ $w && ! $1 =~ $r ]]
+  quoted_words "$1" | awk '
+    function method(v) { sub(/^=/, "", v); sub(/[)`]+$/, "", v); if (toupper(v) ~ /^(GET|HEAD)$/) get = 1; else other = 1 }
+    { for (i = 1; i <= NF; i++) { w = $i
+        if (w ~ /^(-i*X|--method)$/) method($(++i))
+        else if (w ~ /^(-i*X|--method=)/) { sub(/^(-i*X|--method)/, "", w); method(w) }
+        else if (w ~ /^(-i*[fF]|--(field|raw-field|input))$/) { body = 1; i++ }
+        else if (w ~ /^(-i*[fF]|--(field|raw-field|input)=)/) body = 1
+        else if (w ~ /^(-i*[Hpqt]|--(cache|header|hostname|jq|preview|template))$/) i++ } }
+    END { exit !(other || body && !get) }'
 }
 
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).

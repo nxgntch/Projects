@@ -83,11 +83,14 @@ if [[ $INPUT =~ $re ]]; then
   # Only the gh api call itself counts (a command start, env assignments and gh's own options allowed before api, up to
   # the next ; & | or line).
   API=; SLUGS=; nl=$'\n'; R=${CMD//$'\\\n'/}; [ "$R" = "$CMD" ] || R+=$nl$CMD   # a continued line joins, or not after a # comment: both readings
-  call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
+  [[ $R != *gh*api* ]] || R=$(quoted_words "$CMD")$nl$R   # and with a quoted ; & | splitting nothing
+  call="(^|[(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]].*"
   path='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
   named='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'
-  while [[ $R =~ $call ]]; do   # each API call in the command, one after another
-    G=${BASH_REMATCH[0]}; R=${R#*"${BASH_REMATCH[0]}"}   # the whole call: a method or field may come before api
+  IFS=$';&|\n' read -r -d '' -a calls <<< "$R" || :   # split once: cutting each call off the text takes seconds on a long one
+  for s in "${calls[@]}"; do
+    [[ $s == *api* && $s =~ $call ]] || continue
+    G=${BASH_REMATCH[0]}   # the whole call: a method or field may come before api
     if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; gh_writes "$G" && { API=1; SLUGS+=$s$nl; }
     else
       # A query read from a file (-F query=@f, --input f) counts by the file's text.
@@ -269,6 +272,8 @@ if [[ $INPUT =~ $re ]]; then
       deny_tool "[verification-before-completion] $top's git hooks changed since this session started ($why), so commits and pushes are refused until they are back. Put them back; to accept the change on purpose (a hooks folder switched, git-lfs hooks replaced), start a new session, which records the hooks afresh (/clear keeps the record); if the owner wants them off, they commit and push themselves. Nothing in this command ran."; exit 0
     done
   fi
+else
+  re='"tool_name"[[:space:]]*:[[:space:]]*"mcp__[^"]*(create_pull_request|push_files|create_or_update_file|delete_file)"'; [[ $INPUT =~ $re ]] || pass   # only the tools the hook row names: the matcher is the harness's, and a TaskStop call once reached here
 fi
 # A GitHub file tool commits through the API, where no git hook runs (api_commit); any other write is asked once, like a commit.
 re='"tool_name"[[:space:]]*:[[:space:]]*"mcp__[^"]*(push_files|create_or_update_file|delete_file)"'

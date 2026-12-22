@@ -25,6 +25,8 @@ out=$(run s1 fifo 'git push -u origin b'); kill "$w" 2>/dev/null || :
 has "$(run s2 plain 'git -C \"/a b\" push')" "$deny"
 has "$(run s3 plain 'npm test && gh pr create --draft')" "$deny"
 has "$(printf '{"session_id":"s4","transcript_path":"%s","tool_name":"mcp__github__create_pull_request","tool_input":{"owner":"o","repo":"r"}}' "$T/plain.jsonl" | gate)" "$deny"
+o=$(printf '{"session_id":"s4b","transcript_path":"%s","tool_name":"TaskStop","tool_input":{"task_id":"b1"}}' "$T/plain.jsonl" | gate)
+[ "$o" = "{}" ] || fail "verify-gate asked about a TaskStop call: $o"
 [ "$(run s5 verified 'git commit -m fix')" = "{}" ] || fail "the gate denied a commit after verification-before-completion loaded"
 [ "$(run s6 slash 'git commit -m fix')" = "{}" ] || fail "the gate denied a commit after the slash command loaded the skill"
 [ "$(echo '{}' | gate)" = "{}" ] || fail "the gate denied a call with no session or transcript"
@@ -523,7 +525,15 @@ done
 for c in 'gh api repos/O/r/contents/a.txt \\\n  -X PUT -f message=x' 'gh api \\\n repos/O/r/contents/a.txt -X PUT' 'gh api repos/O/r/git/refs -fref=refs/heads/x' 'gh api repos/O/r/git/refs -Fref=x' 'gh api repos/O/r/git/refs -if ref=x' 'gh api repos/O/r/git/refs/heads/x -X \"DELETE\"' "gh api repos/O/r/git/refs/heads/x -X 'DELETE'" 'gh api -X delete repos/O/r/git/refs/heads/x' 'gh api -XPUT repos/O/r/contents/a' 'gh api --method=PUT repos/O/r/contents/a' 'gh api repos/O/r/contents/a --input=b.json' '# see \\\ngh api -X PUT repos/O/r/contents/a'; do
   has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
 done
-for c in 'gh api -X get repos/O/r/contents/a -f ref=main' 'gh api -XGET repos/O/r/contents/a -fref=main' 'gh api -iX GET repos/O/r/contents/a' 'gh api --method \"GET\" repos/O/r/contents/a -f ref=main' 'gh api -X HEAD repos/O/r/contents/a' 'gh api repos/O/r/contents/a \\\n  --jq .sha' 'gh api -i repos/O/r/contents/a'; do
+# Quoted together with its value, given twice (the last one counts), in a variable, or after a quoted | or ;; and a GET or HEAD inside another flag's value makes no read.
+for c in "gh api '-XDELETE' repos/O/r/git/refs/heads/x" 'gh api \"--method=PUT\" repos/O/r/contents/a' "gh api $'-XPUT' repos/O/r/contents/a" "gh api repos/O/r/git/refs '-f' ref=x" 'gh api -X=PUT repos/O/r/contents/a' 'gh api -X \"$M\" repos/O/r/contents/a' 'gh api -X GET repos/O/r/contents/a -X PUT' \
+  'gh api -X PUT repos/O/r/contents/a -f message=\"document -X HEAD\"' 'gh api -X PUT repos/O/r/contents/a -f message=\"see -X GET now\"' 'gh api repos/O/r/git/refs -f ref=x -q -XGET' 'gh api repos/O/r/contents/a --jq \".a | .b\" -X PUT' "gh api repos/O/r/contents/a --jq '.a; .b' -X PUT" "echo don't; gh api repos/O/r/contents/a -X PUT -f m='x'"; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
+done
+# A long call is refused inside the hook's time limit too: past it Claude Code runs the command unchecked.
+CLAUDE_PROJECT_DIR="$P" cpu run s62 verified "gh api repos/O/r/contents/a -f m=x$big"; has "$(<"$T/out")" "git hooks never run"
+[ "$ms" -lt "$limit_ms" ] || fail "verify-gate used ${ms}ms of CPU on a long gh api call"
+for c in 'gh api repos/O/r/contents/my-file.txt' 'gh api repos/O/r/contents/a-X.md' 'x=$(gh api repos/O/r/contents/a -X GET)' 'gh api repos/O/r/contents/a --jq \".a | .b\"' 'gh api -X GET repos/O/r/contents/a -f q=\"a -X PUT b\"' 'gh api -X get repos/O/r/contents/a -f ref=main' 'gh api -XGET repos/O/r/contents/a -fref=main' 'gh api -iX GET repos/O/r/contents/a' 'gh api --method \"GET\" repos/O/r/contents/a -f ref=main' 'gh api -X HEAD repos/O/r/contents/a' 'gh api repos/O/r/contents/a \\\n  --jq .sha' 'gh api -i repos/O/r/contents/a'; do
   [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain "$c")" = "{}" ] || fail "a gh api read was asked about: $c"
 done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain 'gh api repos/O/r/contents/a.txt')" = "{}" ] || fail "a gh api read was asked about"
