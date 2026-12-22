@@ -15,4 +15,4 @@ Each sample in `samples/<name>/` has a `project/` (copied into a fresh git repo 
 
 ## Results
 
-Every recorded run is in [`docs/specs/benchmarks.md`](../../docs/specs/benchmarks.md): the first, the previous and the current, with the runs between. Add each new run there, as that file says.
+Every recorded run is in [`docs/specs/benchmarks.md`](../../docs/specs/benchmarks.md): its Initial, Previous and Current runs, with the others under Earlier runs. Add each new run there, as that file says.

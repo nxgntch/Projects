@@ -1,6 +1,6 @@
 # Benchmarks
 
-The living record of the orchestrator baseline ([`orchestrator/baseline/README.md`](../../orchestrator/baseline/README.md)): the first run, kept for reference, the run before the latest, and the latest. Unlike the dated specs beside it, this file is updated after every recorded run.
+The living record of the orchestrator baseline ([`orchestrator/baseline/README.md`](../../orchestrator/baseline/README.md)): the first run, kept for reference, the last kept run before the latest, and the latest. Unlike the dated specs beside it, this file is updated after every recorded run.
 
 ## Updating it
 
