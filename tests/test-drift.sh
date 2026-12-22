@@ -285,6 +285,30 @@ PY
 )
 [ -z "$orphan" ] || fail "$(echo "$orphan" | head -1) is linked from none of README.md, docs/README.md, AGENTS.md or its skill's SKILL.md"
 
+# Every relative link in a living doc resolves to a tracked file or folder (dated specs record their day, so a later move needs no edit there).
+broken=$(SPECS=$SPECS python3 -I - <<'PY'
+import os, re, subprocess
+files = [f for f in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if f]
+known = set(files) | {"."}
+for f in files:
+    d = os.path.dirname(f)
+    while d:
+        known.add(d)
+        d = os.path.dirname(d)
+dated = re.compile(re.escape(os.environ["SPECS"]) + r"/\d")
+for f in files:
+    if not f.endswith(".md") or dated.match(f) or not os.path.isfile(f):
+        continue
+    text = re.sub(r"(?ms)^```.*?^```", "", open(f, encoding="utf-8").read())
+    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+        path = target.split("#")[0]
+        if path and not re.match(r"[a-z][a-z0-9+.-]*:", path) and not path.startswith("/") and \
+                os.path.normpath(os.path.join(os.path.dirname(f), path)) not in known:
+            print(f + " links " + target)
+PY
+)
+[ -z "$broken" ] || fail "$(echo "$broken" | head -1), which is not in the repo"
+
 for t in $(grep -oE 'test-[a-z-]+\.sh' AGENTS.md | sort -u); do
   [ -f "tests/$t" ] || fail "AGENTS.md names missing tests/$t"
 done
