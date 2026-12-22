@@ -13,6 +13,8 @@ with it; `writing-plans` and `planning-with-files` say how they handle that.
 A spec records a decision on its date and is not updated afterwards, so it may
 name old paths, repos, or plans that later changed. The current rules are
 [`AGENTS.md`](../AGENTS.md), [`hooks/contract.md`](../hooks/contract.md) and the skills, not the specs.
+The one exception is [`specs/benchmarks.md`](specs/benchmarks.md), the living
+benchmark record: the first run, the previous and the current, updated after each run.
 
 Environment variables the hooks and planning scripts read:
 [`settings.md`](settings.md) (generated from `config/config.json`).
