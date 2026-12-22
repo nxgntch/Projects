@@ -36,6 +36,7 @@ run tilde plant $'~~~md\n[x](not-a-file.md)\n~~~\n\nSee [gone](no-such-file.md).
 run nested plant $'````md\n```sh\n[x](not-a-file.md)\n```\n````\n\nSee [gone](no-such-file.md).' "$broken"
 run inline plant $'```x``` is code.\nSee [gone](no-such-file.md).\n\n```\n[x](not-a-file.md)\n```' "$broken"
 run listed plant $'- ```sh\n  x\n  ```\n\nSee [gone](no-such-file.md).\n\n```\nx\n```' "$broken"   # a list item's fence closes on its own last line
+run numbered plant $'1. ```sh\n   x\n   ```\n\nSee [gone](no-such-file.md).\n\n```\nx\n```' "$broken"
 run longer plant $'```\n[x](not-a-file.md)\n````\n\nSee [gone](no-such-file.md).' "$broken"
 run unclosed plant $'```\nSee [gone](no-such-file.md).' "$broken"   # an unclosed fence hides nothing
 run windows windows
