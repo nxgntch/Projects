@@ -101,11 +101,13 @@ def pin(text, versions, exclude_newer):
     return text
 
 
-MARK = re.compile(r"""^([^\n=]*=[ \t]*)(["']?)[^\s"'#]*\2([ \t]+#[ \t]*config:[ \t]*([\w.]+)[ \t]*)$""", re.M)
+MARK_TAIL = r"""(["']?)[^\s"'#]*\2([ \t]+#[ \t]*config:[ \t]*([\w.]+)[ \t]*)$"""
+MARK = re.compile(r"^([ \t]*[A-Za-z_]\w*=)" + MARK_TAIL, re.M)  # NAME=value, the one form a shell reads
+PY_MARK = re.compile(r"^([ \t]*[A-Za-z_]\w*(?:=| = ))" + MARK_TAIL, re.M)  # Python also reads NAME = value
 LOOSE_MARK = re.compile(r"^.*=.*#[ \t]*config:[ \t]*[\w.]+[ \t]*$", re.M)
 
 
-def marks(text, cfg):
+def marks(text, cfg, py=False):
     """text with every line ending `# config: <dotted.key>` holding that key's value after its `=` (hooks and skill
     scripts cannot read this file at run time); a key config lacks (origin's older config) leaves the line as it is."""
     def value(m):
@@ -117,10 +119,11 @@ def marks(text, cfg):
         if isinstance(v, bool) or not isinstance(v, (str, int)) or not re.match(r"[A-Za-z0-9._/-]+\Z", str(v)):
             raise SystemExit("config value %s cannot go on a marker line: %r" % (m.group(4), v))
         return m.group(1) + m.group(2) + str(v) + m.group(2) + m.group(3)
+    mark = PY_MARK if py else MARK
     for line in LOOSE_MARK.findall(text):
-        if not MARK.match(line):
+        if not mark.match(line):
             raise SystemExit("sync-config cannot read this # config: line (a hand edit?); put back NAME=value: %s" % line)
-    return MARK.sub(value, text)
+    return mark.sub(value, text)
 
 
 def pinned_files(cfg, files):
@@ -135,7 +138,7 @@ def pinned_files(cfg, files):
             text = files[path] if path in files else (ROOT / path).read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             continue
-        new = marks(pin(text, cfg["versions"], cfg["excludeNewer"]), cfg)
+        new = marks(pin(text, cfg["versions"], cfg["excludeNewer"]), cfg, path.endswith(".py"))
         if new != text:
             out[path] = new
     return out

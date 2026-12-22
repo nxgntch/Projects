@@ -141,6 +141,21 @@ grep -qF 'CFG_CACHE_DAYS="3 0"' hooks/json.sh || fail "the unreadable hand edit 
 out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "a hand edit sync cannot read passed --check"
 has "$out" 'cannot read'
 git checkout -q -- hooks/json.sh
+# A shell reads only NAME=value (a .py file also NAME = value): an emptied value is refilled, a stray space refused.
+sed -i.bak 's/^CFG_NUDGE_EDITS=[0-9]* /CFG_NUDGE_EDITS= /' hooks/json.sh && rm hooks/json.sh.bak
+grep -qF 'CFG_NUDGE_EDITS=  #' hooks/json.sh || fail "the emptied value was not made"
+python3 -I scripts/sync-config.py >/dev/null
+grep -qxF "CFG_NUDGE_EDITS=$(get limits.planNudgeEdits)  # config: limits.planNudgeEdits" hooks/json.sh ||
+  fail "sync did not refill an emptied marker value as NAME=value: $(grep -F 'config: limits.planNudgeEdits' hooks/json.sh)"
+git checkout -q -- hooks/json.sh
+P=$(get plugin.name)
+for bad in "CFG_PLUGIN= $P" "CFG_PLUGIN = $P"; do
+  sed -i.bak "s/^CFG_PLUGIN=[^ ]* /$bad /" hooks/json.sh && rm hooks/json.sh.bak
+  grep -qF "$bad  #" hooks/json.sh || fail "the hand edit '$bad' was not made"
+  out=$(python3 -I scripts/sync-config.py --check 2>&1) && fail "a shell marker line with a stray space ('$bad') passed --check"
+  has "$out" 'cannot read'
+  git checkout -q -- hooks/json.sh
+done
 mk=markOnly   # kept out of quotes and off a dot here: this file is itself a reader
 sed -i.bak "s/\"plugin\": {/\"plugin\": { \"$mk\": 7,/" config/config.json && rm config/config.json.bak
 has "$(dead_keys)" "$mk"
