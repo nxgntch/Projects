@@ -73,9 +73,17 @@ if [ -f hooks/skill-triggers.tsv ]; then
 fi
 # Each "# config: <key>" line (sync-config writes its value) names a key config/config.json has: an unknown key stays as typed.
 while IFS= read -r m; do
-  k=${m##*config:}; k=${k//[[:space:]]/}
-  get "$k" >/dev/null || fail "a # config: line names $k, which config/config.json lacks: $m"
+  mk=${m##*config:}; mk=${mk//[[:space:]]/}
+  get "$mk" >/dev/null || fail "a # config: line names $mk, which config/config.json lacks: $m"
 done < <(git grep -nE '=.*#[[:space:]]*config:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*$' -- . ':!tests' ':!config' ':!graphify-out' ":!$SPECS" ":!$PLANS" || true)
+# Hooks and skill scripts spell a configured path only on its own "# config: paths.<key>" line (comments aside).
+CODE=$(git ls-files hooks 'skills/*/scripts/*' | grep -vE '\.(py|md|csv|json|tsv)$')
+while read -r pk pv; do
+  bad=$(grep -nE "(^|[^A-Za-z0-9_.-])${pv//./\\.}(\$|[^A-Za-z0-9_-])" $CODE | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' |
+    grep -vE "#[[:space:]]*config:[[:space:]]*paths\.$pk[[:space:]]*\$" || true)
+  [ -z "$bad" ] || fail "paths.$pk ($pv) typed outside its # config: line:
+$bad"
+done < <(python3 -I -c 'import json; [print(k, v) for k, v in json.load(open("config/config.json"))["paths"].items()]')
 # ...and every hook script is wired, or sourced by one that is (json.sh, planning-env.sh): an unwired script never runs.
 for f in hooks/*.sh; do s=${f#hooks/}
   echo "$RUNS $CURSOR_RUNS" | tr ' ' '\n' | grep -qx "$s" || grep -qE "^[^#]*(\.|source) .*/${s//./\\.}\"" hooks/*.sh ||
@@ -308,10 +316,8 @@ grep -qF "Python $PY_TESTS+" AGENTS.md && grep -qF "Python $PY_SCRIPTS-compatibl
 python3 -I -c 'import sys; sys.exit(sys.version_info[:2] < tuple(map(int, sys.argv[1].split("."))))' "$PY_TESTS" ||
   fail "these checks need Python $PY_TESTS+ (checks.python.tests)"
 
-# The planning folder (paths.planning) is git-ignored and is the one the plan resolver and hooks use.
+# The planning folder (paths.planning) is git-ignored (plan-paths.sh takes its name from config: the guard above).
 grep -qxF "/$PLANNING/" .gitignore || fail ".gitignore does not ignore /$PLANNING/"
-grep -qxF "PWF_PLANNING=$PLANNING" skills/planning-with-files/scripts/plan-paths.sh ||
-  fail "plan-paths.sh does not set PWF_PLANNING to paths.planning ($PLANNING)"
 # A path renamed in config/config.json leaves no file still using its old name.
 while read -r k old; do
   [ "$old" = "$(get "paths.$k" 2>/dev/null)" ] || ! git grep -nwF -e "$old" -- skills hooks scripts tests config orchestrator .githooks README.md AGENTS.md docs/README.md docs/settings.md .gitignore ||
@@ -334,8 +340,7 @@ for s in $STEPS; do
   done
 done
 
-# The SDD workspace (paths.sdd) is the one sdd-workspace creates and the docs name, and .gitignore keeps it out of commits.
-grep -qxF "base=\"\$root/$SDD\"" skills/subagent-driven-development/scripts/sdd-workspace || fail "sdd-workspace does not use paths.sdd ($SDD)"
+# The SDD workspace (paths.sdd) is the one the docs name, and .gitignore keeps it out of commits (sdd-workspace takes it from config).
 for p in $(git grep -ohE '\.[a-z]+/sdd\b' -- skills hooks | sort -u); do
   [ "$p" = "$SDD" ] || fail "$p is not the SDD workspace $SDD"
 done

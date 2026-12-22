@@ -4,13 +4,14 @@
 # warn on stderr that it will not sync; in a cloud session print <toplevel>/docs/plans instead, since the container is discarded.
 # Run from the repo that holds PWF_PLANS_ROOT itself, warn that the folder is named after the cwd's repo.
 set -e
+PLANS_DIR=docs/plans  # config: paths.plans
 top=$(git rev-parse --show-toplevel)
 if [ -n "${PWF_PLANS_ROOT:-}" ]; then
   case $PWF_PLANS_ROOT in /*) ;; *) echo "plans-dir: PWF_PLANS_ROOT must be an absolute path: $PWF_PLANS_ROOT" >&2; exit 2 ;; esac
   # shortcut: two repos with the same folder name share one plans folder.
   dir="$PWF_PLANS_ROOT/$(basename "$top")"
 else
-  dir="$top/docs/plans"
+  dir="$top/$PLANS_DIR"
 fi
 mkdir -p "$dir"
 if [ -n "${PWF_PLANS_ROOT:-}" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$top" ]; then
@@ -23,8 +24,8 @@ clone="${PWF_OBSERVE_CLONE:-$root}"
 if [ -n "${PWF_PLANS_ROOT:-}" ] && { [ -n "${PWF_OBSERVE_REMOTE:-}" ] || [ "${CLAUDE_CODE_REMOTE:-}" = true ]; } && ! { [ -d "$clone/.git" ] && [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null)" ]; }; then
   if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
     # A cloud container is discarded at the end: an unsynced folder outside the repo would lose the plan.
-    echo "NOTE: $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE) and this cloud container is discarded, so plans there will not sync; saving in $top/docs/plans instead" >&2
-    dir="$top/docs/plans"; mkdir -p "$dir"
+    echo "NOTE: $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE) and this cloud container is discarded, so plans there will not sync; saving in $top/$PLANS_DIR instead" >&2
+    dir="$top/$PLANS_DIR"; mkdir -p "$dir"
   else
     echo "NOTE: PWF_OBSERVE_REMOTE is set but $dir is not inside the clone at $clone (PWF_OBSERVE_CLONE), so plans saved there will not sync" >&2
   fi

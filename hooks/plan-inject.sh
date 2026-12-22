@@ -17,7 +17,7 @@ if [ -z "$PLAN_FILE" ]; then
     elif [ -z "$(PLAN_ID= pwf_resolve --plan-file 2>/dev/null)" ] && [ -z "$(PLAN_ID= pwf_resolve --check-ambiguity 2>/dev/null)" ]; then
         echo "[planning-with-files] PWF_PLAN_ROOT is not a supported absolute local directory: $(shown "${PWF_PLAN_ROOT}") — nothing injected."
     else
-        echo "[planning-with-files] PLAN_ID does not name a plan directory under .planning: $(shown "${PLAN_ID}") — nothing injected. Fix or unset the pin; a broken pin fails closed rather than selecting another plan."
+        echo "[planning-with-files] PLAN_ID does not name a plan directory under ${PWF_PLANNING}: $(shown "${PLAN_ID}") — nothing injected. Fix or unset the pin; a broken pin fails closed rather than selecting another plan."
     fi
     exit 0
 fi

@@ -36,7 +36,7 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
 # ============ CONFIGURATION ============
 REASONING_FILE = "ui-reasoning.csv"
 # Persisted layout: <output-dir>/DESIGN_SYSTEM_DIR/<project>/MASTER_FILE and PAGES_DIR/<page>.md
-DESIGN_SYSTEM_DIR = "design-system"
+DESIGN_SYSTEM_DIR = "design-system"  # config: paths.designSystem
 MASTER_FILE = "MASTER.md"
 PAGES_DIR = "pages"
 

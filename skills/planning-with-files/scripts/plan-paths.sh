@@ -3,7 +3,7 @@
 # defines PWF_PLANNING, PHASE_AWK and functions. Keep it POSIX sh: the scripts run it under sh, the hooks under bash.
 
 # The planning folder name: the only code literal for it.
-PWF_PLANNING=.planning
+PWF_PLANNING=.planning  # config: paths.planning
 
 # Bare lowercase SHA-256 of a file (sha256sum escapes a backslash in the name
 # with a leading "\"; strip it). Returns 1 when no hash tool exists.

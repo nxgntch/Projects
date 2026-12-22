@@ -108,7 +108,7 @@ plan_file="$(resolve_plan_file)" || {
     if [ -n "${target:-}" ]; then
         printf "[plan-attest] --target %s did not resolve to a plan. An explicit target is a binding: nothing was attested and no other plan was substituted.\n" "$(shown "${target}")" >&2
     elif [ -n "${PLAN_ID:-}" ]; then
-        printf "[plan-attest] PLAN_ID=%s names no plan directory under .planning. An explicit selector is a binding: nothing was attested and no other plan was substituted.\n" "$(shown "${PLAN_ID}")" >&2
+        printf "[plan-attest] PLAN_ID=%s names no plan directory under ${PWF_PLANNING}. An explicit selector is a binding: nothing was attested and no other plan was substituted.\n" "$(shown "${PLAN_ID}")" >&2
     elif [ -n "${PWF_PLAN_ROOT:-}" ]; then
         printf "[plan-attest] PWF_PLAN_ROOT=%s did not resolve to a project root holding a plan. An explicit pin is a binding: nothing was attested and no other plan was substituted.\n" "$(shown "${PWF_PLAN_ROOT}")" >&2
     elif [ "${AMBIGUITY}" = "PWF_PLAN_AMBIGUOUS_V1" ]; then

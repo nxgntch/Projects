@@ -47,7 +47,8 @@ slug=$(basename "$plan" .md)
 # repo-relative marker check needs both in the same form.
 top=$(git rev-parse --show-toplevel)
 root=$(CDPATH='' cd -- "$top" && pwd -P)
-base="$root/.superpowers/sdd"
+SDD_DIR=.superpowers/sdd  # config: paths.sdd
+base="$root/$SDD_DIR"
 
 # Normalize the plan path (physical directory, so relative/absolute/../
 # spellings of one plan compare equal) and express it as the marker value:
@@ -74,7 +75,7 @@ owns() {
 }
 
 # A .superpowers or sdd folder a repo planted as a symlink would aim every workspace write elsewhere.
-for p in "$root/.superpowers" "$base"; do
+for p in "$root/${SDD_DIR%%/*}" "$base"; do
   [ ! -L "$p" ] || { echo "sdd-workspace: $p is a symlink; refusing to write through it" >&2; exit 1; }
 done
 dir="$base/$slug"
