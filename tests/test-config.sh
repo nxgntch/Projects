@@ -43,7 +43,7 @@ dead_keys() {
 python3 -I - <<'PY'
 import glob, json, os, re, subprocess
 cfg = json.load(open("config/config.json"))
-files = [f for pat in ["scripts/*.py", "scripts/install-cursor.sh", "tests/*.sh", "tests/lib.bash", "orchestrator/src/*.ts"] for f in sorted(glob.glob(pat))]
+files = [f for pat in ["scripts/*.py", "scripts/install-cursor.sh", "tests/*.sh", "tests/lib.bash", "orchestrator/src/*.ts", ".githooks/pre-push"] for f in sorted(glob.glob(pat))]
 def code(f):
     for line in open(f):
         if not re.match(r"\s*(#|//)", line):
@@ -54,7 +54,7 @@ tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0"
 src += "".join(".%s " % k for f in tracked if os.path.isfile(f) and not os.path.islink(f)
                for k in re.findall(r"(?m)=.*#[ \t]*config:[ \t]*([\w.]+)[ \t]*$", open(f, errors="ignore").read()) for k in k.split("."))
 keys = set(cfg) | set(cfg["plugin"]) | {k for r in cfg["hooks"] for k in r} | set(cfg["paths"]) | set(cfg["settings"]) | set(cfg["checks"]) \
-    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"]) | set(cfg["orchestrator"]) | set(cfg["limits"])
+    | set(cfg["checks"]["budgets"]) | set(cfg["checks"]["python"]) | set(cfg["evals"]) | set(cfg["orchestrator"]) | set(cfg["limits"]) | set(cfg["review"])
 print("\n".join(sorted(k for k in keys if not re.search(r"(?<=[\"'.])%s(?![\w-])" % re.escape(k), src))))
 PY
 }

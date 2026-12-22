@@ -14,7 +14,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade.
 3. **Optional but valuable:** when stuck (fresh perspective), before refactoring (baseline), after fixing a complex bug.
 4. **Not inline:** don't review the diff yourself. As coordinator you need your context window to keep driving the work; the diff and evaluation belong in the reviewer's context, and only findings come back. Without a subagent tool, Method step 2 gives the one exception.
 5. **The context you give the reviewer:** precisely crafted, never your session's history, so it judges the work product, not your thought process.
-6. **Unattended merge:** when the work merges or ships with no human review (auto-merge, a scheduled publish, a deploy), dispatch two reviewers with the same filled prompt, neither shown the other's findings, and proceed only when both pass. After fixes, run both again as fresh subagents; after 3 rounds without two passes, stop and hand the findings to your human partner. Without a subagent tool, say the two-reviewer gate could not run and leave the merge to your human partner.
+6. **Unattended merge:** when the work merges or ships with no human review (auto-merge, a scheduled publish, a deploy), dispatch two reviewers with the same filled prompt, neither shown the other's findings, and proceed only when both pass. For a small change (Size), a passing pre-push review counts as one when the git dir's `pre-push-review.md` names this branch, this head and `Base:` [BASE_SHA] (so it reviewed the whole branch) and ends `VERDICT: PASS`: then dispatch one. After fixes, run both again as fresh subagents (or one, beside a new matching pre-push pass); after 3 rounds without two passes, stop and hand the findings to your human partner. Without a subagent tool, say the two-reviewer gate could not run and leave the merge to your human partner.
 
 ## Method
 
@@ -35,7 +35,7 @@ echo "BASE_SHA=$BASE_SHA HEAD_SHA=$HEAD_SHA"  # fill [BASE_SHA] and [HEAD_SHA] f
 
 ## Check
 
-The reviewer got the filled prompt and a BASE that is not `HEAD~1`; every Critical issue is fixed, every Important one is fixed before you proceed, and every disagreement was answered with technical reasoning, code/tests that prove it works, or a request for clarification; an unattended merge had two independent passes, each reviewer on its Size model.
+The reviewer got the filled prompt and a BASE that is not `HEAD~1`; every Critical issue is fixed, every Important one is fixed before you proceed, and every disagreement was answered with technical reasoning, code/tests that prove it works, or a request for clarification; an unattended merge had two independent passes (for a small change, a matching pre-push PASS may be one), each reviewer on its Size model.
 
 ## Files
 
