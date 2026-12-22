@@ -4,7 +4,7 @@
 # generated copies may repeat them.
 . "$(dirname "$0")/lib.bash"
 PLANS=$(get paths.plans)
-SCOPE=(. ":!$(get paths.specs)" ":!$PLANS" ':!tests' ':!graphify-out')
+SCOPE=(. ":!$(get paths.specs)/[0-9]*" ":!$PLANS" ':!tests' ':!graphify-out')
 [ "$(git grep -l "\`writing-plans\`.*$PLANS" -- "${SCOPE[@]}")" = "hooks/contract.md" ]
 [ "$(git grep -l 'The best code is the code never written' -- "${SCOPE[@]}")" = "skills/ponytail/SKILL.md" ]
 # No long line of either source is pasted elsewhere.
