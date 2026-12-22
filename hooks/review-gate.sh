@@ -17,7 +17,7 @@ if [[ $INPUT =~ $re ]]; then
   # are not paired here, since a stray one (an apostrophe in a heredoc or comment) would hide a real merge.
   CMD=$(unescape_json "${BASH_REMATCH[1]}")
   nl=$'\n'; R=${CMD//$'\\\n'/}; [ "$R" = "$CMD" ] || CMD=$R$nl$CMD   # a continued line joins, or not after a # comment: both readings
-  [[ $CMD != *gh*api* ]] || CMD=$(quoted_words "$CMD")$nl$CMD   # and with a quoted ; & | splitting nothing
+  [[ $CMD != *gh*api* ]] || CMD=$(quoted_words "$(no_heredocs "$CMD")")$nl$CMD   # and with a quoted ; & | splitting nothing
   re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
   api="(^|[(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]].*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge.*"
   if [[ $CMD =~ $re ]]; then

@@ -50,6 +50,7 @@ done
 has "$(bashcall b28 plain "gh api repos/o/r/pulls/9/merge --jq '.a | .b' -X PUT")" "$deny"   # after a quoted |
 has "$(bashcall b31 plain 'out=\"$(gh api -X PUT repos/o/r/pulls/9/merge)\"')" "$deny"   # inside a quoted $(…)
 has "$(bashcall b32 plain "out=\\\"\$(gh api repos/o/r/pulls/9/merge --jq '.a | .b' -X PUT)\\\"")" "$deny"   # and after a quoted | in it
+has "$(bashcall b33 plain "git commit -m \\\"\$(cat <<'EOF'\\nDon't wait\\nEOF\\n)\\\"; gh api repos/o/r/pulls/9/merge --jq '.a | .b' -X PUT")" "$deny"   # after an apostrophe in a quoted heredoc message
 has "$(bashcall b29 plain 'gh api repos/o/r/pulls/9/merge; gh api -X PUT repos/o/r/pulls/9/merge')" "$deny"   # a read first
 [ "$(bashcall b30 plain 'gh api -X get repos/o/r/pulls/9/merge -f a=b')" = "{}" ] || fail "a gh api GET of a pull request's merge state was asked about"
 # gh's own options may come before api; a merge after an apostrophe (in a message or a heredoc) is still one.

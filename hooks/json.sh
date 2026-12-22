@@ -29,9 +29,23 @@ unescape_json() {
 # GH_OPTS: gh's own options before its subcommand (gh -R o/r pr merge, gh --hostname h api, gh -X PUT api).
 GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
 
+# no_heredocs <command>: the command without its heredoc bodies, which are data.
+# A body no line closes is no body (a shift, a <<WORD in quotes): its lines are read as commands.
+# shortcut: lines are read one at a time, so a <<WORD in a # comment or in quoted text starts a body here when a later
+# line is that word, and a start line continued with a backslash has its next line read as body; read heredocs in
+# quoted_words if one is ever used.
+no_heredocs() {
+  printf '%s\n' "$1" | awk '
+    w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) { w = ""; n = 0 } else b[n++] = $0; next }
+    { print }
+    match($0, /(^|[^<])<<-?[ \t]*("[^"]+"|\047[^\047]+\047|\\?[^ \t"\047\\;&|<>()]+)/) {
+      w = substr($0, RSTART, RLENGTH); tabs = w ~ /^[^<]?<<-/; sub(/^[^<]?<<-?[ \t]*/, "", w); gsub(/^["\047\\]|["\047]$/, "", w) }
+    END { for (i = 0; i < n; i++) print b[i] }'
+}
+
 # quoted_words <command>: the command with each quoted span one part of its word: quotes dropped, and a blank, newline or
-# ; & | < >, quote or backslash inside one, or after a backslash, as _; an empty quoted word as _ too. The command in a
-# double-quoted $(…) is read as one. A continued line joins. shortcut: a stray quote (an apostrophe in a
+# ; & | < > inside one, or after a backslash, as _ (a quote or backslash as ^, which no repo name holds); an empty
+# quoted word as _ too. The command in a double-quoted $(…) is read as one. A continued line joins. shortcut: a stray quote (an apostrophe in a
 # comment) opens a span too, so a caller reads the command as written as well.
 quoted_words() {
   printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); q = ""; span = len = up = 0
@@ -47,7 +61,7 @@ quoted_words() {
         if (c ~ /[ \t\r\n]/) { if (span && !len) printf "_"; span = 0; len = -1 }
         printf "%s", c; len++
         continue }
-      len++; printf "%s", c ~ /[ \t\r\n;&|<>\047"\\]/ ? "_" : c } }'
+      len++; printf "%s", c ~ /[\047"\\]/ ? "^" : c ~ /[ \t\r\n;&|<>]/ ? "_" : c } }'
 }
 
 # gh_writes <gh api call>: succeeds unless the call is a read: every method it names is GET or HEAD, and with a field or

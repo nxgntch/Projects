@@ -63,16 +63,7 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   # The command as the shell reads it: decoded, so a commit on a later line counts, and with heredoc bodies (data) dropped.
-  # A body no line closes is no body (a shift, a <<WORD in quotes): its lines are read as commands.
-  # shortcut: lines are read one at a time, so a <<WORD in a # comment or in quoted text starts a body here when a later
-  # line is that word, and a start line continued with a backslash has its next line read as body; read heredocs in the
-  # quote reader below if one is ever used.
-  CMD=$(printf '%s\n' "$(unescape_json "${BASH_REMATCH[1]}")" | awk '
-    w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) { w = ""; n = 0 } else b[n++] = $0; next }
-    { print }
-    match($0, /(^|[^<])<<-?[ \t]*("[^"]+"|\047[^\047]+\047|\\?[^ \t"\047\\;&|<>()]+)/) {
-      w = substr($0, RSTART, RLENGTH); tabs = w ~ /^[^<]?<<-/; sub(/^[^<]?<<-?[ \t]*/, "", w); gsub(/^["\047\\]|["\047]$/, "", w) }
-    END { for (i = 0; i < n; i++) print b[i] }')
+  CMD=$(no_heredocs "$(unescape_json "${BASH_REMATCH[1]}")")
   cre='(^|[;&|])[^;&|]*(^|[^[:alnum:]_.-])(git([[:space:]<>]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'   # from a part's start: one scan per part, not one per git
   J=${CMD//$'\\\n'/}; J=${J//\$\'/\'}; J=${J//\$\"/\"}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
   COMMIT=; [[ $CMD =~ $cre || $J =~ $cre ]] && COMMIT=1

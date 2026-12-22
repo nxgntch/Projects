@@ -535,6 +535,10 @@ for c in 'gh api repos/O/r/contents/a -t \"it'"'"'s {{.a | .b}}\" -X PUT' "gh ap
   "out=\\\"\$(gh api repos/O/r/contents/a --jq '.a | .b' -X PUT)\\\"" "echo \\\"n \$(cd \\\"\$(pwd)\\\" && gh api repos/O/r/contents/a --jq '(.a) | .b' -X PUT) m\\\""; do
   has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
 done
+# A query over several lines still gives its repo's name, whichever quotes it is in.
+for c in "gh api graphql -f query='mutation {\\n createCommitOnBranch(input: {branch: {repositoryNameWithOwner: \\\"O/r\\\", branchName: \\\"b\\\"}}) { commit { oid } } }'" 'gh api graphql -f query=\"mutation {\n createCommitOnBranch(input: {branch: {repositoryNameWithOwner: \\\"O/r\\\"}}) { commit { oid } } }\"'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
+done
 for c in "out=\\\"\$(gh api repos/O/r/contents/a --jq '.a | .b')\\\"; echo \\\"-X PUT\\\"" "echo \\\"gh api repos/O/r/contents/a -X PUT\\\""; do
   [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain "$c")" = "{}" ] || fail "a gh api read, or text naming a write, was asked about: $c"
 done
