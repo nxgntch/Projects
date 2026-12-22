@@ -69,6 +69,7 @@ has "$out" "sh \"$PWF/attest-plan.sh\""
 exits 0 sh "$PWF/attest-plan.sh"
 echo "edit" >> "$PLANNING"/*/task_plan.md
 out=$(start); has "$out" "PLAN TAMPERED"; has "$out" "sh \"$PWF/attest-plan.sh\""
+lacks "$out" "restore it from git"   # a plan git tracks is only named, so one that gets here has no copy there to restore
 # A project-root .mode makes a plain plan autonomous, so it needs an attestation too.
 repo "with space."
 init_plan "Plain"

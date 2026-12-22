@@ -63,13 +63,16 @@ re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
 if [[ $INPUT =~ $re ]]; then
   re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'; [[ $INPUT =~ $re ]] || pass
   # The command as the shell reads it: decoded, so a commit on a later line counts, and with heredoc bodies (data) dropped.
-  # shortcut: lines are read one at a time, so a <<WORD in a # comment or in quoted text starts a body here, and a start
-  # line continued with a backslash has its next line read as body; read heredocs in the quote reader below if one is ever used.
+  # A body no line closes is no body (a shift, a <<WORD in quotes): its lines are read as commands.
+  # shortcut: lines are read one at a time, so a <<WORD in a # comment or in quoted text starts a body here when a later
+  # line is that word, and a start line continued with a backslash has its next line read as body; read heredocs in the
+  # quote reader below if one is ever used.
   CMD=$(printf '%s\n' "$(unescape_json "${BASH_REMATCH[1]}")" | awk '
-    w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) w = ""; next }
+    w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) { w = ""; n = 0 } else b[n++] = $0; next }
     { print }
-    match($0, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/) {
-      w = substr($0, RSTART, RLENGTH); tabs = w ~ /<<-/; sub(/^.*<<-?[ \t]*["\047\\]?/, "", w) }')
+    match($0, /(^|[^<])<<-?[ \t]*("[^"]+"|\047[^\047]+\047|\\?[^ \t"\047\\;&|<>()]+)/) {
+      w = substr($0, RSTART, RLENGTH); tabs = w ~ /^[^<]?<<-/; sub(/^[^<]?<<-?[ \t]*/, "", w); gsub(/^["\047\\]|["\047]$/, "", w) }
+    END { for (i = 0; i < n; i++) print b[i] }')
   cre='(^|[;&|])[^;&|]*(^|[^[:alnum:]_.-])(git([[:space:]<>]+[^[:space:];&|]+)*[[:space:]]+(commit|push)|gh'"$GH_OPTS"'[[:space:]]+pr[[:space:]]+create)([^[:alnum:]_-]|$)'   # from a part's start: one scan per part, not one per git
   J=${CMD//$'\\\n'/}; J=${J//\$\'/\'}; J=${J//\$\"/\"}; IFS=$'\\"\'' read -r -d '' -a jw <<< "$J" || :; printf -v J '%s' "${jw[@]}"   # escapes and quotes dropped, continued lines joined: git com\mit is a commit to bash (split, not ${J//[…]/}: that takes seconds on a long command in a UTF-8 locale)
   COMMIT=; [[ $CMD =~ $cre || $J =~ $cre ]] && COMMIT=1
@@ -79,15 +82,13 @@ if [[ $INPUT =~ $re ]]; then
   # one to the checkout's own repo (no repo in sight); other gh api writes (issues, pull requests) commit nothing and pass.
   # Only the gh api call itself counts (a command start, env assignments and gh's own options allowed before api, up to
   # the next ; & | or line).
-  API=; SLUGS=; nl=$'\n'; R=$CMD
+  API=; SLUGS=; nl=$'\n'; R=${CMD//$'\\\n'/}; [ "$R" = "$CMD" ] || R+=$nl$CMD   # a continued line joins, or not after a # comment: both readings
   call="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]]+([^;&|${nl}]*)"
   path='repos/([^/[:space:]"'"'"']+/[^/[:space:]"'"'"']+)/(contents|git)/'
-  w='(-X|--method)[[:space:]=]*(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
-  get='(-X|--method)[[:space:]=]*GET([[:space:]]|$)'   # fields with an explicit GET are query parameters: a read
   named='repositoryNameWithOwner[^[:alnum:]]*([[:alnum:]_.-]+/[[:alnum:]_.-]+)'
   while [[ $R =~ $call ]]; do   # each API call in the command, one after another
     G=${BASH_REMATCH[0]}; R=${R#*"${BASH_REMATCH[0]}"}   # the whole call: a method or field may come before api
-    if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; [[ " $G" =~ $w && ! $G =~ $get ]] && { API=1; SLUGS+=$s$nl; }
+    if [[ $G =~ $path ]]; then s=${BASH_REMATCH[1]}; gh_writes "$G" && { API=1; SLUGS+=$s$nl; }
     else
       # A query read from a file (-F query=@f, --input f) counts by the file's text.
       q=$G; re='(query=@|--input[[:space:]]+)([[:alnum:]._/+-]+)'
@@ -105,7 +106,8 @@ if [[ $INPUT =~ $re ]]; then
   while [[ $U =~ $ure ]]; do m=${BASH_REMATCH[0]}; U=${U//"$m"/${m//&/_}}; done   # each pass removes an &, so it ends
   IFS=$'"\'' read -r -d '' -a uw <<< "$U" || :; printf -v U '%s' "${uw[@]}"; url='api\.github\.com/repos/([^/[:space:]]+/[^/[:space:]]+)/(contents|git)/'
   # [c]url: the same text, kept off test-drift's network-call scan, since this line only reads a command.
-  readc='^[[:space:]]*[c]url([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+))*[[:space:]]+https://api\.github\.com/repos/[^[:space:]]+[[:space:]]*$'
+  ro='([[:space:]]+(-[sSLf]+|-H[[:space:]]+[^[:space:]]+|-o[[:space:]]+[^[:space:]]+|2>/dev/null))*'
+  readc="^[[:space:]]*[c]url${ro}[[:space:]]+https://api\\.github\\.com/repos/[^[:space:]]+${ro}[[:space:]]*\$"
   IFS=$';&|\n' read -r -d '' -a usegs <<< "$U" || :
   for s in "${usegs[@]}"; do
     [[ $s =~ ^[[:space:]]*(echo|printf|grep|rg|git|gh[[:space:]]+pr)([[:space:]]|$) ]] && continue   # text naming the URL, not a call to it

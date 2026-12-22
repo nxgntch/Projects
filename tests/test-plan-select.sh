@@ -48,6 +48,8 @@ python3 -I -c 'print("x" * 200000)' >> "$PLANNING"/*-alpha-task/progress.md
 # A root plan with a nested project's plan below it is ambiguous: nothing is injected.
 N=$(plan_in in_progress); mkdir -p "$N/sub/$PLANNING/x"; cp "$N/task_plan.md" "$N/sub/$PLANNING/x/"
 out=$(cd "$N" && bash "$H/plan-inject.sh"); has "$out" "Ambiguous plan"; has "$out" "(sub)"; lacks "$out" "ACTIVE PLAN"
+lacks "$out" "PLAN_ID"   # it names a plan in this folder's own planning folder only, so it could pick neither plan
+has "$(cd "$N" && PWF_PLAN_ROOT="$N/sub" bash "$H/plan-inject.sh")" "ACTIVE PLAN"   # the pin the message gives works
 # A plan with no phase headings: no stop block (no false "0/0 phases done"), and its first lines are injected.
 N=$(mktemp -d "$TMP/XXXXXX"); printf '# Plan\n- do x\n' > "$N/task_plan.md"
 out=$(cd "$N" && echo '{}' | bash "$H/stop.sh" claude); [ -z "$out" ] || fail "stop blocked a plan with no phases: $out"

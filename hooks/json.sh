@@ -29,6 +29,14 @@ unescape_json() {
 # GH_OPTS: gh's own options before its subcommand (gh -R o/r pr merge, gh --hostname h api, gh -X PUT api).
 GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
 
+# gh_writes <gh api call>: succeeds when the call names a method or a field and is no explicit GET or HEAD. gh takes a
+# flag stuck to its value (-fa=b), bundled after -i, and a method quoted or in any case.
+gh_writes() {
+  local w='[[:space:]](-i*[fFX]|--(method|field|raw-field|input)([[:space:]=]|$))' r
+  r="(-i*X|--method)[[:space:]=]*[\"']?([Gg][Ee][Tt]|[Hh][Ee][Aa][Dd])[\"']?([[:space:]]|\$)"
+  [[ " $1" =~ $w && ! $1 =~ $r ]]
+}
+
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).
 json_true() {
   local re="\"$1\"[[:space:]]*:[[:space:]]*true"

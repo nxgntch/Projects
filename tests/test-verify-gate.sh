@@ -40,6 +40,11 @@ has "$(run s12 plain 'cat > f <<EOF\nx\nEOF\ngit push')" "$deny"
 [ "$(run s13 plain 'cat > f <<-EOF\n\tgit push\n\tEOF')" = "{}" ] || fail "the gate read a <<- heredoc body as a command"
 has "$(run s15 plain 'cat > f <<-EOF\n\tx\n\tEOF\ngit push')" "$deny"   # a tab-indented terminator ends a <<- body
 has "$(run s14 plain 'cat <<< x\ngit push')" "$deny"
+# A heredoc word may hold a hyphen or a dot, and a << that no later line closes (a shift, a word in quotes) starts no body: neither hides a later line.
+for c in "cat > f <<'END-MSG'\\nx\\nEND-MSG" 'cat > f <<\"a.b c\"\nx\na.b c' 'cat > f <<\\E-F\nx\nE-F' 'echo $((1<<BITS))' 'echo $((1 << 2))' "echo 'a << b'"; do
+  has "$(run s18 verified "$c\\ngit commit --no-verify -m x")" "skips the repo's git hooks"
+done
+[ "$(run s19 plain "cat >> f <<'END-MSG'\\n  see git commit docs\\nEND-MSG")" = "{}" ] || fail "the gate read the body of a heredoc whose word has a hyphen as a command"
 # A command that commits nothing costs no quote-stripping: 20000 quoted words took about 8 s when every command paid it.
 # The bound is on the gate's CPU time, 90% of the hook's own timeout (past it Claude Code stops the gate). CPU time, unlike wall time, does not grow
 # when the suite runs side by side (fixed gate: 432 ms idle, 416 ms beside 4 busy loops); wall time failed pushes (3202 ms against 3 s, observation 0122).
@@ -514,6 +519,13 @@ has "$(api s61 verified push_files o "${P%/*}")" "git hooks never run"
 for c in 'gh api -X PUT repos/O/r/contents/a.txt -f message=x' 'gh api --method DELETE repos/o/R/contents/a.txt' 'gh api repos/O/r/git/refs -f ref=refs/heads/x -f sha=1' 'gh api graphql -f query=\"mutation { createCommitOnBranch(input: {branch: {repositoryNameWithOwner: \\\"O/r\\\", branchName: \\\"b\\\"}}) { commit { oid } } }\"'; do
   has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
 done
+# However gh takes the flag: on a continued line, stuck to its value, bundled after -i, quoted or in lower case.
+for c in 'gh api repos/O/r/contents/a.txt \\\n  -X PUT -f message=x' 'gh api \\\n repos/O/r/contents/a.txt -X PUT' 'gh api repos/O/r/git/refs -fref=refs/heads/x' 'gh api repos/O/r/git/refs -Fref=x' 'gh api repos/O/r/git/refs -if ref=x' 'gh api repos/O/r/git/refs/heads/x -X \"DELETE\"' "gh api repos/O/r/git/refs/heads/x -X 'DELETE'" 'gh api -X delete repos/O/r/git/refs/heads/x' 'gh api -XPUT repos/O/r/contents/a' 'gh api --method=PUT repos/O/r/contents/a' 'gh api repos/O/r/contents/a --input=b.json' '# see \\\ngh api -X PUT repos/O/r/contents/a'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s62 verified "$c")" "git hooks never run"
+done
+for c in 'gh api -X get repos/O/r/contents/a -f ref=main' 'gh api -XGET repos/O/r/contents/a -fref=main' 'gh api -iX GET repos/O/r/contents/a' 'gh api --method \"GET\" repos/O/r/contents/a -f ref=main' 'gh api -X HEAD repos/O/r/contents/a' 'gh api repos/O/r/contents/a \\\n  --jq .sha' 'gh api -i repos/O/r/contents/a'; do
+  [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain "$c")" = "{}" ] || fail "a gh api read was asked about: $c"
+done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s63 plain 'gh api repos/O/r/contents/a.txt')" = "{}" ] || fail "a gh api read was asked about"
 [ "$(CLAUDE_PROJECT_DIR="$P" run s66 verified 'gh api -X GET repos/O/r/contents/a.txt -f ref=main')" = "{}" ] || fail "a gh api GET with fields was refused as a write"
 has "$(CLAUDE_PROJECT_DIR="$P" run s64 plain 'gh api -X PUT repos/other/x/contents/a -f message=x')" "load projects:verification-before-completion"
@@ -615,6 +627,12 @@ for c in 'curl -X PUT https://api.github.com/repos/O/r/contents/a.txt -d @b.json
   has "$(CLAUDE_PROJECT_DIR="$P" run s80 verified "$c")" "git hooks never run"
 done
 [ "$(CLAUDE_PROJECT_DIR="$P" run s81 plain 'curl -s https://api.github.com/repos/O/r/contents/a.txt')" = "{}" ] || fail "a plain curl read was asked about"
+for c in 'curl -s https://api.github.com/repos/O/r/contents/a 2>/dev/null' 'curl https://api.github.com/repos/O/r/contents/a -o a.json' 'curl https://api.github.com/repos/O/r/contents/a -sL'; do
+  [ "$(CLAUDE_PROJECT_DIR="$P" run s81 plain "$c")" = "{}" ] || fail "a plain curl read was asked about: $c"
+done
+for c in 'curl https://api.github.com/repos/O/r/contents/a -d @b.json' 'curl -s https://api.github.com/repos/O/r/contents/a 2>/dev/null -X PUT' 'curl https://api.github.com/repos/O/r/contents/a -o a.json -T b.json' 'curl https://api.github.com/repos/O/r/contents/a -sLT b.json'; do
+  has "$(CLAUDE_PROJECT_DIR="$P" run s80 verified "$c")" "git hooks never run"
+done
 # A quoted URL keeps its query's & (the write after it still counts, a read of it is still a read); gh's own options may
 # come before api or pr create.
 has "$(CLAUDE_PROJECT_DIR="$P" run s84 verified 'curl \"https://api.github.com/repos/O/r/contents/a?x=1&y=2\" -X PUT -d @b.json')" "git hooks never run"

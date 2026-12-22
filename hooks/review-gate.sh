@@ -16,14 +16,14 @@ if [[ $INPUT =~ $re ]]; then
   # shortcut: quoted text naming gh pr merge after a ; & | or line start (a commit message) is asked about once; quotes
   # are not paired here, since a stray one (an apostrophe in a heredoc or comment) would hide a real merge.
   CMD=$(unescape_json "${BASH_REMATCH[1]}")
+  R=${CMD//$'\\\n'/}; [ "$R" = "$CMD" ] || CMD=$R$'\n'$CMD   # a continued line joins, or not after a # comment: both readings
   nl=$'\n'; re="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+pr[[:space:]]+merge(([[:space:]]+[^;&|${nl}]*)?)([;&|${nl}]|$)"
   api="(^|[;&|(${nl}])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh${GH_OPTS}[[:space:]]+api[[:space:]][^;&|${nl}]*repos/([^/[:space:]]+)/([^/[:space:]]+)/pulls/([0-9]+)/merge"
   if [[ $CMD =~ $re ]]; then
     args=${BASH_REMATCH[${#BASH_REMATCH[@]}-3]}; [[ $args =~ (^|[[:space:]])(--help|-h)([[:space:]]|$) ]] && pass
     PR=any; re='(^|[[:space:]])([0-9]+)([[:space:]]|$)'; [[ $args =~ $re ]] && PR=${BASH_REMATCH[2]}
   elif [[ $CMD =~ $api ]]; then n=${#BASH_REMATCH[@]}; PR="${BASH_REMATCH[n-3]}/${BASH_REMATCH[n-2]}/${BASH_REMATCH[n-1]}"; m=${BASH_REMATCH[0]}; G=${CMD#*"$m"}; G=" $m${G%%[;&|$nl]*}"   # the whole API call, flags after the path too
-    w='(-X|--method)[[:space:]=]*(PUT|POST)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]'
-    [[ $G =~ $w && ! $G =~ (-X|--method)[[:space:]=]*GET ]] || pass   # a read of the merge state (only this API call counts)
+    gh_writes "$G" || pass   # a read of the merge state (only this API call counts)
   else pass; fi
   skill_gate_open requesting-code-review && pass
 else
