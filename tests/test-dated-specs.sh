@@ -26,6 +26,10 @@ run setting plant 'See `orchestrator.noSuchSetting`.' 'a doc names orchestrator.
 run marker plant 'X=1 # config: no.such.key' 'a # config: line names no.such.key, which config/config.json lacks'
 # Link syntax in code is no link: were it read as one, its own failure would come first and change the message.
 run link plant $'Write `[text](not-a-file.md)` for a link.\n- item\n\n  ```\n  [x](not-a-file.md)\n  ```\n\nSee [gone](no-such-file.md "t").' "$broken"
+# A fence is ``` or ~~~ and closes on the same character, at least as long; ```x``` in a line opens none.
+run tilde plant $'~~~md\n[x](not-a-file.md)\n~~~\n\nSee [gone](no-such-file.md).' "$broken"
+run nested plant $'````md\n```sh\n[x](not-a-file.md)\n```\n````\n\nSee [gone](no-such-file.md).' "$broken"
+run inline plant $'```x``` is code.\nSee [gone](no-such-file.md).\n\n```\n[x](not-a-file.md)\n```' "$broken"
 run reference plant '[gone]: no-such-file.md' "$broken"
 run unlinked unlinked
 run copied plant "$copied" "skills/ponytail/SKILL.md copied into: $REC" tests/test-single-copy.sh
