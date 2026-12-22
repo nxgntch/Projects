@@ -79,7 +79,7 @@ Only critical or important review findings start a fix round, and the review dif
 
 ### 2026-10-16, after refused steps are retried once
 
-Same samples and model, one run per sample.
+Same samples and model as Initial, one run per sample.
 
 | Sample | Hidden check | Run | Calls | Tokens in | Tokens out | At API prices | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
