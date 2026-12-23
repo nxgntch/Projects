@@ -221,6 +221,10 @@ has "$(edit s1)" "planning-with-files"
 n=$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)
 [ "$(echo '{"tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude)" = "{}" ] || fail "an edit with no session id got a reply"
 [ "$(cat "$XDG_CACHE_HOME"/pwf-nudge/* | wc -l)" = "$n" ] || fail "an edit with no session id was counted"
+# A subagent's edits (Claude Code names it in agent_id) are not counted, so none uses up the main session's one ask.
+sub() { echo '{"session_id":"s3","agent_id":"a1","tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh" claude; }
+for ((i = 1; i < N; i++)); do [ "$(edit s3)$(sub)" = "{}{}" ] || fail "a session with subagents was nudged before its own edit $N"; done
+has "$(edit s3)" "$N edits and no plan"
 # Cursor: conversation_id keys the count.
 for ((i = 1; i <= N; i++)); do o=$(echo '{"conversation_id":"c1","tool_input":{"file_path":"a.md"}}' | bash "$ROOT/hooks/post-tool-use.sh"); done; has "$o" "$N edits and no plan"
 # That one ask is all: a stop with no plan says nothing, however many edits came before it.
