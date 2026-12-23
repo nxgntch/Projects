@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# What the docs and configs point at still exists, the docs agree with config/config.json, and shipped changes bump the version.
+# What the docs and configs point at still exists, the docs agree with config/config.json, shipped changes bump the version,
+# and every other rule in AGENTS.md's table that names this test holds (upstream reach, budgets, skill format, eval cases).
 . "$(dirname "$0")/lib.bash"
 v=$(json '["version"]' < .claude-plugin/plugin.json)
 # Read every config value first: a missing key stops the test here under set -e, never as an empty loop.
@@ -25,8 +26,7 @@ base=$(git merge-base HEAD "origin/$BRANCH") || fail "no origin/$BRANCH to compa
 HITS=$(git ls-files | grep '[[:space:]]' || true); [ -z "$HITS" ] || fail "tracked paths contain whitespace; rename them: $HITS"
 # Every script: a file whose first line is a shebang (one awk reads every first line), plus any Python or shell file,
 # so a sourced helper with no shebang (hooks/json.sh) is checked too.
-SHEBANG=$(find skills hooks scripts -type f -exec awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' {} + | sort)
-SCRIPTS=$( { echo "$SHEBANG"; find skills hooks scripts -type f \( -name '*.py' -o -name '*.sh' \); } | sort -u)
+SCRIPTS=$( { find skills hooks scripts -type f -exec awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' {} +; find skills hooks scripts -type f \( -name '*.py' -o -name '*.sh' \); } | sort -u)
 SETTINGS=$(get settings.hooks && get settings.scripts && get settings.internal)
 
 # README install steps are rendered from config by sync-config.py (test-config.sh); they still name the installer's flags.
@@ -94,7 +94,7 @@ N=$(get limits.planNudgeEdits); grep -qF "($N+ tool calls" skills/planning-with-
   fail "planning-with-files' description must say ($N+ tool calls: the no-plan nudge counts limits.planNudgeEdits edits"
 D=$(get limits.hookCacheDays); grep -qF "older than $D days" README.md ||
   fail "README's superpowers-session-start.sh line must say older than $D days (limits.hookCacheDays)"
-grep -qF "or $N+ edits and no plan" README.md || fail "README's stop.sh line must say or $N+ edits and no plan (limits.planNudgeEdits)"
+grep -qF "after $N edits with no plan" README.md || fail "README's post-tool-use.sh line must say after $N edits with no plan (limits.planNudgeEdits)"
 # Each limit is a whole number of at least 1 (a word breaks the hooks' tests), and the sync limit stays under the
 # session-start hook's timeout, which would otherwise stop the hook before it prints the contract.
 bad=$(python3 -I - <<'PY'
@@ -213,10 +213,6 @@ for d in skills/*/; do
       [ -e "$(dirname "$m")/$p" ] || [ -e "${d}scripts/$p" ] || fail "$m names missing $p"
     done
   done
-  for f in "$d"references/*; do
-    [ -e "$f" ] || continue
-    grep -q "references/$(basename "$f")" "$d/SKILL.md" || fail "$f is not linked from its SKILL.md"
-  done
   for f in "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
     [ -f "$f" ] || continue  # skips a git-ignored scripts/__pycache__
     grep -rlF "$(basename "$f")" skills hooks scripts | grep -qvx "$f" || fail "$f is not mentioned by any doc or script"
@@ -225,7 +221,8 @@ for d in skills/*/; do
   files=$(sed -n '/^## Files/,$p' "$d/SKILL.md" | grep -E '^[[:space:]]*[-*] ' || true)
   for f in "$d"references/* "$d"scripts/* "$d"templates/* $(find "$d" -maxdepth 1 -type f ! -name SKILL.md); do
     [ -f "$f" ] || continue
-    printf '%s\n' "$files" | grep -qF "$(basename "$f")" || fail "$d""SKILL.md ## Files does not list $(basename "$f")"
+    case $f in "$d"references/*) n=${f#"$d"} ;; *) n=${f##*/} ;; esac   # a reference by its path: the agent opens it from there
+    printf '%s\n' "$files" | grep -qF "$n" || fail "$d""SKILL.md ## Files does not list $n"
   done
   for p in $(find "$d" -mindepth 2 -type f ! -path "${d}references/*" ! -path "${d}scripts/*" ! -path "${d}templates/*" | sed "s#^$d##; s#/.*#/#" | sort -u); do
     printf '%s\n' "$files" | grep -qF "\`$p\`" || fail "$d""SKILL.md ## Files does not list $p"
@@ -406,8 +403,7 @@ for n in $(get settings.scripts); do
 done
 
 # Scripts are executable, parse on checks.python.scripts, and only name hook and test files that exist.
-for f in $SHEBANG; do [ -x "$f" ] || fail "$f has a shebang but is not executable (chmod +x)"; done
-# Any committed file with a shebang, anywhere (tests, git hooks, the orchestrator): git skips a hook that is not executable.
+# Every committed file with a shebang, anywhere (tests, git hooks, the orchestrator): git skips a hook that is not executable.
 bad=$(awk 'FNR == 1 && /^#!/ { print FILENAME } { nextfile }' $(git ls-files -s | awk '$1 == 100644 { print $4 }') </dev/null)
 [ -z "$bad" ] || fail "committed with a shebang but without the executable bit (git update-index --chmod=+x): $bad"
 python3 -I -c 'import ast,sys; v = tuple(map(int, sys.argv[1].split("."))); [ast.parse(open(f, encoding="utf-8").read(), f, feature_version=v) for f in sys.argv[2:]]' \

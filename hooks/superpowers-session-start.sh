@@ -53,7 +53,7 @@ INPUT=$input
 # skill_gate_open reads past).
 reset_asks() {
   local re='"transcript_path"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"' a="$HOOK_CACHE/pwf-observe/stop-asked"
-  rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" "$HOOK_CACHE/pwf-nudge/$SID" "$HOOK_CACHE/pwf-nudge/$SID.asked"
+  rm -f "$HOOK_CACHE"/pwf-*-gate/"$SID" "$HOOK_CACHE/pwf-nudge/$SID"
   [ ! -f "$a" ] || { grep -vxF "$SID" "$a" > "$a.new"; mv "$a.new" "$a"; }
   [[ $input =~ $re ]] && mkdir -p "$HOOK_CACHE/pwf-cut" && wc -l < "${BASH_REMATCH[1]//\\\\/\\}" > "$HOOK_CACHE/pwf-cut/$SID"
 }

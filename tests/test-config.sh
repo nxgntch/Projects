@@ -179,7 +179,6 @@ P=$(mktemp -d "$TMP/XXXXXX"); git -C "$P" init -q
 edit() { echo "{\"session_id\":\"$1\",\"tool_input\":{\"file_path\":\"a.md\"}}" | (cd "$P" && bash "$C/hooks/post-tool-use.sh" claude); }
 [ "$(edit cfg1)" = "{}" ] || fail "nudged before limits.planNudgeEdits"
 has "$(edit cfg1)" "2 edits and no plan"
-has "$(echo '{"session_id":"cfg1"}' | (cd "$P" && bash "$C/hooks/stop.sh" claude))" '"decision":"block"'
 ( export PWF_OBSERVE_ROOT="$TMP/cfg-obs"; S="$C/skills/task-observer/scripts"; bash "$S/init-workspace.sh" >/dev/null
   for i in 1 2 3; do printf -- '---\nid:\ntitle: t\nstatus: open\nskill: [many]\nsiblings_checked: "none"\n---\n' | bash "$S/new-observation.sh" "many-$i" - >/dev/null; done
   has "$(echo '{"tool_input":{"skill":"many"}}' | bash "$C/hooks/observe.sh" skill claude)" "and 2 older" )

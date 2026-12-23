@@ -1,8 +1,8 @@
 #!/bin/bash
 # planning-with-files: Stop hook for Cursor, or Claude Code/Codex with `claude`.
 # While a phase is in progress, Cursor gets a followup_message and Claude
-# Code/Codex get one stop block, again only once a phase has changed. With no plan,
-# the first stop after post-tool-use.sh counted limits.planNudgeEdits or more edits in a session blocks once to ask for one.
+# Code/Codex get one stop block, again only once a phase has changed. With no plan
+# it says nothing: post-tool-use.sh asks for one, once a session.
 # A gated plan (.mode has "gate") defers to the skill's completion gate instead.
 # Always exits 0 — uses JSON stdout for control.
 
@@ -10,19 +10,10 @@ DISABLED_REPLY='' . "$(dirname "$0")/planning-env.sh"
 INPUT=''; [ -t 0 ] || INPUT="$(cat)"
 
 # The skill's resolver picks the plan file for every hook (empty = a refused PLAN_ID or PWF_PLAN_ROOT, or several
-# open plans: no "no plan" nudge then; no plan at all = a task_plan.md that does not exist).
+# open plans; no plan at all = a task_plan.md that does not exist).
 PLAN_FILE="$(pwf_resolve --plan-file 2>/dev/null)"
 
-if [ ! -f "$PLAN_FILE" ]; then
-    # No plan: the first stop after post-tool-use.sh counted limits.planNudgeEdits or more edits in this session asks once for one.
-    [ -n "$PLAN_FILE" ] && COUNT="$(nudge_file "$INPUT")" || exit 0
-    json_true stop_hook_active "$INPUT" && exit 0
-    EDITS=$(( $(wc -l 2>/dev/null < "$COUNT") + 0 ))
-    [ -e "$COUNT.asked" ] || [ "$EDITS" -lt "$CFG_NUDGE_EDITS" ] && exit 0
-    : > "$COUNT.asked" 2>/dev/null
-    hook_block "${1:-cursor}" "[planning-with-files] $EDITS edits this session and no plan. If this is multi-step work, start one now (task_plan.md, findings.md, progress.md), or say in one line why it needs none. Asked once per session."
-    exit 0
-fi
+[ -f "$PLAN_FILE" ] || exit 0
 # A plan committed to git may be someone else's: it never keeps the session going.
 plan_tracked "$PLAN_FILE" && exit 0
 

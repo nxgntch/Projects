@@ -52,18 +52,18 @@ has "$(echo '{"session_id":"sd","source":"clear"}' | bash "$ROOT/hooks/superpowe
 D=$(get limits.hookCacheDays)
 old() { python3 -I -c 'import os, sys, time; [os.utime(f, (time.time() - int(sys.argv[1]) * 86400,) * 2) for f in sys.argv[2:]]' "$((D + 10))" "$@"; }
 mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/elsewhere" "$XDG_CACHE_HOME/pwf-cut" "$XDG_CACHE_HOME/pwf-hooks/old"
-touch "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged" "$XDG_CACHE_HOME/pwf-verify-gate/fresh"
-old "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged"
+touch "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/elsewhere/aged" "$XDG_CACHE_HOME/pwf-verify-gate/fresh"
+old "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/elsewhere/aged"
 bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
-for f in pwf-cut/aged pwf-hooks/old/rec pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the $((D + 10))-day-old mark $f"; done
+for f in pwf-cut/aged pwf-hooks/old/rec pwf-verify-gate/aged pwf-nudge/aged; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the $((D + 10))-day-old mark $f"; done
 [ -e "$XDG_CACHE_HOME/pwf-verify-gate/fresh" ] && [ -e "$XDG_CACHE_HOME/elsewhere/aged" ] || fail "a session start removed a fresh mark or a file that is not a mark"
 # An empty hook-record folder (its record aged out, or a session with no repo) does not stay behind.
 mkdir -p "$XDG_CACHE_HOME/pwf-hooks/gone"; bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
 [ ! -d "$XDG_CACHE_HOME/pwf-hooks/gone" ] || fail "a session start kept an empty hook-record folder"
 # A clear or compact start also resets the session's no-plan nudge and observer stop ask, so they can ask again.
-mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/pwf-observe"; touch "$XDG_CACHE_HOME/pwf-nudge/nz" "$XDG_CACHE_HOME/pwf-nudge/nz.asked"; printf 'other\nnz\n' > "$XDG_CACHE_HOME/pwf-observe/stop-asked"
+mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/pwf-observe"; touch "$XDG_CACHE_HOME/pwf-nudge/nz"; printf 'other\nnz\n' > "$XDG_CACHE_HOME/pwf-observe/stop-asked"
 echo '{"session_id":"nz","source":"compact"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
-[ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz" ] && [ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz.asked" ] || fail "a compact start kept the no-plan nudge marks"
+[ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz" ] || fail "a compact start kept the no-plan nudge count"
 [ "$(cat "$XDG_CACHE_HOME/pwf-observe/stop-asked")" = other ] || fail "a compact start kept the observer stop ask"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
 git init -q --bare "$TMP/rem.git"; git clone -q "$TMP/rem.git" "$TMP/seed" 2>/dev/null; mkdir -p "$TMP/seed/skill-observations/observation-log"
