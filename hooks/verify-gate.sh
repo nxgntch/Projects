@@ -96,14 +96,19 @@ if [[ $INPUT =~ $re ]]; then
   shopt -s nocasematch; [[ -n $COMMIT$API$QC || $J == *core.hookspath* || $J == *git-commit* || $J == *git-push* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so each quoted span and escaped
   # character becomes _Q_ (part of its word), except two that act as what they name: a quoted HOME or XDG_* assignment and
-  # a quoted path to git-commit or git-push. Each span is marked first (\002…\003), so quotes inside a message open nothing.
+  # a quoted path to git-commit or git-push. A # comment stays readable (${x:- #} is none), but its quotes pair with nothing.
   # A redirect is no word to git, a continued line joins and a newline ends a command like `;`.
-  # shortcut: a quoted or escaped flag, subcommand or key, and one after an apostrophe in a # comment, go unread here; the
-  # git wrapper sees them, except a quoted HOME or XDG_* between two such comments. Read quotes as bash does if Codex ever needs it.
-  Q=$(printf '%s' "${CMD//$'\\\n'/}" | awk 'BEGIN { RS = "\001" } { gsub(/\\.|"([^"\\]|\\.)*"|\047[^\047]*\047/, "\002&\003")
-    gsub(/\002["\047](HOME|XDG_(CONFIG|CACHE)_HOME)(=[^\003]*\003|["\047]\003=)/, " HOME=")
-    gsub(/(\/\002["\047]|\002["\047](\$\([^)\003]*\)|[^\003 \t\n])*\/)git-(commit|push)(\.exe)?["\047]\003/, "/git-commit")
-    gsub(/\002[^\003]*\003/, "_Q_"); gsub(/[0-9&]*[<>]+[&|]?[ \t]*[^ \t\n;&|<>()]*/, " "); printf "%s", $0 }') || Q=$CMD; Q=${Q//$'\n'/;}
+  # shortcut: a quoted or escaped flag, subcommand or key goes unread here; the git wrapper sees it. Read quotes as bash
+  # does if Codex ever needs it.
+  Q=$(printf '%s' "${CMD//$'\\\n'/}" | awk 'BEGIN { RS = "\001" } { $0 = "\n" $0
+    gsub(/\\.|"([^"\\]|\\.)*"|\047[^\047]*\047|[ \t\n;&|()]#[^\n]*/, "\002&\003"); n = split($0, p, "\002"); t = r = p[1]
+    for (i = 2; i <= n; i++) { v = r; k = index(p[i], "\003"); q = substr(p[i], 1, k - 1); r = substr(p[i], k + 1)
+      if (q ~ /^[ \t\n;&|()]#/) gsub(/["\047\\]/, "_", q)
+      else if (q ~ /^["\047](HOME|XDG_(CONFIG|CACHE)_HOME)(=|["\047]$)/ && (q ~ /=/ || r ~ /^=/)) q = " HOME="
+      else if (q ~ /^["\047]((\$\([^)]*\)|[^ \t\n])*\/)?git-(commit|push)(\.exe)?["\047]$/ && (q ~ /\// || v ~ /\/$/)) q = "/git-commit"
+      else q = "_Q_"
+      t = t q r }
+    gsub(/[0-9&]*[<>]+[&|]?[ \t]*[^ \t\n;&|<>()]*/, " ", t); printf "%s", t }') || Q=$CMD; Q=${Q//$'\n'/;}
   [[ -z $QC || ! $Q =~ $cre ]] || COMMIT=1
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|--(git-dir|work-tree|namespace|super-prefix|config-env|attr-source|shallow-file)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options (those that take a separate value with it), before its subcommand
   sub="(^|[;&|])[^;&|]*git${opt}[[:space:]]+"   # from a part's start: one try per part, not one per git, each scanning to the part's end
@@ -120,7 +125,7 @@ if [[ $INPUT =~ $re ]]; then
   dash='(^|[^[:alnum:].-])git-(commit|push)(\.exe)?([^[:alnum:]_.-]|$)'; txt='^[[:space:]]*(echo|printf|grep|rg|man|git|gh)([[:space:]]|$)'
   shopt -s nocasematch; if [[ $Q =~ $dash ]]; then IFS=';' read -ra ps <<< "$Q"; for s in "${ps[@]}"; do [[ $s =~ $dash && ! $s =~ $txt ]] && hpx=1; done; fi; shopt -u nocasematch
   if [[ -n $hpx || ( -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ) ]]; then
-    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, HOME or XDG_* on the call, or a dashed git-commit or git-push), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
+    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, HOME, XDG_CONFIG_HOME or XDG_CACHE_HOME on the call, or a dashed git-commit or git-push), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi
   while IFS= read -r s; do [ -z "$s" ] || api_commit "$s"; done <<< "$SLUGS"
