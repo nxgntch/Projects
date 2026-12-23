@@ -124,7 +124,7 @@ if [[ $INPUT =~ $re ]]; then
   shopt -s nocasematch; [[ $Q == *core.hookspath* || $Q == *include* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   # A dashed git-commit or git-push (git's own folder, git --exec-path) runs past hooks/git-wrapper/git: refused in any
   # part but one that only names it (echo, printf, grep, rg, man, git, gh).
-  # shortcut: one inside $(…) in such a part, a quoted bare name, a quoted path with a space, or one spelled through a glob or a variable (git-commi[t], git-$c), is not seen.
+  # shortcut: one inside $(…) in such a part, a quoted bare name, a partly quoted or escaped name, a quoted path with a space, or one spelled through a glob or a variable (git-commi[t], git-$c), is not seen.
   dash='(^|[^[:alnum:].-])git-(commit|push)(\.exe)?([^[:alnum:]_.-]|$)'; txt='^[[:space:]]*(echo|printf|grep|rg|man|git|gh)([[:space:]]|$)'
   shopt -s nocasematch; if [[ $Q =~ $dash ]]; then IFS=';&|' read -ra ps <<< "$Q"; for s in "${ps[@]}"; do [[ $s =~ $dash && ! $s =~ $txt ]] && hpx=1; done; fi; shopt -u nocasematch
   if [[ -n $hpx || ( -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ) ]]; then
