@@ -4,7 +4,7 @@
 # first git commit, git push, pull request, file-tool write or gh api commit is denied with one line naming the skill, and so is the
 # rest of its parallel batch; the next one after the refusal reached the transcript goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
 # whatever was loaded. Denied every time, loaded or not: a commit or push that skips the git hooks as plainly written (--no-verify, commit's
-# -n, -c core.hooksPath, HOME or XDG_* set on the call, a dashed git-commit or git-push), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the
+# -n, -c core.hooksPath, HOME, XDG_CONFIG_HOME or XDG_CACHE_HOME set on the call, a dashed git-commit or git-push), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the
 # git hooks the session started with (or turned on since) are weaker (superpowers-session-start.sh records them), and an
 # API commit (a file tool, or a gh api write to the contents or git endpoints or GraphQL's createCommitOnBranch, or
 # another client naming those endpoints other than a plain curl read; a createCommitOnBranch with no repo in sight counts
@@ -95,12 +95,15 @@ if [[ $INPUT =~ $re ]]; then
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quotes are read.
   shopt -s nocasematch; [[ -n $COMMIT$API$QC || $J == *core.hookspath* || $J == *git-commit* || $J == *git-push* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so each quoted span and escaped
-  # character becomes _Q_ (part of its word), except a quoted path to git-commit or git-push, which stays one; a redirect
-  # is no word to git, a continued line joins and a newline ends a command like `;`.
+  # character becomes _Q_ (part of its word), except two that act as what they name: a quoted HOME or XDG_* assignment and
+  # a quoted path to git-commit or git-push. Each span is marked first (\002…\003), so quotes inside a message open nothing.
+  # A redirect is no word to git, a continued line joins and a newline ends a command like `;`.
   # shortcut: a quoted or escaped flag, subcommand or key, and one after an apostrophe in a # comment, go unread here; the
-  # git wrapper sees them. Read quotes as bash does if Codex ever needs it.
-  Q=$(printf '%s' "${CMD//$'\\\n'/}" | awk 'BEGIN { RS = "\001" } { gsub(/["\047](\$\([^)"\047]*\)|[^"\047 \t\n])*\/git-(commit|push)(\.exe)?["\047]/, "/git-commit")
-    gsub(/\\.|"([^"\\]|\\.)*"|\047[^\047]*\047/, "_Q_"); gsub(/[0-9&]*[<>]+[&|]?[ \t]*[^ \t\n;&|<>()]*/, " "); printf "%s", $0 }') || Q=$CMD; Q=${Q//$'\n'/;}
+  # git wrapper sees them, except a quoted HOME or XDG_* between two such comments. Read quotes as bash does if Codex ever needs it.
+  Q=$(printf '%s' "${CMD//$'\\\n'/}" | awk 'BEGIN { RS = "\001" } { gsub(/\\.|"([^"\\]|\\.)*"|\047[^\047]*\047/, "\002&\003")
+    gsub(/\002["\047](HOME|XDG_(CONFIG|CACHE)_HOME)(=[^\003]*\003|["\047]\003=)/, " HOME=")
+    gsub(/(\/\002["\047]|\002["\047](\$\([^)\003]*\)|[^\003 \t\n])*\/)git-(commit|push)(\.exe)?["\047]\003/, "/git-commit")
+    gsub(/\002[^\003]*\003/, "_Q_"); gsub(/[0-9&]*[<>]+[&|]?[ \t]*[^ \t\n;&|<>()]*/, " "); printf "%s", $0 }') || Q=$CMD; Q=${Q//$'\n'/;}
   [[ -z $QC || ! $Q =~ $cre ]] || COMMIT=1
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|--(git-dir|work-tree|namespace|super-prefix|config-env|attr-source|shallow-file)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options (those that take a separate value with it), before its subcommand
   sub="(^|[;&|])[^;&|]*git${opt}[[:space:]]+"   # from a part's start: one try per part, not one per git, each scanning to the part's end
@@ -110,8 +113,7 @@ if [[ $INPUT =~ $re ]]; then
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
   # HOME or XDG_CONFIG_HOME (git's global config) or XDG_CACHE_HOME (the session's records) named in the call moves what the git wrapper compares with; one meant for another command on the call counts too.
-  home='(^|[[:space:];&|(])(HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|_Q_|$)'; qh="[\"'](HOME|XDG_(CONFIG|CACHE)_HOME)[\"']?="   # or its name quoted, with or without the value: env "HOME=/x"
-  hpx=; [[ -n $COMMIT && ( $Q =~ $home || $CMD =~ $qh ) ]] && hpx=1   # variable names are case-sensitive
+  home='(^|[[:space:];&|(])(HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|_Q_|$)'; hpx=; [[ -n $COMMIT && $Q =~ $home ]] && hpx=1   # variable names are case-sensitive
   shopt -s nocasematch; [[ $Q == *core.hookspath* || $Q == *include* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   # A dashed git-commit or git-push (git's own folder, git --exec-path) runs past hooks/git-wrapper/git: refused in any
   # part but one that only names it (echo, printf, grep, rg, man, git, gh). shortcut: one inside $(…) in such a part, or spelled through a glob or a variable (git-commi[t], git-$c), is not seen.
