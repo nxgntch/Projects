@@ -1,7 +1,7 @@
 #!/bin/bash
 # planning-with-files: Post-tool-use hook for Cursor, or Claude Code/Codex with `claude`.
 # Injects a reminder after file modifications using each tool's context field;
-# with no plan yet, the 5th edit in a session nudges once to start one.
+# with no plan yet, the 5th edit in a session (a subagent's do not count) nudges once to start one.
 
 DISABLED_REPLY='{}' . "$(dirname "$0")/planning-env.sh"
 

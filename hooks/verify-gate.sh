@@ -4,7 +4,7 @@
 # first git commit, git push, pull request, file-tool write or gh api commit is denied with one line naming the skill, and so is the
 # rest of its parallel batch; the next one after the refusal reached the transcript goes through. Codex reads the same hooks.json but has no Skill tool, so there it asks once per session
 # whatever was loaded. Denied every time, loaded or not: a commit or push that skips the git hooks as plainly written (--no-verify, commit's
-# -n, -c core.hooksPath), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the
+# -n, -c core.hooksPath, HOME or XDG_* set on the call, a dashed git-commit or git-push), a git config that unsets core.hooksPath or points it at /dev/null, a commit or push once the
 # git hooks the session started with (or turned on since) are weaker (superpowers-session-start.sh records them), and an
 # API commit (a file tool, or a gh api write to the contents or git endpoints or GraphQL's createCommitOnBranch, or
 # another client naming those endpoints other than a plain curl read; a createCommitOnBranch with no repo in sight counts
@@ -12,7 +12,9 @@
 # This reads the command's text. On Claude Code hooks/git-wrapper/git checks each git call after bash has parsed it, so a
 # quoted flag, a moved git dir or work tree, and hooks changed earlier in the same call are its job. Codex has no wrapper,
 # and a git run past it (a full path, command -p, a changed PATH, PWF_SESSION_ID unset, the record deleted) or older than
-# 2.31 is not checked by it: there a quoted flag goes unseen, and changed hooks until the next commit or push.
+# 2.31 is not checked by it: there a quoted flag goes unseen, and changed hooks until the next commit or push. A repo
+# with no record (cloned after the session started, or outside its folder and the ones one down) has no hooks to compare:
+# hooks changed there go unseen, unless the hooks path is plainly unset or pointed at /dev/null.
 # Always exits 0.
 . "$(dirname "$0")/json.sh"
 export LC_ALL=C   # bytes, as bash splits words: in a UTF-8 locale its pattern replacement takes seconds on a long command
@@ -107,8 +109,8 @@ if [[ $INPUT =~ $re ]]; then
   hp="${sub}(-c[[:space:]]*|--config-env[=[:space:]]+)(core\.hookspath|include[^[:space:];&|=]*\.path)[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
-  # HOME or XDG_CONFIG_HOME (git's global config) or XDG_CACHE_HOME (the session's records) named in the call moves what the git wrapper compares with.
-  home='(^|[[:space:];&|(])(HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|$)'; qh="[\"'](HOME|XDG_(CONFIG|CACHE)_HOME)="   # or assigned inside quotes: env "HOME=/x"
+  # HOME or XDG_CONFIG_HOME (git's global config) or XDG_CACHE_HOME (the session's records) named in the call moves what the git wrapper compares with; one meant for another command on the call counts too.
+  home='(^|[[:space:];&|(])(HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|_Q_|$)'; qh="[\"'](HOME|XDG_(CONFIG|CACHE)_HOME)[\"']?="   # or its name quoted, with or without the value: env "HOME=/x"
   hpx=; [[ -n $COMMIT && ( $Q =~ $home || $CMD =~ $qh ) ]] && hpx=1   # variable names are case-sensitive
   shopt -s nocasematch; [[ $Q == *core.hookspath* || $Q == *include* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   # A dashed git-commit or git-push (git's own folder, git --exec-path) runs past hooks/git-wrapper/git: refused in any
