@@ -126,6 +126,20 @@ hook_files() {
   return 0
 }
 
+# hook_on_main <top> <hooks folder> <name> <hook_files lines>: succeeds when origin's main branch, as last fetched, holds
+# the hook <name> with the content those lines give it: a checkout brought up to date changed it, not an edit.
+# The branch: origin/HEAD, or without one (a cloud clone sets none) origin/main or origin/master.
+hook_on_main() {
+  local r b
+  case $2 in "$1"/*) ;; *) return 1 ;; esac
+  for r in HEAD main master; do
+    git -C "$1" rev-parse -q --verify "refs/remotes/origin/$r" >/dev/null 2>&1 || continue
+    b=$(git -C "$1" rev-parse -q --verify "refs/remotes/origin/$r:${2#"$1"/}/$3" 2>/dev/null) || return 1
+    [[ $'\n'$4$'\n' == *$'\n'"$3 $b"$'\n'* ]]; return
+  done
+  return 1
+}
+
 # project_dir: prints the project folder: CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the "cwd" $INPUT carries
 # (Codex sends one with every hook call), else nothing.
 project_dir() {

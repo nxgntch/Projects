@@ -108,7 +108,7 @@ for t0 in "$top" "$t2"; do
 done
 # Weaker than this session's record (PWF_SESSION_ID, exported with the PATH) of one of those repos: each recorded hook,
 # by name and content, in the folder this call runs; for the main work tree's, a linked worktree's hook may instead be
-# as its own branch committed it (an uncommitted edit is not).
+# as its own branch committed it (an uncommitted edit is not). A changed hook origin's main branch holds is not weaker.
 owed() {
   local f t x y rec= names
   for f in "$HOOK_CACHE/pwf-hooks/$PWF_SESSION_ID"/*; do [ -f "$f" ] && read -r t < "$f" && [ "$t" = "$1" ] && rec=$f; done
@@ -117,7 +117,8 @@ owed() {
   while IFS= read -r x; do
     [ -z "$x" ] || [[ $'\n'$now$'\n' == *$'\n'"$x"[$' \n']* ]] ||   # a name-only line: an older record
       { [ -n "${2-}" ] && y=$(unset ${!GIT_*}; "$real" -C "$top" rev-parse -q --verify "HEAD:./${here#"$top"/}/${x%% *}" 2>/dev/null) &&
-        [[ $'\n'$now$'\n' == *$'\n'"${x%% *} $y"$'\n'* ]]; } || deny "${x%% *} changed or gone since the session started"
+        [[ $'\n'$now$'\n' == *$'\n'"${x%% *} $y"$'\n'* ]]; } ||
+      (unset ${!GIT_*}; hook_on_main "$top" "$here" "${x%% *}" "$now") || deny "${x%% *} changed or gone since the session started"
   done <<< "$names"
 }
 owed "$top"; owed "$t2"; owed "$t3" names

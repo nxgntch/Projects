@@ -97,6 +97,10 @@ r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s6); out=$(cd "$r" && git worktree add -q ..
 # A worktree on a branch whose committed hook differs owes the main work tree's recorded hooks, each as recorded or as the branch has it.
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s7); out=$(cd "$r" && git worktree add -q -b b7 ../wt && cd ../wt && printf '#!/bin/sh\necho HOOK-RAN b7\nexit 1\n' > .githooks/pre-commit && git -c core.hooksPath=/dev/null commit -qam b7 && echo z > z && git add z && PWF_SESSION_ID=s7 PATH="$W:$PATH" git commit -m x 2>&1) || :
 has "$out" HOOK-RAN; lacks "$out" "would skip"
+# A changed hook that origin's main branch already holds with that content (json.sh hook_on_main) is not weaker; committed here only, it is.
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s10); printf '#!/bin/sh\necho HOOK-RAN newer\nexit 1\n' > "$r/.githooks/pre-commit"; git -C "$r" -c core.hooksPath=/dev/null commit -qam newer; echo z > "$r/z"; git -C "$r" add z
+out=$(cd "$r" && PWF_SESSION_ID=s10 PATH="$W:$PATH" git commit -m x 2>&1) && fail "a commit ran past a hook main does not hold"; has "$out" "pre-commit changed or gone"
+git -C "$r" -c core.hooksPath=/dev/null push -q origin main 2>/dev/null; out=$(cd "$r" && PWF_SESSION_ID=s10 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" "HOOK-RAN newer"; lacks "$out" "would skip"
 # Only this session's record counts: another session's, or a hook removed before a later session started, is not owed;
 # an older record's name-only line still holds; hooks turned on after the record are not missing from it. A bare repo's own folder.
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s8); rm "$r/.githooks/pre-commit"

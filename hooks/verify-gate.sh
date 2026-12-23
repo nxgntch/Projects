@@ -250,13 +250,14 @@ if [[ $INPUT =~ $re ]]; then
       now=$(hooks_state "$top") || continue
       why=; [ "${now%%$'\n'*}" = "$was" ] || why="hooks folder $was is now ${now%%$'\n'*}"
       # Each recorded hook keeps its name, its executable bit and its content: an edited hook would run on the very commit
-      # or push that carries it (the pre-push hook is the review), so any change waits for a new session, which records afresh.
+      # or push that carries it (the pre-push hook is the review), so any change waits for a new session, which records afresh,
+      # unless origin's main branch already holds it (hook_on_main).
       while IFS= read -r h; do
         [[ $'\n'$now$'\n' == *$'\n'"$h"$'\n'* ]] && continue
         hn=${h%% *}
         if [ "$hn" = "$h" ]; then   # a record from before hashes were kept: the name is enough
           printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }' || why="${why:+$why; }$hn is gone or not executable"
-        elif printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }'; then why="${why:+$why; }$hn changed"
+        elif printf '%s\n' "$now" | awk -v n="$hn" '$1 == n { f = 1 } END { exit !f }'; then hook_on_main "$top" "$was" "$hn" "$now" || why="${why:+$why; }$hn changed"
         else why="${why:+$why; }$hn is gone or not executable"; fi
       done <<< "$names"
       [ -n "$why" ] || { [ "$now" = "$was"$'\n'"$names" ] || printf '%s\n%s\n' "$top" "$now" > "$f"; continue; }   # stronger: the new baseline

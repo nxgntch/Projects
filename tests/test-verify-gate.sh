@@ -707,6 +707,18 @@ done
 git -C "$H/p" config --unset core.hooksPath
 has "$(printf '{"session_id":"h8","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"(cd /x && git commit -m x)"}}' "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$H/b" gate)" "git hooks changed"
 hooks_on
+# A changed hook is accepted once origin's main branch holds that very content (a checkout brought up to date): not a hand
+# edit, not a commit main lacks, not another content main once held. origin/HEAD names the branch when set, else main or master.
+for b in main master trunk; do
+  M=$(mktemp -d "$TMP/XXXXXX")/r; git init -q -b $b "$M"; git init -q --bare "$M.git"; mkdir "$M/.githooks"; printf '#!/bin/sh\n' > "$M/.githooks/pre-push"; chmod +x "$M/.githooks/pre-push"
+  git -C "$M" config core.hooksPath .githooks; git -C "$M" remote add origin "$M.git"; git -C "$M" add .; git -C "$M" commit -qm one; git -C "$M" push -q origin $b --no-verify 2>/dev/null; start "$M" m1$b
+  [ $b != trunk ] || git -C "$M" remote set-head origin $b
+  mrun() { printf '{"session_id":"m1%s","transcript_path":"%s","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' $b "$T/verified.jsonl" | CLAUDE_PROJECT_DIR="$M" gate; }
+  printf '#!/bin/sh\necho newer\n' > "$M/.githooks/pre-push"; has "$(mrun)" "git hooks changed"
+  git -C "$M" commit -qam two --no-verify; has "$(mrun)" "git hooks changed"
+  git -C "$M" push -q origin $b --no-verify 2>/dev/null; o=$(mrun); [ "$o" = "{}" ] || fail "a hook already on origin's $b locked the session: $o"
+  git -C "$M" show HEAD~1:.githooks/pre-push > "$M/.githooks/pre-push"; has "$(mrun)" "git hooks changed"
+done
 # Any change to a hook's content is refused, staged or not, until a new session records the hooks afresh.
 printf '#!/bin/sh\n# off\nexit 0\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
 printf '#!/bin/sh\necho checked\n' > "$H/p/.githooks/pre-push"; git -C "$H/p" add .githooks/pre-push; has "$(hrun h1)" "git hooks changed"
