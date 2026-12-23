@@ -52,18 +52,18 @@ has "$(echo '{"session_id":"sd","source":"clear"}' | bash "$ROOT/hooks/superpowe
 D=$(get limits.hookCacheDays)
 old() { python3 -I -c 'import os, sys, time; [os.utime(f, (time.time() - int(sys.argv[1]) * 86400,) * 2) for f in sys.argv[2:]]' "$((D + 10))" "$@"; }
 mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/elsewhere" "$XDG_CACHE_HOME/pwf-cut" "$XDG_CACHE_HOME/pwf-hooks/old"
-touch "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged" "$XDG_CACHE_HOME/pwf-verify-gate/fresh"
-old "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/pwf-nudge/aged.asked" "$XDG_CACHE_HOME/elsewhere/aged"
+touch "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/elsewhere/aged" "$XDG_CACHE_HOME/pwf-verify-gate/fresh"
+old "$XDG_CACHE_HOME/pwf-cut/aged" "$XDG_CACHE_HOME/pwf-hooks/old/rec" "$XDG_CACHE_HOME/pwf-verify-gate/aged" "$XDG_CACHE_HOME/pwf-nudge/aged" "$XDG_CACHE_HOME/elsewhere/aged"
 bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
-for f in pwf-cut/aged pwf-hooks/old/rec pwf-verify-gate/aged pwf-nudge/aged pwf-nudge/aged.asked; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the $((D + 10))-day-old mark $f"; done
+for f in pwf-cut/aged pwf-hooks/old/rec pwf-verify-gate/aged pwf-nudge/aged; do [ ! -e "$XDG_CACHE_HOME/$f" ] || fail "a session start kept the $((D + 10))-day-old mark $f"; done
 [ -e "$XDG_CACHE_HOME/pwf-verify-gate/fresh" ] && [ -e "$XDG_CACHE_HOME/elsewhere/aged" ] || fail "a session start removed a fresh mark or a file that is not a mark"
 # An empty hook-record folder (its record aged out, or a session with no repo) does not stay behind.
 mkdir -p "$XDG_CACHE_HOME/pwf-hooks/gone"; bash "$ROOT/hooks/superpowers-session-start.sh" claude </dev/null >/dev/null
 [ ! -d "$XDG_CACHE_HOME/pwf-hooks/gone" ] || fail "a session start kept an empty hook-record folder"
 # A clear or compact start also resets the session's no-plan nudge and observer stop ask, so they can ask again.
-mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/pwf-observe"; touch "$XDG_CACHE_HOME/pwf-nudge/nz" "$XDG_CACHE_HOME/pwf-nudge/nz.asked"; printf 'other\nnz\n' > "$XDG_CACHE_HOME/pwf-observe/stop-asked"
+mkdir -p "$XDG_CACHE_HOME/pwf-nudge" "$XDG_CACHE_HOME/pwf-observe"; touch "$XDG_CACHE_HOME/pwf-nudge/nz"; printf 'other\nnz\n' > "$XDG_CACHE_HOME/pwf-observe/stop-asked"
 echo '{"session_id":"nz","source":"compact"}' | bash "$ROOT/hooks/superpowers-session-start.sh" claude >/dev/null
-[ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz" ] && [ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz.asked" ] || fail "a compact start kept the no-plan nudge marks"
+[ ! -e "$XDG_CACHE_HOME/pwf-nudge/nz" ] || fail "a compact start kept the no-plan nudge count"
 [ "$(cat "$XDG_CACHE_HOME/pwf-observe/stop-asked")" = other ] || fail "a compact start kept the observer stop ask"
 # The status line comes after the sync: a first session sees the remote's open observation, and a compact or clear start does not sync.
 git init -q --bare "$TMP/rem.git"; git clone -q "$TMP/rem.git" "$TMP/seed" 2>/dev/null; mkdir -p "$TMP/seed/skill-observations/observation-log"
@@ -77,13 +77,17 @@ has "$c" "1 open observations"
 # A closed stdin keeps the status line and raises no unbound variable.
 c=$(PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude <&- 2>"$TMP/err" | json '["hookSpecificOutput"]["additionalContext"]')
 has "$c" "1 open observations"; lacks "$(cat "$TMP/err")" "unbound variable"
-# A quick sync costs no fixed wait: the old 1 s wait made every start 1000+ ms. The fastest of three, not their total,
-# so a loaded machine (pre-push runs every test at once) slows some starts without failing the check.
+# A quick sync costs no fixed wait: the old 1 s wait made every start 1000+ ms. One start of up to ten under 900 ms
+# proves there is none, so a loaded machine (pre-push runs every test at once) only takes more tries.
 ms=$(PWF_OBSERVE_ROOT="$TMP/c2" python3 -I -c 'import subprocess,sys,time
 def run():
     t = time.monotonic(); subprocess.run(["bash", sys.argv[1], "claude"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL); return time.monotonic() - t
-print(int(min(run() for _ in range(3)) * 1000))' "$ROOT/hooks/superpowers-session-start.sh")
-[ "$ms" -lt 900 ] || fail "the fastest of three session starts took ${ms}ms"
+best = 9
+for _ in range(10):
+    best = min(best, run())
+    if best < 0.9: break
+print(int(best * 1000))' "$ROOT/hooks/superpowers-session-start.sh")
+[ "$ms" -lt 900 ] || fail "the fastest of ten session starts took ${ms}ms"
 # A quick sync never waits on the stall timer: a timer (sleep) that would run 30 s is stopped when the sync ends.
 mkdir "$TMP/timer"; printf '#!/bin/sh\necho $$ > "%s"\nexec %s 30\n' "$TMP/timer/pid" "$(command -v sleep)" > "$TMP/timer/sleep"; chmod +x "$TMP/timer/sleep"
 s=$SECONDS; c=$(echo '{"source":"startup"}' | PATH="$TMP/timer:$PATH" PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')

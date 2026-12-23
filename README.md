@@ -151,7 +151,7 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skill (optional):** `graphify install --platform claude` adds graphify's
   skill to Claude Code; `scripts/refresh-graph.py` reads the installed package,
   not the skill.
-- **Build or refresh:** for a change here, before you push:
+- **Build or refresh:** after a merge to main, from an up-to-date main:
   1. `python3 scripts/refresh-graph.py prepare` (the graphify skill's `--update` run
      as one script: it re-reads only changed files).
   2. When it writes an extraction prompt (`graphify-out/.graphify_prompt.md`;
@@ -177,9 +177,11 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skip `graphify hook install` here:** it writes its post-commit, post-checkout,
   post-merge and post-rewrite hooks into `core.hooksPath`, which here is the
   tracked `.githooks/` folder.
-- **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
-  the pre-push hook stops the push; refresh before you push, then rebuild and
-  republish the repo map (top of this page) once it merges.
+- **Kept current:** one refresh covers several merges, so a push does not wait
+  for it: `test-refresh-graph.sh` only notes how many files the graph is behind
+  (it still fails on a refresh left half done). Refresh after a merge to main,
+  then rebuild and republish the repo map (top of this page). Until then the
+  graph can miss what the last merges added.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
 query the graph before searching files. writing-plans, systematic-debugging
@@ -364,12 +366,12 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 - `plan-inject.sh`: the open plan at session start.
 - `session-start.sh`: wraps `plan-inject.sh` for Cursor.
 - `superpowers-session-start.sh`: the contract; for a clone of this repo one folder down whose git hooks are off, it turns them on when the clone's origin has this plugin repo's owner, and names the command when it does not or cannot; a start after `/clear` or a compaction also forgets what the gates, the no-plan nudge and the observer's stop check asked that session, and the gates count only skills loaded since; every start removes gate and nudge marks, hook records and clear/compact cuts older than 30 days, and the first one records the session's git hooks for `verify-gate.sh`. In Claude Code each start also puts `git-wrapper/git` first on the Bash tool's PATH: it refuses a commit or push that would skip the repo's git hooks (a skip flag, an alias to one, any shell alias, a quoted alias to a commit or push, a typo `help.autocorrect` would run, a hooks folder other than the repo's own, a commit run outside its work tree, a hook weaker than this session's record), read after bash has parsed the command; it passes every other git call on to git with the same arguments (each commit or push, and any word not on its list of common commands, costs it a few git lookups first).
-- `post-tool-use.sh`: the progress reminder after edits.
-- `stop.sh`: the stop gate: a phase in progress, or 5+ edits and no plan.
+- `post-tool-use.sh`: the progress reminder after edits, and once a session, after 5 edits with no plan, a line asking for one (a subagent's edits do not count).
+- `stop.sh`: the stop gate: a phase in progress.
 - `review-gate.sh`: refuses the first merge of a pull request (a merge tool call, `gh pr merge`, or a `gh api` write to `pulls/<n>/merge`) until requesting-code-review is loaded.
-- `verify-gate.sh`: refuses the first commit, push, pull request, GitHub file-tool write or `gh api` commit until verification-before-completion is loaded. It refuses every time: a commit or push that skips the git hooks, a `git config` that unsets the hooks path or points it at `/dev/null`, a commit or push in the same call as a change that weakens the hooks (pointing the hooks path at the folder that holds them passes, written as a plain path without `~` or `$PWD`), a commit or push once the git hooks the session started with (or turned on since) are weaker (a hook gone, not executable, or with other content: an edited hook would run on the commit or push that carries it), and an API commit (a GitHub file-tool write, or a `gh api` write to the contents or git endpoints or GraphQL's `createCommitOnBranch`, or any other client naming those endpoints other than a plain `curl` read) to a repo the checkout pushes to (any remote, the checkout one folder down included) when it has a hooks path. To accept a hooks change on purpose, start a new session (`/clear` keeps the record).
+- `verify-gate.sh`: refuses the first commit, push, pull request, GitHub file-tool write or `gh api` commit until verification-before-completion is loaded. It refuses every time: a commit or push that skips the git hooks as plainly written (a skip flag, `HOME`, `XDG_CONFIG_HOME` or `XDG_CACHE_HOME` set on the call, or `HOME=` in its quoted text, a dashed `git-commit` or `git-push`), a `git config` that unsets the hooks path or points it at `/dev/null`, a commit or push once the git hooks the session started with (or turned on since) are weaker (a hook gone, not executable, or with other content: an edited hook would run on the commit or push that carries it; one that origin's main branch, as last fetched, already holds is fine, a hook that main removed is still refused), and an API commit (a GitHub file-tool write, or a `gh api` write to the contents or git endpoints or GraphQL's `createCommitOnBranch`, or any other client naming those endpoints other than a plain `curl` read) to a repo the checkout pushes to (any remote, the checkout one folder down included) when it has a hooks path. It reads the command's text; in Claude Code `git-wrapper/git` also checks each git call after bash has parsed it, so a quoted flag, a moved git folder and hooks changed earlier in the same call are refused there. Codex has no wrapper, and a git started past it (a full path, a changed `PATH`) or older than 2.31 skips it: there a quoted flag goes unseen, and a hook changed in the same call is noticed at the next commit or push. A repo the session did not record (cloned after it started, or outside its folder and the ones one down) has no hooks to compare with, so changing them there is not noticed. To accept a hooks change on purpose, start a new session (`/clear` keeps the record).
 - `code-gate.sh`: refuses the first edit of a project file that is not Markdown (a code notebook cell, or a file a Codex `apply_patch` names, included) until ponytail and test-driven-development are loaded.
-- `observe.sh` (task-observer): the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded, and once a session at stop, a check that an observation the reply mentions was written.
+- `observe.sh` (task-observer): the review line at session start, the lookup after each Skill call, a gate that refuses the session's first other Skill load until task-observer is loaded (a skill `skill-trigger.sh` asks for passes), and once a session at stop, a check that an observation the reply mentions was written.
 - `observe-sync.sh`: with `PWF_OBSERVE_REMOTE` set, pulls the log at session start and pushes new observations at stop, holding back anything that looks like a secret.
 - `skill-trigger.sh`: before each prompt, names the skill whose trigger phrases (config `skillTriggers`) the prompt carries, so it loads before a reply from memory.
 

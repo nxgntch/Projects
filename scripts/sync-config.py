@@ -138,6 +138,8 @@ def pinned_files(cfg, files):
             text = files[path] if path in files else (ROOT / path).read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             continue
+        if "config:" not in text and not any(name in text for name in cfg["versions"]):
+            continue   # nothing pin() or marks() could change, and marks() takes seconds over all the files
         new = marks(pin(text, cfg["versions"], cfg["excludeNewer"]), cfg, path.endswith(".py"))
         if new != text:
             out[path] = new

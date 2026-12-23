@@ -17,7 +17,7 @@ SKILL_SCRIPTS="$(cd "${BASH_SOURCE[0]%/*}/../skills/planning-with-files/scripts"
 SCRIPT_DIR="$SKILL_SCRIPTS"
 . "$SKILL_SCRIPTS/plan-paths.sh"
 
-# nudge_file <hook input>: the no-plan edit count's file for this session (post-tool-use.sh counts, stop.sh asks once);
+# nudge_file <hook input>: the no-plan edit count's file for this session (post-tool-use.sh counts, and asks once);
 # fails with no session_id or conversation_id.
 nudge_file() {
   local re='"(session_id|conversation_id)"[[:space:]]*:[[:space:]]*"([^"/\\]+)"'

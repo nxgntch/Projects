@@ -43,6 +43,16 @@ has "$(bashcall b9 plain 'GH_REPO=o/r gh pr merge 7')" "$deny"
 has "$(bashcall b12 plain 'gh api repos/o/r/pulls/9/merge -X PUT')" "$deny"   # flags after the path
 has "$(bashcall b13 plain 'gh api repos/o/r/pulls/8/merge -f merge_method=squash')" "$deny"
 [ "$(bashcall b14 plain 'gh pr mergeX 7')" = "{}" ] || fail "gh pr mergeX was read as a merge"
+# However gh takes the flag (json.sh gh_writes, its other forms in test-verify-gate.sh): on a continued line, stuck, quoted, lower case.
+n=20; for c in 'gh api repos/o/r/pulls/9/merge \\\n  -X PUT' 'gh api repos/o/r/pulls/9/merge -fmerge_method=squash' 'gh api -X \"PUT\" repos/o/r/pulls/9/merge' 'gh api -X put repos/o/r/pulls/9/merge' 'gh pr \\\n  merge 9'; do
+  n=$((n + 1)); has "$(bashcall b$n plain "$c")" "$deny"
+done
+has "$(bashcall b28 plain "gh api repos/o/r/pulls/9/merge --jq '.a | .b' -X PUT")" "$deny"   # after a quoted |
+has "$(bashcall b31 plain 'out=\"$(gh api -X PUT repos/o/r/pulls/9/merge)\"')" "$deny"   # inside a quoted $(…)
+has "$(bashcall b32 plain "out=\\\"\$(gh api repos/o/r/pulls/9/merge --jq '.a | .b' -X PUT)\\\"")" "$deny"   # and after a quoted | in it
+has "$(bashcall b33 plain "git commit -m \\\"\$(cat <<'EOF'\\nDon't wait\\nEOF\\n)\\\"; gh api repos/o/r/pulls/9/merge --jq '.a | .b' -X PUT")" "$deny"   # after an apostrophe in a quoted heredoc message
+has "$(bashcall b29 plain 'gh api repos/o/r/pulls/9/merge; gh api -X PUT repos/o/r/pulls/9/merge')" "$deny"   # a read first
+[ "$(bashcall b30 plain 'gh api -X get repos/o/r/pulls/9/merge -f a=b')" = "{}" ] || fail "a gh api GET of a pull request's merge state was asked about"
 # gh's own options may come before api; a merge after an apostrophe (in a message or a heredoc) is still one.
 has "$(bashcall b16 plain 'gh --hostname github.com api -X PUT repos/o/r/pulls/7/merge')" "$deny"
 has "$(bashcall b17 plain 'gh -X PUT api repos/o/r/pulls/8/merge')" "$deny"

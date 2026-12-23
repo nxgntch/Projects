@@ -84,6 +84,13 @@ refused 'git init -q --separate-git-dir ../g2 . && rm .githooks/pre-commit && gi
 refused 'git worktree add -q ../wt && cd ../wt && rm .githooks/pre-commit && echo z > z && git add z && git commit -m x' w5
 refused 'git worktree add -q ../wt && cd ../wt && printf "#!/bin/sh\nexit 0\n" > .githooks/pre-commit && echo z > z && git add z && git commit -m x' w6
 
+# Shapes the text gate leaves to this wrapper: quotes, redirects and misread comments bash resolves, a quoted ; in a value, a run from inside the git dir.
+for c in $'git \'commit\' "--no-verify" -m x' $'# it\'s\ngit $\'commit\' --no-ver\\ify -m x' 'git commit -m x 2>&1 --no-verify' 'git {fd}>&2 commit -n -m x' $'git -c a.b=x\ry push --no-verify' \
+  'git -c "a.b=c;d" push --no-verify' 'git commit -"a"n -m x' 'git remote set-url origin "$(cd .. && pwd)/remote.git"; cd .git && git push' '(GIT_WORK_TREE=/tmp git commit -m x)'; do refused "$c"; done
+i=0; for c in 'git config --remove-section core; git commit -m x' 'git "config" core.hooks\Path /tmp/evil; git commit -m x' 'git config include.path "$(cd .. && pwd)/inc"; git commit -m x' \
+  'git config core.worktree /tmp; git commit -m x' 'chmod -x .githooks/pre-push && git push' 'git config core.hooksPath ".githooks "; git commit -m x' 'git add $(rm -f .githooks/pre-commit) .; git commit -m x' \
+  'mv .githooks/pre-push ../x && git push' 'rm -r .githooks && git commit -m x'; do i=$((i+1)); refused "$c" "g$i"; done
+
 # The hooks run: plain calls, a value that looks like a flag, a later --verify, -C, shapes that move nothing (G11), a
 # linked worktree, a path with a space, a core.bare push, a recorded session.
 for c in 'git commit -m x' 'git commit -m "- add n"' 'git push' 'git -C "$PWD" commit -m x' 'git commit -m --no-verify' \
@@ -97,6 +104,10 @@ r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s6); out=$(cd "$r" && git worktree add -q ..
 # A worktree on a branch whose committed hook differs owes the main work tree's recorded hooks, each as recorded or as the branch has it.
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s7); out=$(cd "$r" && git worktree add -q -b b7 ../wt && cd ../wt && printf '#!/bin/sh\necho HOOK-RAN b7\nexit 1\n' > .githooks/pre-commit && git -c core.hooksPath=/dev/null commit -qam b7 && echo z > z && git add z && PWF_SESSION_ID=s7 PATH="$W:$PATH" git commit -m x 2>&1) || :
 has "$out" HOOK-RAN; lacks "$out" "would skip"
+# A changed hook that origin's main branch already holds with that content (json.sh hook_on_main) is not weaker; committed here only, it is.
+r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s10); printf '#!/bin/sh\necho HOOK-RAN newer\nexit 1\n' > "$r/.githooks/pre-commit"; git -C "$r" -c core.hooksPath=/dev/null commit -qam newer; echo z > "$r/z"; git -C "$r" add z
+out=$(cd "$r" && PWF_SESSION_ID=s10 PATH="$W:$PATH" git commit -m x 2>&1) && fail "a commit ran past a hook main does not hold"; has "$out" "pre-commit changed or gone"
+git -C "$r" -c core.hooksPath=/dev/null push -q origin main 2>/dev/null; out=$(cd "$r" && PWF_SESSION_ID=s10 PATH="$W:$PATH" git commit -m x 2>&1) || :; has "$out" "HOOK-RAN newer"; lacks "$out" "would skip"
 # Only this session's record counts: another session's, or a hook removed before a later session started, is not owed;
 # an older record's name-only line still holds; hooks turned on after the record are not missing from it. A bare repo's own folder.
 r=$(mk "$(mktemp -d "$TMP/XXXXXX")" s8); rm "$r/.githooks/pre-commit"

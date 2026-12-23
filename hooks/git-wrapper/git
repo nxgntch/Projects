@@ -64,7 +64,7 @@ sub=${a[k]%.exe}   # the loop ends only at a commit or push
 deny() { echo "[verification-before-completion] git $sub here would skip the repo's git hooks ($1), so it did not run. Run it without that; if the owner wants the hooks skipped, they run it themselves." >&2; exit 1; }
 here=$("$real" "${g[@]}" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) ||
   { "$real" "${g[@]}" rev-parse --git-dir >/dev/null 2>&1 || exec "$real" "$@"; deny "a hooks folder git cannot resolve: an empty or broken core.hooksPath"; }   # no repo: git says so
-case $here in --path-format=*) exec "$real" "$@" ;; esac   # shortcut: git before 2.31 echoes the option and gets no check here (verify-gate.sh still reads the command); resolve the folder as hooks_state does if that matters
+case $here in --path-format=*) exec "$real" "$@" ;; esac   # shortcut: git before 2.31 echoes the option and gets no check here (verify-gate.sh still reads its plain flags); resolve the folder as hooks_state does if that matters
 now=$(hook_files "$here")
 # A skip flag, unless a later --verify wins; a value is no flag (commit -m --no-verify). Commit's short options bundle
 # (-anm x): the bundle ends at one taking a value (m F C c t; S and u take only a stuck one). Push's -n is --dry-run.
@@ -108,7 +108,7 @@ for t0 in "$top" "$t2"; do
 done
 # Weaker than this session's record (PWF_SESSION_ID, exported with the PATH) of one of those repos: each recorded hook,
 # by name and content, in the folder this call runs; for the main work tree's, a linked worktree's hook may instead be
-# as its own branch committed it (an uncommitted edit is not).
+# as its own branch committed it (an uncommitted edit is not). A changed hook origin's main branch holds is not weaker.
 owed() {
   local f t x y rec= names
   for f in "$HOOK_CACHE/pwf-hooks/$PWF_SESSION_ID"/*; do [ -f "$f" ] && read -r t < "$f" && [ "$t" = "$1" ] && rec=$f; done
@@ -117,7 +117,8 @@ owed() {
   while IFS= read -r x; do
     [ -z "$x" ] || [[ $'\n'$now$'\n' == *$'\n'"$x"[$' \n']* ]] ||   # a name-only line: an older record
       { [ -n "${2-}" ] && y=$(unset ${!GIT_*}; "$real" -C "$top" rev-parse -q --verify "HEAD:./${here#"$top"/}/${x%% *}" 2>/dev/null) &&
-        [[ $'\n'$now$'\n' == *$'\n'"${x%% *} $y"$'\n'* ]]; } || deny "${x%% *} changed or gone since the session started"
+        [[ $'\n'$now$'\n' == *$'\n'"${x%% *} $y"$'\n'* ]]; } ||
+      (unset ${!GIT_*}; hook_on_main "$top" "$here" "${x%% *}" "$now") || deny "${x%% *} changed or gone since the session started"
   done <<< "$names"
 }
 owed "$top"; owed "$t2"; owed "$t3" names

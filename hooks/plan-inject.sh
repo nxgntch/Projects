@@ -53,7 +53,7 @@ if [ -f "$PLAN_FILE" ]; then
             fi
         done
         if [ "$NESTED_N" -gt 0 ]; then
-            echo "[planning-with-files] Ambiguous plan: this cwd has an active plan and a nested project below it has its own (${NESTED_LIST}). Nothing injected. Pin the thread with PWF_PLAN_ROOT=<absolute path> or PLAN_ID=<slug>."
+            echo "[planning-with-files] Ambiguous plan: this cwd has an active plan and a nested project below it has its own (${NESTED_LIST}). Nothing injected. Pin the thread with PWF_PLAN_ROOT=<absolute path of the project whose plan to use>."
             exit 0
         fi
     fi
@@ -67,7 +67,7 @@ if [ -f "$PLAN_FILE" ]; then
         fi
         SUM="$(plan_sha256 "$PLAN_FILE")"
         if [ -z "$SUM" ] || [ "$SUM" != "$(tr -d '[:space:]' < "$ATTEST")" ]; then
-            echo "[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh \"$SKILL_SCRIPTS/attest-plan.sh\" to approve the current contents, or restore it from git."
+            echo "[planning-with-files] [PLAN TAMPERED — injection blocked] task_plan.md changed since it was attested. Run sh \"$SKILL_SCRIPTS/attest-plan.sh\" to approve the current contents."
             exit 0
         fi
     fi

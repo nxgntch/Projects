@@ -29,6 +29,55 @@ unescape_json() {
 # GH_OPTS: gh's own options before its subcommand (gh -R o/r pr merge, gh --hostname h api, gh -X PUT api).
 GH_OPTS='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*'
 
+# no_heredocs <command>: the command without its heredoc bodies, which are data.
+# A body no line closes is no body (a shift, a <<WORD in quotes): its lines are read as commands.
+# shortcut: lines are read one at a time, so a <<WORD in a # comment or in quoted text starts a body here when a later
+# line is that word, and a start line continued with a backslash has its next line read as body; read heredocs in
+# quoted_words if one is ever used.
+no_heredocs() {
+  printf '%s\n' "$1" | awk '
+    w != "" { t = $0; if (tabs) sub(/^\t+/, "", t); if (t == w) { w = ""; n = 0 } else b[n++] = $0; next }
+    { print }
+    match($0, /(^|[^<])<<-?[ \t]*("[^"]+"|\047[^\047]+\047|\\?[^ \t"\047\\;&|<>()]+)/) {
+      w = substr($0, RSTART, RLENGTH); tabs = w ~ /^[^<]?<<-/; sub(/^[^<]?<<-?[ \t]*/, "", w); gsub(/^["\047\\]|["\047]$/, "", w) }
+    END { for (i = 0; i < n; i++) print b[i] }'
+}
+
+# quoted_words <command>: the command with each quoted span one part of its word: quotes dropped, and a blank, newline or
+# ; & | < > inside one, or after a backslash, as _ (a quote or backslash as ^, which no repo name holds); an empty
+# quoted word as _ too. The command in a double-quoted $(…) is read as one. A continued line joins. shortcut: a stray quote (an apostrophe in a
+# comment) opens a span too, so a caller reads the command as written as well.
+quoted_words() {
+  printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { n = split($0, a, ""); q = ""; span = len = up = 0
+    for (i = 1; i <= n; i++) { c = a[i]
+      if (c == "\\" && q != "\047") { c = a[++i]; if (c == "\n") continue }
+      else if (q != "" && c == q) { q = ""; continue }
+      else if (q == "\"" && c == "$" && a[i + 1] == "(") { q = ""; open[++up] = 0; printf "$("; i++; len = 1; continue }
+      else if (q == "") {
+        if (c == "\047" || c == "\"") { q = c; span = 1; continue }
+        if (up && c == "(") open[up]++
+        if (up && c == ")" && !open[up]--) { up--; q = "\""; printf ")"; len = 1; continue }
+        if (c == "$" && (a[i + 1] == "\047" || a[i + 1] == "\"")) continue
+        if (c ~ /[ \t\r\n]/) { if (span && !len) printf "_"; span = 0; len = -1 }
+        printf "%s", c; len++
+        continue }
+      len++; printf "%s", c ~ /[\047"\\]/ ? "^" : c ~ /[ \t\r\n;&|<>]/ ? "_" : c } }'
+}
+
+# gh_writes <gh api call>: succeeds unless the call is a read: every method it names is GET or HEAD, and with a field or
+# a body it names one. Read word by word, as gh does, so the value of another flag is no method.
+gh_writes() {
+  quoted_words "$1" | awk '
+    function method(v) { sub(/^=/, "", v); sub(/[)`]+$/, "", v); if (toupper(v) ~ /^(GET|HEAD)$/) get = 1; else other = 1 }
+    { for (i = 1; i <= NF; i++) { w = $i
+        if (w ~ /^(-i*X|--method)$/) method($(++i))
+        else if (w ~ /^(-i*X|--method=)/) { sub(/^(-i*X|--method)/, "", w); method(w) }
+        else if (w ~ /^(-i*[fF]|--(field|raw-field|input))$/) { body = 1; i++ }
+        else if (w ~ /^(-i*[fF]|--(field|raw-field|input)=)/) body = 1
+        else if (w ~ /^(-i*[Hpqt]|--(cache|header|hostname|jq|preview|template))$/) i++ } }
+    END { exit !(other || body && !get) }'
+}
+
 # json_true <key> <json>: succeeds when "<key>": true appears in the text (any spacing).
 json_true() {
   local re="\"$1\"[[:space:]]*:[[:space:]]*true"
@@ -75,6 +124,20 @@ hook_files() {
   local f
   for f in "$1"/*; do [ -f "$f" ] && [ -x "$f" ] && [ "${f%.sample}" = "$f" ] && printf '%s %s\n' "${f##*/}" "$(git hash-object --no-filters "$f" 2>/dev/null)"; done
   return 0
+}
+
+# hook_on_main <top> <hooks folder> <name> <hook_files lines>: succeeds when origin's main branch, as last fetched, holds
+# the hook <name> with the content those lines give it: a checkout brought up to date changed it, not an edit.
+# The branch: origin/HEAD, or without one (a cloud clone sets none) origin/main or origin/master.
+hook_on_main() {
+  local r b
+  case $2 in "$1"/*) ;; *) return 1 ;; esac
+  for r in HEAD main master; do
+    git -C "$1" rev-parse -q --verify "refs/remotes/origin/$r" >/dev/null 2>&1 || continue
+    b=$(git -C "$1" rev-parse -q --verify "refs/remotes/origin/$r:${2#"$1"/}/$3" 2>/dev/null) || return 1
+    [[ $'\n'$4$'\n' == *$'\n'"$3 $b"$'\n'* ]]; return
+  done
+  return 1
 }
 
 # project_dir: prints the project folder: CLAUDE_PROJECT_DIR, else CURSOR_PROJECT_DIR, else the "cwd" $INPUT carries

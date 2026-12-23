@@ -104,7 +104,7 @@ if [ -f "${HOOKS}/plan-inject.sh" ]; then
             warn "injection: several plans are open and none is chosen — set PLAN_ID=<slug> for this session (sh scripts/list-plans.sh shows them); hooks refuse to guess"
             ;;
         *'Ambiguous plan'*)
-            warn "injection: nested-plan ambiguity — a project directly below this cwd carries its own plan, so hooks refuse to guess. Pin the thread with PWF_PLAN_ROOT=<absolute project root> or PLAN_ID=<slug>"
+            warn "injection: nested-plan ambiguity — a project directly below this cwd carries its own plan, so hooks refuse to guess. Pin the thread with PWF_PLAN_ROOT=<absolute project root>"
             ;;
         *'PWF_PLAN_ROOT is not a supported absolute local directory'*)
             warn "injection: PWF_PLAN_ROOT points at something that is not an absolute local directory — fix or unset the pin; a broken pin fails closed and injects nothing"

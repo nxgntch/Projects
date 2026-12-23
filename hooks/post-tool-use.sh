@@ -1,7 +1,7 @@
 #!/bin/bash
 # planning-with-files: Post-tool-use hook for Cursor, or Claude Code/Codex with `claude`.
 # Injects a reminder after file modifications using each tool's context field;
-# with no plan yet, the 5th edit in a session nudges once to start one.
+# with no plan yet, the 5th edit in a session (a subagent's do not count) nudges once to start one.
 
 DISABLED_REPLY='{}' . "$(dirname "$0")/planning-env.sh"
 
@@ -31,9 +31,10 @@ if [ -f "$PLAN_FILE" ]; then
     fi
     MSG="[planning-with-files] Update progress.md with what you just did. If a phase is now complete, update task_plan.md status."
 else
-    # The skill's "N+ tool calls" (limits.planNudgeEdits) as a count, not a judgment: one line per edit, keyed by the session.
+    # The skill's "N+ tool calls" (limits.planNudgeEdits) as a count, not a judgment: one line per edit, keyed by the session. A
+    # subagent's edits do not count (agent_id, which Claude Code 2.1.356 sends only from one): one would use up the ask.
     MSG=''
-    if [ -n "$PLAN_FILE" ] && COUNT="$(nudge_file "${INPUT:-}")"; then
+    if [ -n "$PLAN_FILE" ] && [[ ! ${INPUT:-} =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"[^\"] ]] && COUNT="$(nudge_file "${INPUT:-}")"; then
         { mkdir -p "${COUNT%/*}" && echo >> "$COUNT"; } 2>/dev/null
         [ "$(wc -l < "$COUNT" 2>/dev/null)" -eq "$CFG_NUDGE_EDITS" ] 2>/dev/null &&
             MSG="[planning-with-files] $CFG_NUDGE_EDITS edits and no plan: if this is multi-step work, start one now (task_plan.md, findings.md, progress.md). Skip in a subagent."

@@ -194,6 +194,9 @@ printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id"
 rm -f "$T/n1.jsonl"; mkfifo "$T/n1.jsonl"; s=$SECONDS; ( sleep 5; : > "$T/n1.jsonl" ) & w=$!
 out=$(sk n1 other-thing); kill "$w" 2>/dev/null || :
 [ "$out" = '{}' ] && [ $((SECONDS - s)) -lt 4 ] || fail "the Skill gate read the transcript after it had asked: $out"
+# A skill skill-trigger.sh asks for (skill-triggers.tsv) loads at once, uses up no ask, and only by its full name.
+for s in $(grep -v '^#' hooks/skill-triggers.tsv | cut -f1 | sort -u); do [ "$(sk n10 "${s#*:}")" = '{}' ] || fail "the Skill gate refused $s, which the trigger hook asks for"; done
+has "$(sk n10 'ter.e')" "$deny"; has "$(sk n11 ters)" "$deny"
 [ "$(sk n2 task-observer)" = '{}' ] || fail "the Skill gate refused task-observer itself"
 loaded n3 task-observer; [ "$(sk n3 other-thing)" = '{}' ] || fail "the Skill gate refused a skill after task-observer loaded"
 [ "$(echo '{"tool_input":{"skill":"x"}}' | bash "$O" gate claude)" = '{}' ] || fail "the Skill gate refused a call with no session"
