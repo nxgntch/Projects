@@ -77,13 +77,17 @@ has "$c" "1 open observations"
 # A closed stdin keeps the status line and raises no unbound variable.
 c=$(PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude <&- 2>"$TMP/err" | json '["hookSpecificOutput"]["additionalContext"]')
 has "$c" "1 open observations"; lacks "$(cat "$TMP/err")" "unbound variable"
-# A quick sync costs no fixed wait: the old 1 s wait made every start 1000+ ms. The fastest of three, not their total,
-# so a loaded machine (pre-push runs every test at once) slows some starts without failing the check.
+# A quick sync costs no fixed wait: the old 1 s wait made every start 1000+ ms. One start of up to ten under 900 ms
+# proves there is none, so a loaded machine (pre-push runs every test at once) only takes more tries.
 ms=$(PWF_OBSERVE_ROOT="$TMP/c2" python3 -I -c 'import subprocess,sys,time
 def run():
     t = time.monotonic(); subprocess.run(["bash", sys.argv[1], "claude"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL); return time.monotonic() - t
-print(int(min(run() for _ in range(3)) * 1000))' "$ROOT/hooks/superpowers-session-start.sh")
-[ "$ms" -lt 900 ] || fail "the fastest of three session starts took ${ms}ms"
+best = 9
+for _ in range(10):
+    best = min(best, run())
+    if best < 0.9: break
+print(int(best * 1000))' "$ROOT/hooks/superpowers-session-start.sh")
+[ "$ms" -lt 900 ] || fail "the fastest of ten session starts took ${ms}ms"
 # A quick sync never waits on the stall timer: a timer (sleep) that would run 30 s is stopped when the sync ends.
 mkdir "$TMP/timer"; printf '#!/bin/sh\necho $$ > "%s"\nexec %s 30\n' "$TMP/timer/pid" "$(command -v sleep)" > "$TMP/timer/sleep"; chmod +x "$TMP/timer/sleep"
 s=$SECONDS; c=$(echo '{"source":"startup"}' | PATH="$TMP/timer:$PATH" PWF_OBSERVE_ROOT="$TMP/c2" bash "$ROOT/hooks/superpowers-session-start.sh" claude | json '["hookSpecificOutput"]["additionalContext"]')
