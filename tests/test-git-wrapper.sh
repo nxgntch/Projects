@@ -84,6 +84,13 @@ refused 'git init -q --separate-git-dir ../g2 . && rm .githooks/pre-commit && gi
 refused 'git worktree add -q ../wt && cd ../wt && rm .githooks/pre-commit && echo z > z && git add z && git commit -m x' w5
 refused 'git worktree add -q ../wt && cd ../wt && printf "#!/bin/sh\nexit 0\n" > .githooks/pre-commit && echo z > z && git add z && git commit -m x' w6
 
+# Shapes the text gate leaves to this wrapper: quotes, redirects and misread comments bash resolves, a quoted ; in a value, a run from inside the git dir.
+for c in $'git \'commit\' "--no-verify" -m x' $'# it\'s\ngit $\'commit\' --no-ver\\ify -m x' 'git commit -m x 2>&1 --no-verify' 'git {fd}>&2 commit -n -m x' $'git -c a.b=x\ry push --no-verify' \
+  'git -c "a.b=c;d" push --no-verify' 'git commit -"a"n -m x' 'git remote set-url origin "$(cd .. && pwd)/remote.git"; cd .git && git push' '(GIT_WORK_TREE=/tmp git commit -m x)'; do refused "$c"; done
+i=0; for c in 'git config --remove-section core; git commit -m x' 'git "config" core.hooks\Path /tmp/evil; git commit -m x' 'git config include.path "$(cd .. && pwd)/inc"; git commit -m x' \
+  'git config core.worktree /tmp; git commit -m x' 'chmod -x .githooks/pre-push && git push' 'git config core.hooksPath ".githooks "; git commit -m x' 'git add $(rm -f .githooks/pre-commit) .; git commit -m x' \
+  'mv .githooks/pre-push ../x && git push' 'rm -r .githooks && git commit -m x'; do i=$((i+1)); refused "$c" "g$i"; done
+
 # The hooks run: plain calls, a value that looks like a flag, a later --verify, -C, shapes that move nothing (G11), a
 # linked worktree, a path with a space, a core.bare push, a recorded session.
 for c in 'git commit -m x' 'git commit -m "- add n"' 'git push' 'git -C "$PWD" commit -m x' 'git commit -m --no-verify' \

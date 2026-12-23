@@ -64,7 +64,7 @@ sub=${a[k]%.exe}   # the loop ends only at a commit or push
 deny() { echo "[verification-before-completion] git $sub here would skip the repo's git hooks ($1), so it did not run. Run it without that; if the owner wants the hooks skipped, they run it themselves." >&2; exit 1; }
 here=$("$real" "${g[@]}" rev-parse --path-format=absolute --git-path hooks 2>/dev/null) ||
   { "$real" "${g[@]}" rev-parse --git-dir >/dev/null 2>&1 || exec "$real" "$@"; deny "a hooks folder git cannot resolve: an empty or broken core.hooksPath"; }   # no repo: git says so
-case $here in --path-format=*) exec "$real" "$@" ;; esac   # shortcut: git before 2.31 echoes the option and gets no check here (verify-gate.sh still reads the command); resolve the folder as hooks_state does if that matters
+case $here in --path-format=*) exec "$real" "$@" ;; esac   # shortcut: git before 2.31 echoes the option and gets no check here (verify-gate.sh still reads its plain flags); resolve the folder as hooks_state does if that matters
 now=$(hook_files "$here")
 # A skip flag, unless a later --verify wins; a value is no flag (commit -m --no-verify). Commit's short options bundle
 # (-anm x): the bundle ends at one taking a value (m F C c t; S and u take only a stuck one). Push's -n is --dry-run.
