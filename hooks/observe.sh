@@ -103,12 +103,13 @@ stop() {
 }
 
 # gate (PreToolUse on Skill): once a session, refuse another skill's load until task-observer loads; its description
-# alone loads it about 4 runs in 10 (evals/observer-start-of-task). The retry goes through.
+# alone loads it about 4 runs in 10 (evals/observer-start-of-task). The retry goes through. A skill skill-trigger.sh tells
+# the model to load is let through: the two hooks would give opposite orders.
 gate() {
   local name=
   INPUT=$(cat)
   [[ $INPUT =~ \"skill\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && name=${BASH_REMATCH[1]}
-  if [ -n "$name" ] && [ "${name##*:}" != task-observer ] && ! gate_asked pwf-observer-gate && ! skill_gate_open task-observer; then
+  if [ -n "$name" ] && [ "${name##*:}" != task-observer ] && [[ $'\n'$(cat "$SCRIPT_DIR/skill-triggers.tsv" 2>/dev/null) != *$'\n'"$name"$'\t'* ]] && ! gate_asked pwf-observer-gate && ! skill_gate_open task-observer; then
     gate_deny pwf-observer-gate "[task-observer] Multi-step work: load $CFG_PLUGIN:task-observer first (the contract's start-of-task row), then send this Skill call again. Not multi-step work: say so and send it again. Asked once per session."
     return
   fi
