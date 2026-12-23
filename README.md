@@ -151,7 +151,7 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skill (optional):** `graphify install --platform claude` adds graphify's
   skill to Claude Code; `scripts/refresh-graph.py` reads the installed package,
   not the skill.
-- **Build or refresh:** for a change here, before you push:
+- **Build or refresh:** after a merge to main, from an up-to-date main:
   1. `python3 scripts/refresh-graph.py prepare` (the graphify skill's `--update` run
      as one script: it re-reads only changed files).
   2. When it writes an extraction prompt (`graphify-out/.graphify_prompt.md`;
@@ -177,9 +177,11 @@ install or run it. This repo commits its own graph (`graphify-out/`).
 - **Skip `graphify hook install` here:** it writes its post-commit, post-checkout,
   post-merge and post-rewrite hooks into `core.hooksPath`, which here is the
   tracked `.githooks/` folder.
-- **Kept current:** `test-refresh-graph.sh` fails while the graph is stale, so
-  the pre-push hook stops the push; refresh before you push, then rebuild and
-  republish the repo map (top of this page) once it merges.
+- **Kept current:** one refresh covers several merges, so a push does not wait
+  for it: `test-refresh-graph.sh` only notes how many files the graph is behind
+  (it still fails on a refresh left half done). Refresh after a merge to main,
+  then rebuild and republish the repo map (top of this page). Until then the
+  graph can miss what the last merges added.
 
 When `graphify-out/graph.json` exists, the workflow contract tells agents to
 query the graph before searching files. writing-plans, systematic-debugging

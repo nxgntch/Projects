@@ -345,6 +345,11 @@ lacks "$out" "stale: top/t.md"; has "$out" "stale: docs/top/t.md (added)"   # a 
 cp -R "$s" "$TMP/nogit"; rm -rf "$TMP/nogit/.git"; cd "$TMP/nogit"
 exits 1 python3 -I scripts/refresh-graph.py status; has "$out" "stale: docs/a.md (changed)"; lacks "$out" "Traceback"; cd "$s"
 cd "$ROOT"
-# The committed graph covers this checkout, so the pre-push hook stops a push whose graph is stale (README.md, section Using it with graphify).
-python3 -I scripts/refresh-graph.py status >"$TMP/status" || { cat "$TMP/status"; fail "the code graph is stale: refresh it (README.md, section Using it with graphify)"; }
+# The committed graph is refreshed after a merge to main, not in every push, so files it has not read yet are only noted.
+# Anything else status refuses (a refresh left half done, a name two communities share, a crash) still fails.
+if ! python3 -I scripts/refresh-graph.py status >"$TMP/status" 2>&1; then
+  n=$(grep -c '^stale: ' "$TMP/status" || true)
+  [ "$n" -gt 0 ] && ! grep -v '^stale: \|^Refresh it: ' "$TMP/status" || { cat "$TMP/status"; fail "the code graph is not finished (README.md, section Using it with graphify)"; }
+  echo "NOTE: the code graph is $n files behind; refresh it after the merge (README.md, section Using it with graphify)"
+fi
 echo "refresh-graph: checks pass"
