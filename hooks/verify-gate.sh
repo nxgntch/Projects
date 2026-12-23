@@ -95,21 +95,16 @@ if [[ $INPUT =~ $re ]]; then
   # Nothing to check below without a commit, push, API write or hooks-path setting: pass before the quotes are read.
   shopt -s nocasematch; [[ -n $COMMIT$API$QC || $J == *core.hookspath* || $J == *git-commit* || $J == *git-push* ]] || pass; shopt -u nocasematch
   # Skipping the git hooks is refused every time. Quoted text is a message, not a flag, so each quoted span and escaped
-  # character becomes _Q_ (part of its word), except two that act as what they name: a quoted HOME or XDG_* assignment and
-  # a quoted path to git-commit or git-push. Text after a # stays readable, since it may be no comment (${x:- #}, `echo #`):
-  # its quotes pair with nothing, those two still count, and a flag it names on the commit's own line is refused.
-  # A redirect is no word to git, a continued line joins and a newline ends a command like `;`.
-  # shortcut: a quoted or escaped flag, subcommand or key goes unread here, as does git -C "a b" after such a #; the git
-  # wrapper sees them. A HOME, XDG_* or path quoted in pieces (H"OME"=) neither sees. Read quotes as bash does if Codex ever needs it.
+  # character becomes _Q_ (part of its word). Text after a # stays readable, since it may be no comment (${x:- #}, `echo #`):
+  # its quotes pair with nothing, and a flag it names on the commit's own line is refused. A redirect is no word to git, a
+  # continued line joins and a newline ends a command like `;`.
+  # shortcut: a quoted or escaped flag, subcommand or key goes unread here, as can one behind quotes that a look-alike #
+  # splits; the git wrapper sees them. Read quotes as bash does if Codex ever needs it.
   Q=$(printf '%s' "${CMD//$'\\\n'/}" | awk 'BEGIN { RS = "\001" } { $0 = "\n" $0
-    gsub(/\\.|"([^"\\]|\\.)*"|\047[^\047]*\047|[ \t\n;&|()]#[^\n]*/, "\002&\003"); n = split($0, p, "\002"); t = r = p[1]
-    for (i = 2; i <= n; i++) { v = r; k = index(p[i], "\003"); q = substr(p[i], 1, k - 1); r = substr(p[i], k + 1)
-      if (q ~ /^[ \t\n;&|()]#/) { gsub(/["\047]=/, "=", q); gsub(/["\047](HOME|XDG_(CONFIG|CACHE)_HOME)=/, " HOME=", q)
-        gsub(/\/["\047]?git-(commit|push)(\.exe)?["\047]/, "/git-commit ", q); gsub(/["\047\\]/, "_", q) }
-      else if (q ~ /^["\047](HOME|XDG_(CONFIG|CACHE)_HOME)(=|["\047]$)/ && (q ~ /=/ || r ~ /^=/)) q = " HOME="
-      else if (q ~ /^["\047]((\$\([^)]*\)|[^ \t\n])*\/)?git-(commit|push)(\.exe)?["\047]$/ && (q ~ /\// || v ~ /\/$/)) q = "/git-commit"
-      else q = "_Q_"
-      t = t q r }
+    gsub(/\\.|"([^"\\]|\\.)*"|\047[^\047]*\047|[ \t\n;&|()]#[^\n]*/, "\002&\003"); n = split($0, p, "\002"); t = p[1]
+    for (i = 2; i <= n; i++) { k = index(p[i], "\003"); q = substr(p[i], 1, k - 1)
+      if (q ~ /^[ \t\n;&|()]#/) gsub(/["\047\\]/, "_", q); else q = "_Q_"
+      t = t q substr(p[i], k + 1) }
     gsub(/[0-9&]*[<>]+[&|]?[ \t]*[^ \t\n;&|<>()]*/, " ", t); printf "%s", t }') || Q=$CMD; Q=${Q//$'\n'/;}
   [[ -z $QC || ! $Q =~ $cre ]] || COMMIT=1
   opt='([[:space:]]+(-[Cc][[:space:]]+[^[:space:];&|]+|--(git-dir|work-tree|namespace|super-prefix|config-env|attr-source|shallow-file)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]+))*'   # git's own options (those that take a separate value with it), before its subcommand
@@ -119,15 +114,23 @@ if [[ $INPUT =~ $re ]]; then
   hp="${sub}(-c[[:space:]]*|--config-env[=[:space:]]+)(core\.hookspath|include[^[:space:];&|=]*\.path)[^[:space:];&|]*${opt}[[:space:]]+(commit|push)([^[:alnum:]_-]|$)"   # on this commit or push only, not commit-tree or commit-graph
   # The hooks turned off for every later commit: the path unset, or pointed at /dev/null. Setting it (the setup command) is not one.
   cfg="${sub}config([[:space:]]+[^;&|]*)?[[:space:]]((--unset(-all)?|unset)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+core\.hookspath|core\.hookspath[[:space:]]+/dev/null)([[:space:];&|)]|$)"
-  # HOME or XDG_CONFIG_HOME (git's global config) or XDG_CACHE_HOME (the session's records) named in the call moves what the git wrapper compares with; one meant for another command on the call counts too.
-  home='(^|[[:space:];&|(])(HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|_Q_|$)'; hpx=; [[ -n $COMMIT && $Q =~ $home ]] && hpx=1   # variable names are case-sensitive
+  # HOME or XDG_CONFIG_HOME (git's global config) or XDG_CACHE_HOME (the session's records) named in the call moves what the git wrapper
+  # compares with; one meant for another command on the call counts too. The wrapper cannot see it, so NAME= is also looked for with
+  # every quote dropped (J), however they pair: a -m message holding HOME= is refused with it (write it in a heredoc or a file).
+  home='(^|[[:space:];&|(])(HOME|XDG_(CONFIG|CACHE)_HOME)([^[:alnum:]_]|$)'; set='(^|[^[:alnum:]_])(HOME|XDG_(CONFIG|CACHE)_HOME)='
+  hpx=; [[ -n $COMMIT && ( $Q =~ $home || $J =~ $set ) ]] && hpx=1   # variable names are case-sensitive
   shopt -s nocasematch; [[ $Q == *core.hookspath* || $Q == *include* ]] && [[ $Q =~ $hp || $Q =~ $cfg ]] && hpx=1; shopt -u nocasematch
   # A dashed git-commit or git-push (git's own folder, git --exec-path) runs past hooks/git-wrapper/git: refused in any
-  # part but one that only names it (echo, printf, grep, rg, man, git, gh). shortcut: one inside $(…) in such a part, or spelled through a glob or a variable (git-commi[t], git-$c), is not seen.
+  # part but one that only names it (echo, printf, grep, rg, man, git, gh); a path to it also with every quote dropped (J).
+  # shortcut: one inside $(…) in such a part, a quoted bare name, or one spelled through a glob or a variable (git-commi[t], git-$c), is not seen.
   dash='(^|[^[:alnum:].-])git-(commit|push)(\.exe)?([^[:alnum:]_.-]|$)'; txt='^[[:space:]]*(echo|printf|grep|rg|man|git|gh)([[:space:]]|$)'
-  shopt -s nocasematch; if [[ $Q =~ $dash ]]; then IFS=';' read -ra ps <<< "$Q"; for s in "${ps[@]}"; do [[ $s =~ $dash && ! $s =~ $txt ]] && hpx=1; done; fi; shopt -u nocasematch
+  shopt -s nocasematch
+  for t in "$Q" "$J"; do
+    if [[ $t =~ $dash ]]; then IFS=$';&|\n' read -r -d '' -a ps <<< "$t" || :; for s in "${ps[@]}"; do [[ $s =~ $dash && ! $s =~ $txt ]] && hpx=1; done; fi
+    dash='/git-(commit|push)(\.exe)?([^[:alnum:]_.-]|$)'
+  done; shopt -u nocasematch
   if [[ -n $hpx || ( -n $COMMIT && ( $Q =~ $nv || $Q =~ $n ) ) ]]; then
-    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, HOME, XDG_CONFIG_HOME or XDG_CACHE_HOME on the call, or a dashed git-commit or git-push), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
+    deny_tool "[verification-before-completion] This command skips the repo's git hooks (--no-verify, -n, -c core.hooksPath, git config core.hooksPath, HOME, XDG_CONFIG_HOME or XDG_CACHE_HOME on the call (HOME= in a -m message counts: give the message in a heredoc or with -F), or a dashed git-commit or git-push), the checks every commit and push must pass: run it without that and fix what the hooks report. If the owner wants the hooks skipped, they run the command themselves. Nothing in this command ran."
     exit 0
   fi
   while IFS= read -r s; do [ -z "$s" ] || api_commit "$s"; done <<< "$SLUGS"
