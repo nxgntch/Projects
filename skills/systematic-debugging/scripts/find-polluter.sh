@@ -34,26 +34,27 @@ fi
 
 echo "Found $TOTAL test files"
 echo ""
-
-if [ -e "$POLLUTION_CHECK" ]; then
+if [ -e "$POLLUTION_CHECK" ] || [ -L "$POLLUTION_CHECK" ]; then
   echo "❌ $POLLUTION_CHECK already exists, so no test can be shown to create it. Remove it, or watch a path only a test would create."
   exit 1
 fi
 
+[ "$TOTAL" -gt 0 ] || { echo "No test file matches the pattern, so nothing was checked."; exit 0; }
+
 [ -f package.json ] && command -v npm >/dev/null || { echo "Run from the npm project root (package.json, npm on PATH)" >&2; exit 2; }
 
 COUNT=0
+FAILED=0
 while IFS= read -r TEST_FILE; do
-  [ -n "$TEST_FILE" ] || continue   # no test files leaves one empty line
   COUNT=$((COUNT + 1))
 
   echo "[$COUNT/$TOTAL] Testing: $TEST_FILE"
 
   # Run the test
-  npm test "$TEST_FILE" > /dev/null 2>&1 < /dev/null || true
+  npm test "$TEST_FILE" > /dev/null 2>&1 < /dev/null || FAILED=$((FAILED + 1))
 
   # Check if pollution appeared
-  if [ -e "$POLLUTION_CHECK" ]; then
+  if [ -e "$POLLUTION_CHECK" ] || [ -L "$POLLUTION_CHECK" ]; then
     echo ""
     echo "🎯 FOUND POLLUTER!"
     echo "   Test: $TEST_FILE"
@@ -72,5 +73,7 @@ $TEST_FILES
 EOF
 
 echo ""
+[ "$FAILED" -lt "$COUNT" ] || { echo "No test run passed, so this result proves nothing. Run npm test on one of these files to see why." >&2; exit 2; }
+[ "$FAILED" -eq 0 ] || { echo "No polluter found, but $FAILED of $COUNT test runs failed, and a failed run may stop before the part that pollutes."; exit 0; }
 echo "✅ No polluter found - all tests clean!"
 exit 0

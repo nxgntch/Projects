@@ -169,8 +169,6 @@ from it: unambiguous, not complete. Each kind carries only that:
 - **A reference to another task:** point at that task's Interfaces block;
   never repeat its code.
 
-Rule 2 names both ways a step goes wrong.
-
 ### Execution handoff
 
 After saving and self-reviewing, link the plan for your human partner. Without
@@ -194,7 +192,7 @@ reply. Offer to commit it on the work branch (`git add -f -- <path>`) only as
 a second choice: it then merges with the branch, and a repository may refuse
 committed ignored files (check its tests or hooks first).
 
-**Without a go-ahead, when no execution method has already been supplied:**
+**Without a go-ahead, no method chosen yet:**
 
 **"Plan complete and saved to `<the path you saved>`. Please review the plan. Which execution approach would you prefer?**
 
@@ -203,15 +201,11 @@ committed ignored files (check its tests or hooks first).
 
 **For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
 
-**Without a go-ahead, when an execution method has already been supplied:**
+**Without a go-ahead, method already chosen:**
 
 **"Plan complete and saved to `<the path you saved>`. Please review the plan. Does it capture what you want?"**
 
-**If Subagent-driven chosen:**
-- **REQUIRED SUB-SKILL:** Use projects:subagent-driven-development
-
-**If Inline chosen:**
-- **REQUIRED SUB-SKILL:** Use projects:executing-plans
+**REQUIRED SUB-SKILL:** projects:subagent-driven-development for Subagent-driven, projects:executing-plans for Inline.
 
 ## Check
 

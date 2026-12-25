@@ -67,8 +67,7 @@ Start the reply with `What this repo does:` in two or three sentences, the commi
 audited (`git rev-parse --short HEAD` in the tree you read; pasted code: say so), and the load you assumed.
 Nothing comes before it: what you could not read goes under `Not checked:`.
 
-Then findings in the three groups of `../ponytail-review/references/findings.md`
-Output, most important first.
+Then the findings, most important first.
 
 At most 20 findings; say how many smaller ones you left out, counted from the
 list of them (all found, minus those the shown findings cover, merged ones

@@ -12,13 +12,14 @@ Bugs often manifest deep in the call stack (git init in wrong directory, file cr
 digraph when_to_use {
     "Bug appears deep in stack?" [shape=diamond];
     "Can trace backwards?" [shape=diamond];
-    "Fix at symptom + defense-in-depth" [shape=box];
+    "Add stack traces, run it again" [shape=box];
     "Trace to original trigger" [shape=box];
     "BETTER: Also add defense-in-depth" [shape=box];
 
     "Bug appears deep in stack?" -> "Can trace backwards?" [label="yes"];
     "Can trace backwards?" -> "Trace to original trigger" [label="yes"];
-    "Can trace backwards?" -> "Fix at symptom + defense-in-depth" [label="no - dead end"];
+    "Can trace backwards?" -> "Add stack traces, run it again" [label="no"];
+    "Add stack traces, run it again" -> "Can trace backwards?";
     "Trace to original trigger" -> "BETTER: Also add defense-in-depth";
 }
 ```

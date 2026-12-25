@@ -8,7 +8,7 @@ git config core.hooksPath .githooks
 
 While its tests run, the pre-push hook asks your local Claude Code, on the model `review` in `config/config.json` picks by the branch's size, to review the commits the remote does not have yet (a new branch: everything since `origin/<plugin.branch>`), with files under `review.excludePaths` (generated files such as `graphify-out/`) named but not shown and a list of the docs that name a changed file other than a doc, matched by file name (prompt in `.githooks/review.md`; after a block, the next push re-reviews only the new commits, `.githooks/re-review.md`) and stops the push on blocking findings, leaving the whole review, under a header naming its branch and head, in the git dir's `pre-push-review.md` (a failing test stops the review); with no Claude Code, no login or nothing to compare, it skips the review.
 
-On Windows (Git Bash), test-cursor-hooks.sh, test-git-wrapper.sh, test-install-cursor.sh, test-ledger.sh, test-plan-dir.sh, test-plan-select.sh and test-sdd.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
+On Windows (Git Bash), test-cursor-hooks.sh, test-find-polluter.sh, test-git-wrapper.sh, test-install-cursor.sh, test-ledger.sh, test-plan-dir.sh, test-plan-select.sh and test-sdd.sh need real symlinks: turn on Developer Mode and run with `MSYS=winsymlinks:nativestrict`.
 
 To run them yourself: `for t in tests/*.sh; do bash "$t"; done`. The whole suite runs on Linux in about 2 minutes, and on Windows, where starting processes is slow, in several. While you work, run the tests for what you changed (the pre-commit hook picks them for each commit); the pre-push hook's run is the full-suite run before a push: don't run the whole suite by hand just before pushing.
 
@@ -63,7 +63,7 @@ Every `skills/*/SKILL.md` has one shape, so an agent finds a skill's rules, meth
 | Section | Required | Holds |
 | --- | --- | --- |
 | `# <Title>` + one line | yes | What the skill produces or does, in one sentence |
-| `## Rules` | yes | The skill's binding rules, numbered (`1.` items or `### 1.` headings), each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
+| `## Rules` | yes | The skill's binding rules, numbered (`1.` items, any text under one indented into it, or `### 1.` headings), each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
 | `## Method` | yes | How to carry it out; numbered when order matters. |
 | `## Check` | yes | How to confirm the skill was applied correctly: a gate, a pre-send check, an output format |
 | `## Red flags` | optional | One `\| Thought \| Reality \|` table (red flags, rationalizations) |

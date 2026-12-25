@@ -157,7 +157,7 @@ cd "$MAIN_ROOT"
 Then clean up the worktree (Step 6), switch off the branch (`git branch -D` refuses a checked-out branch), and force-delete it (skip this only when Step 6 left a worktree in place: that one keeps its branch until the host's exit tool removes it):
 
 ```bash
-git checkout <base-branch>
+git checkout <base-branch>   # only when the main checkout is on <feature-branch>; else leave its branch alone
 git branch -D <feature-branch>
 ```
 

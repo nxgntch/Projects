@@ -50,7 +50,7 @@ Once you're clear on requirements:
 1. Write each test first and watch it fail (test-driven-development)
 2. Implement exactly what the task specifies, until the tests pass
 3. Verify implementation works
-4. Commit your work, then confirm `git status --short` prints nothing (no edit left unstaged)
+4. Commit your work, then confirm `git status --short` lists none of your own changes (no edit left unstaged)
 5. Self-review (see below)
 6. Report back
 

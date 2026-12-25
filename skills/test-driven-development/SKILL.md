@@ -62,7 +62,7 @@ Confirm:
 
 **Test passes?** You're testing existing behavior. Fix test.
 
-**Testing behavior that already works, on purpose** (closing a coverage gap, pinning code before a refactor)? RED is a mutation: break that behavior in the code under test (one line), run the test, see it fail for that reason, then restore the code. A test you never saw fail may be unable to fail. The break must change what the code does where the test can see it: never one that leans on the environment refusing it (root can write anywhere), and never one that writes outside the test's temp dir. Several tests need a break each: one break proves only the tests it trips. Cannot run tests here? Still write each test to disk before its code, name the line you would break for each, and say the tests were never seen failing; never call the code covered until that run.
+**Testing behavior that already works, on purpose** (closing a coverage gap, pinning code before a refactor)? RED is a mutation: break that behavior in the code under test (one line), run the test, see it fail for that reason, then restore the code and see it pass. A test you never saw fail may be unable to fail. The break must change what the code does where the test can see it: never one that leans on the environment refusing it (root can write anywhere), and never one that writes outside the test's temp dir. Several tests need a break each: one break proves only the tests it trips. Cannot run tests here? Still write each test to disk before its code, name the line you would break for each, and say the tests were never seen failing; never call the code covered until that run.
 
 **Test errors?** Fix error, re-run until it fails correctly.
 
@@ -152,12 +152,8 @@ Can't check all boxes? You skipped TDD. Start over.
 | "TDD will slow me down" / "TDD is dogmatic, I'm being pragmatic" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
 | "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
 | "Existing code has no tests" | You're improving it. Add tests for existing code. |
-| Code before test | Delete code. Start over with TDD. |
 | Test passes immediately | (New code) Delete code. Start over with TDD. On code that already worked, do the mutation (Verify RED). |
-| Can't explain why test failed | Delete code. Start over with TDD. |
-| Rationalizing "just this once" | Delete code. Start over with TDD. |
-| "This is different because..." | Delete code. Start over with TDD. |
-| Any other excuse to skip test-first on new code | Delete code. Start over with TDD. |
+| Code before test; can't explain why test failed; rationalizing "just this once"; "This is different because..."; any other excuse to skip test-first on new code | Delete code. Start over with TDD. |
 
 ## Files
 

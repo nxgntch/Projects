@@ -49,7 +49,7 @@ use them too):
   ledger it as `Task <N>: Ruling: <finding> — <what you decided and why> —
   <cost if wrong>`,
   and carry it into the next task's dispatch. Never park a structural
-  failure silently. Stop only when the defect leaves every path forward a guess.
+  failure silently.
 
 Adjudicate only at the cap. Adjudicating earlier to end a loop is
 pre-judging with a different name. Every adjudication is a ledger entry —

@@ -6,7 +6,7 @@ license: MIT
 
 # Secure Coding
 
-Make all code follow security best practices, and identify potential vulnerabilities.
+Make all code, third-party API integrations included, follow security best practices, and identify potential vulnerabilities.
 
 ## Rules
 
@@ -27,8 +27,6 @@ Each area's checks. The FAIL and PASS code for rules 1–9 is in [references/pat
 10. Security is not optional. One vulnerability can compromise the entire platform. When in doubt, err on the side of caution.
 
 ## Method
-
-Activate when the code implements authentication or authorization, handles user input or file uploads, creates API endpoints, works with secrets or credentials, implements payment features, stores or transmits sensitive data, or integrates third-party APIs.
 
 1. For each area the change touches, read its section of `references/patterns.md` before writing code, and apply its rule above, using that pattern as the model; a login endpoint starts from section 4's Login Endpoint example, which covers rules 1–4 and 6–8.
 2. Dependencies (rule 9): `npm audit` checks for vulnerabilities, `npm audit fix` fixes the automatically fixable ones, `npm update` updates, `npm outdated` lists outdated packages.

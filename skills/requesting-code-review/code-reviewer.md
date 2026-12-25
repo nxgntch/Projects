@@ -74,7 +74,7 @@ git diff BASE..HEAD
 ## Review Focus
 
 Check each input class and failure mode your prompt's Review Focus lists
-deliberately; the tests do not exercise them.
+deliberately, and report each one no test would catch.
 
 ## Executor's Ledger Notes
 

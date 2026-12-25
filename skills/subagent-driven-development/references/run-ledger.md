@@ -14,8 +14,7 @@ reasons to stop are the five named below, or all tasks complete. No "Should I
 continue?" prompts, no progress summaries — they asked you to execute the plan.
 
 **Rulings, not stalls.** A running plan does not wait on a human. Conflicts,
-ambiguities, plan defects, a cap you would have asked to exceed — decide
-them. The spec is the binding authority, the plan is its argument, and your
+ambiguities, plan defects — decide them. The spec is the binding authority, the plan is its argument, and your
 judgment settles what neither answers. Record every decision in the ledger as
 `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
 going. This is every ruling's format: a `Ruling:` line anywhere in the ledger
@@ -54,9 +53,9 @@ file, not only in todos: todos are a live view; the ledger is the record.
   directory is never yours to read or write. Pass PLAN_FILE as an absolute
   path in the checkout where it was written; an uncommitted plan is not in a
   new worktree.
-- Check for this plan's ledger, the SDD ledger
-  (`.superpowers/sdd/<plan>/progress.md`, not planning-with-files'
-  `progress.md`). If its first line names your plan file, tasks with a
+- Check for this plan's ledger, the SDD ledger: `progress.md` in the directory
+  that command printed (two plans with one name get two directories; it is not
+  planning-with-files' `progress.md`). If its first line names your plan file, tasks with a
   `Task <N>: complete` line are DONE — do not redo or re-dispatch them;
   resume at the first task without one. A ledger whose first line names a
   different plan file — or a stray ledger at the old flat path

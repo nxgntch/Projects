@@ -11,9 +11,8 @@ subagent per task, no reviewer per task.
 ## Rules
 
 1. **Core principle:** The plan already did the thinking. Execute it exactly,
-prove each step with a test you watched fail and then pass, and leave a
-record that survives your own forgetting.
-
+   prove each step with a test you watched fail and then pass, and leave a
+   record that survives your own forgetting.
 2. Running rules (narration, continuous execution, rulings, the five stops): [run-ledger.md](../subagent-driven-development/references/run-ledger.md) — read it before the first task.
 3. Without a subagent tool (see the per-platform references in
    `../using-superpowers/references/`), never fabricate a dispatch; run
@@ -22,30 +21,18 @@ record that survives your own forgetting.
    one context plus one final reviewer; the brief is the spec, the ledger is
    your memory, TDD is the per-task gate, and the final reviewer is the
    second pair of eyes.
+5. Prefer projects:subagent-driven-development when your human partner
+   wants a review gate on every task, or when the plan is long enough that
+   later tasks would run on a compacted context (inline still works there,
+   the ledger makes it recoverable, but the last tasks get the least of you).
+   Stay here when they chose inline, the tasks are tightly coupled, or there
+   is no subagent tool.
+   A fully specified plan runs well inline on a mid-tier session model; only
+   the final review needs the most capable model.
 
 ## Method
 
 Run scripts by full path from the repo; paths start in this skill's dir.
-
-### Choosing inline
-
-A fully specified plan runs well inline on a mid-tier session model; the most
-capable model is needed only for the final review. Prefer
-projects:subagent-driven-development when:
-- your human partner wants a review gate on every task, or
-- the plan is long enough that later tasks would run on a compacted
-  context (inline still works there — the ledger makes it recoverable —
-  but the last tasks get the least of you).
-
-### The process
-
-1. Setup: worktree, workspace + ledger, read plan + spec, load TDD, pre-flight scan.
-2. Per task: `task-start`, read the brief, work the steps under TDD.
-3. Each `Expected:` mismatch: plan wrong → rule and ledger; code wrong → systematic-debugging; then back to step 2's work.
-4. Commit as the plan says; completion contract not met → keep working the task.
-5. Contract met → `task-done`; more tasks → step 2.
-6. All tasks done → final whole-branch review; re-grade; Critical/Important → ONE fix pass; Minor → ledger.
-7. Review clean → final message, delete this plan's workspace, use projects:finishing-a-development-branch.
 
 ### Setup
 
@@ -136,7 +123,10 @@ if they pass — appends the completion line to the ledger:
 
 `Task <N>: complete (commits <base7>..<head7>, tests: <command> → <result>)`
 
-A failing run records nothing; the task is not complete. When it records,
+A failing run records nothing; the task is not complete. It also refuses
+uncommitted changes to tracked files, and a task without a commit unless the
+ledger holds its `Task <N>: Ruling:` line. It does not catch a new file you
+never added: check `git status` first. When it records,
 mark the todo complete and take the next task.
 
 ### Final review

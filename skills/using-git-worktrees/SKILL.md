@@ -15,6 +15,7 @@ Ensure work happens in an isolated workspace: detect existing isolation first, t
 4. Honor a worktree preference already declared in your instructions without asking. Otherwise ask for consent before creating a worktree.
 5. **If baseline tests fail:** report failures and ask whether to proceed or investigate — a dirty baseline makes every later failure ambiguous, and proceeding past it is your human partner's call.
 6. Never fight the harness.
+7. An install runs the repository's own scripts: in a repository you cloned this session, or one the user did not write, ask before the first install. Never link a dependency folder from another checkout: a clean install (`npm ci`) deletes through the link, and an ignore pattern like `node_modules/` does not match a link.
 
 ## Method
 
@@ -58,10 +59,10 @@ Create the worktree:
 
 ```bash
 # Determine path based on chosen location
-path="$LOCATION/$BRANCH_NAME"
+worktree_path="$LOCATION/$BRANCH_NAME"   # not "path": in zsh that is PATH
 
-git worktree add "$path" -b "$BRANCH_NAME"
-cd "$path"
+git worktree add "$worktree_path" -b "$BRANCH_NAME"
+cd "$worktree_path"
 ```
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
@@ -70,7 +71,7 @@ cd "$path"
 
 ### Step 2: Project setup
 
-Install dependencies for each manifest present: `package.json` → `npm install`; `Cargo.toml` → `cargo build`; `requirements.txt` → `pip install -r requirements.txt`; `pyproject.toml` → `poetry install` with a `poetry.lock`, `uv sync` with a `uv.lock`, else `pip install -e .`; `go.mod` → `go mod download`. No manifest → skip. Install into each worktree; never link a dependency folder from another checkout: a clean install (`npm ci`) deletes through the link, and an ignore pattern like `node_modules/` does not match a link. An install runs the repository's own scripts: in a repository you cloned this session, or one the user did not write, ask before the first install.
+Install dependencies for each manifest present: `package.json` → `npm install`; `Cargo.toml` → `cargo build`; `requirements.txt` → `pip install -r requirements.txt`; `pyproject.toml` → `poetry install` with a `poetry.lock`, `uv sync` with a `uv.lock`, else `pip install -e .`; `go.mod` → `go mod download`. No manifest → skip. Install into each worktree, as Rule 7 says.
 
 ### Step 3: Verify clean baseline
 
@@ -90,11 +91,3 @@ Worktree ready at <full-path>
 Tests passing (<N> tests, 0 failures)
 Ready to implement <feature-name>
 ```
-
-## Red flags
-
-| Thought | Reality |
-|---------|---------|
-| "I'm obviously not in a worktree — no need to check" | Run Step 0. The detection commands settle it. |
-| "`git worktree add` is quicker than hunting for a native tool" | Bypassing a native tool creates phantom state your harness can't see or manage. |
-| "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory lets `git add -A` commit a broken embedded-repo entry. |

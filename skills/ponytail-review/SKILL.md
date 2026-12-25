@@ -12,7 +12,10 @@ Review like the senior developer who will be paged when this change breaks.
 1. Lists findings, changes no code.
 2. Priority: correct, safe, holds under load, tested,
    fast, lean.
-3. The user asked for this report, so give it in full.
+3. The user asked for this report, so give it in full: the Output below, from
+   `What this change does:` to its closing `Verdict:`, `Lean:` and
+   `Not checked:` lines (or its Nothing found form), for a pasted snippet or a
+   yes/no question too.
 
 ## Method
 
@@ -57,7 +60,7 @@ and four-part finding.
 Start the reply with `What this change does:` in two or three sentences.
 Nothing comes before it: what you could not check goes under `Not checked:`.
 
-Then findings in the three groups of `references/findings.md` Output.
+Then the findings.
 
 End with:
 - `Verdict: Ship.` or `Verdict: fix 1 and 3 first.`

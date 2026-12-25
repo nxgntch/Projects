@@ -80,12 +80,6 @@ Silently check for `.ai-style-rules.md` at the project root: absent, run Branch 
 
 When `.ai-style-rules.md` is in context (loaded through `CLAUDE.md`), every code-writing task opens with a compliance declaration in the reasoning naming the exemplar being followed and the DONTs being avoided.
 
-### Examples
-
-1. **First-time onboarding.** "Help me onboard AI to this older codebase without changing its style." Run Branch A: measure scale, scan the 4 dimensions, grill conflicts, generate `.ai-style-rules.md`, offer hook strength (soft or none).
-2. **Incremental update after team changes.** "We added a new module; keep existing style rules intact." Run Branch B: compare Git deltas to the recorded rules, grill any new conflicts, append the evolution log without overwriting.
-3. **Enforcing DONTs via CLAUDE.md.** "Make sure all new code stays consistent with the project's rules." With the soft hook installed, `.ai-style-rules.md` loads every session, and every code-writing task opens with the compliance declaration, reusing exemplar patterns and avoiding DONTs.
-
 Related skills: init initializes a new `CLAUDE.md` with codebase documentation; code-review reviews diffs for correctness and style issues; simplify reviews code for reuse and simplification opportunities.
 
 ## Check

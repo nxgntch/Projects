@@ -67,7 +67,7 @@ For recursive or hyperparameter work:
 - compare against the prior accepted winner, not only the previous run;
 - keep a holdout or replay check; a known replay check is regression evidence, not an independent generalization check, so also keep independent acceptance cases where feasible, with their answers hidden from the search;
 - once acceptance feedback informs further tuning, those cases become development evidence: get fresh independent cases for final acceptance;
-- stop when improvement is within noise, correctness or another hard constraint fails, cost exceeds the budget, or the search starts changing more variables than it can explain; keep the prior accepted winner and report the gap;
+- stop when improvement is within noise, the accepted winner fails correctness or another hard constraint, cost exceeds the budget, or the search starts changing more variables than it can explain; keep the last winner that passes every hard constraint and report the gap;
 - stop optional search once the requested goal is met.
 
 Use phrases like "best measured safe variant" instead of "global optimum" unless the search space was actually exhaustive. With no independent cases, say so instead of claiming independent acceptance.

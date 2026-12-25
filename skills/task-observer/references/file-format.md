@@ -47,7 +47,7 @@ section or rule; for new skills, scope and key components.]
 - `parked` means decided, not pending: sound but blocked on an outside precondition, out of the queue, never archived; `parked_until:` names a result that can actually occur.
 - `reference:` is a durable path a fresh session can open: save session-local evidence into the workspace first.
 - `open-source` is client-agnostic method; `internal` holds user, client or project specifics. Default to open-source with specifics stripped; when unsure that stripping is enough, internal. An open-source Principle is fully generalised, with no client names, domains or traceable details.
-- To change an entry, re-read that one file and edit only the fields you mean to change (`status`, `parked_until`, `resolved`, `resolution`; a review's exceptions are in `references/review.md`, Constraints). Resolving always sets `resolved:`: archival takes only entries resolved before today. Cite entries by id, never by line number.
+- To change an entry, re-read that one file and edit only the fields you mean to change (`status`, `parked_until`, `resolved`, `resolution`; the exceptions are the Restatement check below and, in a review, `references/review.md`, Constraints). Resolving always sets `resolved:`: archival takes only entries resolved before today. Cite entries by id, never by line number.
 - A scan's `NOTE: duplicate id NNNN` means two clones issued that id (it shows once their branches merge). Keep the entry the default branch already held. Pipe the other through `new-observation.sh <its slug> -` with `id:` blank, remove its old file (`git rm` in a clone), and add one line to the new entry's body: `Renumbered from NNNN, which <the kept file> holds.`
 
 ## Where the files live
