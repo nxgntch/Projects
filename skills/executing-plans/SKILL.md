@@ -124,8 +124,9 @@ if they pass — appends the completion line to the ledger:
 `Task <N>: complete (commits <base7>..<head7>, tests: <command> → <result>)`
 
 A failing run records nothing; the task is not complete. It also refuses
-uncommitted changes, and a task without a commit unless the ledger holds its
-`Task <N>: Ruling:` line. When it records,
+uncommitted changes to tracked files, and a task without a commit unless the
+ledger holds its `Task <N>: Ruling:` line. It does not catch a new file you
+never added: check `git status` first. When it records,
 mark the todo complete and take the next task.
 
 ### Final review

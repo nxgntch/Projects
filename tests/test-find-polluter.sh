@@ -35,4 +35,10 @@ cd "$TMP/fails"
 PATH="$TMP/fails/bin:$PATH" exits 2 bash "$SCRIPT" polluted '*.test.ts'
 has "$out" "proves nothing"
 lacks "$out" "all tests clean"
+# Some runs fail: the answer counts them and does not call every test clean.
+touch "$TMP/fails/b.test.ts"
+printf '#!/bin/sh\n[ "$2" = ./b.test.ts ]\n' > "$TMP/fails/bin/npm"
+PATH="$TMP/fails/bin:$PATH" exits 0 bash "$SCRIPT" polluted '*.test.ts'
+has "$out" "1 of 2 test runs failed"
+lacks "$out" "all tests clean"
 echo PASS

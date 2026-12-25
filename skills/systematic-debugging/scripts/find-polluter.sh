@@ -44,14 +44,14 @@ fi
 [ -f package.json ] && command -v npm >/dev/null || { echo "Run from the npm project root (package.json, npm on PATH)" >&2; exit 2; }
 
 COUNT=0
-PASSED=0
+FAILED=0
 while IFS= read -r TEST_FILE; do
   COUNT=$((COUNT + 1))
 
   echo "[$COUNT/$TOTAL] Testing: $TEST_FILE"
 
   # Run the test
-  if npm test "$TEST_FILE" > /dev/null 2>&1 < /dev/null; then PASSED=1; fi
+  npm test "$TEST_FILE" > /dev/null 2>&1 < /dev/null || FAILED=$((FAILED + 1))
 
   # Check if pollution appeared
   if [ -e "$POLLUTION_CHECK" ]; then
@@ -73,6 +73,7 @@ $TEST_FILES
 EOF
 
 echo ""
-[ "$PASSED" -eq 1 ] || { echo "No test run passed, so this result proves nothing. Run npm test on one of these files to see why." >&2; exit 2; }
+[ "$FAILED" -lt "$COUNT" ] || { echo "No test run passed, so this result proves nothing. Run npm test on one of these files to see why." >&2; exit 2; }
+[ "$FAILED" -eq 0 ] || { echo "No polluter found, but $FAILED of $COUNT test runs failed, and a failed run may stop before the part that pollutes."; exit 0; }
 echo "✅ No polluter found - all tests clean!"
 exit 0

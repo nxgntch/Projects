@@ -205,7 +205,7 @@ skill_fx 'Use `a. B` here, e.g. the c one, vs. React, e.g. Git, i.e. Node, etc. 
 for intro in 'One. Two.' 'One?  Two.' "$(printf 'One.\n\nTwo.')"; do
   skill_fx "$intro" r; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted intro: $intro"
 done
-for rule in 'Use for x.' 'Activate when x.' 'Choose this skill when x.' '**Overview:** x' "$(printf 'r\n\n### When to use\n\nx')"; do
+for rule in 'Use for x.' 'Activate when x.' 'Apply when x.' 'Invoke this skill when x.' 'Choose this skill when x.' '**Overview:** x' "$(printf 'r\n\n### When to use\n\nx')"; do
   skill_fx P. "$rule"; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted when-to-use rule: $rule"
 done
 # Text that belongs to a numbered rule is indented into it, or it ends the list and reads as no rule at all.
