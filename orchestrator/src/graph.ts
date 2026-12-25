@@ -64,8 +64,8 @@ export interface Deps {
   implement(input: { plan: Plan; task: Task; notes?: string | null; fix?: boolean }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[]; constraints: string; notes: string | null }): Promise<string>;
-  /** `base` is the commit the run started from; the review sees every change since. `reply` is what the last fix round said about the findings, including any it declined. */
-  review(input: { plan: Plan; base: string; reply?: string | null }): Promise<Review>;
+  /** `base` is the commit the run started from; the review sees every change since. `reply` is what the last fix round said about the findings, including any it declined; `friction` is what the run met on the way. */
+  review(input: { plan: Plan; base: string; reply?: string | null; friction?: string[] }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
   shell(command: string, seconds?: number): Promise<{ ok: boolean; output: string }>;
   /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
@@ -296,7 +296,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("review", async (s) => {
       const plan = planOf(s);
-      const review = await deps.review({ plan, base: s.base, reply: s.reply });
+      const review = await deps.review({ plan, base: s.base, reply: s.reply, friction: s.friction });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
       const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
       const serious = review.findings.filter((f) => f.severity !== "minor");
