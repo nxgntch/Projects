@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # .githooks/pre-push, the repo's one test gate: it passes when every test passes, fails and prints the
-# output of any test that fails, and refuses to run over uncommitted changes. Alongside the tests a stand-in claude reviews the commits
+# output of any test that fails, and refuses to run over uncommitted changes (unless the push only deletes). Alongside the tests a stand-in claude reviews the commits
 # the remote lacks (a new branch: against origin/<plugin.branch>): a BLOCK verdict or no VERDICT line stops the push and leaves the review in the git dir's pre-push-review.md; no claude, a failing one or no change skips the review; a failing test stops it.
 # The review runs on config review's small or large model by the whole branch's size (largePaths always large); the saved review starts with a header (Branch, Base, Head, Mode, Size, Model).
 # After a BLOCK, a push that only adds commits on the same branch and base re-reviews those (.githooks/re-review.md) with the earlier review; anything else is a full review.
@@ -70,7 +70,16 @@ has "$out" "check out the branch you push"
 # A branch the remote already has: only the new commits are reviewed.
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1)
 has "$out" "Base: $other"; lacks "$out" "also fine"
-printf '(delete) %s refs/heads/x %s\n' "$zero" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null
+# A push that only deletes branches checks nothing, whatever the working tree holds; one that also updates a branch runs the tests.
+echo 'touch "$TMP/tested"' > tests/t.sh; rm -f "$TMP/reviewing"
+out=$(printf '(delete) %s refs/heads/x %s\n(delete) %s refs/heads/w %s\n' "$zero" "$other" "$zero" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1) || fail "a push that only deletes was refused: $out"
+[ "$out" = "pre-push: only deletes; nothing to check." ] && [ ! -e "$TMP/tested" ] && [ ! -e "$TMP/reviewing" ] || fail "a push that only deletes ran the checks: $out"
+git add -A; git commit -qm t; del="(delete) $zero refs/heads/x $other" up="$(git rev-parse HEAD) refs/heads/w $(git rev-parse HEAD~1)"
+# Whichever comes first, and with a source typed with spaces, which git passes on as typed: a zero id inside it is no delete.
+for l in "$del"$'\n'"refs/heads/w $up" "refs/heads/w $up"$'\n'"$del" "HEAD^{/!-a $zero b} $up"; do
+  rm -f "$TMP/tested"; out=$(printf '%s\n' "$l" | bash "$ROOT/.githooks/pre-push" 2>&1) || fail "a push that updates a branch failed: $l: $out"
+  [ -e "$TMP/tested" ] || fail "a push that updates a branch ran no test: $l"
+done; git reset -q --hard HEAD~1
 # New work on the last push of a branch the remote deleted (its pull request merged or closed) is refused, since moving
 # it onto the default branch later needs a force-push; the merge need not be fetched yet, as git push never fetches.
 b=$(get plugin.branch); main=$(git rev-parse "origin/$b"); git update-ref refs/remotes/origin/y HEAD~1

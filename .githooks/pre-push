@@ -2,14 +2,17 @@
 # Run every check and, alongside them, a Claude review before a push; a PR starts from a push, so this covers PRs too.
 prompt=$(cd "$(dirname "$0")" && pwd)/review.md
 cd "$(git rev-parse --show-toplevel)"
-[ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
 # git sends one line per pushed ref ("<local ref> <local sha> <remote ref> <remote sha>"); the checks run on HEAD, so any other commit is refused.
 # A remote sha already in HEAD's history is where the review starts: only the commits the remote lacks are reviewed.
-NEW= PUSHED=; [ -t 0 ] || while read -r _ sha rref rsha; do
+NEW= PUSHED= refs=; [ -t 0 ] || while IFS= read -r l; do
+  rsha=${l##* }; l=${l% *}; rref=${l##* }; l=${l% *}; sha=${l##* }   # from the end: the local ref comes as typed and can hold spaces
+  [ "$sha" = 0000000000000000000000000000000000000000 ] && refs=${refs:-deletes} || refs=updates
   [ "${rsha:-0}" != 0000000000000000000000000000000000000000 ] || case $rref in refs/heads/*) NEW=${rref#refs/heads/} ;; esac
   [ "${rsha:-0}" = 0000000000000000000000000000000000000000 ] || ! git merge-base --is-ancestor "${rsha:-0}" HEAD 2>/dev/null || PUSHED=$rsha
   case "$(git rev-parse -q --verify "$sha^{commit}" 2>/dev/null || echo "$sha")" in "$(git rev-parse HEAD)"|0000000000000000000000000000000000000000) ;; *) echo "pre-push: check out the branch you push; the checks run on HEAD."; exit 1 ;; esac
 done
+[ "$refs" != deletes ] || { echo "pre-push: only deletes; nothing to check."; exit 0; }
+[ -z "$(git status --porcelain)" ] || { echo "pre-push: commit, stash or remove your changes first (untracked files too); the checks run on the working tree."; exit 1; }
 # The review runs on the pusher's own Claude Code login, so it needs no secret; without one, the tests are the gate.
 # Hooks off: a plugin's session-start plan or stop block would otherwise replace the review's reply and its VERDICT line.
 # config review.excludePaths (generated files): named in the review, never shown, and no doc to check.

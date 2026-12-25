@@ -43,10 +43,27 @@ sed 's/"runAllFor": \[/"runAllFor": ["config\/config.json", /' config/config.jso
 printf 'import subprocess\nopen("config/config.json", "a").write("\\n")\nsubprocess.run(["git", "add", "config/config.json"])\n' > scripts/sync-config.py
 git add -A; git commit -qm raise --no-verify; echo 6 > src/b.sh; git add -A; run
 ran names-a && fail "the version raise alone ran every test: $out"; git commit -qm one --no-verify
+# Nor do the files the raise writes select the tests that name them; the commit's own files still do.
+echo '# config.json' >> tests/test-names-a.sh; echo '# src/b.sh' >> tests/test-inner.sh; echo 'touch "$TMP/ran-inner"' >> tests/test-inner.sh; git add -A; git commit -qm names --no-verify
+echo 7 > src/b.sh; git add -A; run; ran inner || fail "the commit's own file selected no test: $out"
+ran names-a && fail "a file only the raise staged selected a test that names it: $out"; git commit -qm two --no-verify
 echo ' ' >> config/config.json; git add -A; run; ran names-a || fail "a staged config change did not run every test"
-git commit -qm cfg --no-verify; git checkout -q HEAD~4 -- scripts/sync-config.py; git commit -qm restore --no-verify
+git commit -qm cfg --no-verify; git checkout -q HEAD~6 -- scripts/sync-config.py; git commit -qm restore --no-verify
+# A failed check leaves the raise staged: the retry still picks only the commit's own files; an edit beside the version counts.
+python3 -I -c 'import json; p = "config/config.json"; c = json.load(open(p)); c["version"] = "1.0.0"; json.dump(c, open(p, "w"), indent=1)'
+printf 'import subprocess\np = "config/config.json"; s = open(p).read().replace(chr(34) + "1.0.0" + chr(34), chr(34) + "1.0.1" + chr(34)); open(p, "w").write(s)\nsubprocess.run(["git", "add", p])\n' > scripts/sync-config.py
+git add -A; git commit -qm retry --no-verify; echo 8 > src/b.sh; git add -A; echo 'exit 1' >> tests/test-always.sh; exits 1 bash "$ROOT/.githooks/pre-commit"
+git diff --cached --name-only | grep -qx config/config.json || fail "the raise is not staged: the retry below proves nothing"
+git checkout -q tests/test-always.sh; run; { ran inner && ! ran names-a; } || ! git diff -I x --numstat >/dev/null 2>&1 || fail "a retry after a failed check ran the tests the raise alone names: $out"
+sed 's/"always"/"extra": 1, "always"/' config/config.json > c.json && mv c.json config/config.json; git add -A; run; ran names-a || fail "a config edit staged beside the raise did not run every test"
+git commit -qm retried --no-verify; sed 's/"1.0.1"/"1.0.2"/' config/config.json > c.json && mv c.json config/config.json; git add -A; run; ran always || fail "a commit of the version alone ran no check"
+git commit -qm version --no-verify
+# Only the raise's own line in the files it writes is skipped: a line that holds more, or a version line in another file, counts.
+sed 's/"version": "1.0.2"/&, "more": 1/' config/config.json > c.json && mv c.json config/config.json; git add -A; run; ran names-a || fail "an edit on the version line itself did not run every test"
+git commit -qm more --no-verify; echo ' "version": "1.0",' >> src/b.sh; git add -A; run; ran inner || fail "a version line in another file selected no test: $out"
+git commit -qm elsewhere --no-verify
 # A raise rewrites graphed config files: a graph current before it is refreshed (no model step) and staged with it; a
-# graph already stale stays for the push check.
+# graph already stale stays for the refresh after the merge.
 printf 'print("raised plugin.version to 1.0.1")\n' > scripts/sync-config.py
 printf 'import os, sys\nif sys.argv[1] == "status": sys.exit(int(os.environ.get("STALE", "0")) or os.path.exists(".stops"))\nos.makedirs("graphify-out", exist_ok=True)\nopen("graphify-out/graph.json", "a").write("refreshed\\n")\nif os.environ.get("STOPS"): open(".stops", "w")\n' > scripts/refresh-graph.py
 echo 3 > src/b.sh; git add -A; run
@@ -61,6 +78,8 @@ has "$out" "refresh the code graph by hand"
 git commit -qm stops --no-verify; rm scripts/refresh-graph.py
 # run_tests keeps its own variables: the caller's t survives.
 t=keep; . "$ROOT/.githooks/run-tests.sh"; run_tests x y tests/test-always.sh; [ "$t" = keep ] || fail "run_tests overwrote the caller's t"
+# A passing test's NOTE lines are shown, the rest of its output is not.
+printf 'echo quiet; echo "NOTE: look here"\n' > "$TMP/note.sh"; out=$(. "$ROOT/.githooks/run-tests.sh"; run_tests x y "$TMP/note.sh"); [ "$out" = "NOTE: look here" ] || fail "a passing test's note was lost, or more was printed: $out"
 # run_tests removes its temp folder when it is stopped, not only when it finishes.
 d=$(mktemp -d "$TMP/XXXXXX"); printf 'echo $$ > "$TMP/slow.pid"; sleep 5\n' > "$TMP/slow.sh"
 ( export TMPDIR="$d"; . "$ROOT/.githooks/run-tests.sh"; run_tests x y "$TMP/slow.sh" ) & p=$!
