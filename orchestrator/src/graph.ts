@@ -116,6 +116,10 @@ const head = (s: string) => (s.length > settings.frictionChars ? `${s.slice(0, s
 /** A test file or a test runner's own settings, by folder or name, so the test-first check stashes everything else. */
 const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|(^|\/)(conftest\.py|pytest\.ini|\.mocharc\.\w+|(vitest|jest|playwright)\.config\.\w+)$/;
 
+/** Files that can hold a test runner's settings beside what a task adds. */
+const SHARED = /(^|\/)(package\.json|tsconfig[^/]*\.json|pyproject\.toml|setup\.cfg|tox\.ini)$/;
+/** Lock files and docs: no check tests them on their own. */
+const PASSIVE = /(\.lock|(^|\/)package-lock\.json|(^|\/)pnpm-lock\.yaml|\.md)$/;
 /** Nothing but blank and comment lines. */
 const noCode = (python: string) => !/^\s*[^\s#]/m.test(python);
 /** An `__init__.py` that holds no code, and held none before the task: the check may need it to start, and there is nothing in it to test. */
@@ -251,7 +255,6 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       if (task.red) {
         // test-driven-development as code: with the task's non-test changes stashed, its check must fail. The run's own spec, plan and design files are not the task's code.
         // Files the check only needs to start stay in place: without them it fails whatever the code does.
-        // shortcut: a setting in a shared file (pyproject.toml, package.json) is stashed with it; tell the two apart if a run accepts wrong code over one.
         const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
         if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
         const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
@@ -259,14 +262,21 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         for (const f of new Set(listed.output.split("\0"))) if (f && !TEST.test(f) && !own.some((d) => f.startsWith(d)) && !(await marker(deps, f))) code.push(f);
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
-          const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
-          if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
-          const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
-          await restore();
-          if (without.ok) {
+          const passesWithout = async (files: string[]) => {
+            const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${files.map(quote).join(" ")}`);
+            if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
+            const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
+            await restore();
+            return without.ok;
+          };
+          if (await passesWithout(code)) {
             const why = `\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change.`;
             return failed(`${why} Make it fail without the change, then pass with it.`, `"${task.title}": ${why}`);
           }
+          // It may have failed only for want of a setting to start with. Noted for the review, not failed: the file may as well hold what the task adds.
+          const shared = code.filter((f) => SHARED.test(f)), rest = code.filter((f) => !SHARED.test(f) && !PASSIVE.test(f));
+          if (shared.length && rest.length && (await passesWithout(rest)))
+            friction.push(tag("implement", `"${task.title}": \`${task.verify}\` still passes without the change to ${rest.join(", ")} while the change to ${shared.join(", ")} stays: either that is where the task's behaviour is, or the check does not test ${rest.join(", ")}`));
         }
       }
       // Thrown, so a resume after switching back commits here: a person who switched branches during a stop must not get the run's commits.

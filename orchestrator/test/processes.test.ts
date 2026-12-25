@@ -438,6 +438,41 @@ test.concurrent("a red task's comment in an empty __init__.py is not code to tes
   expect(values.outcome).toBe("done");
 });
 
+// With pyproject.toml's change stashed too, the check fails because it cannot start, which says nothing about app.py.
+test.concurrent("a red task whose check passes once a shared settings file stays is noted for the review", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "test -f pyproject.toml");
+    writeFileSync(join(root, "pyproject.toml"), "[tool.pytest.ini_options]\n");
+    writeFileSync(join(root, "app.py"), "wrong\n");
+  });
+  expect(values.outcome).toBe("done");
+  expect(values.friction.join("\n")).toContain("`sh tests/check.sh` still passes without the change to app.py while the change to pyproject.toml stays");
+  expect(git("show --name-only --format= HEAD").trim().split("\n")).toEqual(expect.arrayContaining(["app.py", "pyproject.toml", "tests/check.sh"]));
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a red task whose check needs its code as well as the settings file gets no note", async () => {
+  const { values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "test -f pyproject.toml && test -f app.py");
+    writeFileSync(join(root, "pyproject.toml"), "");
+    writeFileSync(join(root, "app.py"), "right\n");
+  });
+  expect(values.outcome).toBe("done");
+  expect(values.friction).toEqual([]);
+});
+
+test.concurrent("a settings file changed with only its lock file and a doc costs no third check", async () => {
+  const { calls, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "test -f package.json");
+    for (const f of ["package.json", "package-lock.json", "uv.lock", "README.md"]) writeFileSync(join(root, f), "x\n");
+  });
+  expect(values.friction).toEqual([]);
+  expect(calls.filter((c) => c === "sh tests/check.sh")).toHaveLength(2);
+});
+
 test.concurrent("a red task may delete an __init__.py", async () => {
   const { git, values } = await testFirstRun(true, (root) => {
     mkdirSync(join(root, "pkg"));
