@@ -218,7 +218,7 @@ test("file tools refuse a path that a symlink inside the workspace points outsid
 
 const validPlan = { title: "T", markdown: "m", constraints: "", tasks: [{ title: "t", brief: "b", verify: "true", red: false }] };
 /** A fake `claude` on PATH: refuses the first `refusals` calls the way the safety filter does, then answers `answer`; `prompt` is the last one it got. */
-function fakeClaude(refusals: number, answer: unknown = validPlan) {
+function fakeClaude(refusals: number, answer: unknown = validPlan, root = tmpdir()) {
   const bin = mkdtempSync(join(tmpdir(), "bin-"));
   const refused = { is_error: true, stop_reason: "refusal", result: "API Error: safeguards flagged this message", usage: {} };
   const ok = { is_error: false, stop_reason: "end_turn", result: "", structured_output: answer, usage: {}, total_cost_usd: 0 };
@@ -231,7 +231,7 @@ function fakeClaude(refusals: number, answer: unknown = validPlan) {
   const calls = () => readFileSync(join(bin, "claude.calls"), "utf8").trim().split("\n").length;
   const prompt = () => readFileSync(join(bin, "claude.prompt"), "utf8");
   const args = () => readFileSync(join(bin, "claude.args"), "utf8");
-  return { deps: modelDeps({ root: tmpdir(), model: "claude-code:any", approve: async () => false }), calls, prompt, args };
+  return { deps: modelDeps({ root, model: "claude-code:any", approve: async () => false }), calls, prompt, args };
 }
 
 test("a fix step's system prompt carries receiving-code-review", async () => {
@@ -395,6 +395,11 @@ test("claude-code steps get no shell, and edits only when the step changes files
   const edit = claudeCodeArgs("sonnet", "implement", true);
   expect(edit).toEqual(expect.arrayContaining(["--tools", [...settings.claudeCodeTools.read, ...settings.claudeCodeTools.edit].join(","), "--permission-mode", "acceptEdits"]));
   expect(edit).not.toContain("--json-schema");
+});
+
+test("a step that changes no files is told so, so it does not try the change and report its missing tools", () => {
+  const told = (step: Step, edits: boolean) => claudeCodeArgs("sonnet", step, edits).join("\n").includes("This step only reads and answers");
+  expect([told("brainstorm", false), told("plan", false), told("implement", true)]).toEqual([true, true, false]);
 });
 
 test("claude-code steps run with every hook off, so no plugin's session-start text reaches them", () => {
@@ -583,6 +588,27 @@ test("the first debug call sees what implement reported", async () => {
   });
   await toApprovedPlan();
   expect(seen[0]).toEqual(["changed a.ts"]);
+});
+
+test("the first brainstorm round gets the project's top-level files and folders and is asked for the documented test command", async () => {
+  const root = mkdtempSync(join(tmpdir(), "top-level-"));
+  const git = gitIn(root);
+  git("init -q");
+  mkdirSync(join(root, "src"));
+  for (const f of ["README.md", "src/deep.py"]) writeFileSync(join(root, f), "x");
+  git("add -A");
+  git("commit -q -m project");
+  try {
+    const { deps, prompt, args } = fakeClaude(0, { question: null, topic: "T", spec: "s", notes: null, design: null }, root);
+    await deps.brainstorm({ request: "r", answers: [], feedback: null, notes: null });
+    expect(prompt()).toContain("Top level of the project:\nREADME.md\nsrc\n");
+    expect(prompt()).not.toContain("deep.py");
+    expect(args()).toContain("the test command word for word");
+    await deps.brainstorm({ request: "r", answers: [], feedback: null, notes: "uses unittest" });
+    expect(prompt()).not.toContain("Top level of the project");
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 test("plan and implement get brainstorm's notes", async () => {

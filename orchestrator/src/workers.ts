@@ -9,14 +9,16 @@ const Brainstorm = z.object({
   question: z.string().nullable().describe("Your one next question for the user; null once the spec is ready"),
   topic: z.string().nullable().describe("A few words naming the spec, once it is ready"),
   spec: z.string().nullable().describe("The full design spec in markdown, once the answers settle the design"),
-  notes: z.string().nullable().describe("All project facts you know so far that a later round needs (files, conventions): your earlier notes plus anything new. The next round gets these instead of re-reading. Null if you have none"),
+  notes: z.string().nullable().describe("All project facts you know so far that a later round or step needs: your earlier notes plus anything new. Name the files, the conventions, and the test command word for word with the file that documents it (a README, package.json scripts, a Makefile), or that none does. The later ones get these notes instead of re-reading. Null if you have none"),
   design: z.string().nullable().describe("Once the spec is ready and it changes how a UI looks or behaves: product type, industry and style keywords for a design-system search; else null. The orchestrator runs the search and links the result; do not write the link yourself."),
 });
 
-const system = (step: Step) =>
+const system = (step: Step, edits: boolean) =>
   "You are one step of an orchestrated workflow. The orchestrator asks the user, gets approvals, saves specs " +
   "and plans, and runs each task's verify command; skip instructions below about host tools, slash commands, " +
-  `subagents, or files you are not asked to produce.\n\n${skillPrompt(step)}`;
+  "subagents, or files you are not asked to produce. " +
+  (edits ? "" : "This step only reads and answers: later steps change the files, so do not try to and do not ask for the tools. ") +
+  `\n\n${skillPrompt(step)}`;
 
 const sum = (xs: (number | undefined)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
 
@@ -43,7 +45,7 @@ function langchain(model: string, root: string, approve: (command: string) => Pr
   const once: AskOnce = async (step, edits, prompt, schema) => {
     const tools = edits ? all : readOnly;
     const messages = [{ role: "user", content: prompt }];
-    const agent = createAgent({ model, tools, systemPrompt: system(step), ...(schema && { responseFormat: schema }) });
+    const agent = createAgent({ model, tools, systemPrompt: system(step, edits), ...(schema && { responseFormat: schema }) });
     const r = (await agent.invoke({ messages }, { recursionLimit: settings.recursionLimit })) as unknown as Run;
     const used = r.messages.map((m) => m.usage_metadata);
     console.error(usage(step, sum(used.map((u) => u?.input_tokens)), sum(used.map((u) => u?.output_tokens))));
@@ -66,7 +68,7 @@ export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema
   // Claude Code already protects .git and .husky; a custom hooks folder is denied here (Edit covers Write; // is an absolute path).
   const deny = edits && hooks ? { permissions: { deny: [`Edit(//${rulePath(hooks)}/**)`] } } : {};
   const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true, ...deny }), "--model", model];
-  args.push("--append-system-prompt", system(step), "--tools", tools(edits).join(","));
+  args.push("--append-system-prompt", system(step, edits), "--tools", tools(edits).join(","));
   if (edits) args.push("--permission-mode", "acceptEdits");
   if (schema) args.push("--json-schema", JSON.stringify(z.toJSONSchema(schema, { target: "draft-7" })));
   return args;
@@ -129,17 +131,21 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
   return {
     root,
     shell: (command, seconds) => shell(root, command, seconds),
-    brainstorm: ({ request, answers, feedback, notes, last }) =>
-      ask(
+    brainstorm: async ({ request, answers, feedback, notes, last }) => {
+      // Named here, not left to a search: asked in words alone, the step wrote "no README" without looking for one.
+      const top = notes ? null : await shell(root, "git ls-tree --name-only HEAD");
+      return ask(
         "brainstorm",
         false,
         `Request: ${request}\n\n` +
+          (top?.ok && top.output ? `Top level of the project:\n${top.output}\nBefore you answer, open the files there that may document the test command (a README, package.json, a Makefile) and find the existing tests.\n\n` : "") +
           answers.map((a) => `Q: ${a.question}\nA: ${a.answer}`).join("\n\n") +
           (last ? `\n\nYour last spec:\n${last}` : "") +
           (feedback ? `\n\nThe user wants this changed in your last spec: ${feedback}` : "") +
           (notes ? `\n\nYour notes from earlier rounds; don't re-read what they cover:\n${notes}` : ""),
         Brainstorm,
-      ),
+      );
+    },
     plan: ({ spec, feedback, notes, last }) =>
       ask("plan", false, `Spec:\n${spec}` + (last ? `\n\nYour last plan:\n${last}` : "") + (feedback ? `\n\nThe user wants this changed in your last plan: ${feedback}` : "") + facts(notes), Plan),
     implement: ({ plan, task, notes, fix }) =>
