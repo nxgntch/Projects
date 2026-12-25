@@ -191,6 +191,8 @@ for d in sys.argv[2:]:
 PY
 }
 skill_format skills/*/ || exit 1
+# A skill's commands also run in zsh (macOS), where the variable "path" is PATH: setting it loses every command after it.
+hit=$(grep -rnE --include='*.md' '^[[:space:]]*(export |local )?path=' skills/) && fail "a skill command sets \$path, which is PATH in zsh: name it otherwise: $hit"
 # Descriptions YAML would silently change or break are refused.
 fx=$TMP
 for desc in 'Use when x #y' '[Use when x]' '"Use when x' "'Use when x'"; do
