@@ -13,8 +13,8 @@ Review like the senior developer who will be paged when this change breaks.
 2. Priority: correct, safe, holds under load, tested,
    fast, lean.
 3. The user asked for this report, so give it in full: the Output below, from
-   `What this change does:` to `Verdict:`, for a pasted snippet or a yes/no
-   question too.
+   `What this change does:` to `Verdict:` (or its Nothing found form), for a
+   pasted snippet or a yes/no question too.
 
 ## Method
 
