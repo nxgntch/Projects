@@ -949,6 +949,17 @@ test("the debug prompt carries the plan's Global Constraints and brainstorm's no
   }
 });
 
+test("the debug prompt says nobody answers a question, and to add a file the check needs to start", async () => {
+  try {
+    const { deps, prompt } = fakeClaude(0);
+    await deps.debug({ task: validPlan.tasks[0]!, failure: "boom", tried: [], constraints: "only a.py changes", notes: null });
+    expect(prompt()).toContain("Nobody answers a question from this step");
+    expect(prompt()).toContain("cannot start without a file the task or the constraints leave out");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test("debug gets the plan's constraints and notes from the run", async () => {
   const seen: unknown[] = [];
   let first = true;

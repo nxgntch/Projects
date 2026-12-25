@@ -154,7 +154,8 @@ export function modelDeps(opts: { root: string; model: string; approve: (command
       ask(
         "debug",
         true,
-        `Global Constraints:\n${constraints}\n\nTask: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}` +
+        `Global Constraints:\n${constraints}\n\nTask: ${task.title}\n${task.brief}\n\n\`${task.verify}\` fails:\n${failure}\n\n` +
+          "Nobody answers a question from this step: its check runs again next, and the run stops if it keeps failing. If the check cannot start without a file the task or the constraints leave out (a package marker, a test config), add the smallest such file and say so in your reply." +
           (tried.length ? `\n\nEarlier attempts that did not fix it:\n${tried.map((t, i) => `${i + 1}. ${t}`).join("\n")}` : "") +
           facts(notes),
       ),
