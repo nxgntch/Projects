@@ -101,7 +101,7 @@ test("asks, waits for both approvals, runs and checks every task, and ends on an
 test("stops, never reviewing, when a task's check keeps failing", async () => {
   const { calls, toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
   expect(await toApprovedPlan()).toBeUndefined();
-  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: `"t1" did not pass its check \`check-1\` in ${settings.maxAttempts} attempts; its last output:\n1 failed` });
+  expect(await outcome()).toMatchObject({ outcome: "stopped", failure: `"t1" did not pass its check \`check-1\` in ${settings.maxAttempts} attempts; its last output:\n1 failed\n\nThe last debug step reported:\nfixed` });
   expect(calls.filter((c) => c === "debug")).toHaveLength(settings.maxAttempts - 1);
   expect(calls).not.toContain("review");
 });
@@ -664,11 +664,20 @@ test("friction from feedback, failed checks and review findings reaches the obse
   await failing.toApprovedPlan();
   const friction = failing.observed[0]!.friction;
   expect(friction.find((f) => f.startsWith(tagOf("implement")))).toContain("1 failed");
-  expect(friction.find((f) => f.startsWith(tagOf("debug")))).toContain("1 failed");
+  expect(friction.filter((f) => f.startsWith(tagOf("debug"))).join("\n")).toContain("1 failed");
 
   const reviewed = setup({ review: async () => ({ findings: [{ severity: "important", issue: "still wrong" }] }) });
   await reviewed.toApprovedPlan();
   expect(reviewed.observed[0]!.friction.find((f) => f.startsWith("[review: "))).toContain("still wrong");
+});
+
+test("what each debug step reported is friction too, whether or not it fixed the check", async () => {
+  const report = `needs tests/__init__.py${"y".repeat(settings.frictionChars)}`;
+  let n = 0;
+  const { observed, toApprovedPlan, step } = setup({ shell: async () => ({ ok: n++ > 0, output: "1 failed" }), debug: async () => report });
+  await toApprovedPlan();
+  await step(new Command({ resume: "3" }));
+  expect(observed[0]!.friction).toContain(`${tagOf("debug")}The debug step reported: ${report.slice(0, settings.frictionChars)}`);
 });
 
 test("a plan sent back and a check a later task broke are friction too", async () => {

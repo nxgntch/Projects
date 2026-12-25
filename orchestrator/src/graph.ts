@@ -265,7 +265,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: need(s.failure, "a failed check"), tried: s.tried, constraints: planOf(s).constraints, notes: s.notes });
-      return current(s).title === FIX ? { tried: [...s.tried, summary], reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : { tried: [...s.tried, summary] };
+      const done = { tried: [...s.tried, summary], friction: [...s.friction, tag("debug", `The debug step reported: ${summary.slice(0, settings.frictionChars)}`)] };
+      return current(s).title === FIX ? { ...done, reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : done;
     })
     // A later task can break an earlier one, so every check runs again before the review.
     .addNode("checkAll", async (s) => {
@@ -306,8 +307,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       await deps.shell(`git switch -q ${quote(s.branch)}`);
       return { finished: `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}, checked out again.` };
     })
-    // From verify after maxAttempts, the raw check output alone does not say which task or command failed.
-    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" did not pass its check \`${current(s).verify}\` in ${s.attempts} attempts; its last output:\n${s.failure}` } : {}) }))
+    // From verify after maxAttempts, the raw check output alone does not say which task or command failed, or what debug found.
+    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" did not pass its check \`${current(s).verify}\` in ${s.attempts} attempts; its last output:\n${s.failure}${s.attempts > 1 ? `\n\nThe last debug step reported:\n${s.tried.at(-1)}` : ""}` } : {}) }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
     .addNode("observe", async (s) => {
       if (!s.friction.length) return {};
