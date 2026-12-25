@@ -550,7 +550,7 @@ test.concurrent("what only the run without the code writes is not committed", as
   expect(values.outcome).toBe("done");
   expect(git("show HEAD:result.txt")).toBe("PASS\n");
   expect(git("ls-files shots tests")).toBe("tests/check.sh\n");
-  expect(existsSync(join(root, "shots/failure.png"))).toBe(false);
+  expect(existsSync(join(root, "shots"))).toBe(false);
 });
 
 // Worktrees share one stash list: another run's newer entry is on top when this run is done with its own.
@@ -586,10 +586,11 @@ const redTask = (before: string, more: string, check = "grep -q new src.txt", fo
     execSync(more, { cwd: root });
   }, folder);
 
-test.concurrent("the test-first check keeps the deletion of a file the task's own .gitignore ignores", async () => {
-  const { git, values } = await redTask("mkdir dist && echo x > dist/app.js", "rm -r dist && echo dist/ > .gitignore");
+test.concurrent("the test-first check keeps the deletion of a folder the task's own .gitignore ignores", async () => {
+  const { git, root, values } = await redTask("mkdir -p dist/js && echo x > dist/js/app.js", "rm -r dist && echo dist/ > .gitignore");
   expect(values.outcome).toBe("done");
   expect(git("ls-files dist")).toBe("");
+  expect(existsSync(join(root, "dist"))).toBe(false);
 });
 
 test.concurrent("a red task may change a committed file in a folder that .gitignore matches", async () => {
@@ -608,9 +609,15 @@ test.concurrent("a .gitignore the run without the code writes does not hide what
   expect(git("ls-files out")).toBe("");
 });
 
+test.concurrent("the test-first check does not bring back a folder the task deleted", async () => {
+  const { root, values } = await redTask("mkdir -p legacy/old && echo x > legacy/old/one", "rm -r legacy", "grep -q new src.txt && test ! -e legacy");
+  expect(values.outcome).toBe("done");
+  expect(existsSync(join(root, "legacy"))).toBe(false);
+});
+
 test.concurrent("the test-first check leaves an empty folder where it was", async () => {
-  const { root } = await redTask("true", "mkdir uploads");
-  expect(existsSync(join(root, "uploads"))).toBe(true);
+  const { root } = await redTask("true", "mkdir -p uploads/new");
+  expect(existsSync(join(root, "uploads/new"))).toBe(true);
 });
 
 test.concurrent("the test-first check keeps a folder the task made a file, and a file it made a folder", async () => {

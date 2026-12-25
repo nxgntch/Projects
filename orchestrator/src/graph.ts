@@ -130,8 +130,8 @@ const marker = async ({ root, shell }: Deps, f: string) => {
 };
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
-/** The project before the run without the task's code, as files in the git folder: an index of every file git does not ignore, and the committed files the task deleted. */
-const SAVED = '"$(git rev-parse --absolute-git-dir)/orchestrator-index"', GONE = '"$(git rev-parse --absolute-git-dir)/orchestrator-deleted"';
+/** A file in the git folder, as a shell word, that records the project before the run without the task's code. */
+const saved = (what: "index" | "deleted" | "empty") => `"$(git rev-parse --absolute-git-dir)/orchestrator-${what}"`;
 /** The whole repository, as the commit takes it, also for a project in a subfolder. */
 const TOP = 'cd "$(git rev-parse --show-toplevel)" && ';
 /** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
@@ -270,21 +270,25 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
           const passesWithout = async (files: string[]) => {
-            // The project is set back to exactly this: the check writes files too, and without the code it writes other ones.
-            // -p: git reads the time of the index to spot an edit made in the same second.
-            // -f for the task's files: git refuses a named one in a folder that .gitignore matches, committed or not.
-            const paths = files.map((f) => quote(`:(literal)${f}`)).join(" ");
-            const saved = await deps.shell(`cp -p "$(git rev-parse --git-path index)" ${SAVED} && GIT_INDEX_FILE=${SAVED} git add -Af -- ${paths} && GIT_INDEX_FILE=${SAVED} git add -A && ${TOP}git ls-files -z --deleted > ${GONE}`);
-            if (!saved.ok) throw new Error(`Could not record the project's files for the test-first check: ${saved.output}`);
+            // The project is set back to exactly this, as the check writes files too, and without the code it writes other ones: every file git does not ignore
+            // (an index), the committed files the task deleted, and the empty folders, which git clean -d takes.
+            // cp -p: git reads the time of the index to spot an edit made in the same second.
+            // find fails on a folder it may not read, such as a container's data, and that is no reason to stop.
+            // add -f for the task's files: git refuses a named one in a folder that .gitignore matches, committed or not.
+            const git = `GIT_INDEX_FILE=${saved("index")} git`, paths = files.map((f) => quote(`:(literal)${f}`)).join(" ");
+            const record = await deps.shell(
+              `cp -p "$(git rev-parse --git-path index)" ${saved("index")} && ${git} add -Af -- ${paths} && ${git} add -A && ${TOP}git ls-files -z --deleted > ${saved("deleted")} && { find . -name .git -prune -o -type d -empty -print0 > ${saved("empty")} 2>/dev/null || true; }`,
+            );
+            if (!record.ok) throw new Error(`Could not record the project's files for the test-first check: ${record.output}`);
             // Not --literal-pathspecs: with it, a stash from a subfolder looks for the paths in the repository's top folder.
-            // --all for the same files -f is for; it takes no others, as every path is named.
+            // --all for the files add -f is for. Where the task made a folder of a file it also takes the ignored files in that folder; add -f has recorded them, so they come back.
             const stash = await deps.shell(`git stash push -q --all -m ${quote(STASH)} -- ${paths}`);
             if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
             const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
-            // Deleted files go first, as one may stand where the task has a folder. New ones go last: by then the task's own .gitignore is back, and what it ignores stays.
-            // Twice, as the first may remove a .gitignore the check wrote. Not git clean -d, which also removes a person's empty folders. The stash is only for a run stopped before this.
+            // Deleted files go first, as one may stand where the task has a folder, and with them the folders this empties, which git clean leaves when they are ignored. The clean goes last: by then the task's own .gitignore is back, and what it ignores stays.
+            // Twice, as the first may remove a .gitignore the check wrote. The stash is only for a run stopped before this.
             const back = await deps.shell(
-              `${TOP}xargs -0 rm -f -- < ${GONE} && GIT_INDEX_FILE=${SAVED} git checkout-index -qaf && { for _ in 1 2; do GIT_INDEX_FILE=${SAVED} git ls-files -z --others --exclude-standard | xargs -0 rm -f --; done; rm -f ${SAVED} ${GONE}; }`,
+              `${TOP}xargs -0 sh -c 'for f; do rm -f -- "$f" || exit 1; rmdir -p -- "$(dirname -- "$f")" 2>/dev/null; done; true' sh < ${saved("deleted")} && ${git} checkout-index -qaf && ${git} clean -fdq && ${git} clean -fdq && xargs -0 mkdir -p . < ${saved("empty")} && rm -f ${saved("index")} ${saved("deleted")} ${saved("empty")}`,
             );
             const ref = await ours();
             if (!back.ok) throw new Error(lost(ref, back.output));
