@@ -550,7 +550,7 @@ test.concurrent("what only the run without the code writes is not committed", as
   expect(values.outcome).toBe("done");
   expect(git("show HEAD:result.txt")).toBe("PASS\n");
   expect(git("ls-files shots tests")).toBe("tests/check.sh\n");
-  expect(existsSync(join(root, "shots"))).toBe(false);
+  expect(existsSync(join(root, "shots/failure.png"))).toBe(false);
 });
 
 // Worktrees share one stash list: another run's newer entry is on top when this run is done with its own.
@@ -576,6 +576,54 @@ test.concurrent("the test-first check keeps an edit made in the second git last 
   });
   expect(values.outcome).toBe("done");
   expect(git("show HEAD:src.txt")).toBe("two\n");
+});
+
+/** A red task that changes src.txt and does `more`, on a project that has `before` committed. */
+const redTask = (before: string, more: string, check = "grep -q new src.txt", folder = "") =>
+  testFirstRun(true, (root) => {
+    execSync(`${before} && git add -A && git commit -q -m before`, { cwd: root });
+    changeSrc(root, check);
+    execSync(more, { cwd: root });
+  }, folder);
+
+test.concurrent("the test-first check keeps the deletion of a file the task's own .gitignore ignores", async () => {
+  const { git, values } = await redTask("mkdir dist && echo x > dist/app.js", "rm -r dist && echo dist/ > .gitignore");
+  expect(values.outcome).toBe("done");
+  expect(git("ls-files dist")).toBe("");
+});
+
+test.concurrent("a red task may change a committed file in a folder that .gitignore matches", async () => {
+  const { git, values } = await redTask("echo dist/ > .gitignore && mkdir dist && echo old > dist/app.js && git add -f dist/app.js", "echo built > dist/app.js");
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:dist/app.js")).toBe("built\n");
+});
+
+test.concurrent("the test-first check keeps an ignored file in a folder the task made of a file", async () => {
+  const { root } = await redTask("echo x > config", "rm config && mkdir config && echo y > config/main && echo mine > config/local && echo config/local > .gitignore");
+  expect(readFileSync(join(root, "config/local"), "utf8")).toBe("mine\n");
+});
+
+test.concurrent("a .gitignore the run without the code writes does not hide what else it wrote", async () => {
+  const { git } = await redTask("true", "true", "grep -q new src.txt || { mkdir out; echo key > out/.gitignore; echo k > out/key; false; }");
+  expect(git("ls-files out")).toBe("");
+});
+
+test.concurrent("the test-first check leaves an empty folder where it was", async () => {
+  const { root } = await redTask("true", "mkdir uploads");
+  expect(existsSync(join(root, "uploads"))).toBe(true);
+});
+
+test.concurrent("the test-first check keeps a folder the task made a file, and a file it made a folder", async () => {
+  const { git, values } = await redTask("mkdir a && echo x > a/one && echo x > b", "rm -r a b && echo y > a && mkdir b && echo y > b/two");
+  expect(values.outcome).toBe("done");
+  expect(git("ls-tree -r --name-only HEAD a b")).toBe("a\nb/two\n");
+});
+
+test.concurrent("the test-first check sets back what the check writes beside a project in a subfolder", async () => {
+  const { git, values } = await redTask("echo PASS > ../result.txt", "true", "grep -q new src.txt || { echo FAIL > ../result.txt; touch ../failure.png; false; }", "app");
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:result.txt")).toBe("PASS\n");
+  expect(git("ls-files ..")).not.toContain("failure.png");
 });
 
 test.concurrent("the test-first check keeps files that only the task's own .gitignore ignores", async () => {

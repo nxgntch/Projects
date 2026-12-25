@@ -130,8 +130,10 @@ const marker = async ({ root, shell }: Deps, f: string) => {
 };
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
-/** The index file that records the project before the run without the task's code, as a shell word. */
-const SAVED = '"$(git rev-parse --absolute-git-dir)/orchestrator-index"';
+/** The project before the run without the task's code, as files in the git folder: an index of every file git does not ignore, and the committed files the task deleted. */
+const SAVED = '"$(git rev-parse --absolute-git-dir)/orchestrator-index"', GONE = '"$(git rev-parse --absolute-git-dir)/orchestrator-deleted"';
+/** The whole repository, as the commit takes it, also for a project in a subfolder. */
+const TOP = 'cd "$(git rev-parse --show-toplevel)" && ';
 /** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
 const need = <T>(value: T | null, what: string): T => {
   if (value === null) throw new Error(`This step needs ${what}, and this run has none: start a new run`);
@@ -268,15 +270,22 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
           const passesWithout = async (files: string[]) => {
-            // A second index records every file git does not ignore, so the project is set back to exactly this: the check writes files too, and without the code it writes other ones. -p: git reads the time of the index to spot an edit made in the same second.
-            const saved = await deps.shell(`cp -p "$(git rev-parse --git-path index)" ${SAVED} && GIT_INDEX_FILE=${SAVED} git add -A`);
+            // The project is set back to exactly this: the check writes files too, and without the code it writes other ones.
+            // -p: git reads the time of the index to spot an edit made in the same second.
+            // -f for the task's files: git refuses a named one in a folder that .gitignore matches, committed or not.
+            const paths = files.map((f) => quote(`:(literal)${f}`)).join(" ");
+            const saved = await deps.shell(`cp -p "$(git rev-parse --git-path index)" ${SAVED} && GIT_INDEX_FILE=${SAVED} git add -Af -- ${paths} && GIT_INDEX_FILE=${SAVED} git add -A && ${TOP}git ls-files -z --deleted > ${GONE}`);
             if (!saved.ok) throw new Error(`Could not record the project's files for the test-first check: ${saved.output}`);
             // Not --literal-pathspecs: with it, a stash from a subfolder looks for the paths in the repository's top folder.
-            const stash = await deps.shell(`git stash push -q --include-untracked -m ${quote(STASH)} -- ${files.map((f) => quote(`:(literal)${f}`)).join(" ")}`);
+            // --all for the same files -f is for; it takes no others, as every path is named.
+            const stash = await deps.shell(`git stash push -q --all -m ${quote(STASH)} -- ${paths}`);
             if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
             const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
-            // Files first, then the clean: by then the task's own .gitignore is back, and what it ignores stays. The stash is only for a run stopped before this.
-            const back = await deps.shell(`GIT_INDEX_FILE=${SAVED} git checkout-index -qaf && GIT_INDEX_FILE=${SAVED} git clean -fdq && rm -f ${SAVED}`);
+            // Deleted files go first, as one may stand where the task has a folder. New ones go last: by then the task's own .gitignore is back, and what it ignores stays.
+            // Twice, as the first may remove a .gitignore the check wrote. Not git clean -d, which also removes a person's empty folders. The stash is only for a run stopped before this.
+            const back = await deps.shell(
+              `${TOP}xargs -0 rm -f -- < ${GONE} && GIT_INDEX_FILE=${SAVED} git checkout-index -qaf && { for _ in 1 2; do GIT_INDEX_FILE=${SAVED} git ls-files -z --others --exclude-standard | xargs -0 rm -f --; done; rm -f ${SAVED} ${GONE}; }`,
+            );
             const ref = await ours();
             if (!back.ok) throw new Error(lost(ref, back.output));
             if (ref) await deps.shell(`git stash drop -q${ref}`);

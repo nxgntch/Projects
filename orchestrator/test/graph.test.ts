@@ -52,7 +52,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     ...overrides,
   };
   const checks = deps.shell;
-  deps.shell = (c, seconds) => (/^(git |GIT_INDEX_FILE=|cp -p "\$\(git )/.test(c) ? (gits.push(c), git(c)) : checks(c, seconds));
+  deps.shell = (c, seconds) => (/^(git |cd "\$\(git |cp -p "\$\(git )/.test(c) ? (gits.push(c), git(c)) : checks(c, seconds));
   const graph = buildGraph(deps, new MemorySaver());
   const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
   type Paused = { __interrupt__?: { value: unknown }[] };
