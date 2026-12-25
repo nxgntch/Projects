@@ -30,10 +30,10 @@
     "semantic_hash": "4bc79882030547d0b6cbcc0d3ec8e5ec"
   },
   ".githooks/pre-push": {
-    "mtime": 1797981286.708504,
-    "seen": 1797981632.101236,
-    "ast_hash": "7e77d36b58dbb2e4eb9701f14d2d2f0a",
-    "semantic_hash": "7e77d36b58dbb2e4eb9701f14d2d2f0a"
+    "mtime": 1798178201.8303068,
+    "seen": 1798178354.9691758,
+    "ast_hash": "009110a149d23d4c5c6a8ecfa0a8e39a",
+    "semantic_hash": "009110a149d23d4c5c6a8ecfa0a8e39a"
   },
   "config/config.json": {
     "mtime": 1797981563.8832726,
@@ -942,10 +942,10 @@
     "semantic_hash": "594212fe4b193490fe727d428509388a"
   },
   "tests/test-pre-push.sh": {
-    "mtime": 1797981286.7332897,
-    "seen": 1797981632.101321,
-    "ast_hash": "5472534d0171181c5d3815f1c20ec5a8",
-    "semantic_hash": "5472534d0171181c5d3815f1c20ec5a8"
+    "mtime": 1798178201.8343067,
+    "seen": 1798178354.969348,
+    "ast_hash": "398f9f6b28f361603d7c85adf1f15169",
+    "semantic_hash": "398f9f6b28f361603d7c85adf1f15169"
   },
   "skills/task-observer/scripts/observe-env.sh": {
     "mtime": 1797981286.7226653,
@@ -1002,22 +1002,22 @@
     "semantic_hash": "eb59d62e20b7aec3db9b415478c43360"
   },
   ".githooks/pre-commit": {
-    "mtime": 1797981286.708327,
-    "seen": 1797981632.1012352,
-    "ast_hash": "e9d446b4a162edf1284e50b19ff29485",
-    "semantic_hash": "e9d446b4a162edf1284e50b19ff29485"
+    "mtime": 1798178201.8303068,
+    "seen": 1798178354.969173,
+    "ast_hash": "2de2d75d85da25f67f13520dd7ed945a",
+    "semantic_hash": "2de2d75d85da25f67f13520dd7ed945a"
   },
   ".githooks/run-tests.sh": {
-    "mtime": 1797981286.708504,
-    "seen": 1797981632.101237,
-    "ast_hash": "cd0407b59b24b32e57e50d87d32e061a",
-    "semantic_hash": "cd0407b59b24b32e57e50d87d32e061a"
+    "mtime": 1798178201.8343067,
+    "seen": 1798178354.9691772,
+    "ast_hash": "49eda5cd7f4de7cacc372eb30a4ef28e",
+    "semantic_hash": "49eda5cd7f4de7cacc372eb30a4ef28e"
   },
   "tests/test-pre-commit.sh": {
-    "mtime": 1797981286.7332897,
-    "seen": 1797981632.1013205,
-    "ast_hash": "00b30d48bb00f26f25c43fffd83d6d05",
-    "semantic_hash": "00b30d48bb00f26f25c43fffd83d6d05"
+    "mtime": 1798178201.8343067,
+    "seen": 1798178354.9693468,
+    "ast_hash": "79f0fea7dc09877a42b4b313dd4dc821",
+    "semantic_hash": "79f0fea7dc09877a42b4b313dd4dc821"
   },
   "evals/plans-flagged-task-asks/scaffold.sh": {
     "mtime": 1797981286.7107444,
