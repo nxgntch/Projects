@@ -21,19 +21,7 @@ Default model (`claude-code:claude-sonnet-5-5`), one run per sample. Tokens in i
 | feature-js | pass | review refused; done after `--thread` resume | 7 | 251,177 | 10,594 | $0.32 | 131 s |
 | feature-py | pass | review refused; the run crashed | 4 | 207,529 | 8,091 | $0.16 | 117 s |
 
-## Previous: 2026-12-25, with pytest installed and the skill and orchestrator changes since 2026-10-27
-
-Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample.
-
-| Sample | Hidden check | Done | Median cost (range) | Median calls |
-| --- | --- | --- | --- | --- |
-| bugfix-py | 3/3 | 3/3 | $0.10 ($0.09-$0.21) | 4 |
-| feature-js | 3/3 | 3/3 | $0.13 ($0.12-$0.14) | 5 |
-| feature-py | 3/3 | 2/3 (one stopped: its check could not start) | $0.17 ($0.16-$0.26) | 6 |
-
-The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third named it in both its debug calls but left it out, since its plan said only two files change, and stopped. Every finished run committed its work to its own branch; the stopped one left its work uncommitted there. Every stash list was empty.
-
-## Current: 2026-12-25, after fixing what the run on `efd14f3` showed
+## Previous: 2026-12-25, after fixing what the run on `efd14f3` showed
 
 Commit `6cce0cf`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample. Debug may add a file its check needs to start, a stopped run says what debug reported, brainstorm gets the project's top-level files and folders and hands on the documented test command, steps that change no files are told so, and edit steps replace whole lines.
 
@@ -45,9 +33,33 @@ Commit `6cce0cf`, default model (`claude-code:claude-sonnet-5-5`), three runs pe
 
 The nine runs cost $1.03. Every plan used a test command the project documents, and no run needed a debug step (4 calls before). Brainstorm asked its one question in 6 of 9 runs (2 before); none asked a second.
 
+## Current: 2026-12-25, with what the last run left open fixed
+
+Commit `4c5ca22`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample. The test-first check sets the project back exactly after its run without the task's code, plans are told that checks run in the project's root folder, steps that only read are told not to change files or ask for the tools, and the review is told what the run met on the way.
+
+| Sample | Hidden check | Done | Median cost (range) | Median calls |
+| --- | --- | --- | --- | --- |
+| bugfix-py | 3/3 | 3/3 | $0.09 ($0.08-$0.10) | 4 |
+| feature-js | 3/3 | 3/3 | $0.12 ($0.12-$0.12) | 5 |
+| feature-py | 3/3 | 3/3 | $0.13 ($0.13-$0.13) | 5 |
+
+The nine runs cost $1.02, the same as the run before within the noise. Every plan marked its task test-first and used a test command the project documents, without an absolute path; no run needed a debug step. Brainstorm asked its one question in 6 of 9 runs, none a second. Every run left a clean checkout, an empty stash list and none of the check's own files in the git folder.
+
 ## Earlier runs
 
 Newest first.
+
+### 2026-12-25, with pytest installed and the skill and orchestrator changes since 2026-10-27
+
+Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample.
+
+| Sample | Hidden check | Done | Median cost (range) | Median calls |
+| --- | --- | --- | --- | --- |
+| bugfix-py | 3/3 | 3/3 | $0.10 ($0.09-$0.21) | 4 |
+| feature-js | 3/3 | 3/3 | $0.13 ($0.12-$0.14) | 5 |
+| feature-py | 3/3 | 2/3 (one stopped: its check could not start) | $0.17 ($0.16-$0.26) | 6 |
+
+The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third named it in both its debug calls but left it out, since its plan said only two files change, and stopped. Every finished run committed its work to its own branch; the stopped one left its work uncommitted there. Every stash list was empty.
 
 ### 2026-10-27, with the workflow-gap checks
 
