@@ -58,6 +58,10 @@ git checkout -q tests/test-always.sh; run; { ran inner && ! ran names-a; } || ! 
 sed 's/"always"/"extra": 1, "always"/' config/config.json > c.json && mv c.json config/config.json; git add -A; run; ran names-a || fail "a config edit staged beside the raise did not run every test"
 git commit -qm retried --no-verify; sed 's/"1.0.1"/"1.0.2"/' config/config.json > c.json && mv c.json config/config.json; git add -A; run; ran always || fail "a commit of the version alone ran no check"
 git commit -qm version --no-verify
+# Only the raise's own line in the files it writes is skipped: a line that holds more, or a version line in another file, counts.
+sed 's/"version": "1.0.2"/&, "more": 1/' config/config.json > c.json && mv c.json config/config.json; git add -A; run; ran names-a || fail "an edit on the version line itself did not run every test"
+git commit -qm more --no-verify; echo ' "version": "1.0",' >> src/b.sh; git add -A; run; ran inner || fail "a version line in another file selected no test: $out"
+git commit -qm elsewhere --no-verify
 # A raise rewrites graphed config files: a graph current before it is refreshed (no model step) and staged with it; a
 # graph already stale stays for the refresh after the merge.
 printf 'print("raised plugin.version to 1.0.1")\n' > scripts/sync-config.py
