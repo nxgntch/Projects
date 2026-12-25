@@ -70,7 +70,12 @@ has "$out" "check out the branch you push"
 # A branch the remote already has: only the new commits are reviewed.
 out=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$(git rev-parse HEAD)" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1)
 has "$out" "Base: $other"; lacks "$out" "also fine"
-printf '(delete) %s refs/heads/x %s\n' "$zero" "$other" | bash "$ROOT/.githooks/pre-push" >/dev/null
+# A push that only deletes branches checks nothing, whatever the working tree holds; one that also updates a branch runs the tests.
+echo 'touch "$TMP/tested"' > tests/t.sh; rm -f "$TMP/reviewing"
+out=$(printf '(delete) %s refs/heads/x %s\n(delete) %s refs/heads/w %s\n' "$zero" "$other" "$zero" "$other" | bash "$ROOT/.githooks/pre-push" 2>&1) || fail "a push that only deletes was refused: $out"
+[ "$out" = "pre-push: only deletes; nothing to check." ] && [ ! -e "$TMP/tested" ] && [ ! -e "$TMP/reviewing" ] || fail "a push that only deletes ran the checks: $out"
+git add -A; git commit -qm t; out=$(printf '(delete) %s refs/heads/x %s\nrefs/heads/w %s refs/heads/w %s\n' "$zero" "$other" "$(git rev-parse HEAD)" "$(git rev-parse HEAD~1)" | bash "$ROOT/.githooks/pre-push" 2>&1) || fail "a push that deletes one branch and updates another failed: $out"
+[ -e "$TMP/tested" ] || fail "a push that deletes one branch and updates another ran no test"; git reset -q --hard HEAD~1
 # New work on the last push of a branch the remote deleted (its pull request merged or closed) is refused, since moving
 # it onto the default branch later needs a force-push; the merge need not be fetched yet, as git push never fetches.
 b=$(get plugin.branch); main=$(git rev-parse "origin/$b"); git update-ref refs/remotes/origin/y HEAD~1
