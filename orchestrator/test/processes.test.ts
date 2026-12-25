@@ -3,7 +3,7 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -375,7 +375,7 @@ async function testFirstRun(red: boolean, write: (root: string) => void, folder 
   const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
   for (const input of [{ request: "x" }, new Command({ resume: true }), new Command({ resume: true }), new Command({ resume: "3" })]) await graph.invoke(input as never, config);
   const git = (c: string) => execSync(`git ${c}`, { cwd: root, encoding: "utf8" });
-  return { calls, git, values: (await graph.getState(config)).values };
+  return { calls, git, root, values: (await graph.getState(config)).values };
 }
 const changeSrc = (root: string, check: string) => {
   writeFileSync(join(root, "src.txt"), "new\n");
@@ -537,6 +537,57 @@ test.concurrent("a red task in a project in a subfolder of its repository is che
   expect(git("show HEAD:app/out.txt")).toBe("new\n");
   expect(git("status --porcelain")).toBe("");
   expect(git("stash list")).toBe("");
+});
+
+test.concurrent("what only the run without the code writes is not committed", async () => {
+  const { git, root, values } = await testFirstRun(true, (root) => {
+    writeFileSync(join(root, "result.txt"), "PASS\n");
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/old.sh"), "");
+    execSync("git add -A && git commit -q -m result && rm tests/old.sh", { cwd: root });
+    changeSrc(root, "grep -q new src.txt && echo PASS > result.txt || { echo FAIL > result.txt; mkdir -p shots; touch shots/failure.png tests/old.sh; false; }");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:result.txt")).toBe("PASS\n");
+  expect(git("ls-files shots tests")).toBe("tests/check.sh\n");
+  expect(existsSync(join(root, "shots"))).toBe(false);
+});
+
+// Worktrees share one stash list: another run's newer entry is on top when this run is done with its own.
+test.concurrent("the test-first check drops its own stash, not a newer one of another run", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    const other = join(root, "../other-" + root.split("/").pop());
+    execSync(`git worktree add -q -b orchestrator/other-1234567 ${JSON.stringify(other)}`, { cwd: root });
+    changeSrc(root, `grep -q new src.txt || { echo theirs > '${other}/theirs.txt'; git -C '${other}' stash push -q --include-untracked -m 'orchestrator test-first'; false; }`);
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("stash list")).toBe("stash@{0}: On orchestrator/other-1234567: orchestrator test-first\n");
+});
+
+// Git takes a file of the same size and second for unchanged unless its index is as old: a copy of the index must keep its time.
+test.concurrent("the test-first check keeps an edit made in the second git last looked at the file", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "sleep 1; grep -q two src.txt");
+    writeFileSync(join(root, "src.txt"), "one\n");
+    execSync("git add src.txt && git commit -q -m one", { cwd: root });
+    while (Date.now() % 1000 > 50); // so git's look and the edit share a second
+    execSync("touch src.txt && git update-index --refresh", { cwd: root });
+    writeFileSync(join(root, "src.txt"), "two\n");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:src.txt")).toBe("two\n");
+});
+
+test.concurrent("the test-first check keeps files that only the task's own .gitignore ignores", async () => {
+  const { git, root, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "grep -q new src.txt");
+    writeFileSync(join(root, ".gitignore"), "local/\n");
+    mkdirSync(join(root, "local"));
+    writeFileSync(join(root, "local/data"), "kept");
+  });
+  expect(values.outcome).toBe("done");
+  expect(readFileSync(join(root, "local/data"), "utf8")).toBe("kept");
+  expect(git("ls-files local")).toBe("");
 });
 
 test.concurrent("a red task whose check passes without its code change goes to debug", async () => {

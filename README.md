@@ -304,7 +304,7 @@ when the check fails), and finish with a review.
   `orchestrator/<request>-<start commit>`, and each task becomes a commit there
   once its check passes, so you can review or undo it on its own. Leave the
   project alone while a run works: what you save there lands in its commits, or
-  is replaced when the test-first check puts the task's files back.
+  is lost when the test-first check sets the project back.
 - **Test-first check:** a task the plan marks `red` (new behaviour or a bug
   fix) must also fail its check with its non-test changes stashed; a check that
   passes without them doesn't test the change, and goes to debug. Files a check

@@ -52,7 +52,7 @@ function setup(overrides: Partial<Deps> = {}, git: Shell = cleanRepo) {
     ...overrides,
   };
   const checks = deps.shell;
-  deps.shell = (c, seconds) => (c.startsWith("git ") ? (gits.push(c), git(c)) : checks(c, seconds));
+  deps.shell = (c, seconds) => (/^(git |GIT_INDEX_FILE=|cp -p "\$\(git )/.test(c) ? (gits.push(c), git(c)) : checks(c, seconds));
   const graph = buildGraph(deps, new MemorySaver());
   const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
   type Paused = { __interrupt__?: { value: unknown }[] };
@@ -1103,13 +1103,13 @@ test("a failed restore after the test-first check stops the run and names git st
     { plan: async () => ({ title: "P", markdown: "plan", constraints: "", tasks: [{ title: "t1", brief: "b", verify: "check-1", red: true }] }) },
     async (c) =>
       c.startsWith("git ls-files") ? { ok: true, output: "src.txt\0tests/a.test.ts\0" }
-      : c === "git stash pop -q" ? { ok: false, output: "already exists, no checkout" }
+      : c.includes("git checkout-index") ? { ok: false, output: "no space left on device" }
       : c.startsWith("git stash") ? { ok: true, output: "" }
       : cleanRepo(c),
   );
   // The restore fails before the check's result without the change counts.
   await expect(toApprovedPlan()).rejects.toThrow(
-    "Could not restore the task's changes after the test-first check; they are in `git stash list`. For each file `git stash show -u --name-only` lists, delete it if it is new, else run `git checkout` on it; then `git stash pop`, and resume",
+    "Could not restore the task's changes after the test-first check; they are in `git stash list`. In the repository's top folder, for each file `git stash show -u --name-only` lists, delete it if it is new, else run `git checkout` on it; then `git stash pop`, and resume",
   );
 });
 
