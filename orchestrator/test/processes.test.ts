@@ -609,6 +609,18 @@ test.concurrent("a .gitignore the run without the code writes does not hide what
   expect(git("ls-files out")).toBe("");
 });
 
+// Alone, as it changes PATH. A stand-in, as root may read every folder.
+test("a folder find may not read does not stop the test-first check", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "find"), "#!/bin/sh\necho \"find: './pgdata': Permission denied\" >&2\nexit 1\n", { mode: 0o755 });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    expect((await redTask("true", "true")).values.outcome).toBe("done");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test.concurrent("the test-first check does not bring back a folder the task deleted", async () => {
   const { root, values } = await redTask("mkdir -p legacy/old && echo x > legacy/old/one", "rm -r legacy", "grep -q new src.txt && test ! -e legacy");
   expect(values.outcome).toBe("done");

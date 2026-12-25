@@ -271,7 +271,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         else {
           const passesWithout = async (files: string[]) => {
             // The project is set back to exactly this, as the check writes files too, and without the code it writes other ones: every file git does not ignore
-            // (an index), the committed files the task deleted, and the empty folders, which git clean -d takes.
+            // (an index), the committed files the task deleted, and the empty folders, which git clean -d takes (put back with default permissions).
             // cp -p: git reads the time of the index to spot an edit made in the same second.
             // find fails on a folder it may not read, such as a container's data, and that is no reason to stop.
             // add -f for the task's files: git refuses a named one in a folder that .gitignore matches, committed or not.
