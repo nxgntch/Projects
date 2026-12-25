@@ -410,7 +410,7 @@ test("claude-code steps get no shell, and edits only when the step changes files
 });
 
 test("a step that changes no files is told so, so it does not try the change and report its missing tools", () => {
-  const told = (step: Step, edits: boolean) => claudeCodeArgs("sonnet", step, edits).join("\n").includes("This step only reads and answers");
+  const told = (step: Step, edits: boolean) => claudeCodeArgs("sonnet", step, edits).join("\n").includes("This step only reads and answers: do not try to change files, and do not ask for the tools.");
   expect([told("brainstorm", false), told("plan", false), told("implement", true)]).toEqual([true, true, false]);
 });
 

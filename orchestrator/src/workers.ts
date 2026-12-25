@@ -17,7 +17,7 @@ const system = (step: Step, edits: boolean) =>
   "You are one step of an orchestrated workflow. The orchestrator asks the user, gets approvals, saves specs " +
   "and plans, and runs each task's verify command; skip instructions below about host tools, slash commands, " +
   "subagents, or files you are not asked to produce. " +
-  (edits ? "" : "This step only reads and answers: later steps change the files, so do not try to and do not ask for the tools. ") +
+  (edits ? "" : "This step only reads and answers: do not try to change files, and do not ask for the tools. ") +
   `\n\n${skillPrompt(step)}`;
 
 const sum = (xs: (number | undefined)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
@@ -62,7 +62,7 @@ function rulePath(p: string): string {
   return p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, d: string) => d.toLowerCase()).replace(/^\/+/, "");
 }
 
-/** Claude Code 2.1.358's Edit does this in every file but .md, so a replacement that ends inside a line loses its space. */
+/** Claude Code 2.1.358's Edit does this in every file but .md and .mdx, so a replacement that ends inside a line loses its space. */
 const WHOLE_LINES = "\n\nEdit drops spaces and tabs at the end of new_string, so end old_string and new_string at the end of a line, never part-way through one.";
 
 /** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. `hooks` is the repo's hooks folder (hooksFolder). */
