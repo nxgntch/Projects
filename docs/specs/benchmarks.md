@@ -33,7 +33,7 @@ Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs pe
 
 The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third named it in both its debug calls but left it out, since its plan said only two files change, and stopped. Every finished run committed its work to its own branch; the stopped one left its work uncommitted there. Every stash list was empty.
 
-## Current: 2026-12-25, after fixing what the Previous run showed
+## Current: 2026-12-25, after fixing what the run on `efd14f3` showed
 
 Commit `6cce0cf`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample. Debug may add a file its check needs to start, a stopped run says what debug reported, brainstorm gets the project's top-level files and folders and hands on the documented test command, steps that change no files are told so, and edit steps replace whole lines.
 
@@ -121,7 +121,7 @@ Commit `efd14f3`, in a Linux cloud container (4 CPUs, 16 GB). Every case passed,
 
 | Track | Cases | Seconds | Slowest |
 | --- | --- | --- | --- |
-| orchestrator | 1 | 196 | the baseline under Previous |
+| orchestrator | 1 | 196 | the baseline run on `efd14f3` |
 | hooks | 3 | 14 | test-session-start.sh 5, test-drift.sh 5, test-observer.sh 4 |
 | tooling | 4 | 22 | test-refresh-graph.sh 12, test-config.sh 7, test-install-cursor.sh 2 |
 | suite | 28 | 138 | test-orchestrator.sh 13, test-refresh-graph.sh 13, test-verify-gate-limits.sh 13 |

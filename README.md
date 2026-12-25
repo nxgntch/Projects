@@ -277,7 +277,8 @@ when the check fails), and finish with a review.
   names it. A run stopped by a failing check ends with what its last debug step
   reported.
 - **Debug:** when a check cannot start without a file the plan leaves out (such
-  as `tests/__init__.py`), debug adds the smallest one and says so.
+  as `tests/__init__.py`), debug adds the smallest one. The run prints what each
+  debug step reports.
 - **Finish:** an approved run shows the finishing-a-development-branch menu:
   1 fast-forwards the branch you started on and deletes the run's branch, 2
   prints the push command (the orchestrator makes no network call), 3 keeps the
@@ -304,7 +305,9 @@ when the check fails), and finish with a review.
   once its check passes, so you can review or undo it on its own.
 - **Test-first check:** a task the plan marks `red` (new behaviour or a bug
   fix) must also fail its check with its non-test changes stashed; a check that
-  passes without them doesn't test the change, and goes to debug.
+  passes without them doesn't test the change, and goes to debug. Files a check
+  only needs to start (`conftest.py`, a test runner's config, an `__init__.py`
+  without code) stay in place.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
   runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
   approval, writing `design-system/<project>/MASTER.md` into the project (or

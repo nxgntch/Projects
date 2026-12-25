@@ -100,6 +100,8 @@ try {
       for (const [node, update] of Object.entries(chunk)) {
         if (node === "__interrupt__") pending = (update as { value: Pending }[])[0]!.value;
         else console.log(`• ${node}`);
+        // Debug may add a file the approved plan leaves out, so its report is shown even when the run then passes.
+        if (node === "debug") console.log(plain((update as { tried: string[] }).tried.at(-1)!));
       }
     }
     if (!pending) break;

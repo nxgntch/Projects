@@ -158,6 +158,18 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
   expect(execSync("git branch --show-current", { cwd: root, encoding: "utf8" })).toMatch(/^orchestrator\//);
 }, 40000);
 
+test.concurrent("a run says what its debug step reported, also when it then finishes", async () => {
+  const root = gitRoot();
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const reply = (out: unknown, result = "ok") => JSON.stringify({ is_error: false, stop_reason: "end_turn", result, structured_output: out, usage: {} });
+  const plan = { ...validPlan, tasks: [{ ...validPlan.tasks[0]!, verify: "test -f marker" }] };
+  // Debug is the step whose prompt carries the failed check.
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\nin=$(cat)\ncase "$in" in *"test -f marker\\\` fails"*) touch marker; echo '${reply(undefined, "I added marker")}'; exit ;; esac\ncase "$*" in\n*'"findings"'*) echo '${reply({ findings: [] })}' ;;\n*'"tasks"'*) echo '${reply(plan)}' ;;\n*'"question"'*) echo '${reply({ question: null, topic: "T", spec: "spec", notes: null, design: null })}' ;;\n*'"observations"'*) echo '${reply({ observations: [] })}' ;;\n*) echo '${reply(undefined)}' ;;\nesac\n`, { mode: 0o755 });
+  const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
+  expect(r.stdout, r.stderr).toContain("Done: every check passed");
+  expect(r.stdout).toContain("• debug\nI added marker\n");
+}, 40000);
+
 test.concurrent("--auto gives one automatic answer per run, across resumes", async () => {
   const root = gitRoot();
   const bin = fakeClaude("asks");
@@ -374,6 +386,39 @@ test.concurrent("a red task whose check fails without its code change commits te
   expect(git("show --name-only --format= HEAD")).toEqual(expect.stringContaining("tests/check.sh"));
   expect(git("status --porcelain")).toBe("");
   expect(git("stash list")).toBe("");
+});
+
+// Without the file the check cannot start: a failure that says nothing about the code.
+test.concurrent.each(["conftest.py", "pytest.ini", "vitest.config.ts", "pkg/__init__.py"])("a red task's check that only needs %s to start does not count as failing without the code", async (start) => {
+  const { calls } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "tests/check.sh"), `test -f ${start}`);
+    writeFileSync(join(root, start), "");
+    writeFileSync(join(root, "app.sh"), "wrong");
+  });
+  expect(calls).toContain("debug");
+});
+
+test.concurrent("a red task's code in an __init__.py is still checked", async () => {
+  const { calls } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "tests/check.sh"), "true");
+    writeFileSync(join(root, "pkg/__init__.py"), "# marker\ncode = 1\n");
+  });
+  expect(calls).toContain("debug");
+});
+
+test.concurrent("a red task may delete an __init__.py", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "pkg/__init__.py"), "");
+    execSync("git add -A && git commit -q -m pkg && rm pkg/__init__.py", { cwd: root });
+    changeSrc(root, "test ! -f pkg/__init__.py");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("ls-files pkg")).toBe("");
 });
 
 test.concurrent("a red task whose check passes without its code change goes to debug", async () => {

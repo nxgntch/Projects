@@ -1,5 +1,5 @@
 import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
-import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
@@ -111,8 +111,11 @@ const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? 
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
-/** A test file by its folder or name, so the test-first check stashes everything else. */
-const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$/;
+/** A test file or a test runner's own settings, by folder or name, so the test-first check stashes everything else. */
+const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|(^|\/)(conftest\.py|pytest\.ini|\.mocharc\.\w+|(vitest|jest|playwright)\.config\.\w+)$/;
+
+/** An `__init__.py` with nothing but blank and comment lines: the check may need it to start, and it holds no code to test. */
+const marker = (root: string, f: string) => basename(f) === "__init__.py" && existsSync(join(root, f)) && !/^\s*[^\s#]/m.test(readFileSync(join(root, f), "utf8"));
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
 /** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
@@ -239,10 +242,12 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const friction = [...s.friction];
       if (task.red) {
         // test-driven-development as code: with the task's non-test changes stashed, its check must fail. The run's own spec, plan and design files are not the task's code.
+        // Files the check only needs to start stay in place: without them it fails whatever the code does.
+        // shortcut: a setting in a shared file (pyproject.toml, package.json) is stashed with it; tell the two apart if a run accepts wrong code over one.
         const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
         if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
         const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
-        const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !own.some((d) => f.startsWith(d)));
+        const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !marker(deps.root, f) && !own.some((d) => f.startsWith(d)));
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
           const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);

@@ -106,6 +106,18 @@ test("stops, never reviewing, when a task's check keeps failing", async () => {
   expect(calls).not.toContain("review");
 });
 
+test("a run stopped on its first attempt shows no debug report", async () => {
+  const max = settings.maxAttempts;
+  settings.maxAttempts = 1;
+  try {
+    const { toApprovedPlan, outcome } = setup({ shell: async () => ({ ok: false, output: "1 failed" }) });
+    await toApprovedPlan();
+    expect(await outcome()).toMatchObject({ outcome: "stopped", failure: '"t1" did not pass its check `check-1` in 1 attempts; its last output:\n1 failed' });
+  } finally {
+    settings.maxAttempts = max;
+  }
+});
+
 test("turns review findings into a fix task checked by every planned task's command", async () => {
   let rounds = 0;
   const { calls, toApprovedPlan, outcome } = setup({
