@@ -27,6 +27,7 @@ Searchable local UI/UX guidance: 80 searchable styles (51 active), 194 product p
    | 8 | Forms & Feedback | MEDIUM | `ux` | Visible labels, Error near field, Helper text, Progressive disclosure | Placeholder-only label, Errors only at top, Overwhelm upfront |
    | 9 | Navigation Patterns | HIGH | `ux` | Predictable back, Bottom nav ≤5, Deep linking | Overloaded nav, Broken back behavior, No deep links |
    | 10 | Charts & Data | LOW | `chart` | Legends, Tooltips, Accessible colors | Relying on color alone to convey meaning |
+4. A design you hand over states the accessibility numbers it is built to, in the reply itself: text contrast at least 4.5:1, touch targets at least 44×44px (width and height), a visible label on every field and a visible keyboard focus.
 
 ## Method
 
