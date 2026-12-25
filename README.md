@@ -274,7 +274,11 @@ when the check fails), and finish with a review.
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
   when a limit in `config/config.json` stops it. Once the run has its branch, it
-  names it.
+  names it. A run stopped by a failing check ends with what its last debug step
+  reported.
+- **Debug:** when a check cannot start without a file the plan leaves out (such
+  as `tests/__init__.py`), debug adds the smallest one. The run prints what each
+  debug step reports.
 - **Finish:** an approved run shows the finishing-a-development-branch menu:
   1 fast-forwards the branch you started on and deletes the run's branch, 2
   prints the push command (the orchestrator makes no network call), 3 keeps the
@@ -298,10 +302,17 @@ when the check fails), and finish with a review.
   check can't use an API key or token.
 - **Commits:** start from a clean git tree. Each run switches to its own branch,
   `orchestrator/<request>-<start commit>`, and each task becomes a commit there
-  once its check passes, so you can review or undo it on its own.
+  once its check passes, so you can review or undo it on its own. Leave the
+  project alone while a run works: what you save there lands in its commits, or
+  is lost when the test-first check sets the project back.
 - **Test-first check:** a task the plan marks `red` (new behaviour or a bug
   fix) must also fail its check with its non-test changes stashed; a check that
-  passes without them doesn't test the change, and goes to debug.
+  passes without them doesn't test the change, and goes to debug. Files a check
+  only needs to start (`conftest.py`, a test runner's config, an `__init__.py`
+  that holds no code and held none before the task) stay in place. When a file
+  that can hold such settings (`package.json`, `pyproject.toml`) changed beside
+  other code, the check runs once more without only that code; a pass is noted
+  for the review.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
   runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
   approval, writing `design-system/<project>/MASTER.md` into the project (or
@@ -310,7 +321,7 @@ when the check fails), and finish with a review.
 - **One review, at the end:** as in the inline (executing-plans) path; a review
   per task would add a model call per task with no measured gain.
 - **Observations:** when a run had friction (a spec or plan sent back, a failing
-  check, review findings), it ends with an observe step that logs task-observer
+  check, a check that may not test its code, review findings), it ends with an observe step that logs task-observer
   observations to the same log your coding tool uses (`PWF_OBSERVE_ROOT`).
 
 Needs Node 22.18+. Models:

@@ -1,5 +1,5 @@
 import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
-import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
@@ -11,7 +11,7 @@ const MASTER = "MASTER.md";
 export const Task = z.object({
   title: z.string(),
   brief: z.string().describe("What to change and why, naming the files and the exact values to use; its implementer sees only this task"),
-  verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file"),
+  verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file. It runs in the project's root folder: no `cd` there and no absolute path"),
   red: z.boolean().describe("true when the task adds behaviour or fixes a bug, so its check must fail without the task's code change; false for a refactor, docs or config, or tests for code that already works"),
 });
 export const Plan = z.object({
@@ -64,8 +64,8 @@ export interface Deps {
   implement(input: { plan: Plan; task: Task; notes?: string | null; fix?: boolean }): Promise<string>;
   /** `tried` holds what earlier debug attempts on this task reported, so a retry doesn't repeat them. */
   debug(input: { task: Task; failure: string; tried: string[]; constraints: string; notes: string | null }): Promise<string>;
-  /** `base` is the commit the run started from; the review sees every change since. `reply` is what the last fix round said about the findings, including any it declined. */
-  review(input: { plan: Plan; base: string; reply?: string | null }): Promise<Review>;
+  /** `base` is the commit the run started from; the review sees every change since. `reply` is what the last fix round said about the findings, including any it declined; `friction` is what the run met on the way. */
+  review(input: { plan: Plan; base: string; reply?: string | null; friction?: string[] }): Promise<Review>;
   /** Runs a command the user already approved as part of the plan, and the orchestrator's own design-system search; `seconds` defaults to commandTimeoutSeconds. */
   shell(command: string, seconds?: number): Promise<{ ok: boolean; output: string }>;
   /** Logs the findings worth keeping from `friction` as task-observer observations; returns the files written. */
@@ -111,10 +111,29 @@ const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? 
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
-/** A test file by its folder or name, so the test-first check stashes everything else. */
-const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$/;
+/** The start of a debug report, for friction: it names the cause. */
+const head = (s: string) => (s.length > settings.frictionChars ? `${s.slice(0, settings.frictionChars)}\n[cut to the first ${settings.frictionChars} characters]` : s);
+/** A test file or a test runner's own settings, by folder or name, so the test-first check stashes everything else. */
+const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|(^|\/)(conftest\.py|pytest\.ini|\.mocharc\.\w+|(vitest|jest|playwright)\.config\.\w+)$/;
+
+/** Files that can hold a test runner's settings beside what a task adds. */
+const SHARED = /(^|\/)(package\.json|tsconfig[^/]*\.json|pyproject\.toml|setup\.cfg|tox\.ini)$/;
+/** Lock files and docs: no check tests them on their own. */
+const PASSIVE = /(\.lockb?|(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml)|\.(md|rst))$/;
+/** Nothing but blank and comment lines. */
+const noCode = (python: string) => !/^\s*[^\s#]/m.test(python);
+/** An `__init__.py` that holds no code, and held none before the task: the check may need it to start, and there is nothing in it to test. */
+const marker = async ({ root, shell }: Deps, f: string) => {
+  if (basename(f) !== "__init__.py" || !existsSync(join(root, f)) || !noCode(readFileSync(join(root, f), "utf8"))) return false;
+  const before = await shell(`git show ${quote(`HEAD:./${f}`)}`);
+  return !before.ok || noCode(before.output);
+};
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
+/** A file in the git folder, as a shell word, that records the project before the run without the task's code. */
+const saved = (what: "index" | "deleted" | "empty") => `"$(git rev-parse --absolute-git-dir)/orchestrator-${what}"`;
+/** The whole repository, as the commit takes it, also for a project in a subfolder. */
+const TOP = 'cd "$(git rev-parse --show-toplevel)" && ';
 /** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
 const need = <T>(value: T | null, what: string): T => {
   if (value === null) throw new Error(`This step needs ${what}, and this run has none: start a new run`);
@@ -217,18 +236,21 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         failure: output,
         friction: [...s.friction, tag(s.attempts ? "debug" : task.title === FIX ? "fix" : "implement", line)],
       });
-      const restore = async (ref?: string) => {
-        // The ref, when ours sits under another run's stash: a bare `git stash pop` would take that one.
-        const pop = `git stash pop${ref ? ` ${quote(ref)}` : ""}`;
-        const r = await deps.shell(pop.replace("pop", "pop -q"));
-        if (!r.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`${pop}\`, and resume: ${r.output}`);
-      };
-      // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
-      // Only this run's, wherever it sits: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
+      const lost = (ref: string, why: string) =>
+        `Could not restore the task's changes after the test-first check; they are in \`git stash list\`. In the repository's top folder, for each file \`git stash show -u --name-only${ref}\` lists, delete it if it is new, else run \`git checkout\` on it; then \`git stash pop${ref}\`, and resume: ${why}`;
+      // Only this run's stash, wherever it sits: git writes "On <branch>: <message>" as the subject, worktrees share one list, and another run's stash is not ours to take.
       // Filtered by git, so a long list of other runs' stashes cannot push ours past the shell's output cap.
       const subject = `On ${s.branch}: ${STASH}`;
-      const ours = task.red && (await deps.shell(`git stash list -F --grep-reflog=${quote(subject)} --format=%gd%x09%s`)).output.split("\n").find((l) => l.endsWith(`\t${subject}`));
-      if (ours) await restore(ours.split("\t")[0]);
+      const ours = async () => {
+        const line = (await deps.shell(`git stash list -F --grep-reflog=${quote(subject)} --format=%gd%x09%s`)).output.split("\n").find((l) => l.endsWith(`\t${subject}`));
+        return line ? ` ${quote(line.split("\t")[0]!)}` : "";
+      };
+      // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
+      const left = task.red && (await ours());
+      if (left) {
+        const r = await deps.shell(`git stash pop -q${left}`);
+        if (!r.ok) throw new Error(lost(left, r.output));
+      }
       const r = await deps.shell(task.verify, seconds(planOf(s), task.verify));
       if (!r.ok) {
         // With the default claude-code worker no debug step can install a program or change the check, so a missing one is thrown: a resume re-runs the check.
@@ -239,20 +261,48 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       const friction = [...s.friction];
       if (task.red) {
         // test-driven-development as code: with the task's non-test changes stashed, its check must fail. The run's own spec, plan and design files are not the task's code.
+        // Files the check only needs to start stay in place: without them it fails whatever the code does.
         const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
         if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
         const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
-        const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !own.some((d) => f.startsWith(d)));
+        const code: string[] = [];
+        for (const f of new Set(listed.output.split("\0"))) if (f && !TEST.test(f) && !own.some((d) => f.startsWith(d)) && !(await marker(deps, f))) code.push(f);
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
-          const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
-          if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
-          const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
-          await restore();
-          if (without.ok) {
+          const passesWithout = async (files: string[]) => {
+            // The project is set back to exactly this, as the check writes files too, and without the code it writes other ones: every file git does not ignore
+            // (an index), the committed files the task deleted, and the empty folders, which git clean -d takes (put back with default permissions).
+            // cp -p: git reads the time of the index to spot an edit made in the same second.
+            // find fails on a folder it may not read, such as a container's data, and that is no reason to stop.
+            // add -f for the task's files: git refuses a named one in a folder that .gitignore matches, committed or not.
+            const git = `GIT_INDEX_FILE=${saved("index")} git`, paths = files.map((f) => quote(`:(literal)${f}`)).join(" ");
+            const record = await deps.shell(
+              `cp -p "$(git rev-parse --git-path index)" ${saved("index")} && ${git} add -Af -- ${paths} && ${git} add -A && ${TOP}git ls-files -z --deleted > ${saved("deleted")} && { find . -name .git -prune -o -type d -empty -print0 > ${saved("empty")} 2>/dev/null || true; }`,
+            );
+            if (!record.ok) throw new Error(`Could not record the project's files for the test-first check: ${record.output}`);
+            // Not --literal-pathspecs: with it, a stash from a subfolder looks for the paths in the repository's top folder.
+            // --all for the files add -f is for. Where the task made a folder of a file it also takes the ignored files in that folder; add -f has recorded them, so they come back.
+            const stash = await deps.shell(`git stash push -q --all -m ${quote(STASH)} -- ${paths}`);
+            if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
+            const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
+            // Deleted files go first, as one may stand where the task has a folder, and with them the folders this empties, which git clean leaves when they are ignored. The clean goes last: by then the task's own .gitignore is back, and what it ignores stays.
+            // Twice, as the first may remove a .gitignore the check wrote. The stash is only for a run stopped before this.
+            const back = await deps.shell(
+              `${TOP}xargs -0 sh -c 'for f; do rm -f -- "$f" || exit 1; rmdir -p -- "$(dirname -- "$f")" 2>/dev/null; done; true' sh < ${saved("deleted")} && ${git} checkout-index -qaf && ${git} clean -fdq && ${git} clean -fdq && xargs -0 mkdir -p . < ${saved("empty")} && rm -f ${saved("index")} ${saved("deleted")} ${saved("empty")}`,
+            );
+            const ref = await ours();
+            if (!back.ok) throw new Error(lost(ref, back.output));
+            if (ref) await deps.shell(`git stash drop -q${ref}`);
+            return without.ok;
+          };
+          if (await passesWithout(code)) {
             const why = `\`${task.verify}\` passes without the change to ${code.join(", ")}: it does not test that change.`;
             return failed(`${why} Make it fail without the change, then pass with it.`, `"${task.title}": ${why}`);
           }
+          // It may have failed only for want of a setting to start with. Noted for the review, not failed: the file may as well hold what the task adds.
+          const shared = code.filter((f) => SHARED.test(f)), rest = code.filter((f) => !SHARED.test(f) && !PASSIVE.test(f));
+          if (shared.length && rest.length && (await passesWithout(rest)))
+            friction.push(tag("implement", `"${task.title}": \`${task.verify}\` still passes without the change to ${rest.join(", ")} while the change to ${shared.join(", ")} stays: either that is where the task's behaviour is, or the check does not test ${rest.join(", ")}`));
         }
       }
       // Thrown, so a resume after switching back commits here: a person who switched branches during a stop must not get the run's commits.
@@ -265,7 +315,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: need(s.failure, "a failed check"), tried: s.tried, constraints: planOf(s).constraints, notes: s.notes });
-      return current(s).title === FIX ? { tried: [...s.tried, summary], reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : { tried: [...s.tried, summary] };
+      const done = { tried: [...s.tried, summary], friction: [...s.friction, tag("debug", `The debug step reported: ${head(summary)}`)] };
+      return current(s).title === FIX ? { ...done, reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : done;
     })
     // A later task can break an earlier one, so every check runs again before the review.
     .addNode("checkAll", async (s) => {
@@ -281,7 +332,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("review", async (s) => {
       const plan = planOf(s);
-      const review = await deps.review({ plan, base: s.base, reply: s.reply });
+      const review = await deps.review({ plan, base: s.base, reply: s.reply, friction: s.friction });
       // Minor findings are reported, never fixed: a fix round for style alone cost more than the task did.
       const minor = [...new Set([...s.minor, ...review.findings.filter((f) => f.severity === "minor").map((f) => f.issue)])];
       const serious = review.findings.filter((f) => f.severity !== "minor");
@@ -306,8 +357,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
       await deps.shell(`git switch -q ${quote(s.branch)}`);
       return { finished: `Could not merge ${s.branch} into ${s.baseBranch}: ${r.output.trim()}. The work stays on ${s.branch}, checked out again.` };
     })
-    // From verify after maxAttempts, the raw check output alone does not say which task or command failed.
-    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" did not pass its check \`${current(s).verify}\` in ${s.attempts} attempts; its last output:\n${s.failure}` } : {}) }))
+    // From verify after maxAttempts, the raw check output alone does not say which task or command failed, or what debug found.
+    .addNode("stop", (s) => ({ outcome: "stopped" as const, ...(s.attempts ? { failure: `"${current(s).title}" did not pass its check \`${current(s).verify}\` in ${s.attempts} attempts; its last output:\n${s.failure}${s.attempts > 1 ? `\n\nThe last debug step reported:\n${s.tried.at(-1)}` : ""}` } : {}) }))
     // A failed observe is reported, not thrown: the run keeps its outcome and a resume does not log it twice.
     .addNode("observe", async (s) => {
       if (!s.friction.length) return {};

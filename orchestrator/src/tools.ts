@@ -69,7 +69,8 @@ export function shell(root: string, command: string, seconds = settings.commandT
   return new Promise((done) => {
     const secret = new RegExp(settings.secretEnv, "i");
     const secretValue = new RegExp(settings.secretValue);
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k, v]) => !secret.test(k) && !secretValue.test(v ?? "")));
+    // PYTHONDONTWRITEBYTECODE: a project that does not ignore __pycache__ would get it in the task's commit.
+    const env = { PYTHONDONTWRITEBYTECODE: "1", ...Object.fromEntries(Object.entries(process.env).filter(([k, v]) => !secret.test(k) && !secretValue.test(v ?? ""))) };
     const child = spawn(command, { cwd: root, env, shell: true, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     const limit = bound(child, seconds);
     // Bytes, decoded once at close: a character split across two chunks stays whole. Older bytes beyond 4 per kept character are dropped.

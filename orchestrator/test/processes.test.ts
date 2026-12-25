@@ -3,7 +3,7 @@
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { execSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -158,6 +158,19 @@ test.concurrent("a finished run leaves no checkpoints behind", async () => {
   expect(execSync("git branch --show-current", { cwd: root, encoding: "utf8" })).toMatch(/^orchestrator\//);
 }, 40000);
 
+test.concurrent("a run says what its debug step reported, also when it then finishes", async () => {
+  const root = gitRoot();
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  const reply = (out: unknown, result = "ok") => JSON.stringify({ is_error: false, stop_reason: "end_turn", result, structured_output: out, usage: {} });
+  const plan = { ...validPlan, tasks: [{ ...validPlan.tasks[0]!, verify: "test -f marker" }] };
+  // Debug is the step whose prompt carries the failed check.
+  writeFileSync(join(bin, "claude"), `#!/bin/sh\nin=$(cat)\ncase "$in" in *"test -f marker\\\` fails"*) touch marker; echo '${reply(undefined, "Done: I added marker\\nStopped: no")}'; exit ;; esac\ncase "$*" in\n*'"findings"'*) echo '${reply({ findings: [] })}' ;;\n*'"tasks"'*) echo '${reply(plan)}' ;;\n*'"question"'*) echo '${reply({ question: null, topic: "T", spec: "spec", notes: null, design: null })}' ;;\n*'"observations"'*) echo '${reply({ observations: [] })}' ;;\n*) echo '${reply(undefined)}' ;;\nesac\n`, { mode: 0o755 });
+  const r = await cli(["--root", root, "--auto", "x"], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, timeout: 30000 });
+  expect(r.stdout, r.stderr).toContain("Done: every check passed");
+  // Marked: baseline/summarize.py takes the first line that starts with "Done:" or "Stopped:" as the run's outcome.
+  expect(r.stdout).toContain("• debug\n  | Done: I added marker\n  | Stopped: no\n");
+}, 40000);
+
 test.concurrent("--auto gives one automatic answer per run, across resumes", async () => {
   const root = gitRoot();
   const bin = fakeClaude("asks");
@@ -297,6 +310,13 @@ test("shell keeps working when the output cap is 0 characters", async () => {
   expect(r).toEqual({ ok: true, output: "[cut to the last 0 characters]\n" });
 });
 
+test("a Python check leaves no __pycache__ for the task's commit", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pyc-"));
+  writeFileSync(join(dir, "m.py"), "");
+  expect((await shell(dir, "python3 -c 'import m'")).ok).toBe(true);
+  expect(readdirSync(dir)).toEqual(["m.py"]);
+});
+
 test("a command that fails says its exit code", async () => {
   const r = await shell(tmpdir(), "false");
   expect(r.ok).toBe(false);
@@ -320,7 +340,8 @@ test("the file tools refuse the hooks folder by another case or through a symlin
 test("SIGHUP to the orchestrator leaves no command running", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hup-"));
   const script = join(dir, "run.ts");
-  writeFileSync(script, `import { shell } from ${JSON.stringify(new URL("../src/tools.ts", import.meta.url).pathname)};\nconsole.log("started");\nawait shell(${JSON.stringify(dir)}, "exec sleep 37");\n`);
+  const nap = `37.${process.pid}`; // ours alone: pgrep sees every process on the machine, and what it finds is killed below
+  writeFileSync(script, `import { shell } from ${JSON.stringify(new URL("../src/tools.ts", import.meta.url).pathname)};\nconsole.log("started");\nawait shell(${JSON.stringify(dir)}, "exec sleep ${nap}");\n`);
   const child = spawn("node", [script], { stdio: ["ignore", "pipe", "inherit"] });
   const exited = new Promise((done) => child.on("close", done));
   await new Promise((done) => child.stdout.once("data", done));
@@ -328,16 +349,17 @@ test("SIGHUP to the orchestrator leaves no command running", async () => {
   child.kill("SIGHUP"); // only this child, never this process
   await exited;
   await new Promise((done) => setTimeout(done, 300));
-  const left = spawnSync("pgrep", ["-f", "^sleep 37$"], { encoding: "utf8" }).stdout.trim();
+  const left = spawnSync("pgrep", ["-f", `^sleep ${nap.replace(".", "\\.")}$`], { encoding: "utf8" }).stdout.trim();
   for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL"); // so a failure leaves nothing behind
   expect(left).toBe("");
 }, 20000);
 
-/** One task through the real graph, with real git and a real check; `write` is the implementer. */
-async function testFirstRun(red: boolean, write: (root: string) => void) {
-  const root = mkdtempSync(join(tmpdir(), "red-"));
+/** One task through the real graph, with real git and a real check; `write` is the implementer, `folder` the project's folder in its repository. */
+async function testFirstRun(red: boolean, write: (root: string) => void, folder = "") {
+  const top = mkdtempSync(join(tmpdir(), "red-")), root = join(top, folder);
+  mkdirSync(root, { recursive: true });
   writeFileSync(join(root, "src.txt"), "old\n");
-  execSync("git init -q && git config user.email t@t && git config user.name t && git add -A && git commit -q -m init", { cwd: root });
+  execSync("git init -q && git config user.email t@t && git config user.name t && git add -A && git commit -q -m init", { cwd: top });
   const calls: string[] = [];
   const deps: Deps = {
     root,
@@ -353,7 +375,7 @@ async function testFirstRun(red: boolean, write: (root: string) => void) {
   const config = { configurable: { thread_id: "t" }, recursionLimit: settings.recursionLimit };
   for (const input of [{ request: "x" }, new Command({ resume: true }), new Command({ resume: true }), new Command({ resume: "3" })]) await graph.invoke(input as never, config);
   const git = (c: string) => execSync(`git ${c}`, { cwd: root, encoding: "utf8" });
-  return { calls, git, values: (await graph.getState(config)).values };
+  return { calls, git, root, values: (await graph.getState(config)).values };
 }
 const changeSrc = (root: string, check: string) => {
   writeFileSync(join(root, "src.txt"), "new\n");
@@ -374,6 +396,265 @@ test.concurrent("a red task whose check fails without its code change commits te
   expect(git("show --name-only --format= HEAD")).toEqual(expect.stringContaining("tests/check.sh"));
   expect(git("status --porcelain")).toBe("");
   expect(git("stash list")).toBe("");
+});
+
+// Without the file the check cannot start: a failure that says nothing about the code.
+test.concurrent.each(["conftest.py", "pytest.ini", ".mocharc.json", "jest.config.js", "playwright.config.ts", "vitest.config.ts", "pkg/__init__.py"])("a red task's check that only needs %s to start does not count as failing without the code", async (start) => {
+  const { calls } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "tests/check.sh"), `test -f ${start}`);
+    writeFileSync(join(root, start), "");
+    writeFileSync(join(root, "app.sh"), "wrong");
+  });
+  expect(calls).toContain("debug");
+});
+
+test.concurrent("a red task's code in an __init__.py is still checked", async () => {
+  const { calls } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "tests/check.sh"), "true");
+    writeFileSync(join(root, "pkg/__init__.py"), "# marker\ncode = 1\n");
+  });
+  expect(calls).toContain("debug");
+});
+
+// A circular import is fixed this way: the change is what the file no longer holds.
+test.concurrent("a red task that empties an __init__.py is still checked", async () => {
+  const { calls } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "pkg/__init__.py"), "import pkg.a\n");
+    execSync("git add -A && git commit -q -m pkg", { cwd: root });
+    writeFileSync(join(root, "pkg/__init__.py"), "");
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "true");
+  });
+  expect(calls).toContain("debug");
+});
+
+test.concurrent("a red task's comment in an empty __init__.py is not code to test", async () => {
+  const { calls, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "pkg/__init__.py"), "");
+    execSync("git add -A && git commit -q -m pkg", { cwd: root });
+    writeFileSync(join(root, "pkg/__init__.py"), "# marker\n");
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "true");
+  });
+  expect(calls).not.toContain("debug");
+  expect(values.outcome).toBe("done");
+});
+
+// With pyproject.toml's change stashed too, the check fails because it cannot start, which says nothing about app.py.
+test.concurrent("a red task whose check passes once a shared settings file stays is noted for the review", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "test -f pyproject.toml");
+    writeFileSync(join(root, "pyproject.toml"), "[tool.pytest.ini_options]\n");
+    writeFileSync(join(root, "app.py"), "wrong\n");
+  });
+  expect(values.outcome).toBe("done");
+  expect(values.friction.join("\n")).toContain("`sh tests/check.sh` still passes without the change to app.py while the change to pyproject.toml stays");
+  expect(git("show --name-only --format= HEAD").trim().split("\n")).toEqual(expect.arrayContaining(["app.py", "pyproject.toml", "tests/check.sh"]));
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a red task whose check needs its code as well as the settings file gets no note", async () => {
+  const { values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "test -f pyproject.toml && test -f app.py");
+    writeFileSync(join(root, "pyproject.toml"), "");
+    writeFileSync(join(root, "app.py"), "right\n");
+  });
+  expect(values.outcome).toBe("done");
+  expect(values.friction).toEqual([]);
+});
+
+test.concurrent("a settings file changed with only its lock file and a doc costs no third check", async () => {
+  const { calls, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "test -f package.json");
+    for (const f of ["package.json", "package-lock.json", "npm-shrinkwrap.json", "bun.lockb", "uv.lock", "README.md", "guide.rst"]) writeFileSync(join(root, f), "x\n");
+  });
+  expect(values.friction).toEqual([]);
+  expect(calls.filter((c) => c === "sh tests/check.sh")).toHaveLength(2);
+});
+
+test.concurrent("a red task may delete an __init__.py", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "pkg/__init__.py"), "");
+    execSync("git add -A && git commit -q -m pkg && rm pkg/__init__.py", { cwd: root });
+    changeSrc(root, "test ! -f pkg/__init__.py");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("ls-files pkg")).toBe("");
+});
+
+// The first run's snapshot is set aside with the code; the run without the code writes its own in the same place.
+test.concurrent("a file the check writes and git does not ignore does not stop the run", async () => {
+  const { git, values } = await testFirstRun(true, (root) => changeSrc(root, "mkdir -p out && cat src.txt > out/snapshot; grep -q new src.txt"));
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:out/snapshot")).toBe("new\n");
+  expect(git("show HEAD:src.txt")).toBe("new\n");
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a committed file the check rewrites does not stop the run", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    writeFileSync(join(root, "report.txt"), "start\n");
+    execSync("git add -A && git commit -q -m report", { cwd: root });
+    changeSrc(root, "cat src.txt >> report.txt; grep -q new src.txt");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:report.txt")).toBe("start\nnew\n");
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a test's output is committed as the run with the code wrote it", async () => {
+  const { git, values } = await testFirstRun(true, (root) => changeSrc(root, "cat src.txt > tests/out.txt; grep -q new src.txt"));
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:tests/out.txt")).toBe("new\n");
+});
+
+test.concurrent("a report the check writes is committed as the run with the code wrote it, also after the run that keeps the settings file", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "cat src.txt > report.md; test -f pyproject.toml");
+    writeFileSync(join(root, "pyproject.toml"), "");
+  });
+  expect(values.friction.join("\n")).toContain("still passes without the change to src.txt");
+  expect(git("show HEAD:report.md")).toBe("new\n");
+});
+
+test.concurrent("a red task in a project in a subfolder of its repository is checked and committed", async () => {
+  const { calls, git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "cat src.txt > out.txt; grep -q new src.txt && test -f ':new [file].txt'");
+    writeFileSync(join(root, ":new [file].txt"), "");
+  }, "app");
+  expect(values.outcome).toBe("done");
+  expect(calls).not.toContain("debug");
+  expect(git("show HEAD:app/out.txt")).toBe("new\n");
+  expect(git("status --porcelain")).toBe("");
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("what only the run without the code writes is not committed", async () => {
+  const { git, root, values } = await testFirstRun(true, (root) => {
+    writeFileSync(join(root, "result.txt"), "PASS\n");
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/old.sh"), "");
+    execSync("git add -A && git commit -q -m result && rm tests/old.sh", { cwd: root });
+    changeSrc(root, "grep -q new src.txt && echo PASS > result.txt || { echo FAIL > result.txt; mkdir -p shots; touch shots/failure.png tests/old.sh; false; }");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:result.txt")).toBe("PASS\n");
+  expect(git("ls-files shots tests")).toBe("tests/check.sh\n");
+  expect(existsSync(join(root, "shots"))).toBe(false);
+});
+
+// Worktrees share one stash list: another run's newer entry is on top when this run is done with its own.
+test.concurrent("the test-first check drops its own stash, not a newer one of another run", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    const other = join(root, "../other-" + root.split("/").pop());
+    execSync(`git worktree add -q -b orchestrator/other-1234567 ${JSON.stringify(other)}`, { cwd: root });
+    changeSrc(root, `grep -q new src.txt || { echo theirs > '${other}/theirs.txt'; git -C '${other}' stash push -q --include-untracked -m 'orchestrator test-first'; false; }`);
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("stash list")).toBe("stash@{0}: On orchestrator/other-1234567: orchestrator test-first\n");
+});
+
+// Git takes a file of the same size and second for unchanged unless its index is as old: a copy of the index must keep its time.
+test.concurrent("the test-first check keeps an edit made in the second git last looked at the file", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "sleep 1; grep -q two src.txt");
+    writeFileSync(join(root, "src.txt"), "one\n");
+    execSync("git add src.txt && git commit -q -m one", { cwd: root });
+    while (Date.now() % 1000 > 50); // so git's look and the edit share a second
+    execSync("touch src.txt && git update-index --refresh", { cwd: root });
+    writeFileSync(join(root, "src.txt"), "two\n");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:src.txt")).toBe("two\n");
+});
+
+/** A red task that changes src.txt and does `more`, on a project that has `before` committed. */
+const redTask = (before: string, more: string, check = "grep -q new src.txt", folder = "") =>
+  testFirstRun(true, (root) => {
+    execSync(`${before} && git add -A && git commit -q -m before`, { cwd: root });
+    changeSrc(root, check);
+    execSync(more, { cwd: root });
+  }, folder);
+
+test.concurrent("the test-first check keeps the deletion of a folder the task's own .gitignore ignores", async () => {
+  const { git, root, values } = await redTask("mkdir -p dist/js && echo x > dist/js/app.js", "rm -r dist && echo dist/ > .gitignore");
+  expect(values.outcome).toBe("done");
+  expect(git("ls-files dist")).toBe("");
+  expect(existsSync(join(root, "dist"))).toBe(false);
+});
+
+test.concurrent("a red task may change a committed file in a folder that .gitignore matches", async () => {
+  const { git, values } = await redTask("echo dist/ > .gitignore && mkdir dist && echo old > dist/app.js && git add -f dist/app.js", "echo built > dist/app.js");
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:dist/app.js")).toBe("built\n");
+});
+
+test.concurrent("the test-first check keeps an ignored file in a folder the task made of a file", async () => {
+  const { root } = await redTask("echo x > config", "rm config && mkdir config && echo y > config/main && echo mine > config/local && echo config/local > .gitignore");
+  expect(readFileSync(join(root, "config/local"), "utf8")).toBe("mine\n");
+});
+
+test.concurrent("a .gitignore the run without the code writes does not hide what else it wrote", async () => {
+  const { git } = await redTask("true", "true", "grep -q new src.txt || { mkdir out; echo key > out/.gitignore; echo k > out/key; false; }");
+  expect(git("ls-files out")).toBe("");
+});
+
+// Alone, as it changes PATH. A stand-in, as root may read every folder.
+test("a folder find may not read does not stop the test-first check", async () => {
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  writeFileSync(join(bin, "find"), "#!/bin/sh\necho \"find: './pgdata': Permission denied\" >&2\nexit 1\n", { mode: 0o755 });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+  try {
+    expect((await redTask("true", "true")).values.outcome).toBe("done");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test.concurrent("the test-first check does not bring back a folder the task deleted", async () => {
+  const { root, values } = await redTask("mkdir -p legacy/old && echo x > legacy/old/one", "rm -r legacy", "grep -q new src.txt && test ! -e legacy");
+  expect(values.outcome).toBe("done");
+  expect(existsSync(join(root, "legacy"))).toBe(false);
+});
+
+test.concurrent("the test-first check leaves an empty folder where it was", async () => {
+  const { root } = await redTask("true", "mkdir -p uploads/new");
+  expect(existsSync(join(root, "uploads/new"))).toBe(true);
+});
+
+test.concurrent("the test-first check keeps a folder the task made a file, and a file it made a folder", async () => {
+  const { git, values } = await redTask("mkdir a && echo x > a/one && echo x > b", "rm -r a b && echo y > a && mkdir b && echo y > b/two");
+  expect(values.outcome).toBe("done");
+  expect(git("ls-tree -r --name-only HEAD a b")).toBe("a\nb/two\n");
+});
+
+test.concurrent("the test-first check sets back what the check writes beside a project in a subfolder", async () => {
+  const { git, values } = await redTask("echo PASS > ../result.txt", "true", "grep -q new src.txt || { echo FAIL > ../result.txt; touch ../failure.png; false; }", "app");
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:result.txt")).toBe("PASS\n");
+  expect(git("ls-files ..")).not.toContain("failure.png");
+});
+
+test.concurrent("the test-first check keeps files that only the task's own .gitignore ignores", async () => {
+  const { git, root, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "grep -q new src.txt");
+    writeFileSync(join(root, ".gitignore"), "local/\n");
+    mkdirSync(join(root, "local"));
+    writeFileSync(join(root, "local/data"), "kept");
+  });
+  expect(values.outcome).toBe("done");
+  expect(readFileSync(join(root, "local/data"), "utf8")).toBe("kept");
+  expect(git("ls-files local")).toBe("");
 });
 
 test.concurrent("a red task whose check passes without its code change goes to debug", async () => {
