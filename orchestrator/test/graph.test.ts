@@ -718,13 +718,13 @@ test("friction from feedback, failed checks and review findings reaches the obse
   expect(reviewed.observed[0]!.friction.find((f) => f.startsWith("[review: "))).toContain("still wrong");
 });
 
-test("what each debug step reported is friction too, whether or not it fixed the check", async () => {
-  const report = `needs tests/__init__.py${"y".repeat(settings.frictionChars)}`;
+test.each([["whole", 0, ""], ["with a mark where it is cut", 1, `\n[cut to the first ${settings.frictionChars} characters]`]])("what each debug step reported is friction too, %s, whether or not it fixed the check", async (_, over, mark) => {
+  const report = "needs tests/__init__.py".padEnd(settings.frictionChars + over, "y");
   let n = 0;
   const { observed, toApprovedPlan, step } = setup({ shell: async () => ({ ok: n++ > 0, output: "1 failed" }), debug: async () => report });
   await toApprovedPlan();
   await step(new Command({ resume: "3" }));
-  expect(observed[0]!.friction).toContain(`${tagOf("debug")}The debug step reported: ${report.slice(0, settings.frictionChars)}`);
+  expect(observed[0]!.friction).toContain(`${tagOf("debug")}The debug step reported: ${report.slice(0, settings.frictionChars)}${mark}`);
 });
 
 test("a plan sent back and a check a later task broke are friction too", async () => {

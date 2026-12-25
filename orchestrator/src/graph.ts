@@ -111,6 +111,8 @@ const seconds = (plan: Plan, command: string) => (command === allChecks(plan) ? 
 const tag = (step: Step, text: string) => `[${step}: ${skillNames(step).join(", ")}] ${text}`;
 /** The tail of a failed check's output, for friction; the full output still goes to debug and repair. */
 const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the last ${settings.frictionChars} characters]\n${s.slice(-settings.frictionChars)}` : s);
+/** The start of a debug report, for friction: it names the cause. */
+const head = (s: string) => (s.length > settings.frictionChars ? `${s.slice(0, settings.frictionChars)}\n[cut to the first ${settings.frictionChars} characters]` : s);
 /** A test file or a test runner's own settings, by folder or name, so the test-first check stashes everything else. */
 const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|(^|\/)(conftest\.py|pytest\.ini|\.mocharc\.\w+|(vitest|jest|playwright)\.config\.\w+)$/;
 
@@ -277,7 +279,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
     })
     .addNode("debug", async (s) => {
       const summary = await deps.debug({ task: current(s), failure: need(s.failure, "a failed check"), tried: s.tried, constraints: planOf(s).constraints, notes: s.notes });
-      const done = { tried: [...s.tried, summary], friction: [...s.friction, tag("debug", `The debug step reported: ${summary.slice(0, settings.frictionChars)}`)] };
+      const done = { tried: [...s.tried, summary], friction: [...s.friction, tag("debug", `The debug step reported: ${head(summary)}`)] };
       return current(s).title === FIX ? { ...done, reply: `${s.reply}\n\nAfter a failing check: ${summary}` } : done;
     })
     // A later task can break an earlier one, so every check runs again before the review.
