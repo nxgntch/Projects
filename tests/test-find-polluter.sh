@@ -28,10 +28,10 @@ cd "$TMP/nopkg"
 PATH="$TMP/sp/bin:$PATH" exits 2 bash "$SCRIPT" polluted 'src/*.test.ts'
 has "$out" "npm project root"
 lacks "$out" "all tests clean"
-# The same where package.json has no test script (npm prints {} for a missing key).
-mkdir -p "$TMP/noscript/bin" && touch "$TMP/noscript/a.test.ts" && echo '{}' > "$TMP/noscript/package.json"
-printf '#!/bin/sh\n[ "$1" = pkg ] && echo "{}"\nexit 0\n' > "$TMP/noscript/bin/npm" && chmod +x "$TMP/noscript/bin/npm"
-cd "$TMP/noscript"
-PATH="$TMP/noscript/bin:$PATH" exits 2 bash "$SCRIPT" polluted '*.test.ts'
+# The same where every test run fails (no test script, a runner that is not installed): nothing was checked.
+mkdir -p "$TMP/fails/bin" && touch "$TMP/fails/a.test.ts" && echo '{}' > "$TMP/fails/package.json"
+printf '#!/bin/sh\nexit 1\n' > "$TMP/fails/bin/npm" && chmod +x "$TMP/fails/bin/npm"
+cd "$TMP/fails"
+PATH="$TMP/fails/bin:$PATH" exits 2 bash "$SCRIPT" polluted '*.test.ts'
 lacks "$out" "all tests clean"
 echo PASS
