@@ -21,7 +21,35 @@ Default model (`claude-code:claude-sonnet-5-5`), one run per sample. Tokens in i
 | feature-js | pass | review refused; done after `--thread` resume | 7 | 251,177 | 10,594 | $0.32 | 131 s |
 | feature-py | pass | review refused; the run crashed | 4 | 207,529 | 8,091 | $0.16 | 117 s |
 
-## Previous: 2026-10-27, with the workflow-gap checks
+## Previous: 2026-12-25, with pytest installed and the skill and orchestrator changes since 2026-10-27
+
+Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample.
+
+| Sample | Hidden check | Done | Median cost (range) | Median calls |
+| --- | --- | --- | --- | --- |
+| bugfix-py | 3/3 | 3/3 | $0.10 ($0.09-$0.21) | 4 |
+| feature-js | 3/3 | 3/3 | $0.13 ($0.12-$0.14) | 5 |
+| feature-py | 3/3 | 2/3 (one stopped: its check could not start) | $0.17 ($0.16-$0.26) | 6 |
+
+The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third named it in both its debug calls but left it out, since its plan said only two files change, and stopped. Every finished run committed its work to its own branch; the stopped one left its work uncommitted there. Every stash list was empty.
+
+## Current: 2026-12-25, after fixing what the Previous run showed
+
+Commit `6cce0cf`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample. Debug may add a file its check needs to start, a stopped run says what debug reported, brainstorm gets the project's top-level files and folders and hands on the documented test command, steps that change no files are told so, and edit steps replace whole lines.
+
+| Sample | Hidden check | Done | Median cost (range) | Median calls |
+| --- | --- | --- | --- | --- |
+| bugfix-py | 3/3 | 3/3 | $0.08 ($0.08-$0.10) | 4 |
+| feature-js | 3/3 | 3/3 | $0.12 ($0.12-$0.13) | 5 |
+| feature-py | 3/3 | 3/3 | $0.14 ($0.12-$0.14) | 5 |
+
+The nine runs cost $1.03. Every plan used a test command the project documents, and no run needed a debug step (4 calls before). Brainstorm asked its one question in 6 of 9 runs (2 before); none asked a second.
+
+## Earlier runs
+
+Newest first.
+
+### 2026-10-27, with the workflow-gap checks
 
 Each run on its own branch with the finishing menu (`--auto` keeps), the test-first check, fix rounds on receiving-code-review and the UI review set. Default model, three runs per sample; this environment had no pytest.
 
@@ -32,22 +60,6 @@ Each run on its own branch with the finishing menu (`--auto` keeps), the test-fi
 | feature-py | 2/3 | 2/3 (one stopped: brainstorm asked a second question in `--auto`) | $0.14 ($0.04-$0.15) | 4 |
 
 Within the noise of the earlier runs (bugfix-py $0.11, feature-js $0.13, feature-py $0.19 with every hook off). Every run left its work on `orchestrator/<request>-<sha7>` with an empty stash list. No run reported a test-first failure, but the logs don't show which tasks the plan marked `red`, so this baseline doesn't measure the check's cost on its own.
-
-## Current: 2026-12-25, with pytest installed and the skill and orchestrator changes since 2026-10-27
-
-Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample.
-
-| Sample | Hidden check | Done | Median cost (range) | Median calls |
-| --- | --- | --- | --- | --- |
-| bugfix-py | 3/3 | 3/3 | $0.10 ($0.09-$0.21) | 4 |
-| feature-js | 3/3 | 3/3 | $0.13 ($0.12-$0.14) | 5 |
-| feature-py | 3/3 | 2/3 (one stopped: its check could not start) | $0.17 ($0.16-$0.26) | 6 |
-
-The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third did not in two and stopped. Every finished run committed its work to its own branch; the stopped one left its work uncommitted there. Every stash list was empty.
-
-## Earlier runs
-
-Newest first.
 
 ### 2026-10-16, with every hook off in steps
 
@@ -109,7 +121,7 @@ Commit `efd14f3`, in a Linux cloud container (4 CPUs, 16 GB). Every case passed,
 
 | Track | Cases | Seconds | Slowest |
 | --- | --- | --- | --- |
-| orchestrator | 1 | 196 | the baseline under Current |
+| orchestrator | 1 | 196 | the baseline under Previous |
 | hooks | 3 | 14 | test-session-start.sh 5, test-drift.sh 5, test-observer.sh 4 |
 | tooling | 4 | 22 | test-refresh-graph.sh 12, test-config.sh 7, test-install-cursor.sh 2 |
 | suite | 28 | 138 | test-orchestrator.sh 13, test-refresh-graph.sh 13, test-verify-gate-limits.sh 13 |

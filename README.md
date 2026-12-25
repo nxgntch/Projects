@@ -274,7 +274,10 @@ when the check fails), and finish with a review.
   (`orchestrator.prompts` in `config/config.json`).
 - **When it stops:** only when every check passes and the review approves, or
   when a limit in `config/config.json` stops it. Once the run has its branch, it
-  names it.
+  names it. A run stopped by a failing check ends with what its last debug step
+  reported.
+- **Debug:** when a check cannot start without a file the plan leaves out (such
+  as `tests/__init__.py`), debug adds the smallest one and says so.
 - **Finish:** an approved run shows the finishing-a-development-branch menu:
   1 fast-forwards the branch you started on and deletes the run's branch, 2
   prints the push command (the orchestrator makes no network call), 3 keeps the
