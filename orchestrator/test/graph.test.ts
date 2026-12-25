@@ -433,7 +433,8 @@ test("claude-code steps get no shell, and edits only when the step changes files
 
 test("a step that changes no files is told so, so it does not try the change and report its missing tools", () => {
   const told = (step: Step, edits: boolean) => claudeCodeArgs("sonnet", step, edits).join("\n").includes("This step only reads and answers: do not try to change files, and do not ask for the tools.");
-  expect([told("brainstorm", false), told("plan", false), told("implement", true)]).toEqual([true, true, false]);
+  for (const step of ["brainstorm", "plan", "review", "uiReview", "observe"] as const) expect(told(step, false), step).toBe(true);
+  expect(told("implement", true)).toBe(false);
 });
 
 test("the plan step is told that a check runs in the project's root folder, so no path of this machine is committed", () => {
@@ -1108,7 +1109,7 @@ test("a failed restore after the test-first check stops the run and names git st
   );
   // The restore fails before the check's result without the change counts.
   await expect(toApprovedPlan()).rejects.toThrow(
-    "Could not restore the task's changes after the test-first check; they are in `git stash list`. Remove the files the check wrote, run `git checkout -- .`, then `git stash pop`, and resume",
+    "Could not restore the task's changes after the test-first check; they are in `git stash list`. For each file `git stash show -u --name-only` lists, delete it if it is new, else run `git checkout` on it; then `git stash pop`, and resume",
   );
 });
 

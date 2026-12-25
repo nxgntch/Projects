@@ -354,11 +354,12 @@ test("SIGHUP to the orchestrator leaves no command running", async () => {
   expect(left).toBe("");
 }, 20000);
 
-/** One task through the real graph, with real git and a real check; `write` is the implementer. */
-async function testFirstRun(red: boolean, write: (root: string) => void) {
-  const root = mkdtempSync(join(tmpdir(), "red-"));
+/** One task through the real graph, with real git and a real check; `write` is the implementer, `folder` the project's folder in its repository. */
+async function testFirstRun(red: boolean, write: (root: string) => void, folder = "") {
+  const top = mkdtempSync(join(tmpdir(), "red-")), root = join(top, folder);
+  mkdirSync(root, { recursive: true });
   writeFileSync(join(root, "src.txt"), "old\n");
-  execSync("git init -q && git config user.email t@t && git config user.name t && git add -A && git commit -q -m init", { cwd: root });
+  execSync("git init -q && git config user.email t@t && git config user.name t && git add -A && git commit -q -m init", { cwd: top });
   const calls: string[] = [];
   const deps: Deps = {
     root,
@@ -474,7 +475,7 @@ test.concurrent("a settings file changed with only its lock file and a doc costs
   const { calls, values } = await testFirstRun(true, (root) => {
     mkdirSync(join(root, "tests"));
     writeFileSync(join(root, "tests/check.sh"), "test -f package.json");
-    for (const f of ["package.json", "package-lock.json", "uv.lock", "README.md"]) writeFileSync(join(root, f), "x\n");
+    for (const f of ["package.json", "package-lock.json", "npm-shrinkwrap.json", "bun.lockb", "uv.lock", "README.md", "guide.rst"]) writeFileSync(join(root, f), "x\n");
   });
   expect(values.friction).toEqual([]);
   expect(calls.filter((c) => c === "sh tests/check.sh")).toHaveLength(2);
@@ -497,6 +498,44 @@ test.concurrent("a file the check writes and git does not ignore does not stop t
   expect(values.outcome).toBe("done");
   expect(git("show HEAD:out/snapshot")).toBe("new\n");
   expect(git("show HEAD:src.txt")).toBe("new\n");
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a committed file the check rewrites does not stop the run", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    writeFileSync(join(root, "report.txt"), "start\n");
+    execSync("git add -A && git commit -q -m report", { cwd: root });
+    changeSrc(root, "cat src.txt >> report.txt; grep -q new src.txt");
+  });
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:report.txt")).toBe("start\nnew\n");
+  expect(git("stash list")).toBe("");
+});
+
+test.concurrent("a test's output is committed as the run with the code wrote it", async () => {
+  const { git, values } = await testFirstRun(true, (root) => changeSrc(root, "cat src.txt > tests/out.txt; grep -q new src.txt"));
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:tests/out.txt")).toBe("new\n");
+});
+
+test.concurrent("a report the check writes is committed as the run with the code wrote it, also after the run that keeps the settings file", async () => {
+  const { git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "cat src.txt > report.md; test -f pyproject.toml");
+    writeFileSync(join(root, "pyproject.toml"), "");
+  });
+  expect(values.friction.join("\n")).toContain("still passes without the change to src.txt");
+  expect(git("show HEAD:report.md")).toBe("new\n");
+});
+
+test.concurrent("a red task in a project in a subfolder of its repository is checked and committed", async () => {
+  const { calls, git, values } = await testFirstRun(true, (root) => {
+    changeSrc(root, "cat src.txt > out.txt; grep -q new src.txt && test -f ':new [file].txt'");
+    writeFileSync(join(root, ":new [file].txt"), "");
+  }, "app");
+  expect(values.outcome).toBe("done");
+  expect(calls).not.toContain("debug");
+  expect(git("show HEAD:app/out.txt")).toBe("new\n");
+  expect(git("status --porcelain")).toBe("");
   expect(git("stash list")).toBe("");
 });
 

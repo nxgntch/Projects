@@ -1,5 +1,5 @@
 import { Command, END, START, StateGraph, StateSchema, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
-import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import * as z from "zod";
 import { paths, settings, skillNames, skillPath, type Step } from "./config.ts";
@@ -119,7 +119,7 @@ const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(t
 /** Files that can hold a test runner's settings beside what a task adds. */
 const SHARED = /(^|\/)(package\.json|tsconfig[^/]*\.json|pyproject\.toml|setup\.cfg|tox\.ini)$/;
 /** Lock files and docs: no check tests them on their own. */
-const PASSIVE = /(\.lock|(^|\/)package-lock\.json|(^|\/)pnpm-lock\.yaml|\.md)$/;
+const PASSIVE = /(\.lockb?|(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml)|\.(md|rst))$/;
 /** Nothing but blank and comment lines. */
 const noCode = (python: string) => !/^\s*[^\s#]/m.test(python);
 /** An `__init__.py` that holds no code, and held none before the task: the check may need it to start, and there is nothing in it to test. */
@@ -236,7 +236,7 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         // The ref, when ours sits under another run's stash: a bare `git stash pop` would take that one.
         const pop = `git stash pop${ref ? ` ${quote(ref)}` : ""}`;
         const r = await deps.shell(pop.replace("pop", "pop -q"));
-        if (!r.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. Remove the files the check wrote, run \`git checkout -- .\`, then \`${pop}\`, and resume: ${r.output}`);
+        if (!r.ok) throw new Error(`Could not restore the task's changes after the test-first check; they are in \`git stash list\`. For each file \`git stash show -u --name-only${ref ? ` ${quote(ref)}` : ""}\` lists, delete it if it is new, else run \`git checkout\` on it; then \`${pop}\`, and resume: ${r.output}`);
       };
       // A run stopped during the test-first check left the task's code in the stash: put it back before checking.
       // Only this run's, wherever it sits: git writes "On <branch>: <message>" as the subject, and another run's stash is not ours to commit.
@@ -258,17 +258,22 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
         if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
         const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
+        const changed = [...new Set(listed.output.split("\0"))];
         const code: string[] = [];
-        for (const f of new Set(listed.output.split("\0"))) if (f && !TEST.test(f) && !own.some((d) => f.startsWith(d)) && !(await marker(deps, f))) code.push(f);
+        for (const f of changed) if (f && !TEST.test(f) && !own.some((d) => f.startsWith(d)) && !(await marker(deps, f))) code.push(f);
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
           const passesWithout = async (files: string[]) => {
-            const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${files.map(quote).join(" ")}`);
+            // Not --literal-pathspecs: with it, a stash from a subfolder looks for the paths in the repository's top folder.
+            const paths = files.map((f) => quote(`:(literal)${f}`)).join(" ");
+            const stays = changed.filter((f) => !files.includes(f)).map((f) => join(deps.root, f)).filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile()).map((f) => [f, readFileSync(f)] as const);
+            const stash = await deps.shell(`git stash push -q --include-untracked -m ${quote(STASH)} -- ${paths}`);
             if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
             const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
-            // Untracked files at these paths are the check's own (a snapshot, a cache): the task's are in the stash, and the pop refuses to overwrite.
-            await deps.shell(`git --literal-pathspecs clean -fq -- ${files.map(quote).join(" ")}`);
+            // What the check just wrote (a report, a snapshot) goes: at a stashed path the pop refuses to overwrite it, and in a file that stayed it came from the old code.
+            await deps.shell(`git checkout-index -qf -- ${files.map(quote).join(" ")}; git clean -fq -- ${paths}`);
             await restore();
+            for (const [f, was] of stays) if (!existsSync(f) || !readFileSync(f).equals(was)) (mkdirSync(dirname(f), { recursive: true }), writeFileSync(f, was));
             return without.ok;
           };
           if (await passesWithout(code)) {
