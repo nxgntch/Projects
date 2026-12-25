@@ -21,10 +21,17 @@ echo "$out" | grep -q "Found 2 test files" || fail "node_modules tests were incl
 # No matching test file: nothing runs.
 out=$(PATH="$TMP/sp/bin:$PATH" bash "$SCRIPT" none 'nomatch/*.test.ts' 2>&1 </dev/null) || fail "no test files should be a clean run: $out"
 echo "$out" | grep -q "Testing:" && fail "ran a test with no test files: $out"
+lacks "$out" "all tests clean"
 # Where npm cannot run a test (no package.json), refuse: running anyway would report every test clean.
 mkdir -p "$TMP/nopkg/src" && touch "$TMP/nopkg/src/a.test.ts" "$TMP/nopkg/src/b.test.ts"
 cd "$TMP/nopkg"
 PATH="$TMP/sp/bin:$PATH" exits 2 bash "$SCRIPT" polluted 'src/*.test.ts'
 has "$out" "npm project root"
+lacks "$out" "all tests clean"
+# The same where package.json has no test script (npm prints {} for a missing key).
+mkdir -p "$TMP/noscript/bin" && touch "$TMP/noscript/a.test.ts" && echo '{}' > "$TMP/noscript/package.json"
+printf '#!/bin/sh\n[ "$1" = pkg ] && echo "{}"\nexit 0\n' > "$TMP/noscript/bin/npm" && chmod +x "$TMP/noscript/bin/npm"
+cd "$TMP/noscript"
+PATH="$TMP/noscript/bin:$PATH" exits 2 bash "$SCRIPT" polluted '*.test.ts'
 lacks "$out" "all tests clean"
 echo PASS

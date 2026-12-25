@@ -53,9 +53,9 @@ file, not only in todos: todos are a live view; the ledger is the record.
   directory is never yours to read or write. Pass PLAN_FILE as an absolute
   path in the checkout where it was written; an uncommitted plan is not in a
   new worktree.
-- Check for this plan's ledger, the SDD ledger
-  (`.superpowers/sdd/<plan>/progress.md`, not planning-with-files'
-  `progress.md`). If its first line names your plan file, tasks with a
+- Check for this plan's ledger, the SDD ledger: `progress.md` in the directory
+  that command printed (two plans with one name get two directories; it is not
+  planning-with-files' `progress.md`). If its first line names your plan file, tasks with a
   `Task <N>: complete` line are DONE — do not redo or re-dispatch them;
   resume at the first task without one. A ledger whose first line names a
   different plan file — or a stray ledger at the old flat path

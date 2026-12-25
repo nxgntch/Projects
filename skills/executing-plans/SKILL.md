@@ -21,10 +21,11 @@ subagent per task, no reviewer per task.
    one context plus one final reviewer; the brief is the spec, the ledger is
    your memory, TDD is the per-task gate, and the final reviewer is the
    second pair of eyes.
-5. Use projects:subagent-driven-development instead when your human partner
+5. Prefer projects:subagent-driven-development when your human partner
    wants a review gate on every task, or when the plan is long enough that
    later tasks would run on a compacted context (inline still works there,
    the ledger makes it recoverable, but the last tasks get the least of you).
+   Stay here when they chose inline or there is no subagent tool.
    A fully specified plan runs well inline on a mid-tier session model; only
    the final review needs the most capable model.
 
@@ -121,7 +122,9 @@ if they pass — appends the completion line to the ledger:
 
 `Task <N>: complete (commits <base7>..<head7>, tests: <command> → <result>)`
 
-A failing run records nothing; the task is not complete. When it records,
+A failing run records nothing; the task is not complete. It also refuses
+uncommitted changes, and a task without a commit unless the ledger holds its
+`Task <N>: Ruling:` line. When it records,
 mark the todo complete and take the next task.
 
 ### Final review

@@ -34,6 +34,7 @@ fi
 
 echo "Found $TOTAL test files"
 echo ""
+[ "$TOTAL" -gt 0 ] || { echo "No test file matches the pattern, so nothing was checked."; exit 0; }
 
 if [ -e "$POLLUTION_CHECK" ]; then
   echo "❌ $POLLUTION_CHECK already exists, so no test can be shown to create it. Remove it, or watch a path only a test would create."
@@ -41,6 +42,7 @@ if [ -e "$POLLUTION_CHECK" ]; then
 fi
 
 [ -f package.json ] && command -v npm >/dev/null || { echo "Run from the npm project root (package.json, npm on PATH)" >&2; exit 2; }
+[ "$(npm pkg get scripts.test 2>/dev/null </dev/null)" != "{}" ] || { echo "package.json has no test script, so no test can run" >&2; exit 2; }
 
 COUNT=0
 while IFS= read -r TEST_FILE; do
