@@ -156,7 +156,7 @@ PWF_OBSERVE_ROOT="$A" bash "$S" start
 # Both clones append to the tracked checkpoints.log and add an observation, in every start/stop order: both observations
 # land, no conflict marker is ever written or committed, and no rebase is left behind.
 for r in 1 2; do
-  for c in A B; do d=${!c}; echo "$c$r" >> "$d/skill-observations/checkpoints.log"; printf -- "$E" | PWF_OBSERVE_ROOT="$d" bash "$OS/new-observation.sh" "cp-$(echo $c$r | tr A-Z a-z)" - >/dev/null; done
+  for c in A B; do d=${!c}; echo "$c$r" >> "$d/skill-observations/checkpoints.log"; out=$(printf -- "$E" | PWF_OBSERVE_ROOT="$d" bash "$OS/new-observation.sh" "cp-$(echo $c$r | tr A-Z a-z)" - 2>&1) || fail "clone $c could not create an entry: $out"; done   # its NOTEs on these made-up ids would show on every push
   PWF_OBSERVE_ROOT="$A" bash "$S" stop; PWF_OBSERVE_ROOT="$B" bash "$S" stop
   echo "a$r" >> "$A/skill-observations/checkpoints.log"; echo "b$r" >> "$B/skill-observations/checkpoints.log"
   PWF_OBSERVE_ROOT="$A" bash "$S" start; PWF_OBSERVE_ROOT="$B" bash "$S" start
