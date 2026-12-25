@@ -266,6 +266,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
             const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${files.map(quote).join(" ")}`);
             if (!stash.ok) throw new Error(`Could not stash the task's changes for the test-first check: ${stash.output}`);
             const without = await deps.shell(task.verify, seconds(planOf(s), task.verify));
+            // Untracked files at these paths are the check's own (a snapshot, a cache): the task's are in the stash, and the pop refuses to overwrite.
+            await deps.shell(`git --literal-pathspecs clean -fq -- ${files.map(quote).join(" ")}`);
             await restore();
             return without.ok;
           };

@@ -310,6 +310,13 @@ test("shell keeps working when the output cap is 0 characters", async () => {
   expect(r).toEqual({ ok: true, output: "[cut to the last 0 characters]\n" });
 });
 
+test("a Python check leaves no __pycache__ for the task's commit", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pyc-"));
+  writeFileSync(join(dir, "m.py"), "");
+  expect((await shell(dir, "python3 -c 'import m'")).ok).toBe(true);
+  expect(readdirSync(dir)).toEqual(["m.py"]);
+});
+
 test("a command that fails says its exit code", async () => {
   const r = await shell(tmpdir(), "false");
   expect(r.ok).toBe(false);
@@ -482,6 +489,15 @@ test.concurrent("a red task may delete an __init__.py", async () => {
   });
   expect(values.outcome).toBe("done");
   expect(git("ls-files pkg")).toBe("");
+});
+
+// The first run's snapshot is set aside with the code; the run without the code writes its own in the same place.
+test.concurrent("a file the check writes and git does not ignore does not stop the run", async () => {
+  const { git, values } = await testFirstRun(true, (root) => changeSrc(root, "mkdir -p out && cat src.txt > out/snapshot; grep -q new src.txt"));
+  expect(values.outcome).toBe("done");
+  expect(git("show HEAD:out/snapshot")).toBe("new\n");
+  expect(git("show HEAD:src.txt")).toBe("new\n");
+  expect(git("stash list")).toBe("");
 });
 
 test.concurrent("a red task whose check passes without its code change goes to debug", async () => {
