@@ -2,10 +2,6 @@
 # Before a commit, raise plugin.version when shipped files are staged (sync-config.py --bump) and refresh a code graph
 # that was current, then run the tests that name a staged file plus checks.preCommit's always tests; pre-push runs them all.
 here=$(cd "$(dirname "$0")" && pwd); . "$here/run-tests.sh"
-cd "$(git rev-parse --show-#!/usr/bin/env bash
-# Before a commit, raise plugin.version when shipped files are staged (sync-config.py --bump) and refresh a code graph
-# that was current, then run the tests that name a staged file plus checks.preCommit's always tests; pre-push runs them all.
-here=$(cd "$(dirname "$0")" && pwd); . "$here/run-tests.sh"
 cd "$(git rev-parse --show-toplevel)"
 # What the commit itself stages picks the tests, not what the raise below stages with it (config/config.json, the manifests),
 # also when a stopped commit left that raise staged: in the files it writes, a change of the "version" line alone does not count (git before 2.30 has no -I: there it does).
@@ -13,45 +9,6 @@ own=$(mktemp); sel=$(mktemp); trap 'rm -f "$own" "$sel"' EXIT
 own_files() { git diff --cached --numstat -z --no-renames --diff-filter=ACMD "$@"; }
 raised=(config/config.json '.*-plugin/plugin.json')
 { own_files -I '^ *"version": "[0-9.]*",*$' -- "${raised[@]}" && own_files -- . "${raised[@]/#/:(exclude)}"; } > "$own" 2>/dev/null || own_files > "$own"
-# Shipped files staged and plugin.version not raised yet: raise it and stage what that rewrites, so the always tests check it.
-if [ -f scripts/sync-config.py ]; then
-  fresh=; [ -f scripts/refresh-graph.py ] && python3 -I scripts/refresh-graph.py status >/dev/null 2>&1 && fresh=1
-  st=0; bumped=$(python3 -I scripts/sync-config.py --bump) || st=$?
-  [ -z "$bumped" ] || printf '%s\n' "$bumped"
-  [ "$st" = 0 ] || echo "pre-commit: raise plugin.version by hand (see above)."
-  # The raise rewrites graphed config files: a graph that was current is refreshed (code only, no model step) and staged,
-  # once status says it is current again (prepare also exits 0 when it stops for a model step).
-  case $bumped in *"raised plugin.version"*)
-    [ -z "$fresh" ] || { python3 -I scripts/refresh-graph.py prepare && python3 -I scripts/refresh-graph.py status >/dev/null &&
-      git add graphify-out; } ||
-      echo "pre-commit: refresh the code graph by hand: python3 scripts/refresh-graph.py status names the step left." ;;
-  esac
-fi
-# A runAllFor path (a trailing / is a folder) selects every test, a byPrefix folder its listed tests (code no test names by path); never tests stay for pre-push (the graph refresh needs a model).
-! git diff --cached --quiet || exit 0   # nothing staged (an empty commit, a reworded message)
-python3 -I -c '
-import glob, json, os, sys
-staged = [p.split("\t", 2)[2] for p in sys.stdin.read().split("\0") if p]
-cfg = json.load(open("config/config.json"))["checks"]["preCommit"]
-every = sorted(glob.glob("tests/test-*.sh"))
-if any(p == a or a.endswith("/") and p.startswith(a) for p in staged for a in cfg["runAllFor"]):
-    pick = every
-else:
-    names = set(staged) | {os.path.basename(p) for p in staged}
-    listed = {t for pre, ts in cfg["byPrefix"].items() for p in staged if p.startswith(pre) for t in ts}
-    pick = [t for t in every if t in cfg["always"] or t in staged or t in listed or any(n in open(t, encoding="utf-8").read() for n in names)]
-sys.stdout.write("".join(t + "\0" for t in pick if t not in cfg["never"]))' < "$own" > "$sel" || { echo "pre-commit: could not select the tests (see above); commit stopped."; exit 1; }
-tests=(); while IFS= read -r -d '' t; do tests+=("$t"); done < "$sel"
-[ "${#tests[@]}" -gt 0 ] || exit 0
-[ -z "$(git status --porcelain | grep -v '^[MADRC] ')" ] || echo "pre-commit: the checks ran on the working tree, which differs from what you commit; pre-push checks the commit itself."
-run_tests pre-commit commit "${tests[@]}" || exit 1
-echo "pre-commit: ${#tests[@]} checks passed."
-toplevel)"
-# What the commit itself stages picks the tests, not what the raise below stages with it (config/config.json, the manifests),
-# also when a stopped commit left that raise staged: a file whose only change is its "version" line does not count (git before 2.30 has no -I: there it does).
-own=$(mktemp); sel=$(mktemp); trap 'rm -f "$own" "$sel"' EXIT
-own_files() { git diff --cached --numstat -z --no-renames --diff-filter=ACMD "$@"; }
-own_files -I '"version": "[0-9.]*"' > "$own" 2>/dev/null || own_files > "$own"
 # Shipped files staged and plugin.version not raised yet: raise it and stage what that rewrites, so the always tests check it.
 if [ -f scripts/sync-config.py ]; then
   fresh=; [ -f scripts/refresh-graph.py ] && python3 -I scripts/refresh-graph.py status >/dev/null 2>&1 && fresh=1
