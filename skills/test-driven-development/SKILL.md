@@ -152,12 +152,8 @@ Can't check all boxes? You skipped TDD. Start over.
 | "TDD will slow me down" / "TDD is dogmatic, I'm being pragmatic" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
 | "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
 | "Existing code has no tests" | You're improving it. Add tests for existing code. |
-| Code before test | Delete code. Start over with TDD. |
 | Test passes immediately | (New code) Delete code. Start over with TDD. On code that already worked, do the mutation (Verify RED). |
-| Can't explain why test failed | Delete code. Start over with TDD. |
-| Rationalizing "just this once" | Delete code. Start over with TDD. |
-| "This is different because..." | Delete code. Start over with TDD. |
-| Any other excuse to skip test-first on new code | Delete code. Start over with TDD. |
+| Code before test; can't explain why test failed; rationalizing "just this once"; "This is different because..."; any other excuse to skip test-first on new code | Delete code. Start over with TDD. |
 
 ## Files
 

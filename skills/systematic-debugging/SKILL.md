@@ -124,7 +124,7 @@ If you catch yourself thinking any of these, or your human partner says any of t
 | "Here are the main problems: [lists fixes without investigation]" | STOP. Return to Phase 1. |
 | Proposing solutions before tracing data flow | STOP. Return to Phase 1. |
 | **"One more fix attempt" (when already tried 2+)** | 3+ failures = architectural problem. Question the pattern, don't fix again. |
-| **Each fix reveals new problem in different place** | STOP. Return to Phase 1. |
+| **Each fix reveals new problem in different place** | Architectural problem: Phase 4, step 5, not another fix. |
 | Partner: "Is that not happening?" | You assumed without verifying |
 | Partner: "Will it show us...?" | You should have added evidence gathering |
 | Partner: "Stop guessing" | You're proposing fixes without understanding |

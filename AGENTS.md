@@ -63,7 +63,7 @@ Every `skills/*/SKILL.md` has one shape, so an agent finds a skill's rules, meth
 | Section | Required | Holds |
 | --- | --- | --- |
 | `# <Title>` + one line | yes | What the skill produces or does, in one sentence |
-| `## Rules` | yes | The skill's binding rules, numbered (`1.` items or `### 1.` headings), each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
+| `## Rules` | yes | The skill's binding rules, numbered (`1.` items, any text under one indented into it, or `### 1.` headings), each at its original strength: a "never" stays a never, a soft preference stays soft. Iron Laws and quoted rules keep their exact text. |
 | `## Method` | yes | How to carry it out; numbered when order matters. |
 | `## Check` | yes | How to confirm the skill was applied correctly: a gate, a pre-send check, an output format |
 | `## Red flags` | optional | One `\| Thought \| Reality \|` table (red flags, rationalizations) |

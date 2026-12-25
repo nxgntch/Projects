@@ -57,7 +57,7 @@ and four-part finding.
 Start the reply with `What this change does:` in two or three sentences.
 Nothing comes before it: what you could not check goes under `Not checked:`.
 
-Then findings in the three groups of `references/findings.md` Output.
+Then the findings.
 
 End with:
 - `Verdict: Ship.` or `Verdict: fix 1 and 3 first.`

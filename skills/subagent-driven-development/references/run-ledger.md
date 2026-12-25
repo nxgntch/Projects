@@ -14,8 +14,7 @@ reasons to stop are the five named below, or all tasks complete. No "Should I
 continue?" prompts, no progress summaries — they asked you to execute the plan.
 
 **Rulings, not stalls.** A running plan does not wait on a human. Conflicts,
-ambiguities, plan defects, a cap you would have asked to exceed — decide
-them. The spec is the binding authority, the plan is its argument, and your
+ambiguities, plan defects — decide them. The spec is the binding authority, the plan is its argument, and your
 judgment settles what neither answers. Record every decision in the ledger as
 `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
 going. This is every ruling's format: a `Ruling:` line anywhere in the ledger

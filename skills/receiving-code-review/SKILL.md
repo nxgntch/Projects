@@ -46,13 +46,7 @@ Clarify anything unclear FIRST. Then: blocking issues (breaks, security) → sim
 
 ### Pushing back
 
-Push back when the suggestion:
-- breaks existing functionality;
-- comes from a reviewer who lacks full context;
-- violates YAGNI;
-- is technically incorrect for this stack;
-- ignores legacy/compatibility reasons;
-- conflicts with your human partner's architectural decisions.
+Push back when the suggestion fails a check under By source, violates YAGNI (Rule 4), ignores legacy or compatibility reasons, or conflicts with your human partner's architectural decisions.
 
 Never argue with valid technical feedback. Use technical reasoning, not defensiveness: ask specific questions, reference working tests/code, involve your human partner if it's architectural. Uncomfortable pushing back out loud? Name that tension, then tell your partner the issue you've seen.
 

@@ -51,7 +51,7 @@ Escalate one decision per cluster with its member ids, never the same decision t
 - A multi-skill entry is actioned only when every listed skill is changed or dispositioned. Do the sibling check now on any entry without `siblings_checked:`, and count them.
 - Strip client-identifying specifics no longer needed from open-source entries.
 
-Interactive: present the grouped decisions in chat as the approval policy says; then wait for approval as above.
+Interactive: now present the decisions (Approval policy).
 
 **4. Principles.** Check each skill you are about to change against every active principle in `skill-observations/cross-cutting-principles.md`, and flag what does not comply. A principle for skills in general is added there, not copied into each skill. Where `skill-families.md` exists, grep each member for every shared rule and log the gaps as one observation naming all members.
 
@@ -75,6 +75,6 @@ Before a factual claim from an observation enters a skill ("X is always Y", a sc
 
 ## Constraints
 
-- Change observation files only in `status`, `parked_until`, `resolved` and `resolution`, except to correct a `skill:` or `proposes_skill:` recorded wrongly (say so in `resolution:`), and to give an entry left open after a tried, dropped change one `**Update YYYY-MM-DD (review):**` paragraph per review, a `reference:` to its evidence (one already set: save beside it) and the `commands_verified:` entries for each command that paragraph quotes.
+- Change observation files only in `status`, `parked_until`, `resolved` and `resolution`, except to correct a `skill:` or `proposes_skill:` recorded wrongly (say so in `resolution:`), to make step 3's edits, and to give an entry left open after a tried, dropped change one `**Update YYYY-MM-DD (review):**` paragraph per review, a `reference:` to its evidence (one already set: save beside it) and the `commands_verified:` entries for each command that paragraph quotes.
 - Create no new skills in a review: list candidates for the user. The one exception is a `<skill>-extras` companion the user chose in step 2.
 - Unsure how to integrate an observation: skip it and say so in the summary.

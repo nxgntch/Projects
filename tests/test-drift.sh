@@ -159,7 +159,7 @@ for d in sys.argv[2:]:
         try: json.loads(v)
         except ValueError: bad(f, "description is not a valid double-quoted string")
     elif ": " in v or " #" in v or v[0] in "[]{}&*!|>'%@`#,?-": bad(f, "description must be plain words, or double-quoted when YAML would read it otherwise (': ', ' #', a leading symbol)")
-    fence, heads, titles, rf, ruled, cur = "", [], [], [], False, None
+    fence, heads, titles, rf, ruled, item, cur = "", [], [], [], False, False, None
     for j, l in enumerate(body):
         m = re.match(r" {0,3}(`{3,}|~{3,})", l)
         if m and (not fence or (m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not l.strip().strip(m.group(1)[0]))):
@@ -172,7 +172,10 @@ for d in sys.argv[2:]:
         elif cur == "Red flags" and l.startswith("|"):
             rf.append(l)
         if cur == "Rules" and re.match(r"(### )?1\. ", l): ruled = True
-        if re.match(r"\s*(#{3,6}\s+)?([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|Choose this skill (only )?when|Overview)\b", l): bad(f, "when-to-use or overview text belongs in the description")
+        if cur == "Rules" and re.match(r"[0-9]+\. ", l): item = True
+        elif l.startswith("#"): item = False
+        elif item and re.match(r"[^\s<]", l): bad(f, "text under a numbered rule is not indented into it: %s" % l[:60])
+        if re.match(r"\s*(#{3,6}\s+)?([0-9]+\.|[-*])?\s*(\*\*)?(Use (for|when)|When to (use|apply)|Use this( \w+)* when|(Activate|Apply|Invoke this skill) when|Choose this skill (only )?when|Overview)\b", l): bad(f, "when-to-use or overview text belongs in the description")
     if len(titles) != 1: bad(f, "needs exactly one '# ' title")
     after = [l for l in body[titles[0] + 1:] if l.strip()]
     if not after or after[0].startswith("#"): bad(f, "the title needs a one-line purpose under it")
@@ -200,8 +203,13 @@ skill_fx 'Use `a. B` here, e.g. the c one, vs. React, e.g. Git, i.e. Node, etc. 
 for intro in 'One. Two.' 'One?  Two.' "$(printf 'One.\n\nTwo.')"; do
   skill_fx "$intro" r; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted intro: $intro"
 done
-for rule in 'Use for x.' 'Choose this skill when x.' '**Overview:** x' "$(printf 'r\n\n### When to use\n\nx')"; do
+for rule in 'Use for x.' 'Activate when x.' 'Choose this skill when x.' '**Overview:** x' "$(printf 'r\n\n### When to use\n\nx')"; do
   skill_fx P. "$rule"; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted when-to-use rule: $rule"
+done
+# Text that belongs to a numbered rule is indented into it, or it ends the list and reads as no rule at all.
+skill_fx P. "$(printf 'r\n   more\n\n   - x\n2. s')"; skill_format "$fx/s" >/dev/null || fail "the skill format check refused text indented into its rule"
+for rule in "$(printf 'r\nmore')" "$(printf 'r\n- x')" "$(printf 'r\n\n| a |')"; do
+  skill_fx P. "$rule"; ! skill_format "$fx/s" >/dev/null || fail "the skill format check accepted a rule whose text is not indented: $rule"
 done
 for d in skills/*/; do
   n=$(basename "$d")

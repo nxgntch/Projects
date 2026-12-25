@@ -12,23 +12,15 @@ Execute plan by dispatching a fresh implementer subagent per task, a task review
 1. Running rules (narration, continuous execution, rulings, the five stops): [references/run-ledger.md](references/run-ledger.md) — read it before the first task.
 2. Subagents never inherit your session's context or history: you construct exactly what each one needs, which also keeps your own context free for coordination.
 3. Route the plan by fit:
-- No implementation plan → brainstorm first.
-- Tasks tightly coupled → `executing-plans`.
-- Partner chose inline execution, no subagent tool, or subagents that cannot run tests and commit (no shell or write tool) → `executing-plans`. With no subagent tool or such subagents, say so first and offer it inline or name the tools they need; never narrate dispatches you cannot make.
-- Otherwise → this skill.
+   - No implementation plan → brainstorm first.
+   - Tasks tightly coupled → `executing-plans`.
+   - Partner chose inline execution, no subagent tool, or subagents that cannot run tests and commit (no shell or write tool) → `executing-plans`. With no subagent tool or such subagents, say so first and offer it inline or name the tools they need; never narrate dispatches you cannot make.
+   - Otherwise → this skill.
 4. Dispatch and review rules (model choice, briefs, report files, reviewer inputs, waiting): [references/dispatch.md](references/dispatch.md) — read it before the first dispatch.
 
 ## Method
 
 `scripts/` paths below are inside this skill's folder, not the repo's own `scripts/`: run each by its full path, with the repo as the current directory.
-
-### The process
-
-1. Setup: worktree, workspace and ledger check, read plan (and spec), pre-flight table.
-2. Per task: BASE → `task-brief` → implementer (answer its questions) → review package → task review → fix loop (≤3 rounds, then stop 4) → completion line in the ledger.
-3. Final whole-branch review: ONE fix dispatch, one scoped re-review, adjudicate residuals.
-4. Final message lists "Rulings I made"; delete this plan's workspace.
-5. Use projects:finishing-a-development-branch.
 
 ### Setup
 
@@ -68,10 +60,6 @@ Then:
    emerge from implementation.
 
 ### The task loop
-
-Batch only small, independent edits of the same kind into one dispatch (a task needing its own
-judgment, tests or review surface keeps its own), hand artifacts over as files, and wait on
-subagents in bounded stretches, as [references/dispatch.md](references/dispatch.md) details.
 
 #### 1. Dispatch the implementer
 
@@ -167,9 +155,7 @@ projects:finishing-a-development-branch.
 
 ### Finish
 
-Follow the Finish in [references/run-ledger.md](references/run-ledger.md):
-"Rulings I made", delete this plan's workspace, then
-projects:finishing-a-development-branch.
+Follow the Finish in [references/run-ledger.md](references/run-ledger.md).
 
 ## Check
 
