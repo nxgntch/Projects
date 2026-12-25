@@ -307,7 +307,7 @@ when the check fails), and finish with a review.
   fix) must also fail its check with its non-test changes stashed; a check that
   passes without them doesn't test the change, and goes to debug. Files a check
   only needs to start (`conftest.py`, a test runner's config, an `__init__.py`
-  without code) stay in place.
+  that holds no code and held none before the task) stay in place.
 - **UI changes:** the brainstorm step names a design search; the orchestrator
   runs `skills/ui-ux-pro-max`'s search (needs `python3`) before the spec
   approval, writing `design-system/<project>/MASTER.md` into the project (or

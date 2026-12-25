@@ -424,6 +424,19 @@ test.concurrent("a red task that empties an __init__.py is still checked", async
   expect(calls).toContain("debug");
 });
 
+test.concurrent("a red task's comment in an empty __init__.py is not code to test", async () => {
+  const { calls, values } = await testFirstRun(true, (root) => {
+    mkdirSync(join(root, "pkg"));
+    writeFileSync(join(root, "pkg/__init__.py"), "");
+    execSync("git add -A && git commit -q -m pkg", { cwd: root });
+    writeFileSync(join(root, "pkg/__init__.py"), "# marker\n");
+    mkdirSync(join(root, "tests"));
+    writeFileSync(join(root, "tests/check.sh"), "true");
+  });
+  expect(calls).not.toContain("debug");
+  expect(values.outcome).toBe("done");
+});
+
 test.concurrent("a red task may delete an __init__.py", async () => {
   const { git, values } = await testFirstRun(true, (root) => {
     mkdirSync(join(root, "pkg"));
