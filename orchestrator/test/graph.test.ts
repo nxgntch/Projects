@@ -402,6 +402,11 @@ test("a step that changes no files is told so, so it does not try the change and
   expect([told("brainstorm", false), told("plan", false), told("implement", true)]).toEqual([true, true, false]);
 });
 
+test("claude-code edit steps are told to replace whole lines, since Edit drops trailing spaces", () => {
+  const told = (edits: boolean) => claudeCodeArgs("sonnet", edits ? "implement" : "review", edits).join("\n").includes("Edit drops spaces and tabs at the end of new_string");
+  expect([told(true), told(false)]).toEqual([true, false]);
+});
+
 test("claude-code steps run with every hook off, so no plugin's session-start text reaches them", () => {
   const args = claudeCodeArgs("sonnet", "brainstorm", false);
   expect(JSON.parse(args[args.indexOf("--settings") + 1]!)).toEqual({ disableAllHooks: true });

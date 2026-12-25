@@ -62,13 +62,16 @@ function rulePath(p: string): string {
   return p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, d: string) => d.toLowerCase()).replace(/^\/+/, "");
 }
 
+/** Claude Code 2.1.358's Edit does this in every file but .md, so a replacement that ends inside a line loses its space. */
+const WHOLE_LINES = "\n\nEdit drops spaces and tabs at the end of new_string, so end old_string and new_string at the end of a line, never part-way through one.";
+
 /** Headless Claude Code per step. It gets no shell: the orchestrator runs every command itself. `hooks` is the repo's hooks folder (hooksFolder). */
 export function claudeCodeArgs(model: string, step: Step, edits: boolean, schema?: z.ZodType, hooks?: string | null): string[] {
   // No hooks: plugins' session-start text (workflow rules, the observer's report-back line) is for a person's session, and got steps refused.
   // Claude Code already protects .git and .husky; a custom hooks folder is denied here (Edit covers Write; // is an absolute path).
   const deny = edits && hooks ? { permissions: { deny: [`Edit(//${rulePath(hooks)}/**)`] } } : {};
   const args = ["-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true, ...deny }), "--model", model];
-  args.push("--append-system-prompt", system(step, edits), "--tools", tools(edits).join(","));
+  args.push("--append-system-prompt", system(step, edits) + (edits ? WHOLE_LINES : ""), "--tools", tools(edits).join(","));
   if (edits) args.push("--permission-mode", "acceptEdits");
   if (schema) args.push("--json-schema", JSON.stringify(z.toJSONSchema(schema, { target: "draft-7" })));
   return args;
