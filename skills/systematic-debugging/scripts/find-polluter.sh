@@ -34,12 +34,12 @@ fi
 
 echo "Found $TOTAL test files"
 echo ""
-[ "$TOTAL" -gt 0 ] || { echo "No test file matches the pattern, so nothing was checked."; exit 0; }
-
-if [ -e "$POLLUTION_CHECK" ]; then
+if [ -e "$POLLUTION_CHECK" ] || [ -L "$POLLUTION_CHECK" ]; then
   echo "❌ $POLLUTION_CHECK already exists, so no test can be shown to create it. Remove it, or watch a path only a test would create."
   exit 1
 fi
+
+[ "$TOTAL" -gt 0 ] || { echo "No test file matches the pattern, so nothing was checked."; exit 0; }
 
 [ -f package.json ] && command -v npm >/dev/null || { echo "Run from the npm project root (package.json, npm on PATH)" >&2; exit 2; }
 
@@ -54,7 +54,7 @@ while IFS= read -r TEST_FILE; do
   npm test "$TEST_FILE" > /dev/null 2>&1 < /dev/null || FAILED=$((FAILED + 1))
 
   # Check if pollution appeared
-  if [ -e "$POLLUTION_CHECK" ]; then
+  if [ -e "$POLLUTION_CHECK" ] || [ -L "$POLLUTION_CHECK" ]; then
     echo ""
     echo "🎯 FOUND POLLUTER!"
     echo "   Test: $TEST_FILE"

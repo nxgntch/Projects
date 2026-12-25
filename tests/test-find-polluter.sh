@@ -7,6 +7,12 @@ cd "$TMP"
 if out=$(bash "$SCRIPT" polluted 'src/**/*.test.ts' 2>&1); then fail "exited 0 with the path already present: $out"; fi
 echo "$out" | grep -q "already exists" || fail "no 'already exists' message: $out"
 echo "$out" | grep -q "all tests clean" && fail "reported clean: $out"
+# The same when the pattern matches no test, and when the path is a symlink whose target is gone.
+exits 1 bash "$SCRIPT" polluted 'nomatch/*.test.ts'
+has "$out" "already exists"
+ln -s gone "$TMP/dangling"
+exits 1 bash "$SCRIPT" dangling 'src/**/*.test.ts'
+has "$out" "already exists"
 # A test path with a space reaches npm whole, and a test that reads stdin cannot eat the rest of the list: the last one (fake npm) is the polluter.
 mkdir -p "$TMP/sp/src/my tests" "$TMP/sp/bin" && touch "$TMP/sp/src/a.test.ts" "$TMP/sp/src/my tests/b.test.ts"
 printf '#!/bin/sh\ncat >/dev/null\ncase "$2" in *"my tests"*) mkdir -p polluted ;; esac\n' > "$TMP/sp/bin/npm" && chmod +x "$TMP/sp/bin/npm"
@@ -14,6 +20,10 @@ echo '{}' > "$TMP/sp/package.json"
 cd "$TMP/sp"
 if out=$(PATH="$TMP/sp/bin:$PATH" bash "$SCRIPT" polluted 'src/**/*.test.ts' 2>&1 </dev/null); then fail "no polluter found among tests, one with a space in its path: $out"; fi
 echo "$out" | grep -qF "Test: ./src/my tests/b.test.ts" || fail "the spaced test is not named as the polluter: $out"
+# A test that leaves a symlink to a folder it deleted is a polluter too.
+mkdir "$TMP/sp/linkbin" && printf '#!/bin/sh\ncase "$2" in *"my tests"*) ln -s gone leftover ;; esac\n' > "$TMP/sp/linkbin/npm" && chmod +x "$TMP/sp/linkbin/npm"
+PATH="$TMP/sp/linkbin:$PATH" exits 1 bash "$SCRIPT" leftover 'src/**/*.test.ts'
+has "$out" "Test: ./src/my tests/b.test.ts"
 # Dependencies' tests under node_modules are not the project's.
 mkdir -p "$TMP/sp/node_modules/dep" "$TMP/sp/src/pkg/node_modules/dep" && touch "$TMP/sp/node_modules/dep/c.test.ts" "$TMP/sp/src/pkg/node_modules/dep/d.test.ts"
 out=$(PATH="$TMP/sp/bin:$PATH" bash "$SCRIPT" none '**/*.test.ts' 2>&1 </dev/null) || true
