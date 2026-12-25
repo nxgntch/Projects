@@ -33,7 +33,7 @@ Each run on its own branch with the finishing menu (`--auto` keeps), the test-fi
 
 Within the noise of the earlier runs (bugfix-py $0.11, feature-js $0.13, feature-py $0.19 with every hook off). Every run left its work on `orchestrator/<request>-<sha7>` with an empty stash list. No run reported a test-first failure, but the logs don't show which tasks the plan marked `red`, so this baseline doesn't measure the check's cost on its own.
 
-## Current: 2026-12-25, with pytest installed
+## Current: 2026-12-25, with pytest installed and the skill and orchestrator changes since 2026-10-27
 
 Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs per sample.
 
@@ -43,7 +43,7 @@ Commit `efd14f3`, default model (`claude-code:claude-sonnet-5-5`), three runs pe
 | feature-js | 3/3 | 3/3 | $0.13 ($0.12-$0.14) | 5 |
 | feature-py | 3/3 | 2/3 (one stopped: its check could not start) | $0.17 ($0.16-$0.26) | 6 |
 
-The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third did not in two and stopped. Every run left its work on its own branch with an empty stash list.
+The nine runs cost $1.38. Every feature-py plan chose `python -m unittest discover -s tests -t .`, not the sample README's `python3 -m unittest discover -s tests`. With `-t .` it cannot start until `tests/__init__.py` exists, which the sample lacks: two runs added that file in one debug call, the third did not in two and stopped. Every finished run committed its work to its own branch; the stopped one left its work uncommitted there. Every stash list was empty.
 
 ## Earlier runs
 
