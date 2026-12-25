@@ -8,7 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, test, vi } from "vitest";
 import * as z from "zod";
 import { parseSettings, parsePaths, parsePlugin, paths, repo, settings, skillNames, type Step } from "../src/config.ts";
-import { allChecks, buildGraph, Observation as ObservationSchema, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
+import { allChecks, buildGraph, Observation as ObservationSchema, Plan, Review as ReviewSchema, Task, type Deps, type Observation } from "../src/graph.ts";
 import { changes, hooksFolder, initObservations, inside, observationFile, oneLine, plain, quote, shell, shown, slug, today, writeObservation } from "../src/tools.ts";
 import { claudeCodeArgs, claudeCodeEnv, modelDeps, usage } from "../src/workers.ts";
 
@@ -412,6 +412,10 @@ test("claude-code steps get no shell, and edits only when the step changes files
 test("a step that changes no files is told so, so it does not try the change and report its missing tools", () => {
   const told = (step: Step, edits: boolean) => claudeCodeArgs("sonnet", step, edits).join("\n").includes("This step only reads and answers: do not try to change files, and do not ask for the tools.");
   expect([told("brainstorm", false), told("plan", false), told("implement", true)]).toEqual([true, true, false]);
+});
+
+test("the plan step is told that a check runs in the project's root folder, so no path of this machine is committed", () => {
+  expect(claudeCodeArgs("sonnet", "plan", false, Plan).join("\n")).toContain("It runs in the project's root folder: no `cd` there and no absolute path");
 });
 
 test("claude-code edit steps are told to replace whole lines, since Edit drops trailing spaces", () => {

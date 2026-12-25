@@ -11,7 +11,7 @@ const MASTER = "MASTER.md";
 export const Task = z.object({
   title: z.string(),
   brief: z.string().describe("What to change and why, naming the files and the exact values to use; its implementer sees only this task"),
-  verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file"),
+  verify: z.string().regex(/\S/, "a check command is required").describe("Shell command that exits 0 only when this task works, e.g. one test file. It runs in the project's root folder: no `cd` there and no absolute path"),
   red: z.boolean().describe("true when the task adds behaviour or fixes a bug, so its check must fail without the task's code change; false for a refactor, docs or config, or tests for code that already works"),
 });
 export const Plan = z.object({
