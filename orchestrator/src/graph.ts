@@ -114,8 +114,14 @@ const tail = (s: string) => (s.length > settings.frictionChars ? `[cut to the la
 /** A test file or a test runner's own settings, by folder or name, so the test-first check stashes everything else. */
 const TEST = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|(^|\/)(conftest\.py|pytest\.ini|\.mocharc\.\w+|(vitest|jest|playwright)\.config\.\w+)$/;
 
-/** An `__init__.py` with nothing but blank and comment lines: the check may need it to start, and it holds no code to test. */
-const marker = (root: string, f: string) => basename(f) === "__init__.py" && existsSync(join(root, f)) && !/^\s*[^\s#]/m.test(readFileSync(join(root, f), "utf8"));
+/** Nothing but blank and comment lines. */
+const noCode = (python: string) => !/^\s*[^\s#]/m.test(python);
+/** An `__init__.py` that holds no code, and held none before the task: the check may need it to start, and there is nothing in it to test. */
+const marker = async ({ root, shell }: Deps, f: string) => {
+  if (basename(f) !== "__init__.py" || !existsSync(join(root, f)) || !noCode(readFileSync(join(root, f), "utf8"))) return false;
+  const before = await shell(`git show ${quote(`HEAD:./${f}`)}`);
+  return !before.ok || noCode(before.output);
+};
 /** The test-first stash's message, so a resumed run finds a stash a stopped one left. */
 const STASH = "orchestrator test-first";
 /** A value the graph's edges set before this step; missing only in a damaged or hand-edited checkpoint. */
@@ -247,7 +253,8 @@ export function buildGraph(deps: Deps, checkpointer: BaseCheckpointSaver) {
         const listed = await deps.shell("git ls-files -z --modified --others --deleted --exclude-standard");
         if (!listed.ok) throw new Error(`Could not list the task's changes: ${listed.output}`);
         const own = [paths.specs, paths.plans, paths.designSystem].map((d) => `${d}/`);
-        const code = [...new Set(listed.output.split("\0"))].filter((f) => f && !TEST.test(f) && !marker(deps.root, f) && !own.some((d) => f.startsWith(d)));
+        const code: string[] = [];
+        for (const f of new Set(listed.output.split("\0"))) if (f && !TEST.test(f) && !own.some((d) => f.startsWith(d)) && !(await marker(deps, f))) code.push(f);
         if (!code.length) friction.push(tag("implement", `"${task.title}" is marked test-first, but nothing outside the tests changed`));
         else {
           const stash = await deps.shell(`git --literal-pathspecs stash push -q --include-untracked -m ${quote(STASH)} -- ${code.map(quote).join(" ")}`);
