@@ -28,10 +28,11 @@ cd "$TMP/nopkg"
 PATH="$TMP/sp/bin:$PATH" exits 2 bash "$SCRIPT" polluted 'src/*.test.ts'
 has "$out" "npm project root"
 lacks "$out" "all tests clean"
-# The same where every test run fails (no test script, a runner that is not installed): nothing was checked.
+# The same where every test run fails (no test script, a runner that is not installed): the result proves nothing.
 mkdir -p "$TMP/fails/bin" && touch "$TMP/fails/a.test.ts" && echo '{}' > "$TMP/fails/package.json"
 printf '#!/bin/sh\nexit 1\n' > "$TMP/fails/bin/npm" && chmod +x "$TMP/fails/bin/npm"
 cd "$TMP/fails"
 PATH="$TMP/fails/bin:$PATH" exits 2 bash "$SCRIPT" polluted '*.test.ts'
+has "$out" "proves nothing"
 lacks "$out" "all tests clean"
 echo PASS

@@ -46,7 +46,6 @@ fi
 COUNT=0
 PASSED=0
 while IFS= read -r TEST_FILE; do
-  [ -n "$TEST_FILE" ] || continue   # no test files leaves one empty line
   COUNT=$((COUNT + 1))
 
   echo "[$COUNT/$TOTAL] Testing: $TEST_FILE"
@@ -74,6 +73,6 @@ $TEST_FILES
 EOF
 
 echo ""
-[ "$PASSED" -eq 1 ] || { echo "No test run passed, so nothing was checked. Run npm test on one of these files to see why." >&2; exit 2; }
+[ "$PASSED" -eq 1 ] || { echo "No test run passed, so this result proves nothing. Run npm test on one of these files to see why." >&2; exit 2; }
 echo "✅ No polluter found - all tests clean!"
 exit 0

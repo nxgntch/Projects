@@ -6,7 +6,7 @@ license: MIT
 
 # Secure Coding
 
-Make all code follow security best practices, and identify potential vulnerabilities.
+Make all code, third-party API integrations included, follow security best practices, and identify potential vulnerabilities.
 
 ## Rules
 

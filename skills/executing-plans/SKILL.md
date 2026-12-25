@@ -25,7 +25,8 @@ subagent per task, no reviewer per task.
    wants a review gate on every task, or when the plan is long enough that
    later tasks would run on a compacted context (inline still works there,
    the ledger makes it recoverable, but the last tasks get the least of you).
-   Stay here when they chose inline or there is no subagent tool.
+   Stay here when they chose inline, the tasks are tightly coupled, or there
+   is no subagent tool.
    A fully specified plan runs well inline on a mid-tier session model; only
    the final review needs the most capable model.
 
