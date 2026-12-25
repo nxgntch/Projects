@@ -333,7 +333,8 @@ test("the file tools refuse the hooks folder by another case or through a symlin
 test("SIGHUP to the orchestrator leaves no command running", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hup-"));
   const script = join(dir, "run.ts");
-  writeFileSync(script, `import { shell } from ${JSON.stringify(new URL("../src/tools.ts", import.meta.url).pathname)};\nconsole.log("started");\nawait shell(${JSON.stringify(dir)}, "exec sleep 37");\n`);
+  const nap = `37.${process.pid}`; // ours alone: pgrep sees every process on the machine, and what it finds is killed below
+  writeFileSync(script, `import { shell } from ${JSON.stringify(new URL("../src/tools.ts", import.meta.url).pathname)};\nconsole.log("started");\nawait shell(${JSON.stringify(dir)}, "exec sleep ${nap}");\n`);
   const child = spawn("node", [script], { stdio: ["ignore", "pipe", "inherit"] });
   const exited = new Promise((done) => child.on("close", done));
   await new Promise((done) => child.stdout.once("data", done));
@@ -341,7 +342,7 @@ test("SIGHUP to the orchestrator leaves no command running", async () => {
   child.kill("SIGHUP"); // only this child, never this process
   await exited;
   await new Promise((done) => setTimeout(done, 300));
-  const left = spawnSync("pgrep", ["-f", "^sleep 37$"], { encoding: "utf8" }).stdout.trim();
+  const left = spawnSync("pgrep", ["-f", `^sleep ${nap.replace(".", "\\.")}$`], { encoding: "utf8" }).stdout.trim();
   for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL"); // so a failure leaves nothing behind
   expect(left).toBe("");
 }, 20000);
