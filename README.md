@@ -6,7 +6,9 @@ pointed at Ollama), Codex and Cursor.
 **Repo map:** a Claude artifact that maps the whole repo, built from its own
 files, with the code graph beside it. Its front page draws the code graph as
 a contour map and reads `map.json` and `graph.json` when it loads. Build it with
-`python3 scripts/repo-map.py <dir>` and publish `<dir>/index.html` as an
+`python3 scripts/repo-map.py <dir>`, save the code graph's layout with
+`node scripts/save-layout.mjs <dir>` (without it, a first visit to the code graph
+waits while the browser works the layout out) and publish `<dir>/index.html` as an
 artifact with `map.html` (the detailed map), `map.json`, `code-graph.html`
 (every node and link) and `graph.json` as its files.
 
@@ -363,7 +365,7 @@ node Projects/orchestrator/src/cli.ts --thread <id> --root <dir> [--model <name>
 | `.claude-plugin/` | Claude Code manifest + marketplace |
 | `.codex-plugin/`, `.agents/plugins/` | Codex manifest + marketplace |
 | `config/` | `config.json`: the one file to edit for plugin config; `install.md`: the README install steps; `scripts/sync-config.py` writes the rest |
-| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the front page from the `atlas.html` template, the detailed map from the `repo-map.html` template, and `code-graph.html` (every node and link, with explain, affected and path lookups) with `graphify-out/graph.json` beside it; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
+| `scripts/` | `install-cursor.sh`: Cursor installer; `repo-map.py`: builds the repo map site from this repo's own files: the front page from the `atlas.html` template, the detailed map from the `repo-map.html` template, and `code-graph.html` (every node and link, with explain, affected and path lookups) with `graphify-out/graph.json` beside it; `save-layout.mjs`: puts the code graph's layout in the built site's `graph.json`, with Playwright; `refresh-graph.py`: refreshes the code graph for a change in two commands around its one model step |
 | `orchestrator/` | Standalone LangGraph.js runner of the workflow; not shipped with the plugin |
 | `tests/` | `for t in tests/*.sh; do bash "$t"; done` |
 | `.githooks/` | `pre-commit`, `pre-push`, `review.md`, `re-review.md`, `run-tests.sh`: local commit and push gates; how they pick tests and when the review runs is in [`AGENTS.md`](AGENTS.md) |

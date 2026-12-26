@@ -382,10 +382,12 @@ function start(data) {
   G = build(data);
   const d = G.data;
   $('#stats').innerHTML = `<b>${fmt(G.nodes.size)}</b> nodes · <b>${fmt(G.links.length)}</b> links · <b>${fmt(G.comms.length)}</b> communities`;
-  // The layout is the slow part; each viewer keeps it per graph build, so only their first visit waits.
+  // The layout is the slow part: scripts/save-layout.mjs puts it in graph.json (x, y) before publishing. Without it, each
+  // viewer keeps their own per graph build, so only their first visit waits.
   const layoutKey = 'code-graph-layout:' + (d.built_at_commit || 'unbuilt');
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(layoutKey) || 'null'); } catch (e) { /* storage blocked: lay out */ }
+  const placed = d.nodes.filter(n => 'x' in n);
+  let saved = placed.length ? Object.fromEntries(placed.map(n => [n.id, [n.x, n.y]])) : null;
+  if (!saved) try { saved = JSON.parse(localStorage.getItem(layoutKey) || 'null'); } catch (e) { /* storage blocked: lay out */ }
   // Hidden notes have no saved position: a note starts beside a node it links to.
   if (saved && !G.data.nodes.every(n => saved[n.id] || n.file_type === 'rationale')) saved = null;
   const at = (n, i) => {
