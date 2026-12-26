@@ -2,7 +2,8 @@
 # scripts/refresh-graph.py's checks, without graphify: a node of a re-read file that the extraction left out, or a
 # re-read doc it gave no node, is caught before the merge (a node unless named in --drop), and so is a kept node whose label uses a word its
 # file lost since the last refresh (unless named in --keep); a link that disappeared counts as safe only when its node pair is still
-# linked or one end was removed, and a re-clustered community keeps the old name only when it holds most of that
+# linked or one end was removed, a link a re-read doc stated is lost when its two nodes are still there but no longer
+# linked (unless named SOURCE:TARGET in --drop), and a re-clustered community keeps the old name only when it holds most of that
 # community's members, so no stale or doubled name survives; name_lines shows each unnamed community's placeholder and
 # each carried name whose files changed or whose members moved (moved_names), and each name two communities share. path_links links code and config to the files they name
 # (a full path, a path relative to their folder, or a basename only one file has; Markdown only by @import), adds a file
@@ -41,6 +42,13 @@ check(lost.get(("x", "q")) == "still linked", "a pair still linked under another
 check(lost.get(("x", "z")) == "lost", "a pair linked nowhere with both ends present was not 'lost': %r" % lost)
 check(lost.get(("x", "w")) == "endpoint removed", "a link to a removed node was not 'endpoint removed': %r" % lost)
 check(("a", "y") not in lost, "a link from a re-read file was reported: %r" % lost)
+# A re-read can leave out a link its doc still states: it counts as lost while both ends exist and nothing but a rebuilt path or spine link joins them.
+stated = lambda s, t, f="README.md", **k: dict(edge(s, t, f), **dict({"_origin": "semantic", "confidence": "EXTRACTED"}, **k))
+st_old = [stated("a", "b"), stated("a", "c"), stated("a", "d", confidence="INFERRED"), stated("a", "gone"), stated("x", "y", "spec.md"),
+          stated("a", "e"), stated("a", "f", _origin="ast"), stated("a", "g")]
+st_new = [stated("c", "a", relation="implements"), stated("a", "e", _origin="path"), stated("a", "b", _origin="spine")]
+got = [(l["source"], l["target"]) for l in rg.lost_statements(st_old, st_new, set("abcdefgxy"), {"README.md"}, ("a:g",))]
+check(got == [("a", "b"), ("a", "e")], "lost_statements did not report only the re-read doc's stated links between nodes still there, less those in --drop: %r" % got)
 chunk_edges = [edge("doc_a", "new_fn", "/r/README.md"), edge("doc_a", "ghost", "/r/README.md")]
 check(rg.dangling(chunk_edges, [{"id": "doc_a"}], old, [{"id": "new_fn"}], {"README.md"}) == ["ghost"],
       "a link to a node this run's code pass made was called dangling, or a link to nothing was missed")
@@ -309,6 +317,30 @@ EDIT
   python3 -I -c 'import json, sys; t = sys.argv[1]; m = json.load(open(t + "/graphify-out/manifest.json")); g = json.load(open(t + "/graphify-out/graph.json"))
 sys.exit(any(k.endswith("docs/README.md") for k in m) or sum(n.get("source_file") == "docs/README.md" for n in g["nodes"]) > 1)' "$T" ||
     fail "a doc ignored after it was graphed is still in the graph"
+  # A re-read that leaves out a link its doc still states stops finish, which lists the link; naming it in --drop passes.
+  link=$(python3 -I - "$T" "$TMP/chunk.json" <<'CHUNK'
+import json, sys
+t = sys.argv[1]
+g = json.load(open(t + "/graphify-out/graph.json", encoding="utf-8"))
+home = {n["id"]: n.get("source_file") for n in g["nodes"]}
+l = next(l for l in g["links"] if l.get("_origin") == "semantic" and l["confidence"] == "EXTRACTED"
+         and l["source_file"].endswith("SKILL.md") and home[l["source"]] == home[l["target"]] == l["source_file"])
+f = l["source_file"]
+with open(t + "/" + f, "a", encoding="utf-8") as doc:
+    doc.write("\nMore.\n")
+own = lambda xs: [dict(x, source_file=t + "/" + f) for x in xs if x.get("source_file") == f and x.get("_origin") == "semantic"]
+with open(sys.argv[2], "w", encoding="utf-8") as chunk:
+    json.dump({"nodes": own(g["nodes"]), "edges": [e for e in own(g["links"]) if {e["source"], e["target"]} != {l["source"], l["target"]}]}, chunk)
+print("%s:%s" % (l["source"], l["target"]))
+CHUNK
+)
+  cp "$T/graphify-out/graph.json" "$TMP/graph.before"
+  (cd "$T" && python3 scripts/refresh-graph.py prepare) >"$O" 2>&1; grep -q 'need a model re-read' "$O" || { cat "$O"; fail "a changed doc did not ask for a re-read"; }
+  cp "$TMP/chunk.json" "$T/graphify-out/.graphify_chunk_01.json"
+  ! (cd "$T" && python3 scripts/refresh-graph.py finish) >"$O" 2>&1 || { cat "$O"; fail "finish did not stop on $link, a link the re-read left out"; }
+  grep -q "^lost link: .* $link " "$O" && [ "$(grep -c '^lost link: ' "$O")" -eq 1 ] || { cat "$O"; fail "finish did not list just $link"; }
+  cmp -s "$TMP/graph.before" "$T/graphify-out/graph.json" || fail "a finish stopped by a lost link changed graph.json"
+  (cd "$T" && python3 scripts/refresh-graph.py finish --drop "$link") >"$O" 2>&1 || { cat "$O"; fail "finish stopped on $link, though --drop names it"; }
   fi
 fi
 # status: the committed graph's manifest still matches every file it covers and no graphed file was added since; no graphify needed.

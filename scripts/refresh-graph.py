@@ -5,10 +5,10 @@ map shows"). It runs itself with graphify's interpreter:
   python3 scripts/refresh-graph.py prepare
       find changed files, re-read code, check the doc cache; when docs need a model re-read, write
       graphify-out/.graphify_prompt.md for one extraction agent and stop; otherwise run finish
-  python3 scripts/refresh-graph.py finish [--drop ID,ID] [--keep ID,ID]
+  python3 scripts/refresh-graph.py finish [--drop ID,SOURCE:TARGET] [--keep ID,ID]
       stop if a re-read doc got no node, a re-read file lost a node (--drop names the ones its file really
       removed), a kept node's label uses a word its file lost since the last refresh (--keep names the ones it still
-      defines) or a link was lost,
+      defines) or a link was lost (--drop names, as SOURCE:TARGET, the ones a re-read doc no longer states),
       then drop graphify's file-less library nodes and the nodes of files it no longer reads, link each code or config file to the files it names
       (path_links), join every node to the project through its file and folder (spine_links), write the graph, keep
       community names, name regrouped ones by owner (auto_names), build the site (paths.site) to publish and end with any naming asks
@@ -89,6 +89,16 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
             "endpoint removed" if s not in new_ids or t not in new_ids else "lost")
         out.append((f, s, t, r, status))
     return out
+
+
+def lost_statements(old_edges, new_edges, new_ids, reread_docs, dropped=()):
+    """Links a re-read doc stated (EXTRACTED, not guessed) that the merge no longer has, though both ends are still there
+    and SOURCE:TARGET is not named in dropped: a model's re-read leaves out links its doc still states. A path or spine
+    link does not count as the pair's link, since each run drops and rebuilds those."""
+    pairs = {frozenset((e["source"], e["target"])) for e in new_edges if e.get("_origin") not in ("path", "spine")}
+    return [e for e in old_edges if e.get("source_file") in reread_docs and e.get("_origin") == "semantic"
+            and e.get("confidence") == "EXTRACTED" and e["source"] in new_ids and e["target"] in new_ids
+            and frozenset((e["source"], e["target"])) not in pairs and "%s:%s" % (e["source"], e["target"]) not in dropped]
 
 
 def main_node(ns, f, deg):
@@ -605,6 +615,14 @@ def finish(dropped=(), kept=()):
     if any(x[4] == "lost" for x in lost):
         sys.exit("A file that was not re-read lost a link (above): rename the re-extracted nodes back to the IDs it used, "
                  "restore anything the extraction missed, then run finish again.")
+    unstated = lost_statements(old["links"], out["edges"], {n["id"] for n in out["nodes"]},
+                               reread - rel(inc.get("deleted_files", [])), dropped)
+    if unstated:
+        for e in unstated:
+            print("lost link: %s %s:%s [%s]" % (e["source_file"], e["source"], e["target"], e.get("relation")))
+        sys.exit("%d link(s) a re-read doc stated are gone (above), though both ends are still there. Add each one its doc "
+                 "still states from graph.json to the chunk's edges (source_file = the absolute path); name each one it no "
+                 "longer states in --drop SOURCE:TARGET,SOURCE:TARGET; then run finish again." % len(unstated))
     # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path and
     # spine links are rebuilt from every tracked file each run.
     drop = set(unscanned(out["nodes"], rel(f for fl in inc["files"].values() for f in fl)))
