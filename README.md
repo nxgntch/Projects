@@ -160,7 +160,9 @@ install or run it. This repo commits its own graph (`graphify-out/`).
      `python3 scripts/refresh-graph.py finish`. It checks the extraction, links each
      code or config file to the files it names, keeps community names and ends with those
      to name or re-check. It stops on a kept node whose label uses a word its file lost:
-     leave it out of the chunk and pass `--drop ID`, or pass `--keep ID`.
+     leave it out of the chunk and pass `--drop ID`, or pass `--keep ID`. It also stops on a link
+     a re-read doc stated that the extraction left out: add it back to the chunk, or, when the
+     doc no longer states it, pass `--drop SOURCE:TARGET`.
   3. Name them in `graphify-out/.graphify_labels.json`, then run
      `python3 scripts/refresh-graph.py names` (until then `status` fails); commit `graphify-out/`.
   4. With a conflict in `graphify-out/`, merge main, take its copy and refresh again.
