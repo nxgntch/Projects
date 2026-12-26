@@ -37,8 +37,8 @@
 - refresh-graph.py finish and merge checks (lost_links, missing_nodes)
 - UI/UX search tests and data (test-ui-ux.sh)
 - ui-ux-pro-max CSV search and stack search (search, search_stack)
-- ui-ux-pro-max skill
-- Pre-commit hook and its tests (pre-commit, run-tests.sh, test-pre-commit.sh)
+- ui-ux-pro-max color mode detection (design_system.py)
+- Pre-commit hook and its tests, session settings (pre-commit, test-pre-commit.sh, settings.json)
 - Docs index, dated design specs and Cursor installer (docs/README.md, install-cursor.sh)
 - Orchestrator (package.json, processes test)
 - Orchestrator TypeScript Config
@@ -78,7 +78,7 @@
 - contract.md
 - requesting-code-review skill (code-reviewer.md)
 - terse skill
-- settings.json (.claude)
+- Enabled plugins (.claude/settings.json)
 - Orchestrator (test_textutil.py)
 - Pre-push review prompt (.githooks/review.md)
 - Eval case scaffolds (scaffold.sh)
@@ -273,11 +273,11 @@ Nodes (9): dark(), ds(), dsj(), light(), PYTHONDONTWRITEBYTECODE, refused(), tes
 Cohesion: 0.13
 Nodes (12): _exact_stack_identifier(), _load_csv(), _load_rows_or_empty(), _passes_threshold(), _project_row(), _query_coverage(), search(), _search_csv_detailed() (+4 more)
 
-### Community 24 - "ui-ux-pro-max skill"
+### Community 24 - "ui-ux-pro-max color mode detection (design_system.py)"
 Cohesion: 0.16
 Nodes (11): _is_negated(), _is_negated_dark(), _light_mode_search_query(), _matches_phrase(), _query_wants_app_shell(), _query_wants_dark(), _resolve_color_mode(), _strip_negated_dark() (+3 more)
 
-### Community 25 - "Pre-commit hook and its tests (pre-commit, run-tests.sh, test-pre-commit.sh)"
+### Community 25 - "Pre-commit hook and its tests, session settings (pre-commit, test-pre-commit.sh, settings.json)"
 Cohesion: 0.13
 Nodes (13): deniedMcpServers, hooks, SessionStart, permissions, deny, $schema, run_tests(), run-tests.sh script (+5 more)
 
@@ -433,7 +433,7 @@ Nodes (10): Default workflow stages table, Output: docs/specs/YYYY-MM-DD-topic-d
 Cohesion: 0.24
 Nodes (9): executing-plans example workflow, Code Reviewer Prompt Template, Declined to judge list, Executor's Ledger Notes (Ruling, deferred-minor and parked lines weighed by the reviewer), Reviewer never dispatches subagents, Read-only review (never move HEAD; other revisions in a separate temporary worktree), Spec is a vision document, code-reviewer.md (reviewer prompt template) (+1 more)
 
-### Community 65 - "settings.json (.claude)"
+### Community 65 - "Enabled plugins (.claude/settings.json)"
 Cohesion: 0.22
 Nodes (9): enabledPlugins, adobe-for-creativity@synced, claude-tag-data-viz@synced, claude-tag-troubleshoot@synced, cowork-plugin-management@knowledge-work-plugins, enterprise-search@synced, operations@synced, pdf-viewer@knowledge-work-plugins (+1 more)
 
