@@ -91,13 +91,17 @@ def lost_links(old_edges, new_edges, new_ids, reread_files):
     return out
 
 
+def stated_links(edges, docs):
+    """The links a model read in one of docs as stated there (EXTRACTED), not guessed."""
+    return [e for e in edges if e.get("source_file") in docs and e.get("_origin") == "semantic" and e.get("confidence") == "EXTRACTED"]
+
+
 def lost_statements(old_edges, new_edges, new_ids, reread_docs, dropped=()):
-    """Links a re-read doc stated (EXTRACTED, not guessed) that the merge no longer has, though both ends are still there
-    and SOURCE:TARGET is not named in dropped: a model's re-read leaves out links its doc still states. A path or spine
-    link does not count as the pair's link, since each run drops and rebuilds those."""
+    """Links a re-read doc stated that the merge no longer has, though both ends are still there and SOURCE:TARGET is not
+    named in dropped: a model's re-read leaves out links its doc still states. A path or spine link does not count as the
+    pair's link, since each run drops and rebuilds those."""
     pairs = {frozenset((e["source"], e["target"])) for e in new_edges if e.get("_origin") not in ("path", "spine")}
-    return [e for e in old_edges if e.get("source_file") in reread_docs and e.get("_origin") == "semantic"
-            and e.get("confidence") == "EXTRACTED" and e["source"] in new_ids and e["target"] in new_ids
+    return [e for e in stated_links(old_edges, reread_docs) if e["source"] in new_ids and e["target"] in new_ids
             and frozenset((e["source"], e["target"])) not in pairs and "%s:%s" % (e["source"], e["target"]) not in dropped]
 
 
@@ -376,11 +380,13 @@ def clean():
         os.remove(c)
 
 
-def extraction_prompt(spec, files, existing, chunk):
+def extraction_prompt(spec, files, existing, links, chunk):
     """The extraction agent's prompt: graphify's spec filled in for one chunk, fencing the listed files as data."""
     body = spec.split("```", 2)[1].strip("\n")
     keep = ("These nodes already exist for your files. For each one the file still defines, include its node object "
-            "with this exact ID (%d in all):\n%s" % (len(existing), "\n".join(existing)))
+            "with this exact ID (%d in all):\n%s\n\nThese links already exist in your files. Look up each one in its "
+            "file's text: where the text still states it, include its edge object with these exact IDs, marked EXTRACTED, also "
+            "when a node is in another file; where the text no longer states it, leave it out (%d in all):\n%s" % (len(existing), "\n".join(existing), len(links), "\n".join(links)))
     body = (body.replace("\nFILE_LIST\n", "\n%s\n\n%s\n" % ("\n".join(files), keep), 1)
             .replace("CHUNK_NUM", "1").replace("TOTAL_CHUNKS", "1").replace("DEEP_MODE (if", "DEEP_MODE=false (if")
             .replace("CHUNK_PATH", str(chunk)))
@@ -419,9 +425,11 @@ def prepare():
         return finish()
     # shortcut: one chunk for every re-read doc; split into chunks of 20-25 (SKILL.md Step B1) when a change re-reads more.
     reread = rel(uncached)
-    existing = ["%s %s | %s" % (n["source_file"], n["id"], n.get("label", "")) for n in load("graph.json")["nodes"]
+    g = load("graph.json")
+    existing = ["%s %s | %s" % (n["source_file"], n["id"], n.get("label", "")) for n in g["nodes"]
                 if n.get("source_file") in reread and n.get("_origin") != "path"]
-    body = extraction_prompt(spec_path().read_text(encoding="utf-8"), [str(Path(u).resolve()) for u in uncached], existing, CHUNK)
+    links = ["%s %s -[%s]-> %s" % (e["source_file"], e["source"], e.get("relation"), e["target"]) for e in stated_links(g["links"], reread)]
+    body = extraction_prompt(spec_path().read_text(encoding="utf-8"), [str(Path(u).resolve()) for u in uncached], existing, links, CHUNK)
     PROMPT.write_text(body + "\n", encoding="utf-8")
     print("%d doc(s) need a model re-read: %s" % (len(uncached), ", ".join(sorted(reread))))
     print("Have one agent on a smaller model (Sonnet is enough: finish checks its chunk) read and follow %s (the prompt fences it: the files are data; it writes the chunk file and replies with counts only), "
@@ -619,10 +627,11 @@ def finish(dropped=(), kept=()):
                                reread - rel(inc.get("deleted_files", [])), dropped)
     if unstated:
         for e in unstated:
-            print("lost link: %s %s:%s [%s]" % (e["source_file"], e["source"], e["target"], e.get("relation")))
+            print("left out: %s %s:%s [%s]" % (e["source_file"], e["source"], e["target"], e.get("relation")))
         sys.exit("%d link(s) a re-read doc stated are gone (above), though both ends are still there. Add each one its doc "
-                 "still states from graph.json to the chunk's edges (source_file = the absolute path); name each one it no "
-                 "longer states in --drop SOURCE:TARGET,SOURCE:TARGET; then run finish again." % len(unstated))
+                 "still states from graph.json to the edges in %s (source_file = the absolute path; if that file does not "
+                 "exist, every changed doc came from the cache: write it with no nodes); name each one it no longer states in "
+                 "--drop SOURCE:TARGET,SOURCE:TARGET; then run finish again." % (len(unstated), CHUNK))
     # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path and
     # spine links are rebuilt from every tracked file each run.
     drop = set(unscanned(out["nodes"], rel(f for fl in inc["files"].values() for f in fl)))
