@@ -629,8 +629,8 @@ def finish(dropped=(), kept=()):
         for e in unstated:
             print("left out: %s %s:%s [%s]" % (e["source_file"], e["source"], e["target"], e.get("relation")))
         sys.exit("%d link(s) a re-read doc stated are gone (above), though both ends are still there. Add each one its doc "
-                 "still states from graph.json to the edges in %s (source_file = the absolute path; no such file when the doc "
-                 "came from the cache: write one with no nodes); name each one it no longer states in "
+                 "still states from graph.json to the edges in %s (source_file = the absolute path; if that file does not "
+                 "exist, every changed doc came from the cache: write it with no nodes); name each one it no longer states in "
                  "--drop SOURCE:TARGET,SOURCE:TARGET; then run finish again." % (len(unstated), CHUNK))
     # Library imports (re, os, node:fs) are file-less nodes that link files only for sharing an import; path and
     # spine links are rebuilt from every tracked file each run.
