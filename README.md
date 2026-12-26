@@ -7,8 +7,8 @@ pointed at Ollama), Codex and Cursor.
 files, with the code graph beside it. Its front page draws the code graph as
 a contour map and reads `map.json` and `graph.json` when it loads. Build it with
 `python3 scripts/repo-map.py <dir>`, save the code graph's layout with
-`node scripts/save-layout.mjs <dir>` (without it, a first visit to the code graph
-waits while the browser works the layout out) and publish `<dir>/index.html` as an
+`node scripts/save-layout.mjs <dir>` (needs Playwright; without this step, a first
+visit to the code graph waits while the browser works the layout out) and publish `<dir>/index.html` as an
 artifact with `map.html` (the detailed map), `map.json`, `code-graph.html`
 (every node and link) and `graph.json` as its files.
 

@@ -7,6 +7,7 @@
 # graph.json as standards-mode pages that link each other by relative paths; save-layout.mjs saves the code graph's layout
 # in that graph.json, and the page uses it.
 # The site is published as a Claude artifact, so no built copy is committed and no Stop hook asks for a republish.
+home=$HOME cache=${XDG_CACHE_HOME-}   # lib.bash moves both, and Playwright looks for its browsers there
 . "$(dirname "$0")/lib.bash"
 site=$(mktemp -d "$TMP/XXXXXX"); python3 -I scripts/repo-map.py "$site"
 for f in index.html map.html map.json code-graph.html graph.json; do [ -s "$site/$f" ] || fail "repo-map.py did not write $f"; done
@@ -243,16 +244,18 @@ PY
 grep -qF 'id="areas"' "$site/code-graph.html" || fail "the code graph has no area legend"
 grep -qF 'drawThreshold: depth ? 1 : 9' "$site/code-graph.html" || fail "focused views hide labels"
 grep -qF "'code-graph-layout:'" "$site/code-graph.html" || fail "the code graph lays out from scratch on every visit"
-# save-layout.mjs puts each dot's place in the built site's graph.json, so no visitor's browser works the layout out. A
-# stand-in for vis-network (offline) lays node i out at 10i + 0.4, -10i - 0.4 when the page asks for a layout, keeps the
-# places it is given otherwise, and leaves hidden nodes out of getPositions, as vis-network does.
-layout() { node scripts/save-layout.mjs "$lay"; }
-places() { python3 -I -c 'import json, sys; print(*("%s:%s,%s" % (n["id"], n.get("x"), n.get("y")) for n in json.load(open(sys.argv[1]))["nodes"]))' "$lay/graph.json"; }
+# save-layout.mjs puts every dot's place in the built site's graph.json, so no visitor's browser works the layout out. A
+# stand-in for vis-network (offline) lays node i out at 10i + 0.4, -10i - 0.4 when the page asks for a layout and keeps
+# the places it is given otherwise; like vis-network it leaves hidden nodes out of getPositions unless asked by ID, and
+# never finishes laying out an empty graph.
+browser() { HOME=$home XDG_CACHE_HOME=$cache "$@"; }
+layout() { browser python3 -I -c 'import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:], timeout=60).returncode)' node "$@" scripts/save-layout.mjs "$lay"; }
+places() { python3 -I -c 'import json, sys; print(*("%s:%s,%s" % (n["id"], n.get("x"), n.get("y")) for n in json.load(open(sys.argv[1], encoding="utf-8"))["nodes"]))' "$lay/graph.json"; }
 lay=$(mktemp -d "$TMP/XXXXXX"); cp "$site/code-graph.html" "$lay/"; echo '{"nodes":[],"links":[]}' > "$lay/graph.json"
 # NODE_PATH cannot hide a Playwright in a node_modules folder here or above.
-NODE_PATH="$lay" node -e 'require("playwright")' 2>/dev/null || { NODE_PATH="$lay" exits 1 layout; has "$out" "Playwright"; }
+NODE_PATH="$lay" browser node -e 'require("playwright")' 2>/dev/null || { NODE_PATH="$lay" exits 1 layout; has "$out" "Playwright"; }
 exits 2 node scripts/save-layout.mjs; has "$out" "usage"
-if node -e 'require("playwright")' 2>/dev/null; then
+if browser node -e 'require("playwright").chromium.launch().then(b => b.close(), () => process.exit(1))' 2>/dev/null; then
   python3 -I - "$lay" "$vis" <<'PY'
 import re, sys
 f = sys.argv[1] + "/code-graph.html"; page = open(f, encoding="utf-8").read()
@@ -260,10 +263,10 @@ stub = """<script>
 window.vis = {
   DataSet: class { constructor(rows) { this.rows = new Map(rows.map(r => [r.id, r])); } get(id) { return this.rows.get(id); } update(rows) { for (const r of rows) Object.assign(this.rows.get(r.id), r); } },
   Network: class {
-    constructor(el, { nodes }, { physics }) { this.nodes = nodes; if (physics) [...nodes.rows.values()].forEach((n, i) => { n.x = 10 * i + 0.4; n.y = -10 * i - 0.4; }); }
+    constructor(el, { nodes }, { physics }) { this.rows = nodes.rows; vis.laidOut = !!physics; if (physics) [...this.rows.values()].forEach((n, i) => { n.x = 10 * i + 0.4; n.y = -10 * i - 0.4; }); }
     on() {} fit() {} setOptions() {}
-    once(event, done) { setTimeout(done); }
-    getPositions() { return Object.fromEntries([...this.nodes.rows.values()].filter(n => !n.hidden).map(n => [n.id, { x: n.x, y: n.y }])); }
+    once(event, done) { if (this.rows.size) setTimeout(done); }
+    getPositions(ids = [...this.rows.keys()].filter(id => !this.rows.get(id).hidden)) { return Object.fromEntries(ids.map(id => [id, { x: this.rows.get(id).x, y: this.rows.get(id).y }])); }
   },
 };
 </script>"""
@@ -271,19 +274,64 @@ page, n = re.subn(r'<script src="https://unpkg\.com/vis-network@%s/[^>]*></scrip
 assert n == 1, "the code graph's vis-network tag moved"
 open(f, "w", encoding="utf-8").write(page)
 PY
-  graph() { printf '{"nodes":[{"id":"a","label":"é","community":0%s},{"id":"why","label":"w","community":0,"file_type":"rationale"},{"id":"b","label":"b","community":0%s}],"links":[{"source":"a","target":"b","relation":"calls"}],"hyperedges":[]}' "$1" "$2" > "$lay/graph.json"; }
-  graph '' ''; layout || fail "save-layout.mjs failed on a small graph"
-  [ "$(places)" = "a:0,0 why:None,None b:20,-20" ] || fail "save-layout.mjs did not save each visible dot's place in whole pixels: $(places)"
-  python3 -I -c 'import json, sys; g = json.load(open(sys.argv[1], encoding="utf-8")); [n.pop(k, 0) for n in g["nodes"] for k in "xy"]; sys.exit(g != {"nodes": [{"id": "a", "label": "é", "community": 0}, {"id": "why", "label": "w", "community": 0, "file_type": "rationale"}, {"id": "b", "label": "b", "community": 0}], "links": [{"source": "a", "target": "b", "relation": "calls"}], "hyperedges": []})' "$lay/graph.json" || fail "save-layout.mjs changed more than the places"
-  graph ',"x":7,"y":8' ',"x":-3,"y":4'; layout
-  [ "$(places)" = "a:7,8 why:None,None b:-3,4" ] || fail "the code graph lays out again when graph.json has the places: $(places)"
-  graph ',"x":7,"y":8' ''; layout
-  [ "$(places)" = "a:0,0 why:None,None b:20,-20" ] || fail "the code graph does not lay out again when a dot has no place: $(places)"
+  graph() { printf '{"nodes":[{"id":"a","label":"é","community":0%s},{"id":"why","label":"w","community":0,"file_type":"rationale"%s},{"id":"b","label":"b","community":0%s}],"links":[{"source":"a","target":"b","relation":"calls"}],"hyperedges":[]}' "$1" "$2" "$3" > "$lay/graph.json"; }
+  graph '' '' ''; ln "$lay/graph.json" "$TMP/linked.json"; cp "$lay/graph.json" "$TMP/before.json"
+  layout || fail "save-layout.mjs failed on a small graph"
+  [ "$(places)" = "a:0,0 why:10,-10 b:20,-20" ] || fail "save-layout.mjs did not save every dot's place, hidden notes included, in whole pixels: $(places)"
+  python3 -I -c 'import json, sys; g = json.load(open(sys.argv[1], encoding="utf-8")); [n.pop(k) for n in g["nodes"] for k in "xy"]; sys.exit(g != json.load(open(sys.argv[2], encoding="utf-8")))' "$lay/graph.json" "$TMP/before.json" || fail "save-layout.mjs changed more than the places"
+  # Written in place, a full disk would leave half a graph.json: the old file's other name must still hold the old bytes.
+  cmp -s "$TMP/linked.json" "$TMP/before.json" || fail "save-layout.mjs writes into graph.json instead of replacing it whole"
+  graph ',"x":7,"y":8' ',"x":5,"y":6' ',"x":-3,"y":4'; layout
+  [ "$(places)" = "a:7,8 why:5,6 b:-3,4" ] || fail "the code graph does not use the places graph.json has, a note's included: $(places)"
+  graph ',"x":7,"y":8' '' ''; layout
+  [ "$(places)" = "a:0,0 why:10,-10 b:20,-20" ] || fail "the code graph does not lay out again when a visible dot has no place: $(places)"
+  # Without every place in graph.json, a viewer waits for the layout on the first visit only, or on each if storage is blocked.
+  graph ',"x":7,"y":8' '' ''
+  browser node - "$lay" <<'JS' || fail "the code graph does not keep a viewer's own layout for the next visit, or needs storage to lay out"
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const browser = await chromium.launch(), laidOut = [];
+  for (const blocked of [false, true]) {
+    const page = await browser.newPage();
+    if (blocked) await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }));
+    await page.route('https://fonts.googleapis.com/**', r => r.abort());
+    for (const f of ['code-graph.html', 'graph.json']) await page.route(`http://localhost/${f}`, r => r.fulfill({ path: path.resolve(process.argv[2], f) }));
+    for (let visit = 0; visit < 2; visit++) {
+      await page.goto('http://localhost/code-graph.html');
+      await page.waitForFunction(() => /nodes$/.test(document.querySelector('#status').textContent));
+      laidOut.push(await page.evaluate(() => vis.laidOut));
+    }
+  }
+  await browser.close();
+  process.exit(laidOut.join() === 'true,false,true,true' ? 0 : 1);
+})();
+JS
+  echo '{"nodes":[],"links":[]}' > "$lay/graph.json"; layout || fail "the code graph never finishes on an empty graph"
+  # A font server that never answers must not hold the step up: a stylesheet still loading holds back the page's scripts.
+  cat > "$TMP/fonts.cjs" <<'JS'
+const { chromium } = require("module").createRequire(process.argv[1])("playwright"), launch = chromium.launch;
+chromium.launch = async () => {
+  const browser = await launch.call(chromium), context = await browser.newContext();
+  await context.route("https://fonts.googleapis.com/**", () => {});
+  browser.newPage = () => context.newPage();
+  return browser;
+};
+JS
+  graph '' '' ''; layout -r "$TMP/fonts.cjs" || fail "save-layout.mjs waits for a font server that never answers"
+  # A write that fails leaves graph.json as it was, and nothing beside it.
+  echo 'require("fs").renameSync = () => { throw new Error("no space left"); }; require("module").syncBuiltinESMExports();' > "$TMP/full.cjs"
+  graph '' '' ''; exits 1 layout -r "$TMP/full.cjs"; has "$out" "no space left"
+  cmp -s "$TMP/before.json" "$lay/graph.json" || fail "save-layout.mjs changed graph.json in a write that failed"
   # A page that cannot draw (no vis-network) fails the step and leaves graph.json as it was.
-  sed -i 's/window\.vis = /window.gone = /' "$lay/code-graph.html"; graph '' ''; cp "$lay/graph.json" "$TMP/before.json"
+  sed -i.bak 's/window\.vis = /window.gone = /' "$lay/code-graph.html" && rm "$lay/code-graph.html.bak"; graph '' '' ''
   exits 1 layout; cmp -s "$TMP/before.json" "$lay/graph.json" || fail "save-layout.mjs wrote graph.json though the page could not draw"
+  [ "$(ls "$lay" | tr '\n' ' ')" = "code-graph.html graph.json " ] || fail "save-layout.mjs left a file behind: $(ls "$lay")"
+  # Nor may a page stuck in a loop: the limit, cut to 3 s here, ends the step.
+  sed -i.bak 's/window\.gone = /for (;;); &/' "$lay/code-graph.html" && rm "$lay/code-graph.html.bak"
+  echo 'const wait = setTimeout; globalThis.setTimeout = (f, ms, ...rest) => wait(f, ms === 10 * 60 * 1000 ? 3000 : ms, ...rest);' > "$TMP/limit.cjs"
+  exits 1 layout -r "$TMP/limit.cjs"; has "$out" "did not draw in"
 else
-  echo "repo map: no Playwright here, so the saved layout was not tested"
+  echo "NOTE: no Playwright browser here, so the saved layout was not tested"
 fi
 grep -qF '<input id="notes" type="checkbox">' "$site/code-graph.html" || fail "the code graph has no notes toggle, or it starts on"
 for f in docs/repo-map.json repo-map.html REPO-MAP.md code-graph.html; do

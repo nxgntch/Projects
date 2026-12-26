@@ -385,11 +385,11 @@ function start(data) {
   // The layout is the slow part: scripts/save-layout.mjs puts it in graph.json (x, y) before publishing. Without it, each
   // viewer keeps their own per graph build, so only their first visit waits.
   const layoutKey = 'code-graph-layout:' + (d.built_at_commit || 'unbuilt');
-  const placed = d.nodes.filter(n => 'x' in n);
-  let saved = placed.length ? Object.fromEntries(placed.map(n => [n.id, [n.x, n.y]])) : null;
-  if (!saved) try { saved = JSON.parse(localStorage.getItem(layoutKey) || 'null'); } catch (e) { /* storage blocked: lay out */ }
-  // Hidden notes have no saved position: a note starts beside a node it links to.
-  if (saved && !G.data.nodes.every(n => saved[n.id] || n.file_type === 'rationale')) saved = null;
+  let saved = Object.fromEntries(d.nodes.filter(n => 'x' in n).map(n => [n.id, [n.x, n.y]]));
+  // Notes start hidden, so a viewer's own layout has no place for them: a note then starts beside a node it links to.
+  const whole = () => saved && d.nodes.every(n => saved[n.id] || n.file_type === 'rationale');
+  if (!whole()) try { saved = JSON.parse(localStorage.getItem(layoutKey) || 'null'); } catch (e) { /* storage blocked: lay out */ }
+  if (!whole()) saved = null;
   const at = (n, i) => {
     const near = saved && (saved[n.id] || G.adj.get(n.id).map(([, o]) => saved[o]).find(Boolean));
     return near ? { x: near[0] + (saved[n.id] ? 0 : 12), y: near[1] + (saved[n.id] ? 0 : 12) }
