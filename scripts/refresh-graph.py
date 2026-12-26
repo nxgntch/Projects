@@ -678,7 +678,7 @@ def finish(dropped=(), kept=()):
           % (G.number_of_nodes(), G.number_of_edges(), len(comm), health.get("self_loop_edges", 0), len(lost)))
     site = json.loads((ROOT / "config" / "config.json").read_text(encoding="utf-8"))["paths"]["site"]
     subprocess.check_call([sys.executable, str(ROOT / "scripts" / "repo-map.py"), site], cwd=str(ROOT))
-    print("Next: commit graphify-out/; publish %s/index.html as the repo map artifact, with its other files beside it." % site)
+    print("Next: commit graphify-out/; run node scripts/save-layout.mjs %s; publish %s/index.html as the repo map artifact, with its other files beside it." % (site, site))
     if asks:  # last, so a caller reading only the tail still sees it
         print("First name or confirm the %d item(s) above in graphify-out/.graphify_labels.json and run python3 scripts/refresh-graph.py names" % len(asks))
     return 0

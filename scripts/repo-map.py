@@ -6,7 +6,8 @@
 Each section comes from one central file: config/config.json, the README's Layout and Skills
 tables, hooks/contract.md, AGENTS.md, each hook's and test's header comment, each SKILL.md and
 orchestrator/src/graph.ts. Nothing is typed into the page, so rebuilding it is all it takes to
-bring it up to date. The code graph page loads graph.json, graphify-out/graph.json trimmed to the fields it reads; the
+bring it up to date. The code graph page loads graph.json, graphify-out/graph.json trimmed to the fields it reads (scripts/save-layout.mjs
+then adds each dot's place); the
 overview (atlas.html) loads map.json and graph.json. The site is published as a Claude artifact: index.html, with
 map.html, map.json, code-graph.html and graph.json as its files;
 tests/test-repo-map.sh checks the build still covers the whole repo.
@@ -36,7 +37,7 @@ def page_graph(data):
     keep = lambda d, keys: {k: d[k] for k in keys if k in d}
     out = {"nodes": [keep(n, ("id", "label", "community", "community_name", "source_file", "source_location", "file_type"))
                      for n in data["nodes"]],
-           "links": [keep(l, ("source", "target", "relation", "confidence", "source_file", "source_location"))
+           "links": [keep(l, ("source", "target", "relation", "confidence"))
                      for l in data["links"]],
            "hyperedges": [keep(h, ("id", "label", "nodes")) for h in data.get("hyperedges", [])]}
     if data.get("built_at_commit"):
