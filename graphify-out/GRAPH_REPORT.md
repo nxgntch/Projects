@@ -16,7 +16,7 @@
 - Config sync and what it writes (sync-config.py, marketplace.json, install.md)
 - Code review skills and secure-coding cloud checklist
 - Ponytail skills: audit, shared findings, debt (ponytail-audit, ponytail, ponytail-debt)
-- UI/UX search data (CSV), search.py and test-ui-ux.sh
+- ui-ux-pro-max skill text and stack data (SKILL.md, data/stacks)
 - Config, planning hooks and their tests (config.json, hooks.json, plan-inject.sh)
 - writing-plans skill
 - Repo map pages, workflow contract and tests (README.md, test-repo-map.sh, contract.md)
@@ -48,7 +48,7 @@
 - ui-ux-pro-max query wording and domain detection (_normalize, detect_domain)
 - observe-sync.sh
 - Orchestrator (tools.ts)
-- ui-ux-pro-max terminal box and markdown output (format_ascii_box, format_markdown)
+- ui-ux-pro-max terminal box output (format_ascii_box, wrap_text)
 - Orchestrator (cli.ts)
 - refresh-graph.py prepare and re-read prompt (prepare, extraction_prompt)
 - systematic-debugging skill
@@ -193,7 +193,7 @@ Nodes (37): review-small-change-pre-push-pass case (scaffold.sh), g(), scaffold.
 Cohesion: 0.06
 Nodes (23): ponytail-audit skill, Audit the tip the user means (detached worktree on origin/HEAD), Check: concrete case per finding, grep before calling code unused, graphify-out GRAPH_REPORT and graph.json, Look for: bug, risk, scale, missing test, speed, lean, Map first: scope, graph report, load assumption, Missing test: one good test, not coverage, Rule: one-shot report, changes no code (+15 more)
 
-### Community 3 - "UI/UX search data (CSV), search.py and test-ui-ux.sh"
+### Community 3 - "ui-ux-pro-max skill text and stack data (SKILL.md, data/stacks)"
 Cohesion: 0.10
 Nodes (8): Rule 4: a handed-over design states its accessibility numbers, Design system generation (--design-system), ui-ux-pro-max upstream (Next Level Builder), Pre-delivery checklists (app UI pro-rules, web UI --design-system), Rule categories by priority (10), Query contract: one intent, 2-5 terms, retry once, never persist unverified output, scripts/search.py design search tool, Never assume a stack (detect it from project files)
 
@@ -317,7 +317,7 @@ Nodes (14): branch(), conflicts(), info_add(), restore_ids(), same_origin(), sav
 Cohesion: 0.23
 Nodes (13): skillPath(), hooksFolder(), initObservations(), inside(), makeTools(), observationFile(), real(), script() (+5 more)
 
-### Community 35 - "ui-ux-pro-max terminal box and markdown output (format_ascii_box, format_markdown)"
+### Community 35 - "ui-ux-pro-max terminal box output (format_ascii_box, wrap_text)"
 Cohesion: 0.18
 Nodes (9): ansi_ljust(), _char_display_width(), display_width(), format_ascii_box(), add_wrapped(), wrap_text(), hex_to_ansi(), section_header() (+1 more)
 
